@@ -35,10 +35,11 @@ describe('PaymentGatewayService (provider selection + mock adapter)', () => {
     const secretish = 'super-secret-provider-value';
     process.env.PAYMENT_PROVIDER = secretish;
     const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    let logged = '';
     try {
       expect(make().activeProvider).toBe('MOCK');
     } finally {
-      var logged = warn.mock.calls.map((c: any[]) => String(c[0])).join('\n');
+      logged = warn.mock.calls.map((c: any[]) => String(c[0])).join('\n');
       warn.mockRestore();
     }
     expect(logged).not.toContain(secretish);

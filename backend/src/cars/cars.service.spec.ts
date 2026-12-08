@@ -222,7 +222,7 @@ describe('CarsService audit snapshots — redaction (R-11)', () => {
       services.entitlements as any,
     );
 
-    await svc.update('agency-a', 'car-1', { status: 'RENTED' } as any, 'actor-1');
+    await svc.update('agency-a', 'car-1', { status: 'RENTED' }, 'actor-1');
 
     const [, , , , , before, after] = services.auditLogs.log.mock.calls[0];
     expect(JSON.stringify({ before, after })).not.toContain(PLATE);

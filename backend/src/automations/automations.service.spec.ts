@@ -86,11 +86,11 @@ describe('AutomationsService — rule CRUD tenant boundary (N4)', () => {
 describe('AutomationsService cron logs — redaction (R-03)', () => {
   function makeCronService(prisma: any, twilio: any = {}, notifications: any = {}, engine: any = { runTrigger: jest.fn().mockResolvedValue(undefined) }) {
     const svc = new AutomationsService(
-      prisma as any,
-      twilio as any,
-      notifications as any,
+      prisma,
+      twilio,
+      notifications,
       {} as any,
-      engine as any,
+      engine,
     );
     const logger = { log: jest.fn(), warn: jest.fn(), error: jest.fn() };
     (svc as any).logger = logger;
