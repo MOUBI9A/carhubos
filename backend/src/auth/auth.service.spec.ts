@@ -246,6 +246,8 @@ describe('AuthService.deleteAccount — compliant account deletion', () => {
         data: expect.objectContaining({
           name: 'Utilisateur Supprimé',
           isVerified: false,
+          // P1-04 Slice 1: scrub also revokes outstanding sessions.
+          tokenVersion: { increment: 1 },
         }),
       }),
     );
@@ -293,5 +295,81 @@ describe('AuthService.deleteAccount — compliant account deletion', () => {
     });
     expect(JSON.stringify(beforeState)).not.toContain('victim-secret@example.com');
     expect(JSON.stringify(beforeState)).not.toContain('Victim SecretName');
+  });
+});
+
+describe('AuthService.logout — tokenVersion bump (P1-04 Slice 1)', () => {
+  it('increments tokenVersion and writes a USER_LOGGED_OUT audit row', async () => {
+    const auditLogs = { log: jest.fn().mockResolvedValue({ id: 'audit-1' }) };
+    const prisma = {
+      user: {
+        update: jest
+          .fn()
+          .mockResolvedValue({ id: 'u1', agencyId: 'agency-1', tokenVersion: 3 }),
+      },
+    };
+    const svc = new AuthService(
+      {} as any,
+      {} as any,
+      prisma as any,
+      undefined,
+      auditLogs as any,
+    );
+
+    const result = await svc.logout('u1');
+
+    expect(result).toEqual({ success: true });
+    expect(prisma.user.update).toHaveBeenCalledWith({
+      where: { id: 'u1' },
+      data: { tokenVersion: { increment: 1 } },
+    });
+    expect(auditLogs.log).toHaveBeenCalledWith(
+      'agency-1',
+      'u1',
+      'USER_LOGGED_OUT',
+      'USER',
+      'u1',
+      { tokenVersion: 2 },
+      { tokenVersion: 3, revokedAllSessions: true },
+    );
+  });
+
+  it('still bumps for an agency-less user and skips the audit row (no FK agency)', async () => {
+    const auditLogs = { log: jest.fn() };
+    const prisma = {
+      user: {
+        update: jest
+          .fn()
+          .mockResolvedValue({ id: 'root-1', agencyId: null, tokenVersion: 1 }),
+      },
+    };
+    const svc = new AuthService(
+      {} as any,
+      {} as any,
+      prisma as any,
+      undefined,
+      auditLogs as any,
+    );
+
+    await svc.logout('root-1');
+
+    expect(prisma.user.update).toHaveBeenCalledWith({
+      where: { id: 'root-1' },
+      data: { tokenVersion: { increment: 1 } },
+    });
+    expect(auditLogs.log).not.toHaveBeenCalled();
+  });
+
+  it('works when no audit service is injected', async () => {
+    const prisma = {
+      user: {
+        update: jest
+          .fn()
+          .mockResolvedValue({ id: 'u9', agencyId: 'agency-1', tokenVersion: 5 }),
+      },
+    };
+    const svc = new AuthService({} as any, {} as any, prisma as any);
+
+    await expect(svc.logout('u9')).resolves.toEqual({ success: true });
   });
 });

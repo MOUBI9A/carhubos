@@ -117,6 +117,11 @@ describe('Guardian PDF HTTP authorization with real JWT and capability guards', 
   let report: any;
   let render: jest.SpyInstance;
   const prisma: any = {
+    // P1-04 Slice 1: AuthGuard DB-checks User.tokenVersion; these test
+    // tokens are legacy (no `tv` claim), valid while DB value is 0.
+    user: {
+      findUnique: jest.fn().mockResolvedValue({ tokenVersion: 0 }),
+    },
     agencyMembership: {
       findUnique: jest.fn(({ where }: any) => {
         const membership = where.userId_agencyId;
