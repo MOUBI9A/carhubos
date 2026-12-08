@@ -63,19 +63,12 @@ describe('AiVisionService', () => {
   });
 
   describe('DEPLOY_STAGE hosted validation (P1-07)', () => {
-    it('unset DEPLOY_STAGE preserves simulation precedence in production (explicit simulation still wins)', async () => {
+    it('unset DEPLOY_STAGE with NODE_ENV=production fails closed for simulation', () => {
       delete process.env.DEPLOY_STAGE;
       process.env.NODE_ENV = 'production';
       process.env.AI_VISION_MODE = 'simulation';
-      const { service } = makeService();
-
-      const result = await service.analyzeVehicle(
-        'agency-a',
-        'car-1',
-        Buffer.from('image'),
-      );
-      expect(result).toEqual(
-        expect.objectContaining({ isSimulation: true }),
+      expect(() => makeService()).toThrow(
+        /AI_VISION_MODE=simulation is refused while DEPLOY_STAGE=production/,
       );
     });
 
@@ -135,19 +128,12 @@ describe('AiVisionService', () => {
       );
     });
 
-    it('unrecognised DEPLOY_STAGE preserves legacy simulation precedence in production', async () => {
+    it('unrecognised DEPLOY_STAGE with NODE_ENV=production fails closed for simulation', () => {
       process.env.DEPLOY_STAGE = 'development';
       process.env.NODE_ENV = 'production';
       process.env.AI_VISION_MODE = 'simulation';
-      const { service } = makeService();
-
-      const result = await service.analyzeVehicle(
-        'agency-a',
-        'car-1',
-        Buffer.from('image'),
-      );
-      expect(result).toEqual(
-        expect.objectContaining({ isSimulation: true }),
+      expect(() => makeService()).toThrow(
+        /AI_VISION_MODE=simulation is refused while DEPLOY_STAGE=production/,
       );
     });
   });

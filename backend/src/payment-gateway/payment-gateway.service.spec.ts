@@ -117,19 +117,19 @@ describe('PaymentGatewayService (provider selection + mock adapter)', () => {
     it('refuses to construct when NODE_ENV=production and PAYMENT_PROVIDER is unset (would silently default to MOCK)', () => {
       delete process.env.PAYMENT_PROVIDER;
       process.env.NODE_ENV = 'production';
-      expect(() => make()).toThrow(/PAYMENT_PROVIDER resolved to MOCK/i);
+      expect(() => make()).toThrow(/DEPLOY_STAGE=production requires PAYMENT_PROVIDER=DISABLED/);
     });
 
     it('refuses to construct when NODE_ENV=production and PAYMENT_PROVIDER is explicitly "mock"', () => {
       process.env.PAYMENT_PROVIDER = 'mock';
       process.env.NODE_ENV = 'production';
-      expect(() => make()).toThrow(/PAYMENT_PROVIDER resolved to MOCK/i);
+      expect(() => make()).toThrow(/DEPLOY_STAGE=production requires PAYMENT_PROVIDER=DISABLED/);
     });
 
     it('refuses to construct when NODE_ENV=production and PAYMENT_PROVIDER is unrecognized (falls back to MOCK)', () => {
       process.env.PAYMENT_PROVIDER = 'paypal';
       process.env.NODE_ENV = 'production';
-      expect(() => make()).toThrow(/PAYMENT_PROVIDER resolved to MOCK/i);
+      expect(() => make()).toThrow(/DEPLOY_STAGE=production requires PAYMENT_PROVIDER=DISABLED/);
     });
 
     it('allows DISABLED in production and rejects checkout/webhooks with 503', async () => {
@@ -149,10 +149,11 @@ describe('PaymentGatewayService (provider selection + mock adapter)', () => {
       expect(make().activeProvider).toBe('MOCK');
     });
 
-    it('allows a real provider (STRIPE) in production', () => {
+    it('fail-closed fallback: production without DEPLOY_STAGE rejects a real provider until its contract gate', () => {
+      delete process.env.DEPLOY_STAGE;
       process.env.PAYMENT_PROVIDER = 'stripe';
       process.env.NODE_ENV = 'production';
-      expect(make().activeProvider).toBe('STRIPE');
+      expect(() => make()).toThrow(/DEPLOY_STAGE=production requires PAYMENT_PROVIDER=DISABLED/);
     });
   });
 
