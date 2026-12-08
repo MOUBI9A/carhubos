@@ -5,8 +5,10 @@ import {
   Param,
   Patch,
   Post,
+  Res,
   UseGuards,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { AccidentsService } from './accidents.service';
 import { CreateAccidentDto, UpdateAccidentDto } from './dto/accidents.dto';
 import { AuthGuard } from '../auth/auth.guard';
@@ -35,6 +37,32 @@ export class AccidentsController {
   @RequireCapabilities('fleet.view')
   findAll(@CurrentUser() user: any) {
     return this.accidentsService.findAll(user.agencyId);
+  }
+
+  /**
+   * Streams the dossier as a PDF (same Puppeteer pipeline as the booking
+   * contract, `pdf-engine`; ported from PR #13). Read-level capability —
+   * matches `findOne`/`findAll`, exporting a dossier isn't a mutation.
+   * Headers follow the work-orders PDF controller (`:id/pdf`).
+   */
+  @Get(':id/report')
+  @RequireCapabilities('fleet.view')
+  async getReport(
+    @CurrentUser() user: any,
+    @Param('id') id: string,
+    @Res() res: Response,
+  ) {
+    const pdfBuffer = await this.accidentsService.generateReportPdf(
+      user.agencyId,
+      id,
+    );
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="accident-${id.slice(0, 8)}.pdf"`,
+    );
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.send(pdfBuffer);
   }
 
   @Get(':id')
