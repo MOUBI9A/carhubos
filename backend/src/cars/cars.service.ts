@@ -63,9 +63,12 @@ export class CarsService {
    * paginated envelope { items, total, page, limit }.
    */
   async findAll(agencyId: string, query: ListCarsQueryDto = {}) {
-    const { page, limit, search } = query;
+    const { page, limit, search, status } = query;
 
     const where: Prisma.CarWhereInput = { agencyId };
+    if (status) {
+      where.status = status;
+    }
     if (search) {
       where.OR = [
         { brand: { contains: search, mode: 'insensitive' } },

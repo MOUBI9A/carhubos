@@ -1,8 +1,9 @@
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
-import { CreateCarDto } from '../cars/dto/cars.dto';
+import { CreateCarDto, ListCarsQueryDto } from '../cars/dto/cars.dto';
 import {
   CreateCustomerDto,
+  ListCustomersQueryDto,
   UpdateCustomerDto,
 } from '../customers/dto/customers.dto';
 import { UpdateBookingDto } from '../bookings/dto/bookings.dto';
@@ -55,6 +56,15 @@ describe('DTO enum constraints — reject bogus values, accept real ones', () =>
   it('UpdateCustomerDto.status rejects anything but ACTIVE/BLACKLISTED', async () => {
     expect(await errorsOn(plainToInstance(UpdateCustomerDto, { status: 'FOO' }), 'status')).toBe(true);
     expect(await errorsOn(plainToInstance(UpdateCustomerDto, { status: 'BLACKLISTED' }), 'status')).toBe(false);
+  });
+
+  it('ListCustomersQueryDto.status / ListCarsQueryDto.status reject bogus values, accept real ones', async () => {
+    expect(await errorsOn(plainToInstance(ListCustomersQueryDto, { status: 'FOO' }), 'status')).toBe(true);
+    expect(await errorsOn(plainToInstance(ListCustomersQueryDto, { status: 'BLACKLISTED' }), 'status')).toBe(false);
+    expect(await errorsOn(plainToInstance(ListCustomersQueryDto, {}), 'status')).toBe(false);
+    expect(await errorsOn(plainToInstance(ListCarsQueryDto, { status: 'SOLD' }), 'status')).toBe(true);
+    expect(await errorsOn(plainToInstance(ListCarsQueryDto, { status: 'OUT_OF_SERVICE' }), 'status')).toBe(false);
+    expect(await errorsOn(plainToInstance(ListCarsQueryDto, {}), 'status')).toBe(false);
   });
 
   it('UpdateBookingDto.status rejects an illegal lifecycle state', async () => {

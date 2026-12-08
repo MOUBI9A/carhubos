@@ -55,10 +55,15 @@ const FILTERS: Array<{ value: CarStatus | 'ALL'; label: string }> = [
 export default function FleetGuardian() {
   const t = useTranslations('ownerPages');
   const { showToast } = useToast();
-  const { data: cars, isLoading, error, refetch } = useFleet();
-
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<CarStatus | 'ALL'>('ALL');
+  // Status filtering is server-side; the unfiltered call backs the stats
+  // strip, which must count the whole fleet. No-arg useFleet() elsewhere
+  // (pickers) keeps the full-list contract.
+  const { data: cars, isLoading, error, refetch } = useFleet({
+    status: statusFilter === 'ALL' ? undefined : statusFilter,
+  });
+  const { data: allCars, isLoading: isAllLoading, refetch: refetchAll } = useFleet();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [form, setForm] = useState(INITIAL_FORM);
@@ -71,13 +76,12 @@ export default function FleetGuardian() {
     if (!cars) return [];
     const q = query.trim().toLowerCase();
     return cars.filter((car) => {
-      if (statusFilter !== 'ALL' && car.status !== statusFilter) return false;
       if (!q) return true;
       return `${car.brand} ${car.model} ${car.licensePlate}`
         .toLowerCase()
         .includes(q);
     });
-  }, [cars, query, statusFilter]);
+  }, [cars, query]);
 
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 12;
@@ -95,12 +99,12 @@ export default function FleetGuardian() {
 
   const stats = useMemo(() => {
     const counts = { total: 0, AVAILABLE: 0, RENTED: 0, MAINTENANCE: 0, OUT_OF_SERVICE: 0 };
-    for (const car of cars ?? []) {
+    for (const car of allCars ?? []) {
       counts.total++;
       counts[car.status] = (counts[car.status] ?? 0) + 1;
     }
     return counts;
-  }, [cars]);
+  }, [allCars]);
 
   const closeAddModal = () => {
     setIsAddModalOpen(false);
@@ -140,6 +144,7 @@ export default function FleetGuardian() {
       closeAddModal();
       showToast('success', 'Asset Registered', `${form.brand} ${form.model} added to your fleet.`);
       refetch();
+      refetchAll();
     } catch (err: any) {
       const msg = err?.response?.data?.message || 'Failed to register vehicle';
       showToast('danger', 'Registration Failed', Array.isArray(msg) ? msg.join(' ') : String(msg));
@@ -183,7 +188,7 @@ export default function FleetGuardian() {
       </header>
 
       {/* ═══════ Stats strip ═══════ */}
-      {isLoading ? (
+      {isLoading || isAllLoading ? (
         <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
           {Array.from({ length: 5 }).map((_, i) => (
             <Skeleton key={i} className="h-20 rounded-2xl" />
@@ -250,7 +255,7 @@ export default function FleetGuardian() {
             <SkeletonCard key={i} />
           ))}
         </div>
-      ) : (cars?.length ?? 0) === 0 ? (
+      ) : (allCars?.length ?? 0) === 0 ? (
         <Card className="flex flex-col items-center gap-5 py-14 text-center">
           <AgencyImage slot="empty" alt="" ratio="1 / 1" rounded="rounded-2xl" className="w-20" />
           <div>

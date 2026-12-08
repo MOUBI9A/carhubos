@@ -301,4 +301,32 @@ describe('CustomersService.findAll — legacy bare-array path (P2 backlog)', () 
     expect(findMany.mock.calls[0][0].skip).toBe(10);
     expect(result).toEqual({ items: [], total: 0, page: 2, limit: 10 });
   });
+
+  it('filters by status in the WHERE (agency-scoped), bare-array shape preserved', async () => {
+    const findMany = jest.fn().mockResolvedValue([]);
+    const svc = new CustomersService({ customer: { findMany } } as any, makeAudit() as any);
+
+    const result = await svc.findAll(AGENCY, { status: 'BLACKLISTED' });
+
+    expect(Array.isArray(result)).toBe(true);
+    expect(findMany.mock.calls[0][0].where).toEqual({ agencyId: AGENCY, status: 'BLACKLISTED' });
+    expect(findMany.mock.calls[0][0].take).toBe(500);
+  });
+
+  it('combines status with search and scopes the paginated count by both', async () => {
+    const findMany = jest.fn().mockResolvedValue([]);
+    const count = jest.fn().mockResolvedValue(0);
+    const prisma = {
+      customer: { findMany, count },
+      $transaction: jest.fn((ops: any[]) => Promise.all(ops)),
+    };
+    const svc = new CustomersService(prisma as any, makeAudit() as any);
+
+    await svc.findAll(AGENCY, { page: 1, limit: 20, search: 'amina', status: 'ACTIVE' });
+
+    const where = findMany.mock.calls[0][0].where;
+    expect(where).toMatchObject({ agencyId: AGENCY, status: 'ACTIVE' });
+    expect(where.OR).toHaveLength(3);
+    expect(count.mock.calls[0][0].where).toEqual(where);
+  });
 });

@@ -49,10 +49,14 @@ const inputCls =
 export default function CustomersPage() {
   const t = useTranslations('ownerPages');
   const { showToast } = useToast();
-  const { data: customers, isLoading, error, refetch } = useCustomers();
-
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<CustomerStatus | 'ALL'>('ALL');
+  // Status filtering is server-side; the unfiltered call backs the stats
+  // strip + CSV export, which must reflect the whole directory.
+  const { data: customers, isLoading, error, refetch } = useCustomers({
+    status: statusFilter === 'ALL' ? undefined : statusFilter,
+  });
+  const { data: allCustomers, isLoading: isAllLoading, refetch: refetchAll } = useCustomers();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [form, setForm] = useState(INITIAL_FORM);
@@ -65,23 +69,22 @@ export default function CustomersPage() {
     if (!customers) return [];
     const q = query.trim().toLowerCase();
     return customers.filter((c) => {
-      if (statusFilter !== 'ALL' && c.status !== statusFilter) return false;
       if (!q) return true;
       return `${c.firstName} ${c.lastName} ${c.phone} ${c.email ?? ''} ${c.identityNumber}`
         .toLowerCase()
         .includes(q);
     });
-  }, [customers, query, statusFilter]);
+  }, [customers, query]);
 
   const stats = useMemo(() => {
-    const list = customers ?? [];
+    const list = allCustomers ?? [];
     return {
       total: list.length,
       active: list.filter((c) => c.status === 'ACTIVE').length,
       blacklisted: list.filter((c) => c.status === 'BLACKLISTED').length,
       totalBookings: list.reduce((sum, c) => sum + (c._count?.bookings ?? 0), 0),
     };
-  }, [customers]);
+  }, [allCustomers]);
 
   const closeAddModal = () => {
     setIsAddModalOpen(false);
@@ -108,6 +111,7 @@ export default function CustomersPage() {
       closeAddModal();
       showToast('success', 'Client Registered', `${form.firstName} ${form.lastName} added to your directory.`);
       refetch();
+      refetchAll();
     } catch (err: any) {
       const msg = err?.response?.data?.message || 'Failed to register client';
       showToast('danger', 'Registration Failed', Array.isArray(msg) ? msg.join(' ') : String(msg));
@@ -117,7 +121,7 @@ export default function CustomersPage() {
   };
 
   const exportCsv = () => {
-    const list = customers ?? [];
+    const list = allCustomers ?? [];
     if (list.length === 0) {
       showToast('info', 'Nothing to Export', 'Register clients first, then export the directory.');
       return;
@@ -194,7 +198,7 @@ export default function CustomersPage() {
       </header>
 
       {/* ═══════ Stats strip ═══════ */}
-      {isLoading ? (
+      {isLoading || isAllLoading ? (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {Array.from({ length: 4 }).map((_, i) => (
             <Skeleton key={i} className="h-20 rounded-2xl" />
@@ -264,7 +268,7 @@ export default function CustomersPage() {
             </div>
           ))}
         </Card>
-      ) : (customers?.length ?? 0) === 0 ? (
+      ) : (allCustomers?.length ?? 0) === 0 ? (
         <Card className="flex flex-col items-center gap-5 py-14 text-center">
           <AgencyImage slot="empty" alt="" ratio="1 / 1" rounded="rounded-2xl" className="w-20" />
           <div>

@@ -45,9 +45,12 @@ export class CustomersService {
    * paginated envelope { items, total, page, limit }.
    */
   async findAll(agencyId: string, query: ListCustomersQueryDto = {}) {
-    const { page, limit, search } = query;
+    const { page, limit, search, status } = query;
 
     const where: Prisma.CustomerWhereInput = { agencyId };
+    if (status) {
+      where.status = status;
+    }
     if (search) {
       // Postgres 'contains' is case-sensitive by default — mode:'insensitive'
       // on the name fields so e.g. "amine" still finds "Amine" (previously

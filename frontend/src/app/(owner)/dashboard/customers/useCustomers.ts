@@ -2,9 +2,10 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import api from '@/lib/api';
-import type { Customer } from './types';
+import type { Customer, CustomerStatus } from './types';
 
-export function useCustomers() {
+export function useCustomers(options?: { status?: CustomerStatus }) {
+  const status = options?.status;
   const [data, setData] = useState<Customer[] | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -15,7 +16,12 @@ export function useCustomers() {
       // Skeleton only on first load; refetches update in place
       if (!hasLoadedRef.current) setIsLoading(true);
       setError(null);
-      const res = await api.get<Customer[]>('/customers');
+      // Status is filtered server-side when provided; omitting it keeps
+      // the full-list bare-array contract for pickers/stats consumers.
+      const res = await api.get<Customer[]>(
+        '/customers',
+        status ? { params: { status } } : undefined,
+      );
       setData(res.data);
       hasLoadedRef.current = true;
     } catch (err: any) {
@@ -26,7 +32,7 @@ export function useCustomers() {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [status]);
 
   useEffect(() => {
     fetchData();
