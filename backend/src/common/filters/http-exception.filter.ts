@@ -8,10 +8,18 @@ import {
 } from '@nestjs/common';
 import { Response } from 'express';
 import { RequestWithId } from '../middleware/request-id.middleware';
+import { captureException } from '../sentry/sentry';
 
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
   private readonly logger = new Logger('ExceptionFilter');
+
+  // The capture port is injectable for tests; production wiring in
+  // main.ts relies on the default `common/sentry` port, which is a
+  // no-op until a valid SENTRY_DSN is configured.
+  constructor(
+    private readonly captureError: typeof captureException = captureException,
+  ) {}
 
   catch(exception: unknown, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
@@ -50,6 +58,22 @@ export class AllExceptionsFilter implements ExceptionFilter {
       },
       exception instanceof Error ? exception.stack : undefined,
     );
+
+    // Error tracking (P1-06 Slice 2): report 5xx only — handled 4xx are
+    // expected client errors (design §4.2 sampling: 100% of unhandled
+    // 5xx, 0% of handled 4xx). The port scrubs the error and attaches
+    // only allowlisted context (source/status/method/query-free path/
+    // requestId); no request body, headers or secrets are passed here.
+    // It is a no-op while no valid SENTRY_DSN is configured.
+    if (status >= 500) {
+      this.captureError(exception, {
+        source: 'http_exception',
+        requestId: request.requestId,
+        statusCode: status,
+        method: request.method,
+        path: safePath,
+      });
+    }
 
     response.status(status).json({
       ...(typeof message === 'object' ? message : { message }),
