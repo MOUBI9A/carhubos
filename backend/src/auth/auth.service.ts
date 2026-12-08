@@ -623,7 +623,7 @@ export class AuthService {
           'USER_ACCOUNT_DELETED',
           'USER',
           user.id,
-          { email: user.email, name: user.name, role: user.role, reason },
+          { role: user.role, reason },
           { status: 'DELETED_AND_SCRUBBED' },
         );
       }

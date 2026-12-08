@@ -181,3 +181,37 @@ describe('Twilio Guardian controlled notification delivery states', () => {
     expect(create).toHaveBeenCalledTimes(1);
   });
 });
+
+/** R-01: WhatsApp send logs must carry neither the full phone nor the body. */
+describe('TwilioService.sendWhatsAppMessage — log redaction (R-01)', () => {
+  const BODY = 'Overdue SECRET-PLATE-999 customer Victim SecretName';
+  const PHONE = '+212' + '612345678';
+
+  it('real path: logs only the masked number, never the message body', async () => {
+    const { service, create } = setup();
+    create.mockResolvedValue({ sid: 'SM-test' });
+    const logger = { log: jest.fn(), warn: jest.fn(), error: jest.fn() };
+    (service as any).logger = logger;
+
+    await service.sendWhatsAppMessage(PHONE, BODY);
+
+    const logged = logger.log.mock.calls.map((c: any[]) => String(c[0])).join('\n');
+    expect(logged).toContain('***5678');
+    expect(logged).not.toContain('612345678');
+    expect(logged).not.toContain(BODY);
+    expect(logged).not.toContain('SECRET-PLATE-999');
+  });
+
+  it('mock path: logs only the masked number and the body length', async () => {
+    const { service } = setup({ TWILIO_ACCOUNT_SID: undefined });
+    const logger = { log: jest.fn(), warn: jest.fn(), error: jest.fn() };
+    (service as any).logger = logger;
+
+    await service.sendWhatsAppMessage(PHONE, BODY);
+
+    const logged = logger.log.mock.calls.map((c: any[]) => String(c[0])).join('\n');
+    expect(logged).toContain(`bodyLength=${BODY.length}`);
+    expect(logged).not.toContain('612345678');
+    expect(logged).not.toContain(BODY);
+  });
+});

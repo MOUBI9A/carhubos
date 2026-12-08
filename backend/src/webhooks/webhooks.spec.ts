@@ -9,6 +9,7 @@ import { WebhooksController } from './webhooks.controller';
 import { WebhooksService } from './webhooks.service';
 import { CapabilitiesGuard } from '../common/guards/capabilities.guard';
 import { CAPABILITIES_KEY } from '../common/decorators/require-capabilities.decorator';
+import axios from 'axios';
 
 /**
  * Boundary + validation coverage for finding #6 (webhooks SSRF). The
@@ -197,5 +198,57 @@ describe('WebhooksService.trigger — exception safety', () => {
     await service.trigger('agency-a', 'BOOKING_CREATED', { id: 'b1' });
 
     expect(sendSpy).toHaveBeenCalledTimes(1);
+  });
+});
+
+/** R-05: webhook logs carry scheme+host only — no path, query or credentials. */
+describe('WebhooksService — log redaction (R-05)', () => {
+  const SECRET_URL =
+    'https://user:pass@hooks.example.com:8443/incoming?token=supersecret123';
+  const originalPost = axios.post.bind(axios);
+
+  afterEach(() => {
+    (axios as any).post = originalPost;
+    jest.restoreAllMocks();
+  });
+
+  function makeService(subscriptions: any[]) {
+    const findMany = jest.fn().mockResolvedValue(subscriptions);
+    const service = new WebhooksService({
+      webhookSubscription: { findMany },
+    } as any);
+    const logger = { log: jest.fn(), error: jest.fn(), warn: jest.fn() };
+    (service as any).logger = logger;
+    return { service, logger };
+  }
+
+  it('success log reduces the destination URL to scheme + host', async () => {
+    (axios as any).post = jest.fn().mockResolvedValue({ status: 200 });
+    const { service, logger } = makeService([{ url: SECRET_URL }]);
+
+    await service.trigger('agency-a', 'BOOKING_CREATED', { id: 'b1' });
+    // sendPayload is fire-and-forget from trigger(); let it settle.
+    await new Promise((resolve) => setImmediate(resolve));
+
+    const logged = logger.log.mock.calls.map((c: any[]) => String(c[0])).join('\n');
+    expect(logged).toContain('https://hooks.example.com:8443');
+    expect(logged).not.toContain('supersecret123');
+    expect(logged).not.toContain('incoming');
+    expect(logged).not.toContain('user:pass');
+  });
+
+  it('failure log reduces the destination URL to scheme + host', async () => {
+    const { service, logger } = makeService([{ url: SECRET_URL }]);
+    jest
+      .spyOn(service as any, 'sendPayload')
+      .mockRejectedValue(new Error('connect failed'));
+
+    await service.trigger('agency-a', 'BOOKING_CREATED', { id: 'b1' });
+    await new Promise((resolve) => setImmediate(resolve));
+
+    const logged = logger.error.mock.calls.map((c: any[]) => String(c[0])).join('\n');
+    expect(logged).toContain('https://hooks.example.com:8443');
+    expect(logged).not.toContain('supersecret123');
+    expect(logged).not.toContain('incoming');
   });
 });

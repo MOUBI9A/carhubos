@@ -9,6 +9,7 @@ import {
   CreateAutomationDto,
   UpdateAutomationDto,
 } from './dto/automations.dto';
+import { redactPlate } from '../common/redaction';
 
 @Injectable()
 export class AutomationsService {
@@ -97,7 +98,7 @@ export class AutomationsService {
 
     for (const doc of expiringSoon) {
       this.logger.warn(
-        `Document ${doc.type} for car ${doc.car.licensePlate} is expiring soon!`,
+        `Document ${doc.type} for car ${doc.car.id} (${redactPlate(doc.car.licensePlate)}) is expiring soon!`,
       );
 
       // 1. Create an automated task for employees
@@ -171,7 +172,7 @@ export class AutomationsService {
       if (!markedOverdue.count) continue;
 
       this.logger.error(
-        `Booking ${booking.id} is OVERDUE! Customer: ${booking.customer.firstName}`,
+        `Booking ${booking.id} is OVERDUE! Customer: ${booking.customerId ?? booking.customer?.id ?? '[redacted-customer]'}`,
       );
 
       // 1. Create urgent task

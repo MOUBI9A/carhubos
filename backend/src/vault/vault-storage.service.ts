@@ -4,6 +4,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { redactStoragePath, redactText } from '../common/redaction';
 
 /**
  * Thin wrapper around Supabase Storage — the only place in the app that talks
@@ -57,7 +58,7 @@ export class VaultStorageService {
 
     if (error) {
       this.logger.error(
-        `Supabase upload failed for ${storagePath}: ${error.message}`,
+        `Supabase upload failed for ${redactStoragePath(storagePath, this.getBucket())}: ${redactText(error.message)}`,
       );
       throw new ServiceUnavailableException('Failed to store the file.');
     }
@@ -110,7 +111,7 @@ export class VaultStorageService {
 
     if (error || !data?.signedUrl) {
       this.logger.error(
-        `Supabase signed-URL failed for ${storagePath}: ${error?.message}`,
+        `Supabase signed-URL failed for ${redactStoragePath(storagePath, this.getBucket())}: ${redactText(error?.message ?? '')}`,
       );
       throw new ServiceUnavailableException(
         'Failed to generate a download link.',
@@ -132,7 +133,7 @@ export class VaultStorageService {
 
     if (error) {
       this.logger.error(
-        `Supabase remove failed for ${storagePath}: ${error.message}`,
+        `Supabase remove failed for ${redactStoragePath(storagePath, this.getBucket())}: ${redactText(error.message)}`,
       );
     }
   }
