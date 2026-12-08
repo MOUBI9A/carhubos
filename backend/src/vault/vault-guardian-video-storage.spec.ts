@@ -367,6 +367,49 @@ describe('Guardian signed TUS authorization and streamed object verification', (
     expect(fetchMock.mock.calls[0][1].signal.aborted).toBe(true);
   });
 
+  it('streams the exact object in chunks for scanning without retaining it', async () => {
+    const bytes = mp4();
+    fetchMock.mockResolvedValue(
+      streamResponse(
+        [bytes.subarray(0, 5), bytes.subarray(5, 20), bytes.subarray(20)],
+        { 'content-length': String(bytes.length) },
+      ).response,
+    );
+    const received: Buffer[] = [];
+    for await (const chunk of new VaultStorageService().streamGuardianVideo(
+      PATH,
+      bytes.length,
+    ))
+      received.push(chunk);
+    expect(Buffer.concat(received).equals(bytes)).toBe(true);
+    expect(bucketApi.createSignedUrl).toHaveBeenCalledWith(PATH, 300);
+    expect(bucketApi.download).not.toHaveBeenCalled();
+  });
+
+  it('rejects a truncated scan stream as retryable incomplete', async () => {
+    fetchMock.mockResolvedValue(streamResponse([mp4().subarray(0, 30)]).response);
+    await expect(async () => {
+      for await (const _chunk of new VaultStorageService().streamGuardianVideo(
+        PATH,
+        40,
+      )) {
+        // drain
+      }
+    }).rejects.toThrow('Inspection video is incomplete.');
+  });
+
+  it('rejects an over-size scan stream before trusting its bytes', async () => {
+    fetchMock.mockResolvedValue(streamResponse([mp4()]).response);
+    await expect(async () => {
+      for await (const _chunk of new VaultStorageService().streamGuardianVideo(
+        PATH,
+        10,
+      )) {
+        // drain
+      }
+    }).rejects.toBeInstanceOf(BadRequestException);
+  });
+
   it('deletes only an exact Guardian video path from the private bucket', async () => {
     await new VaultStorageService().removeGuardianAbandonedVideo(PATH);
     expect(getBucket).toHaveBeenCalledWith('vault-files');

@@ -2,12 +2,19 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  Logger,
   NotFoundException,
+  Optional,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
 import { GuardianUploadIntent, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { VaultStorageService } from '../vault/vault-storage.service';
+import {
+  ClamavUnavailableError,
+  GuardianVideoScanService,
+} from './guardian-video-scan.service';
 
 export const ZONES = [
   'FRONT_BUMPER',
@@ -65,10 +72,18 @@ type VideoInit = {
 
 @Injectable()
 export class GuardianService {
+  private readonly logger = new Logger(GuardianService.name);
+  private readonly scanner: GuardianVideoScanService;
+
   constructor(
     private prisma: PrismaService,
     private storage: VaultStorageService,
-  ) {}
+    @Optional() scanner?: GuardianVideoScanService,
+  ) {
+    // Optional third argument keeps existing manual constructions (unit
+    // fixtures) working; production/module wiring injects the provider.
+    this.scanner = scanner ?? new GuardianVideoScanService();
+  }
   /** Serialize all mutations on the report row, then re-read state inside the transaction.
    * This also makes findings, approval revisions and audit events commit together. */
   private mutate<T>(
@@ -78,7 +93,7 @@ export class GuardianService {
     return this.prisma.$transaction(
       async (tx) => {
         await tx.$queryRaw`SELECT id FROM "GuardianReport" WHERE id = ${id} FOR UPDATE`;
-        return work(new GuardianService(tx as PrismaService, this.storage));
+        return work(new GuardianService(tx as PrismaService, this.storage, this.scanner));
       },
       { timeout: 60000 },
     );
@@ -113,7 +128,7 @@ export class GuardianService {
         SELECT id FROM "GuardianReport"
         WHERE id = ${reportId} AND "agencyId" = ${agencyId} FOR UPDATE`;
         if (!rows.length) this.missing();
-        return work(new GuardianService(tx as PrismaService, this.storage));
+        return work(new GuardianService(tx as PrismaService, this.storage, this.scanner));
       },
       { timeout: 15000 },
     );
@@ -143,6 +158,9 @@ export class GuardianService {
       revisionAtInit: intent.revisionAtInit,
       expiresAt: intent.expiresAt,
       status: intent.status,
+      scanStatus: intent.scanStatus,
+      scannedAt: intent.scannedAt,
+      scanEngineVersion: intent.scanEngineVersion,
     };
   }
 
@@ -176,6 +194,12 @@ export class GuardianService {
     },
     intent: GuardianUploadIntent,
   ) {
+    // An infected object can never become evidence, whatever the mode now
+    // is. Cancellation (and the orphan sweeper) remain available.
+    if (intent.scanStatus === 'INFECTED')
+      throw new BadRequestException(
+        'Inspection video failed malware scanning and cannot be used as evidence.',
+      );
     if (intent.status !== 'PENDING' || intent.expiresAt.getTime() <= Date.now())
       throw new ConflictException(
         'Upload expired or canceled. Cancel it and select the video again.',
@@ -243,6 +267,7 @@ export class GuardianService {
           revisionAtInit: report.revision,
           phaseAtInit: report.phase,
           bookingId: report.bookingId,
+          scanStatus: 'UNSCANNED',
           expiresAt: new Date(Date.now() + 2 * 60 * 60 * 1000),
         },
       });
@@ -324,6 +349,31 @@ export class GuardianService {
     };
   }
 
+  /**
+   * Durably record a scan outcome that must survive the failed finalize
+   * (INFECTED, or a retryable PENDING after a scanner failure). Guarded by
+   * intent status so a concurrent cancel/completion is never overwritten;
+   * terminal scan states are never rewritten by a later attempt.
+   */
+  private async recordScanAttempt(
+    intentId: string,
+    outcome: {
+      scanStatus: 'PENDING' | 'INFECTED';
+      scannedAt: Date;
+      scanEngineVersion: string | null;
+      scanResultDetail: string;
+    },
+  ): Promise<void> {
+    await this.prisma.guardianUploadIntent.updateMany({
+      where: {
+        id: intentId,
+        status: 'PENDING',
+        scanStatus: { in: ['UNSCANNED', 'PENDING'] },
+      },
+      data: outcome,
+    });
+  }
+
   /** Remote bytes are verified outside the SQL lock to bound lock duration.
    * A second scoped lock rechecks every precondition and commits evidence + revision
    * + event + completion atomically. Competing finalizers replay the same result. */
@@ -355,6 +405,76 @@ export class GuardianService {
       prepared.intent.storagePath,
       prepared.intent.expectedSizeBytes,
     );
+    // Malware scanning (outside the SQL lock, like verification).
+    // GUARDIAN_VIDEO_SCAN_MODE=required: CLEAN is required for evidence;
+    // INFECTED is durably marked and rejected; scanner failures fail closed
+    // (503) leaving the intent completable on retry. Mode off (default,
+    // local/back-compat): proceed as before and record SKIPPED + warn.
+    // An invalid mode value also fails closed rather than silently skipping.
+    const scanMode = this.scanner.mode();
+    if (scanMode === 'invalid')
+      throw new ServiceUnavailableException(
+        'Guardian video scanning is misconfigured. Retry after it is fixed.',
+      );
+    let scanOutcome: {
+      scanStatus: 'CLEAN' | 'SKIPPED';
+      scannedAt: Date;
+      scanEngineVersion: string | null;
+      scanResultDetail: string;
+    };
+    if (scanMode === 'required') {
+      let scanned;
+      try {
+        scanned = await this.scanner.scan(
+          this.storage.streamGuardianVideo(
+            prepared.intent.storagePath,
+            prepared.intent.expectedSizeBytes,
+          ),
+          { maxBytes: prepared.intent.expectedSizeBytes },
+        );
+      } catch (error) {
+        if (error instanceof ClamavUnavailableError) {
+          await this.recordScanAttempt(prepared.intent.id, {
+            scanStatus: 'PENDING',
+            scannedAt: new Date(),
+            scanEngineVersion: null,
+            scanResultDetail: error.message.slice(0, 500),
+          });
+          throw new ServiceUnavailableException(
+            'Malware scanning is unavailable. Retry finalizing the upload shortly.',
+          );
+        }
+        throw error;
+      }
+      const scannedAt = new Date();
+      if (scanned.status === 'INFECTED') {
+        await this.recordScanAttempt(prepared.intent.id, {
+          scanStatus: 'INFECTED',
+          scannedAt,
+          scanEngineVersion: scanned.engineVersion,
+          scanResultDetail: scanned.detail.slice(0, 500),
+        });
+        throw new BadRequestException(
+          'Inspection video failed malware scanning and cannot be used as evidence.',
+        );
+      }
+      scanOutcome = {
+        scanStatus: 'CLEAN',
+        scannedAt,
+        scanEngineVersion: scanned.engineVersion,
+        scanResultDetail: scanned.detail.slice(0, 500),
+      };
+    } else {
+      this.logger.warn(
+        `Guardian video scan skipped for intent ${prepared.intent.id} (GUARDIAN_VIDEO_SCAN_MODE=off).`,
+      );
+      scanOutcome = {
+        scanStatus: 'SKIPPED',
+        scannedAt: new Date(),
+        scanEngineVersion: null,
+        scanResultDetail: 'Scan skipped: GUARDIAN_VIDEO_SCAN_MODE=off',
+      };
+    }
     // Never delete on a transaction failure: another finalizer may have committed
     // the identical path. Invalid/incomplete objects remain pending for retry/cancel.
     return this.videoMutation(actorId, agencyId, reportId, async (s) => {
@@ -395,6 +515,10 @@ export class GuardianService {
           status: 'COMPLETED',
           evidenceId: evidence.id,
           completedRevision: changed.revision,
+          scanStatus: scanOutcome.scanStatus,
+          scannedAt: scanOutcome.scannedAt,
+          scanEngineVersion: scanOutcome.scanEngineVersion,
+          scanResultDetail: scanOutcome.scanResultDetail,
         },
       });
       await s.log(
@@ -643,7 +767,7 @@ export class GuardianService {
     this.requireScope(actorId);
     // Creation and its first audit event must commit or roll back together.
     return this.prisma.$transaction((tx) =>
-      new GuardianService(tx as PrismaService, this.storage).createLocked(
+      new GuardianService(tx as PrismaService, this.storage, this.scanner).createLocked(
         agencyId,
         actorId,
         input,
