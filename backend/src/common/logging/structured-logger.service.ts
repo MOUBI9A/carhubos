@@ -95,6 +95,7 @@ function isSensitiveKey(key: string): boolean {
 /** Pattern-scrub obvious secrets/PII inside free text. */
 export function scrubString(value: string): string {
   return value
+    .replace(/(\/estimates\/)[^/\s"'?]+/g, `$1${REDACTED}`)
     .replace(
       /\b(password|passwd|pwd|token|secret|api[_-]?key|authorization|cookie)\b(\s*[:=]\s*)("[^"]*"|'[^']*'|\S+)/gi,
       `$1$2${REDACTED}`,
