@@ -17,6 +17,12 @@ import * as crypto from 'crypto';
 import { LoginDto, RegisterDto, ResendVerificationDto, DeleteAccountDto } from './dto/auth.dto';
 import { ROLE_PRESETS } from '../common/capabilities';
 import { DEFAULT_PLAN_KEY, TRIAL_DAYS } from '../common/plans';
+import {
+  PRIVILEGED_MFA_ROLES,
+  computeMfaRequiredFrom,
+  isMfaEnrollmentRequired,
+  isTotpEnabled,
+} from './mfa/totp.util';
 
 @Injectable()
 export class AuthService {
@@ -382,6 +388,12 @@ export class AuthService {
       onboardingStatus: user.agency?.onboardingStatus,
       // P1-04 Slice 1: token-version claim (design PR #60 §5.3).
       tv: user.tokenVersion ?? 0,
+      // P1-04 Slice 2: this path (verify-email / exit-impersonation) is
+      // password-only, so it must never claim a satisfied second factor.
+      // For a TOTP-enrolled user AuthGuard will reject this token on
+      // business routes until a password login + MFA verify mints a
+      // satisfied one — fail closed by construction.
+      mfaSatisfied: false,
     };
     return {
       access_token: await this.jwtService.signAsync(payload),
@@ -422,6 +434,113 @@ export class AuthService {
       if (!agency) {
         throw new UnauthorizedException('Invalid credentials');
       }
+    }
+
+    // ── P1-04 Slice 2 MFA second step (design PR #60 §5.2 step 1) ───────
+    // Privileged (ROOT_ADMIN/OWNER) users who are TOTP-enrolled, and
+    // privileged users whose enrolment is now required (ROOT_ADMIN
+    // always; OWNER once the persisted grace anchor has passed), do NOT
+    // get a full session from the password alone: they get a short-lived
+    // challenge token (`mfaPending`, 10 min — design §4 Phase 1) that
+    // AuthGuard rejects on every route except MFA enrol/verify, /auth/me
+    // and logout. Completing POST /auth/mfa/verify (or enrol+confirm)
+    // exchanges it for the full session.
+    //
+    // OWNER grace (founder decision 2026-12-08): the first post-deploy
+    // login of an unenrolled OWNER arms `mfaRequiredFrom` =
+    // now + MFA_ENROLLMENT_GRACE_DAYS (default 30) and, while that date
+    // is still in the future, issues a normal full session (flagged via
+    // the response fields below so the frontend can prompt enrolment).
+    const responseUser = {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      role: user.role,
+      agencyId: user.agencyId,
+      isVerified: user.isVerified,
+      onboardingStatus: agency?.onboardingStatus,
+      onboardingCurrentStep: agency?.onboardingCurrentStep,
+    };
+    const isPrivileged = (PRIVILEGED_MFA_ROLES as readonly string[]).includes(
+      user.role,
+    );
+    if (isPrivileged) {
+      const now = new Date();
+      let mfaRequiredFrom: Date | null = (user as any).mfaRequiredFrom
+        ? new Date((user as any).mfaRequiredFrom)
+        : null;
+      if (
+        user.role === 'OWNER' &&
+        !isTotpEnabled(user as any) &&
+        !mfaRequiredFrom
+      ) {
+        mfaRequiredFrom = computeMfaRequiredFrom(now);
+        // Best-effort anchor persistence: in production Prisma always
+        // has user.update; unit harnesses with partial mocks skip it and
+        // simply re-arm on the next login.
+        if (typeof this.prisma?.user?.update === 'function') {
+          await this.prisma.user.update({
+            where: { id: user.id },
+            data: { mfaRequiredFrom },
+          });
+        }
+      }
+      const enrolled = isTotpEnabled(user as any);
+      const required = enrolled || isMfaEnrollmentRequired(
+        { ...(user as any), mfaRequiredFrom },
+        now,
+      );
+      if (required) {
+        const challengePayload = {
+          sub: user.id,
+          email: user.email,
+          role: user.role,
+          agencyId: user.agencyId,
+          isVerified: user.isVerified,
+          onboardingStatus: agency?.onboardingStatus,
+          tv: (user as any).tokenVersion ?? 0,
+          mfaPending: true,
+          mfaRequired: true,
+        };
+        const mfaChallengeToken = await this.jwtService.signAsync(
+          challengePayload,
+          { expiresIn: '10m' },
+        );
+        return {
+          access_token: mfaChallengeToken,
+          mfaChallengeToken,
+          mfaRequired: true,
+          mfaEnrolled: enrolled,
+          ...(mfaRequiredFrom
+            ? { mfaRequiredFrom: mfaRequiredFrom.toISOString() }
+            : {}),
+          user: responseUser,
+        };
+      }
+      // In-grace OWNER (or, defensively, any privileged user not yet
+      // required): full session, with the deadline surfaced for the
+      // frontend enrolment prompt. `mfaSatisfied: false` is explicit so
+      // the guard's claim check is unambiguous once the user enrols.
+      const payload = {
+        sub: user.id,
+        email: user.email,
+        role: user.role,
+        agencyId: user.agencyId,
+        isVerified: user.isVerified,
+        onboardingStatus: agency?.onboardingStatus,
+        tv: (user as any).tokenVersion ?? 0,
+        mfaSatisfied: false,
+      };
+      return {
+        access_token: await this.jwtService.signAsync(payload),
+        ...(mfaRequiredFrom
+          ? {
+              mfaRequiredFrom: mfaRequiredFrom.toISOString(),
+              mfaGraceEndsAt: mfaRequiredFrom.toISOString(),
+            }
+          : {}),
+        user: responseUser,
+      };
     }
 
     const payload = {
@@ -593,6 +712,14 @@ export class AuthService {
         where: { userId: user.id },
       });
 
+      // 1b. P1-04 Slice 2: an anonymized account must not retain a live
+      // second factor — drop recovery codes and clear the TOTP material.
+      if ((tx as any).mfaRecoveryCode?.deleteMany) {
+        await tx.mfaRecoveryCode.deleteMany({
+          where: { userId: user.id },
+        });
+      }
+
       // 2. Revoke all active consent grants
       await tx.consentGrant.updateMany({
         where: { grantorUserId: user.id },
@@ -642,6 +769,14 @@ export class AuthService {
           qrHash: null,
           isVerified: false,
           emailVerifiedAt: null,
+          // P1-04 Slice 2: clear all TOTP material on scrub.
+          totpSecretEncrypted: null,
+          totpEnabledAt: null,
+          totpLastUsedStep: null,
+          totpLastUsedAt: null,
+          totpFailedAttempts: 0,
+          totpLockedUntil: null,
+          mfaRequiredFrom: null,
           // P1-04 Slice 1 §5.3: revoking sessions on account scrub — the
           // randomized password above plus this bump kill outstanding JWTs.
           tokenVersion: { increment: 1 },

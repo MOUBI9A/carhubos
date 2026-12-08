@@ -12,6 +12,8 @@ import { Request } from 'express';
 import { PrismaService } from '../prisma/prisma.service';
 import { ALLOW_UNVERIFIED_KEY } from '../common/decorators/allow-unverified.decorator';
 import { ALLOW_INCOMPLETE_ONBOARDING_KEY } from '../common/decorators/allow-incomplete-onboarding.decorator';
+import { ALLOW_MFA_PENDING_KEY } from '../common/decorators/allow-mfa-pending.decorator';
+import { PRIVILEGED_MFA_ROLES } from './mfa/totp.util';
 
 const JWT_SECRET = process.env.JWT_SECRET;
 if (!JWT_SECRET) {
@@ -63,6 +65,13 @@ export class AuthGuard implements CanActivate {
     // skipped, preserving the prior stateless behaviour in those harnesses.
     // Legacy pre-deploy tokens carry no `tv` claim: treated as 0, so they
     // stay valid only while the DB value is still 0 (rollout window).
+    //
+    // Slice 2 widens the same lookup with the MFA columns so the MFA gate
+    // below needs no second query. Mock DB rows in legacy specs that only
+    // carry `tokenVersion` read as "not enrolled" (undefined fields) and
+    // keep passing — enrolment state is only ever asserted from a real
+    // `totpEnabledAt` timestamp.
+    let dbUserForMfa: any = null;
     if (this.prisma) {
       if (!payload.sub) {
         throw new UnauthorizedException();
@@ -75,10 +84,73 @@ export class AuthGuard implements CanActivate {
             : 0;
       const dbUser = await this.prisma.user.findUnique({
         where: { id: payload.sub },
-        select: { tokenVersion: true },
+        select: { tokenVersion: true, totpEnabledAt: true, mfaRequiredFrom: true },
       });
       if (!dbUser || (dbUser.tokenVersion ?? 0) !== claimTokenVersion) {
         throw new UnauthorizedException();
+      }
+      dbUserForMfa = dbUser;
+    }
+
+    // ── 0b. MFA GATE (P1-04 Slice 2, design PR #60 §1.3/§4/§5.2) ──────────
+    // Runs BEFORE the ROOT_ADMIN bypass and before the no-reflector legacy
+    // shortcut (fail closed on missing/false claims — design §1.3 warns
+    // against copying the `=== false` undefined-claim hole), but AFTER the
+    // token-version check above.
+    //
+    // - Challenge tokens (`mfaPending: true`, minted by password login for
+    //   enrolled / enrolment-required privileged users) are accepted ONLY
+    //   on @AllowMfaPending routes (MFA enrol/verify, /auth/me, logout);
+    //   anywhere else → 403 MFA_REQUIRED (design §4 Phase 2).
+    // - Full tokens presented for a user the DB says is TOTP-enrolled must
+    //   carry `mfaSatisfied` (or legacy `mfaVerified`); missing/false →
+    //   403 MFA_REQUIRED. This also closes the other minting paths
+    //   (register / verify-email / exit-impersonation) for enrolled users.
+    // - OWNER grace deadline passed while unenrolled (persisted
+    //   `mfaRequiredFrom` in the DB) → 403 MFA_REQUIRED on normal routes.
+    //   ROOT_ADMIN has no grace (deadline is login-enforced enrolment,
+    //   see totp.util isMfaEnrollmentRequired).
+    // - Impersonation tokens are exempt: the impersonated session is the
+    //   TARGET's, minted by an already-authenticated ROOT session; making
+    //   it MFA-satisfiable would require target-factor ceremony. The
+    //   caller-side requirement (MFA-verified ROOT to START) is design
+    //   §5.5/Slice 6 hardening, not this slice.
+    // When no Prisma is injected the DB enrolment state is unknown, so
+    // only the claim-based challenge rejection applies (legacy harness).
+    const allowMfaPending = this.reflector
+      ? this.reflector.getAllAndOverride<boolean>(ALLOW_MFA_PENDING_KEY, [
+          context.getHandler(),
+          context.getClass(),
+        ])
+      : false;
+    if (payload.mfaPending === true) {
+      if (!allowMfaPending) {
+        throw new ForbiddenException({
+          statusCode: 403,
+          error: 'Forbidden',
+          message: 'MFA verification required. Complete the second factor to access this resource.',
+          code: 'MFA_REQUIRED',
+        });
+      }
+      return true;
+    }
+    if (!payload.isImpersonated && dbUserForMfa) {
+      const mfaSatisfied = payload.mfaSatisfied === true || payload.mfaVerified === true;
+      if (!mfaSatisfied) {
+        const totpEnabled = !!dbUserForMfa.totpEnabledAt;
+        const graceExpired =
+          !totpEnabled &&
+          (PRIVILEGED_MFA_ROLES as readonly string[]).includes(payload.role ?? '') &&
+          !!dbUserForMfa.mfaRequiredFrom &&
+          Date.now() >= new Date(dbUserForMfa.mfaRequiredFrom).getTime();
+        if (totpEnabled || graceExpired) {
+          throw new ForbiddenException({
+            statusCode: 403,
+            error: 'Forbidden',
+            message: 'MFA verification required. Complete the second factor to access this resource.',
+            code: 'MFA_REQUIRED',
+          });
+        }
       }
     }
 

@@ -125,7 +125,8 @@ describe('AuthGuard — tokenVersion revocation (P1-04 Slice 1)', () => {
     await expect(guard.canActivate(ctx)).resolves.toBe(true);
     expect(prisma.user.findUnique).toHaveBeenCalledWith({
       where: { id: 'user-1' },
-      select: { tokenVersion: true },
+      // Slice 2 widens the lookup with the MFA columns (same single query).
+      select: { tokenVersion: true, totpEnabledAt: true, mfaRequiredFrom: true },
     });
   });
 
@@ -173,5 +174,161 @@ describe('AuthGuard — tokenVersion revocation (P1-04 Slice 1)', () => {
     await expect(guard.canActivate(ctx)).rejects.toBeInstanceOf(
       UnauthorizedException,
     );
+  });
+});
+
+describe('AuthGuard — MFA gate (P1-04 Slice 2)', () => {
+  function makeMfaGuard(payload: any, dbUser: any, allowMfaPending = false) {
+    const jwtService = { verifyAsync: jest.fn().mockResolvedValue(payload) };
+    const reflector = new Reflector();
+    jest
+      .spyOn(reflector, 'getAllAndOverride')
+      .mockImplementation((key: unknown) =>
+        key === 'allow_mfa_pending' ? allowMfaPending : false,
+      );
+    const prisma = {
+      user: { findUnique: jest.fn().mockResolvedValue(dbUser) },
+      agency: { findUnique: jest.fn().mockResolvedValue(null) },
+    };
+    const guard = new AuthGuard(jwtService as any, reflector, prisma as any);
+    const ctx = {
+      getHandler: () => {},
+      getClass: () => {},
+      switchToHttp: () => ({
+        getRequest: () => ({ cookies: { infinity_token: 'tok' }, headers: {} }),
+      }),
+    } as any;
+    return { guard, ctx };
+  }
+
+  const enrolledDb = {
+    tokenVersion: 1,
+    totpEnabledAt: new Date('2026-12-01T00:00:00Z'),
+    mfaRequiredFrom: null,
+  };
+
+  it('rejects a challenge (mfaPending) token on a normal route with 403 MFA_REQUIRED', async () => {
+    const { guard, ctx } = makeMfaGuard(
+      { sub: 'owner-1', role: 'OWNER', isVerified: true, tv: 1, mfaPending: true },
+      enrolledDb,
+      false,
+    );
+    await expect(guard.canActivate(ctx)).rejects.toMatchObject({
+      response: { code: 'MFA_REQUIRED' },
+    });
+  });
+
+  it('allows a challenge token only on @AllowMfaPending routes', async () => {
+    const { guard, ctx } = makeMfaGuard(
+      { sub: 'owner-1', role: 'OWNER', isVerified: true, tv: 1, mfaPending: true },
+      enrolledDb,
+      true,
+    );
+    await expect(guard.canActivate(ctx)).resolves.toBe(true);
+  });
+
+  it('rejects a challenge token even without a reflector (fail closed, legacy harness)', async () => {
+    const jwtService = {
+      verifyAsync: jest.fn().mockResolvedValue({
+        sub: 'owner-1',
+        role: 'OWNER',
+        mfaPending: true,
+      }),
+    };
+    const guard = new AuthGuard(jwtService as any);
+    const ctx = {
+      switchToHttp: () => ({
+        getRequest: () => ({ cookies: { infinity_token: 'tok' }, headers: {} }),
+      }),
+    } as any;
+    await expect(guard.canActivate(ctx)).rejects.toMatchObject({
+      response: { code: 'MFA_REQUIRED' },
+    });
+  });
+
+  it('rejects a full token without mfaSatisfied for a TOTP-enrolled user (fail closed on missing claim)', async () => {
+    const { guard, ctx } = makeMfaGuard(
+      { sub: 'owner-1', role: 'OWNER', isVerified: true, tv: 1 },
+      enrolledDb,
+    );
+    await expect(guard.canActivate(ctx)).rejects.toMatchObject({
+      response: { code: 'MFA_REQUIRED' },
+    });
+  });
+
+  it('rejects an enrolled ROOT_ADMIN token without mfaSatisfied (MFA gate precedes ROOT bypass)', async () => {
+    const { guard, ctx } = makeMfaGuard(
+      { sub: 'root-1', role: 'ROOT_ADMIN', isVerified: true, tv: 1, mfaSatisfied: false },
+      enrolledDb,
+    );
+    await expect(guard.canActivate(ctx)).rejects.toMatchObject({
+      response: { code: 'MFA_REQUIRED' },
+    });
+  });
+
+  it('accepts an enrolled user token carrying mfaSatisfied: true', async () => {
+    const { guard, ctx } = makeMfaGuard(
+      { sub: 'owner-1', role: 'OWNER', isVerified: true, tv: 1, mfaSatisfied: true },
+      enrolledDb,
+    );
+    await expect(guard.canActivate(ctx)).resolves.toBe(true);
+  });
+
+  it('accepts the design-spelling mfaVerified: true claim', async () => {
+    const { guard, ctx } = makeMfaGuard(
+      { sub: 'owner-1', role: 'OWNER', isVerified: true, tv: 1, mfaVerified: true },
+      enrolledDb,
+    );
+    await expect(guard.canActivate(ctx)).resolves.toBe(true);
+  });
+
+  it('rejects an unenrolled OWNER full token once the grace deadline has passed', async () => {
+    const { guard, ctx } = makeMfaGuard(
+      { sub: 'owner-1', role: 'OWNER', isVerified: true, tv: 1 },
+      {
+        tokenVersion: 1,
+        totpEnabledAt: null,
+        mfaRequiredFrom: new Date(Date.now() - 1000),
+      },
+    );
+    await expect(guard.canActivate(ctx)).rejects.toMatchObject({
+      response: { code: 'MFA_REQUIRED' },
+    });
+  });
+
+  it('allows an unenrolled OWNER token inside the grace window', async () => {
+    const { guard, ctx } = makeMfaGuard(
+      { sub: 'owner-1', role: 'OWNER', isVerified: true, tv: 1, onboardingStatus: 'COMPLETED' },
+      {
+        tokenVersion: 1,
+        totpEnabledAt: null,
+        mfaRequiredFrom: new Date(Date.now() + 24 * 60 * 60 * 1000),
+      },
+    );
+    await expect(guard.canActivate(ctx)).resolves.toBe(true);
+  });
+
+  it('unenrolled users with no DB MFA fields (legacy mock rows) keep passing', async () => {
+    const { guard, ctx } = makeMfaGuard(
+      { sub: 'agent-1', role: 'AGENT', isVerified: true, tv: 0 },
+      { tokenVersion: 0 },
+    );
+    await expect(guard.canActivate(ctx)).resolves.toBe(true);
+  });
+
+  it('exempts impersonation tokens from the mfaSatisfied check (target session, Slice 2 scope note)', async () => {
+    const { guard, ctx } = makeMfaGuard(
+      {
+        sub: 'owner-1',
+        role: 'OWNER',
+        isVerified: true,
+        tv: 1,
+        isImpersonated: true,
+        impersonatorId: 'root-1',
+        onboardingStatus: 'COMPLETED',
+      },
+      enrolledDb,
+    );
+    await expect(guard.canActivate(ctx)).resolves.toBe(true);
   });
 });

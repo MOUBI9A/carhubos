@@ -373,3 +373,150 @@ describe('AuthService.logout — tokenVersion bump (P1-04 Slice 1)', () => {
     await expect(svc.logout('u9')).resolves.toEqual({ success: true });
   });
 });
+
+describe('AuthService.login — MFA second step (P1-04 Slice 2)', () => {
+  async function makeLoginSvc(userOverrides: any = {}) {
+    const hashedPassword = await bcrypt.hash('password1234', 10);
+    const user = {
+      id: 'u1',
+      email: 'owner@example.com',
+      password: hashedPassword,
+      name: 'Olivia Owner',
+      role: 'OWNER',
+      agencyId: null,
+      isVerified: true,
+      tokenVersion: 2,
+      totpSecretEncrypted: null,
+      totpEnabledAt: null,
+      totpLastUsedStep: null,
+      totpFailedAttempts: 0,
+      totpLockedUntil: null,
+      mfaRequiredFrom: null,
+      ...userOverrides,
+    };
+    const usersService = {
+      findOneByEmail: jest.fn().mockResolvedValue(user),
+    };
+    const jwtService = {
+      signAsync: jest.fn().mockResolvedValue('signed-token'),
+    };
+    const prisma = {
+      agency: { findFirst: jest.fn().mockResolvedValue(null) },
+      user: { update: jest.fn().mockResolvedValue({ id: 'u1' }) },
+    };
+    const svc = new AuthService(
+      usersService as any,
+      jwtService as any,
+      prisma as any,
+    );
+    return { svc, jwtService, prisma, user };
+  }
+
+  const loginDto = { email: 'owner@example.com', password: 'password1234' };
+
+  it('enrolled OWNER gets a 10-minute challenge token, not a full session', async () => {
+    const { svc, jwtService } = await makeLoginSvc({
+      totpEnabledAt: new Date('2026-12-01T00:00:00Z'),
+      totpSecretEncrypted: 'v1.x.y.z',
+    });
+
+    const result: any = await svc.login(loginDto as any);
+
+    expect(result.mfaRequired).toBe(true);
+    expect(result.mfaEnrolled).toBe(true);
+    expect(result.mfaChallengeToken).toBe('signed-token');
+    expect(result.access_token).toBe('signed-token');
+    expect(jwtService.signAsync).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sub: 'u1',
+        tv: 2,
+        mfaPending: true,
+        mfaRequired: true,
+      }),
+      { expiresIn: '10m' },
+    );
+    expect(jwtService.signAsync.mock.calls[0][0]).not.toHaveProperty(
+      'mfaSatisfied',
+    );
+  });
+
+  it('unenrolled ROOT_ADMIN gets a challenge token immediately (no grace)', async () => {
+    const { svc, prisma } = await makeLoginSvc({ role: 'ROOT_ADMIN' });
+
+    const result: any = await svc.login(loginDto as any);
+
+    expect(result.mfaRequired).toBe(true);
+    expect(result.mfaEnrolled).toBe(false);
+    // ROOT_ADMIN does not arm a grace anchor.
+    expect(prisma.user.update).not.toHaveBeenCalled();
+  });
+
+  it('unenrolled OWNER with no anchor yet: arms +30d anchor and issues a full in-grace session', async () => {
+    const before = Date.now();
+    const { svc, prisma, jwtService } = await makeLoginSvc({ role: 'OWNER' });
+
+    const result: any = await svc.login(loginDto as any);
+
+    expect(result.mfaRequired).toBeUndefined();
+    expect(result.access_token).toBe('signed-token');
+    expect(jwtService.signAsync.mock.calls[0][0]).toMatchObject({
+      tv: 2,
+      mfaSatisfied: false,
+    });
+    expect(prisma.user.update).toHaveBeenCalledTimes(1);
+    const anchor = prisma.user.update.mock.calls[0][0].data.mfaRequiredFrom;
+    expect(anchor).toBeInstanceOf(Date);
+    const days = (anchor.getTime() - before) / (24 * 60 * 60 * 1000);
+    expect(days).toBeGreaterThanOrEqual(29.99);
+    expect(days).toBeLessThan(30.01);
+    expect(result.mfaRequiredFrom).toBe(anchor.toISOString());
+  });
+
+  it('OWNER inside an armed grace window keeps a full session', async () => {
+    const { svc } = await makeLoginSvc({
+      role: 'OWNER',
+      mfaRequiredFrom: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000),
+    });
+
+    const result: any = await svc.login(loginDto as any);
+
+    expect(result.mfaRequired).toBeUndefined();
+    expect(result.mfaGraceEndsAt).toBeDefined();
+  });
+
+  it('OWNER past the grace deadline gets a challenge token (grace enforcement)', async () => {
+    const { svc } = await makeLoginSvc({
+      role: 'OWNER',
+      mfaRequiredFrom: new Date(Date.now() - 1000),
+    });
+
+    const result: any = await svc.login(loginDto as any);
+
+    expect(result.mfaRequired).toBe(true);
+    expect(result.mfaEnrolled).toBe(false);
+  });
+
+  it('non-privileged users are unaffected (full session, no MFA fields)', async () => {
+    const { svc, jwtService } = await makeLoginSvc({ role: 'AGENT' });
+
+    const result: any = await svc.login(loginDto as any);
+
+    expect(result.mfaRequired).toBeUndefined();
+    expect(result.access_token).toBe('signed-token');
+    expect(jwtService.signAsync.mock.calls[0][0]).not.toHaveProperty(
+      'mfaPending',
+    );
+  });
+
+  it('wrong password still yields no token for privileged users', async () => {
+    const { svc, jwtService } = await makeLoginSvc({
+      totpEnabledAt: new Date(),
+      totpSecretEncrypted: 'v1.x.y.z',
+    });
+
+    await expect(
+      svc.login({ email: 'owner@example.com', password: 'wrong-password' } as any),
+    ).rejects.toThrow('Invalid credentials');
+    expect(jwtService.signAsync).not.toHaveBeenCalled();
+  });
+});
