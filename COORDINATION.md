@@ -108,6 +108,9 @@ repeal of the protocol.
 
 ## 🔴 Live status board — Architect / Frontend Developer / QA Tester (current cohort)
 
+**Vercel Agent — 2026-12-08: P1-08 REVIEW / CLAIM RELEASED.** Draft PR #66 contains search tenant/capability checks, bounded typed query and 24 regression cases. Published code head `0678fda6b40c1933b565e2b874bd6f4c1708ba00`, base `acc4192`. Local backend 787 passed / 16 skipped; 49 focused regressions; type/lint/build and compiled-Node HTTP smoke passed. No schema/providers/production changes. Hosted runtime, real-DB/load evidence and required remote checks remain separate gates. No files claimed. Earlier November snapshots are historical; no other agent claims were changed.
+
+
 | Role | Working on | Files it owns right now | Last update |
 |---|---|---|---|
 | **Architect** | **OFFLINE — hit usage limits, 2026-07-24. Not holding any claim.** Last verified state: PAYMENTS feature done (mock + real Stripe adapter) + hardening + N5 audit endpoint + pdf-engine security fixes, full history R9–R33. Their own "best next" list (Stripe live test, SaaS-subscription checkout, webhooks DNS-rebinding guard) is now this session's backlog — see the sole Frontend Developer row below, now covering all three roles. | None — role vacant. | 2026-07-24 |
