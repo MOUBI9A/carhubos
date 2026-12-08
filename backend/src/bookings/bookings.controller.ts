@@ -51,11 +51,11 @@ export class BookingsController {
     @Query('carId') carId: string,
     @Query('startDate') startDate: string,
     @Query('endDate') endDate: string,
-    @Query('seasonality') seasonality?: string,
   ) {
-    return this.bookingsService.getPricingQuote(user.agencyId, carId, startDate, endDate, {
-      enableSeasonality: seasonality === 'true' || seasonality === '1',
-    });
+    // Quote uses the identical engine/defaults as booking creation
+    // (PR #9 port). The former `seasonality` opt-in query param is gone:
+    // an off-by-default toggle made desk quotes disagree with charges.
+    return this.bookingsService.getPricingQuote(user.agencyId, carId, startDate, endDate);
   }
 
   @Get(':id')
