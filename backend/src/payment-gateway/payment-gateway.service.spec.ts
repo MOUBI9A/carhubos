@@ -1,4 +1,4 @@
-import { BadRequestException, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { PaymentGatewayService } from './payment-gateway.service';
 import { MockGateway } from './providers/mock.gateway';
 import { StripeGateway } from './providers/stripe.gateway';
@@ -26,6 +26,21 @@ describe('PaymentGatewayService (provider selection + mock adapter)', () => {
   it('falls back to MOCK on an unknown PAYMENT_PROVIDER', () => {
     process.env.PAYMENT_PROVIDER = 'paypal';
     expect(make().activeProvider).toBe('MOCK');
+  });
+
+  it('unknown-provider warning never logs the configured env value (R-09)', () => {
+    const secretish = 'super-secret-provider-value';
+    process.env.PAYMENT_PROVIDER = secretish;
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    try {
+      expect(make().activeProvider).toBe('MOCK');
+    } finally {
+      var logged = warn.mock.calls.map((c: any[]) => String(c[0])).join('\n');
+      warn.mockRestore();
+    }
+    expect(logged).not.toContain(secretish);
+    expect(logged).not.toContain(secretish.toUpperCase());
+    expect(logged).toContain(`length=${secretish.length}`);
   });
 
   it('MOCK createCheckout returns a deterministic providerRef + redirect url', async () => {

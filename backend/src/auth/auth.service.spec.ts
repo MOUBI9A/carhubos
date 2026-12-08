@@ -250,4 +250,48 @@ describe('AuthService.deleteAccount — compliant account deletion', () => {
       }),
     );
   });
+
+  it('audit beforeState carries role + reason only — never the email or name (R-11)', async () => {
+    const hashedPassword = await bcrypt.hash('mypassword123', 10);
+    const tx = {
+      emailVerificationToken: { deleteMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      consentGrant: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      renterDocument: { deleteMany: jest.fn().mockResolvedValue({ count: 0 }) },
+      agency: { update: jest.fn() },
+      user: { update: jest.fn().mockResolvedValue({ id: 'u-agency' }) },
+    };
+    const prisma = {
+      user: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'u-agency',
+          email: 'victim-secret@example.com',
+          name: 'Victim SecretName',
+          role: 'RENTER',
+          agencyId: 'ag-1',
+          password: hashedPassword,
+        }),
+      },
+      booking: { count: jest.fn().mockResolvedValue(0) },
+      $transaction: jest.fn((cb: any) => cb(tx)),
+    };
+    const auditLogs = { log: jest.fn().mockResolvedValue({ id: 'audit-1' }) };
+    const svc = new AuthService(
+      {} as any,
+      {} as any,
+      prisma as any,
+      undefined,
+      auditLogs as any,
+    );
+
+    await svc.deleteAccount('u-agency', 'mypassword123', 'account no longer needed');
+
+    expect(auditLogs.log).toHaveBeenCalledTimes(1);
+    const beforeState = auditLogs.log.mock.calls[0][5];
+    expect(beforeState).toEqual({
+      role: 'RENTER',
+      reason: 'account no longer needed',
+    });
+    expect(JSON.stringify(beforeState)).not.toContain('victim-secret@example.com');
+    expect(JSON.stringify(beforeState)).not.toContain('Victim SecretName');
+  });
 });

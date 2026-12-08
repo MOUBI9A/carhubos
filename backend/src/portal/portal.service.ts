@@ -12,6 +12,7 @@ import {
   VAULT_MAX_FILE_SIZE_BYTES,
 } from '../vault/dto/vault-file.dto';
 import { CreateRenterDocumentDto } from './dto/create-renter-document.dto';
+import { redactStoragePath, redactText } from '../common/redaction';
 
 /** Strips anything unsafe in a storage-object key/path segment. */
 function sanitizeFilename(name: string): string {
@@ -149,7 +150,7 @@ export class PortalService {
       });
     } catch (err) {
       this.logger.error(
-        `Metadata insert failed after a successful upload for ${storagePath}; cleaning up. ${(err as Error).message}`,
+        `Metadata insert failed after a successful upload for ${redactStoragePath(storagePath)}; cleaning up. ${redactText((err as Error).message)}`,
       );
       await this.vaultStorage.remove(storagePath);
       throw err;

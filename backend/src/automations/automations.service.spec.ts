@@ -81,3 +81,83 @@ describe('AutomationsService — rule CRUD tenant boundary (N4)', () => {
     });
   });
 });
+
+/** R-03: cron logs must not carry the plate or the customer first name. */
+describe('AutomationsService cron logs — redaction (R-03)', () => {
+  function makeCronService(prisma: any, twilio: any = {}, notifications: any = {}, engine: any = { runTrigger: jest.fn().mockResolvedValue(undefined) }) {
+    const svc = new AutomationsService(
+      prisma as any,
+      twilio as any,
+      notifications as any,
+      {} as any,
+      engine as any,
+    );
+    const logger = { log: jest.fn(), warn: jest.fn(), error: jest.fn() };
+    (svc as any).logger = logger;
+    return { svc, logger };
+  }
+
+  it('document-expiry log uses the car id, never the license plate', async () => {
+    const doc = {
+      id: 'doc-1',
+      type: 'INSURANCE',
+      expiryDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
+      car: {
+        id: 'car-99',
+        licensePlate: 'SECRET-PLATE-999',
+        brand: 'Dacia',
+        model: 'Duster',
+        agencyId: 'agency-a',
+        agency: { id: 'agency-a', businessPhone: '' },
+      },
+    };
+    const prisma = {
+      carDocument: { findMany: jest.fn().mockResolvedValue([doc]) },
+      task: { findFirst: jest.fn().mockResolvedValue({ id: 'task-1' }) },
+    };
+    const { svc, logger } = makeCronService(prisma);
+
+    await svc.handleDocumentExpiryChecks();
+
+    const logged = [...logger.warn.mock.calls, ...logger.log.mock.calls]
+      .map((c: any[]) => String(c[0]))
+      .join('\n');
+    expect(logged).toContain('car-99');
+    expect(logged).not.toContain('SECRET-PLATE-999');
+  });
+
+  it('overdue-return log uses the customer id, never the first name', async () => {
+    const booking = {
+      id: 'booking-7',
+      customerId: 'customer-42',
+      agencyId: 'agency-a',
+      endDate: new Date(Date.now() - 24 * 60 * 60 * 1000),
+      customer: {
+        id: 'customer-42',
+        firstName: 'SecretFirstName',
+        lastName: 'SecretLastName',
+        phone: '+212' + '612345678',
+      },
+      car: { licensePlate: 'SECRET-PLATE-999', brand: 'Dacia', model: 'Duster' },
+    };
+    const prisma = {
+      booking: {
+        findMany: jest.fn().mockResolvedValue([booking]),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      task: { create: jest.fn().mockResolvedValue({ id: 'task-2' }) },
+    };
+    const twilio = { sendWhatsAppMessage: jest.fn().mockResolvedValue({ success: true }) };
+    const notifications = {
+      getWhatsAppLink: jest.fn().mockResolvedValue('https://wa.me/?text=hello%20world'),
+    };
+    const { svc, logger } = makeCronService(prisma, twilio, notifications);
+
+    await svc.handleOverdueReturns();
+
+    const logged = logger.error.mock.calls.map((c: any[]) => String(c[0])).join('\n');
+    expect(logged).toContain('customer-42');
+    expect(logged).not.toContain('SecretFirstName');
+    expect(logged).not.toContain('SECRET-PLATE-999');
+  });
+});

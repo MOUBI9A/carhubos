@@ -12,6 +12,7 @@ import {
   VAULT_ALLOWED_MIME_TYPES,
   VAULT_MAX_FILE_SIZE_BYTES,
 } from './dto/vault-file.dto';
+import { redactStoragePath, redactText } from '../common/redaction';
 
 /** Strips anything that isn't safe in a storage-object key/path segment. */
 function sanitizeFilename(name: string): string {
@@ -113,7 +114,7 @@ export class VaultService {
       });
     } catch (err) {
       this.logger.error(
-        `Metadata insert failed after a successful upload for ${storagePath}; cleaning up. ${(err as Error).message}`,
+        `Metadata insert failed after a successful upload for ${redactStoragePath(storagePath)}; cleaning up. ${redactText((err as Error).message)}`,
       );
       await this.storage.remove(storagePath);
       throw err;

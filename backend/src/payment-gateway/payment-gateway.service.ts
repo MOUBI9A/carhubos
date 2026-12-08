@@ -38,7 +38,7 @@ export class PaymentGatewayService {
       this.active = configured as PaymentProvider;
     } else {
       this.logger.warn(
-        `Unknown PAYMENT_PROVIDER "${configured}" — falling back to MOCK`,
+        `Unknown PAYMENT_PROVIDER value (length=${configured.length}) — falling back to MOCK`,
       );
       this.active = 'MOCK';
     }
