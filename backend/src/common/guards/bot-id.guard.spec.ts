@@ -47,7 +47,10 @@ describe('BotIdGuard', () => {
       ForbiddenException,
     );
     expect(mockCheck).toHaveBeenCalledWith({
-      advancedOptions: { headers: { 'x-test': '1' } },
+      advancedOptions: {
+        headers: { 'x-test': '1' },
+        vercelOidcToken: process.env.VERCEL_OIDC_TOKEN,
+      },
     });
   });
 
@@ -59,6 +62,15 @@ describe('BotIdGuard', () => {
       isVerifiedBot: false,
       bypassed: false,
     });
+
+    await expect(guard.canActivate(ctx())).resolves.toBe(true);
+  });
+
+  it('fails open when BotID verification itself throws', async () => {
+    process.env.BOTID_ENFORCE = 'true';
+    mockCheck.mockRejectedValue(
+      new Error("The 'x-vercel-oidc-token' header is missing"),
+    );
 
     await expect(guard.canActivate(ctx())).resolves.toBe(true);
   });

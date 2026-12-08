@@ -3,6 +3,7 @@ import {
   ExecutionContext,
   ForbiddenException,
   Injectable,
+  Logger,
 } from '@nestjs/common';
 import { checkBotId } from 'botid/server';
 
@@ -19,18 +20,39 @@ import { checkBotId } from 'botid/server';
  */
 @Injectable()
 export class BotIdGuard implements CanActivate {
+  private readonly logger = new Logger(BotIdGuard.name);
+
   async canActivate(context: ExecutionContext): Promise<boolean> {
     if (process.env.BOTID_ENFORCE !== 'true') {
       return true;
     }
 
     const request = context.switchToHttp().getRequest();
-    const verification = await checkBotId({
-      advancedOptions: { headers: request.headers },
-    });
+    try {
+      const verification = await checkBotId({
+        advancedOptions: {
+          headers: request.headers,
+          // Outside Next.js the platform does not inject the OIDC header
+          // into the request; pass the deployment's OIDC token explicitly
+          // (auto-provisioned on Vercel when OIDC is enabled for the project).
+          vercelOidcToken: process.env.VERCEL_OIDC_TOKEN,
+        },
+      });
 
-    if (verification.isBot) {
-      throw new ForbiddenException('Access denied');
+      if (verification.isBot) {
+        throw new ForbiddenException('Access denied');
+      }
+    } catch (error) {
+      if (error instanceof ForbiddenException) {
+        throw error;
+      }
+      // Verification infrastructure failure must never lock out real users
+      // (observed 2026-12-08: missing OIDC token threw and 500'd every
+      // guarded endpoint). Fail open with an error log; throttling and
+      // the underlying auth checks still apply.
+      this.logger.error(
+        `BotID verification failed, allowing request: ${(error as Error).message}`,
+      );
     }
 
     return true;
