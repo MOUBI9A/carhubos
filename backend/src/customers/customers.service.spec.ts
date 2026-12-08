@@ -1,5 +1,6 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { createHash } from 'crypto';
 import { CustomersService } from './customers.service';
 
 /**
@@ -300,5 +301,95 @@ describe('CustomersService.findAll — legacy bare-array path (P2 backlog)', () 
     expect(findMany.mock.calls[0][0].take).toBe(10);
     expect(findMany.mock.calls[0][0].skip).toBe(10);
     expect(result).toEqual({ items: [], total: 0, page: 2, limit: 10 });
+  });
+});
+
+describe('CustomersService.createInvite', () => {
+  function makeSvc(prisma: any, audit = makeAudit()) {
+    return { svc: new CustomersService(prisma, audit as any), audit };
+  }
+  const txPrisma = (customer: any, create: any, updateMany: any) => ({
+    customer,
+    $transaction: jest.fn(async (cb: any) =>
+      cb({ customerInvite: { create, updateMany } }),
+    ),
+  });
+
+  it('cross-tenant 404s instead of leaking existence, scoped by agencyId', async () => {
+    const findFirst = jest.fn().mockResolvedValue(null);
+    const { svc } = makeSvc({ customer: { findFirst } } as any);
+    await expect(
+      svc.createInvite(AGENCY, 'someone-elses-customer', ACTOR),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(findFirst).toHaveBeenCalledWith({
+      where: { id: 'someone-elses-customer', agencyId: AGENCY },
+    });
+  });
+
+  it('refuses to invite a customer already linked to a portal account', async () => {
+    const prisma = {
+      customer: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 'c1', agencyId: AGENCY, userId: 'u1' }),
+      },
+    };
+    const { svc } = makeSvc(prisma as any);
+    await expect(svc.createInvite(AGENCY, 'c1', ACTOR)).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+  });
+
+  it('mints a fresh token, stores ONLY its sha256 hash, revokes prior pending, audit-logs', async () => {
+    const before = Date.now();
+    const create = jest.fn(async ({ data }: any) => ({ id: 'inv-new', ...data }));
+    const updateMany = jest.fn().mockResolvedValue({ count: 1 });
+    const prisma = txPrisma(
+      {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 'c1', agencyId: AGENCY, userId: null }),
+      },
+      create,
+      updateMany,
+    );
+    const { svc, audit } = makeSvc(prisma as any);
+
+    const result: any = await svc.createInvite(AGENCY, 'c1', ACTOR);
+
+    // Plaintext returned exactly once; hash in DB matches it; hash not returned.
+    expect(result.token).toMatch(/^[0-9a-f]{64}$/);
+    expect(result.tokenHash).toBeUndefined();
+    const arg = create.mock.calls[0][0].data;
+    expect(arg.tokenHash).toBe(
+      createHash('sha256').update(result.token).digest('hex'),
+    );
+    expect(arg.tokenHash).not.toBe(result.token);
+    expect(arg).toMatchObject({
+      agencyId: AGENCY,
+      customerId: 'c1',
+      createdByUserId: ACTOR,
+      status: 'PENDING',
+    });
+    const exp = new Date(arg.expiresAt).getTime();
+    expect(exp).toBeGreaterThan(before + 13 * 24 * 3600 * 1000);
+    expect(exp).toBeLessThanOrEqual(Date.now() + 14 * 24 * 3600 * 1000 + 5000);
+    // Prior live invites are superseded, never reused (hash-only storage
+    // makes the old plaintext unrecoverable).
+    expect(updateMany).toHaveBeenCalledWith({
+      where: { customerId: 'c1', agencyId: AGENCY, status: 'PENDING', consumedAt: null },
+      data: { status: 'REVOKED' },
+    });
+    expect(audit.log).toHaveBeenCalledWith(
+      AGENCY,
+      ACTOR,
+      'CREATE_CUSTOMER_INVITE',
+      'CUSTOMER',
+      'c1',
+      null,
+      expect.objectContaining({ inviteId: 'inv-new' }),
+    );
+    // Audit detail must not carry the plaintext token.
+    expect(JSON.stringify(audit.log.mock.calls)).not.toContain(result.token);
   });
 });
