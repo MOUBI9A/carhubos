@@ -6,9 +6,12 @@ import { CmiGateway } from './providers/cmi.gateway';
 
 describe('PaymentGatewayService (provider selection + mock adapter)', () => {
   const ORIGINAL = process.env.PAYMENT_PROVIDER;
+  const ORIGINAL_DEPLOY_STAGE = process.env.DEPLOY_STAGE;
   afterEach(() => {
     if (ORIGINAL === undefined) delete process.env.PAYMENT_PROVIDER;
     else process.env.PAYMENT_PROVIDER = ORIGINAL;
+    if (ORIGINAL_DEPLOY_STAGE === undefined) delete process.env.DEPLOY_STAGE;
+    else process.env.DEPLOY_STAGE = ORIGINAL_DEPLOY_STAGE;
   });
 
   const make = () =>
@@ -134,6 +137,83 @@ describe('PaymentGatewayService (provider selection + mock adapter)', () => {
       process.env.PAYMENT_PROVIDER = 'stripe';
       process.env.NODE_ENV = 'production';
       expect(make().activeProvider).toBe('STRIPE');
+    });
+  });
+
+  describe('DEPLOY_STAGE hosted validation (P1-07)', () => {
+    const ORIGINAL_NODE_ENV = process.env.NODE_ENV;
+    afterEach(() => {
+      if (ORIGINAL_NODE_ENV === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = ORIGINAL_NODE_ENV;
+    });
+
+    const HOSTED = ['preview', 'staging', 'pilot', 'production'] as const;
+
+    it('unset DEPLOY_STAGE preserves legacy defaults outside production (unset and unknown both resolve to MOCK)', () => {
+      delete process.env.DEPLOY_STAGE;
+      process.env.NODE_ENV = 'test';
+      delete process.env.PAYMENT_PROVIDER;
+      expect(make().activeProvider).toBe('MOCK');
+      process.env.PAYMENT_PROVIDER = 'paypal';
+      expect(make().activeProvider).toBe('MOCK');
+    });
+
+    it.each(HOSTED)(
+      'DEPLOY_STAGE=%s with unset PAYMENT_PROVIDER fails startup',
+      (stage) => {
+        process.env.DEPLOY_STAGE = stage;
+        process.env.NODE_ENV = 'test';
+        delete process.env.PAYMENT_PROVIDER;
+        expect(() => make()).toThrow(/DEPLOY_STAGE=.*requires PAYMENT_PROVIDER=DISABLED/);
+      },
+    );
+
+    it.each(HOSTED)(
+      'DEPLOY_STAGE=%s with PAYMENT_PROVIDER=mock fails startup',
+      (stage) => {
+        process.env.DEPLOY_STAGE = stage;
+        process.env.NODE_ENV = 'test';
+        process.env.PAYMENT_PROVIDER = 'mock';
+        expect(() => make()).toThrow(/DEPLOY_STAGE=.*requires PAYMENT_PROVIDER=DISABLED/);
+      },
+    );
+
+    it.each(HOSTED)(
+      'DEPLOY_STAGE=%s with unknown PAYMENT_PROVIDER fails startup (would fall back to MOCK)',
+      (stage) => {
+        process.env.DEPLOY_STAGE = stage;
+        process.env.NODE_ENV = 'test';
+        process.env.PAYMENT_PROVIDER = 'paypal';
+        expect(() => make()).toThrow(/DEPLOY_STAGE=.*requires PAYMENT_PROVIDER=DISABLED/);
+      },
+    );
+
+    it.each(HOSTED)(
+      'DEPLOY_STAGE=%s with PAYMENT_PROVIDER=disabled passes and stays DISABLED',
+      (stage) => {
+        process.env.DEPLOY_STAGE = stage;
+        process.env.NODE_ENV = 'test';
+        process.env.PAYMENT_PROVIDER = 'disabled';
+        const svc = make();
+        expect(svc.activeProvider).toBe('DISABLED');
+        expect(() => svc.createCheckout({} as any)).toThrow(
+          ServiceUnavailableException,
+        );
+      },
+    );
+
+    it('hosted stage rejects a real provider (STRIPE) until its own contract gate allows it', () => {
+      process.env.DEPLOY_STAGE = 'production';
+      process.env.NODE_ENV = 'production';
+      process.env.PAYMENT_PROVIDER = 'stripe';
+      expect(() => make()).toThrow(/DEPLOY_STAGE=production requires PAYMENT_PROVIDER=DISABLED/);
+    });
+
+    it('unrecognised DEPLOY_STAGE preserves legacy behaviour (MOCK outside production allowed)', () => {
+      process.env.DEPLOY_STAGE = 'development';
+      process.env.NODE_ENV = 'test';
+      delete process.env.PAYMENT_PROVIDER;
+      expect(make().activeProvider).toBe('MOCK');
     });
   });
 });
