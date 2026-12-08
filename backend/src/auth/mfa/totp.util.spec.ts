@@ -3,6 +3,7 @@
 process.env.JWT_SECRET = 'test-jwt-secret-fixed-2026';
 delete process.env.MFA_ENCRYPTION_KEY;
 
+import * as crypto from 'crypto';
 import {
   base32Decode,
   base32Encode,
@@ -192,7 +193,6 @@ describe('recovery codes', () => {
   it('hashing is normalization-insensitive and matches SHA-256 precedent', () => {
     expect(normalizeRecoveryCode('ab12-cd34 ')).toBe('AB12CD34');
     expect(hashRecoveryCode('AB12-CD34')).toBe(hashRecoveryCode('ab12cd34'));
-    const crypto = require('crypto');
     expect(hashRecoveryCode('AB12CD34')).toBe(
       crypto.createHash('sha256').update('AB12CD34').digest('hex'),
     );

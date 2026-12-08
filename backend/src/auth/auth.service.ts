@@ -471,7 +471,7 @@ export class AuthService {
         : null;
       if (
         user.role === 'OWNER' &&
-        !isTotpEnabled(user as any) &&
+        !isTotpEnabled(user) &&
         !mfaRequiredFrom
       ) {
         mfaRequiredFrom = computeMfaRequiredFrom(now);
@@ -485,7 +485,7 @@ export class AuthService {
           });
         }
       }
-      const enrolled = isTotpEnabled(user as any);
+      const enrolled = isTotpEnabled(user);
       const required = enrolled || isMfaEnrollmentRequired(
         { ...(user as any), mfaRequiredFrom },
         now,

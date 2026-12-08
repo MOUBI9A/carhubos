@@ -420,7 +420,7 @@ describe('AuthService.login — MFA second step (P1-04 Slice 2)', () => {
       totpSecretEncrypted: 'v1.x.y.z',
     });
 
-    const result: any = await svc.login(loginDto as any);
+    const result: any = await svc.login(loginDto);
 
     expect(result.mfaRequired).toBe(true);
     expect(result.mfaEnrolled).toBe(true);
@@ -443,7 +443,7 @@ describe('AuthService.login — MFA second step (P1-04 Slice 2)', () => {
   it('unenrolled ROOT_ADMIN gets a challenge token immediately (no grace)', async () => {
     const { svc, prisma } = await makeLoginSvc({ role: 'ROOT_ADMIN' });
 
-    const result: any = await svc.login(loginDto as any);
+    const result: any = await svc.login(loginDto);
 
     expect(result.mfaRequired).toBe(true);
     expect(result.mfaEnrolled).toBe(false);
@@ -455,7 +455,7 @@ describe('AuthService.login — MFA second step (P1-04 Slice 2)', () => {
     const before = Date.now();
     const { svc, prisma, jwtService } = await makeLoginSvc({ role: 'OWNER' });
 
-    const result: any = await svc.login(loginDto as any);
+    const result: any = await svc.login(loginDto);
 
     expect(result.mfaRequired).toBeUndefined();
     expect(result.access_token).toBe('signed-token');
@@ -478,7 +478,7 @@ describe('AuthService.login — MFA second step (P1-04 Slice 2)', () => {
       mfaRequiredFrom: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000),
     });
 
-    const result: any = await svc.login(loginDto as any);
+    const result: any = await svc.login(loginDto);
 
     expect(result.mfaRequired).toBeUndefined();
     expect(result.mfaGraceEndsAt).toBeDefined();
@@ -490,7 +490,7 @@ describe('AuthService.login — MFA second step (P1-04 Slice 2)', () => {
       mfaRequiredFrom: new Date(Date.now() - 1000),
     });
 
-    const result: any = await svc.login(loginDto as any);
+    const result: any = await svc.login(loginDto);
 
     expect(result.mfaRequired).toBe(true);
     expect(result.mfaEnrolled).toBe(false);
@@ -499,7 +499,7 @@ describe('AuthService.login — MFA second step (P1-04 Slice 2)', () => {
   it('non-privileged users are unaffected (full session, no MFA fields)', async () => {
     const { svc, jwtService } = await makeLoginSvc({ role: 'AGENT' });
 
-    const result: any = await svc.login(loginDto as any);
+    const result: any = await svc.login(loginDto);
 
     expect(result.mfaRequired).toBeUndefined();
     expect(result.access_token).toBe('signed-token');
