@@ -1,7 +1,8 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { CarsService } from '../cars/cars.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { BotIdGuard } from '../common/guards/bot-id.guard';
 import { PublicService } from './public.service';
 
 /**
@@ -139,6 +140,7 @@ export class PublicController {
     return this.publicService.getPublicEstimate(token);
   }
 
+  @UseGuards(BotIdGuard)
   @Post('estimates/:token/approve')
   async approvePublicEstimate(
     @Param('token') token: string,
