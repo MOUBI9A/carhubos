@@ -205,7 +205,7 @@ describe('WebhooksService.trigger — exception safety', () => {
 describe('WebhooksService — log redaction (R-05)', () => {
   const SECRET_URL =
     'https://user:pass@hooks.example.com:8443/incoming?token=supersecret123';
-  const originalPost = axios.post;
+  const originalPost = axios.post.bind(axios);
 
   afterEach(() => {
     (axios as any).post = originalPost;
