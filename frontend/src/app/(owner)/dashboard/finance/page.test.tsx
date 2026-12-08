@@ -82,7 +82,9 @@ describe('FinancialBrain Page', () => {
     expect(await screen.findByText('Office rent')).toBeInTheDocument();
     expect(api.get).toHaveBeenCalledWith('/expenses');
     expect(api.get).toHaveBeenCalledWith('/payments/pending');
-    expect(api.get).toHaveBeenCalledWith('/payments/recent');
+    expect(api.get).toHaveBeenCalledWith('/payments/recent', {
+      params: { page: 1, limit: 50 },
+    });
     expect(api.get).toHaveBeenCalledWith('/expenses/summary');
   });
 
@@ -105,6 +107,34 @@ describe('FinancialBrain Page', () => {
         expect.objectContaining({ amount: 1500 }),
       ),
     );
+  });
+
+  it('paginates recent payments via the server envelope (page/limit + total)', async () => {
+    vi.mocked(api.get).mockImplementation((url: string, config?: any) => {
+      if (url === '/expenses') return Promise.resolve({ data: [mockExpense] });
+      if (url === '/payments/pending') return Promise.resolve({ data: [mockPendingPayment] });
+      if (url === '/payments/recent') {
+        const page = config?.params?.page ?? 1;
+        return Promise.resolve({
+          data: { items: [mockRecentPayment], total: 120, page, limit: 50 },
+        });
+      }
+      if (url === '/expenses/summary') return Promise.resolve({ data: mockSummary });
+      if (url === '/bookings') return Promise.resolve({ data: [] });
+      return Promise.reject(new Error(`unexpected GET ${url}`));
+    });
+
+    renderWithProviders(<FinancialBrain />);
+    expect(await screen.findByText('Page 1 of 3 · 120 payments')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText('Next'));
+
+    await waitFor(() =>
+      expect(api.get).toHaveBeenCalledWith('/payments/recent', {
+        params: { page: 2, limit: 50 },
+      }),
+    );
+    expect(await screen.findByText('Page 2 of 3 · 120 payments')).toBeInTheDocument();
   });
 
   it('switches to the pending tab and shows a pending payment', async () => {
