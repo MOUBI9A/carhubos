@@ -22,6 +22,7 @@ import { cn } from '@/lib/utils';
 import { useToast } from '@/lib/contexts/ToastContext';
 import api from '@/lib/api';
 import { useFleetPaginated } from './useFleetPaginated';
+import { useFleet } from './useFleet';
 import {
   CAR_STATUSES,
   STATUS_STYLES,
@@ -53,14 +54,9 @@ const FILTERS: Array<{ value: CarStatus | 'ALL'; label: string }> = [
 export default function FleetGuardian() {
   const t = useTranslations('ownerPages');
   const { showToast } = useToast();
-
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<CarStatus | 'ALL'>('ALL');
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [form, setForm] = useState(INITIAL_FORM);
-
   // Debounce search input before it hits the server-side `search` param.
   useEffect(() => {
     const id = setTimeout(() => setDebouncedQuery(query.trim()), 300);
@@ -76,29 +72,33 @@ export default function FleetGuardian() {
     error,
     refetch,
     loadMore,
-  } = useFleetPaginated(debouncedQuery);
+  } = useFleetPaginated(debouncedQuery, {
+    status: statusFilter === 'ALL' ? undefined : statusFilter,
+  });
+  // Unfiltered full-list call backs the stats strip, which must count
+  // the whole fleet. No-arg useFleet() elsewhere (pickers) keeps the
+  // full-list contract.
+  const { data: allCars, isLoading: isAllLoading, refetch: refetchAll } = useFleet();
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [form, setForm] = useState(INITIAL_FORM);
 
   const setField = (key: keyof typeof INITIAL_FORM) =>
     (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
       setForm((f) => ({ ...f, [key]: e.target.value }));
 
-  // Search already happened server-side; status filter is client-side over
-  // whatever page(s) are currently loaded.
-  const filtered = useMemo(() => {
-    if (!cars) return [];
-    if (statusFilter === 'ALL') return cars;
-    return cars.filter((car) => car.status === statusFilter);
-  }, [cars, statusFilter]);
+  // Search + status already filtered server-side; `cars` is the loaded window.
+  const filtered = cars ?? [];
 
   // `stats.total` is the server-side count across the whole fleet; the
-  // per-status breakdown can only reflect whatever page(s) are loaded.
+  // per-status breakdown comes from the unfiltered full-list call.
   const stats = useMemo(() => {
     const counts = { total, AVAILABLE: 0, RENTED: 0, MAINTENANCE: 0, OUT_OF_SERVICE: 0 };
-    for (const car of cars ?? []) {
+    for (const car of allCars ?? []) {
       counts[car.status] = (counts[car.status] ?? 0) + 1;
     }
     return counts;
-  }, [cars, total]);
+  }, [allCars, total]);
 
   const closeAddModal = () => {
     setIsAddModalOpen(false);
@@ -138,6 +138,7 @@ export default function FleetGuardian() {
       closeAddModal();
       showToast('success', 'Asset Registered', `${form.brand} ${form.model} added to your fleet.`);
       refetch();
+      refetchAll();
     } catch (err: any) {
       const msg = err?.response?.data?.message || 'Failed to register vehicle';
       showToast('danger', 'Registration Failed', Array.isArray(msg) ? msg.join(' ') : String(msg));
@@ -181,7 +182,7 @@ export default function FleetGuardian() {
       </header>
 
       {/* ═══════ Stats strip ═══════ */}
-      {isLoading ? (
+      {isLoading || isAllLoading ? (
         <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
           {Array.from({ length: 5 }).map((_, i) => (
             <Skeleton key={i} className="h-20 rounded-2xl" />
@@ -248,7 +249,7 @@ export default function FleetGuardian() {
             <SkeletonCard key={i} />
           ))}
         </div>
-      ) : (cars?.length ?? 0) === 0 ? (
+      ) : (allCars?.length ?? 0) === 0 ? (
         <Card className="flex flex-col items-center gap-5 py-14 text-center">
           <AgencyImage slot="empty" alt="" ratio="1 / 1" rounded="rounded-2xl" className="w-20" />
           <div>

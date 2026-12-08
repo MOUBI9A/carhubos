@@ -166,6 +166,41 @@ describe('CarsService.findAll — pagination envelope', () => {
       { licensePlate: { contains: 'duster', mode: 'insensitive' } },
     ]);
   });
+
+  it('filters by status in the WHERE (agency-scoped), bare-array shape preserved', async () => {
+    const findMany = jest.fn().mockResolvedValue([{ id: 'car-1' }]);
+    const services = makeServices();
+    const svc = new CarsService(
+      { car: { findMany } } as any,
+      services.auditLogs as any,
+      services.entitlements as any,
+    );
+
+    const result = await svc.findAll('agency-a', { status: 'RENTED' });
+
+    expect(Array.isArray(result)).toBe(true);
+    expect(findMany.mock.calls[0][0].where).toEqual({ agencyId: 'agency-a', status: 'RENTED' });
+    expect(findMany.mock.calls[0][0].take).toBe(500);
+  });
+
+  it('combines status with search and scopes the paginated count by both', async () => {
+    const findMany = jest.fn().mockResolvedValue([]);
+    const count = jest.fn().mockResolvedValue(0);
+    const $transaction = jest.fn((ops: any[]) => Promise.all(ops));
+    const services = makeServices();
+    const svc = new CarsService(
+      { car: { findMany, count }, $transaction } as any,
+      services.auditLogs as any,
+      services.entitlements as any,
+    );
+
+    await svc.findAll('agency-a', { page: 1, limit: 20, search: 'duster', status: 'AVAILABLE' });
+
+    const where = findMany.mock.calls[0][0].where;
+    expect(where).toMatchObject({ agencyId: 'agency-a', status: 'AVAILABLE' });
+    expect(where.OR).toHaveLength(3);
+    expect(count.mock.calls[0][0]).toEqual({ where });
+  });
 });
 
 /** R-11: audit snapshots are picked-field objects — the plate never enters. */
