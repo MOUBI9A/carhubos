@@ -115,7 +115,7 @@ describe('Guardian signed TUS authorization and streamed object verification', (
     expect(result).toEqual({
       bucketName: 'vault-files',
       endpoint:
-        'https://project.storage.supabase.co/storage/v1/upload/resumable',
+        'https://project.storage.supabase.co/storage/v1/upload/resumable/sign',
       token: 'path-bound-upload-token',
     });
     expect(JSON.stringify(result)).not.toContain(
@@ -192,7 +192,7 @@ describe('Guardian signed TUS authorization and streamed object verification', (
     expect(
       (await new VaultStorageService().createGuardianVideoUpload(PATH))
         .endpoint,
-    ).toBe(`${origin}/storage/v1/upload/resumable`);
+    ).toBe(`${origin}/storage/v1/upload/resumable/sign`);
   });
 
   it('hashes actual bytes with a split MP4 header; never downloads a whole SDK Blob', async () => {
