@@ -5,10 +5,11 @@
  * preview/staging/pilot can run a production build (`NODE_ENV=production`)
  * while still being a distinct, non-production stage.
  *
- * Unset (or any value outside the hosted list) preserves the legacy local
- * semantics exactly — no new startup failures anywhere by default. Only the
- * four hosted stages below opt in to the stricter fail-closed validation in
- * PaymentGatewayService / AiVisionService.
+ * Unset/unrecognised `DEPLOY_STAGE` preserves legacy local semantics in
+ * non-production — EXCEPT that `NODE_ENV=production` without a recognised
+ * stage is treated as the `production` hosted stage (fail closed: a hosted
+ * production deploy that forgot DEPLOY_STAGE must not silently re-enable
+ * MOCK payments or simulated AI vision).
  */
 export const HOSTED_DEPLOY_STAGES = [
   'preview',
@@ -24,9 +25,12 @@ export function getHostedDeployStage(
   env: NodeJS.ProcessEnv = process.env,
 ): HostedDeployStage | undefined {
   const stage = (env.DEPLOY_STAGE ?? '').trim().toLowerCase();
-  return (HOSTED_DEPLOY_STAGES as readonly string[]).includes(stage)
-    ? (stage as HostedDeployStage)
-    : undefined;
+  if ((HOSTED_DEPLOY_STAGES as readonly string[]).includes(stage)) {
+    return stage as HostedDeployStage;
+  }
+  // Fail closed: a production build without a recognised DEPLOY_STAGE is
+  // still a hosted production deploy (see header note).
+  return env.NODE_ENV === 'production' ? 'production' : undefined;
 }
 
 export function isHostedDeployStage(

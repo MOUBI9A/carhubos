@@ -25,7 +25,11 @@ export class AuthGuard implements CanActivate {
   constructor(
     private jwtService: JwtService,
     @Optional() private reflector?: Reflector,
-    @Optional() private prisma?: PrismaService,
+    // Not @Optional: token-version revocation is a security boundary, so a
+    // composition without PrismaService must fail at startup, not silently
+    // accept revoked tokens. (Direct unit-test construction may still pass
+    // undefined explicitly; the check below then behaves as before.)
+    private prisma?: PrismaService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
