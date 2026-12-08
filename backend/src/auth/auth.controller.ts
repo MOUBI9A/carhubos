@@ -4,6 +4,7 @@ import { AuthService } from './auth.service';
 import { LoginDto, RegisterDto, VerifyEmailDto, ResendVerificationDto, DeleteAccountDto } from './dto/auth.dto';
 import type { Response, Request } from 'express';
 import { AuthGuard } from './auth.guard';
+import { BotIdGuard } from '../common/guards/bot-id.guard';
 import { AllowUnverified } from '../common/decorators/allow-unverified.decorator';
 import { AllowIncompleteOnboarding } from '../common/decorators/allow-incomplete-onboarding.decorator';
 import { AllowMfaPending } from '../common/decorators/allow-mfa-pending.decorator';
@@ -28,6 +29,7 @@ export class AuthController {
   constructor(private authService: AuthService) {}
 
   @Throttle({ default: { limit: AUTH_THROTTLE_LIMIT, ttl: AUTH_THROTTLE_TTL_MS } })
+  @UseGuards(BotIdGuard)
   @Post('register')
   async register(
     @Body() registerDto: RegisterDto,
@@ -49,6 +51,7 @@ export class AuthController {
 
   @Throttle({ default: { limit: AUTH_THROTTLE_LIMIT, ttl: AUTH_THROTTLE_TTL_MS } })
   @HttpCode(HttpStatus.OK)
+  @UseGuards(BotIdGuard)
   @Post('login')
   async login(@Body() loginDto: LoginDto, @Res({ passthrough: true }) res: Response) {
     const data = await this.authService.login(loginDto);
@@ -70,6 +73,7 @@ export class AuthController {
 
   @Throttle({ default: { limit: AUTH_THROTTLE_LIMIT * 2, ttl: AUTH_THROTTLE_TTL_MS } })
   @HttpCode(HttpStatus.OK)
+  @UseGuards(BotIdGuard)
   @Post('verify-email')
   async verifyEmail(
     @Body() dto: VerifyEmailDto,
@@ -92,6 +96,7 @@ export class AuthController {
 
   @Throttle({ default: { limit: AUTH_THROTTLE_LIMIT, ttl: AUTH_THROTTLE_TTL_MS } })
   @HttpCode(HttpStatus.OK)
+  @UseGuards(BotIdGuard)
   @Post('resend-verification')
   async resendVerification(
     @Body() dto: ResendVerificationDto,

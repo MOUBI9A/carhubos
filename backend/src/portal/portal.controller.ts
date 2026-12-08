@@ -14,6 +14,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { AuthGuard } from '../auth/auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { RenterGuard } from './guards/renter.guard';
+import { BotIdGuard } from '../common/guards/bot-id.guard';
 import { PortalService } from './portal.service';
 import { ConsentService } from '../consent/consent.service';
 import { UsersService } from '../users/users.service';
@@ -130,6 +131,7 @@ export class PortalController {
    * caller-supplied customer/agency id; the token itself names the
    * customer row to link.
    */
+  @UseGuards(BotIdGuard)
   @Post('claim-invite')
   claimInvite(@CurrentUser() user: any, @Body() dto: ClaimInviteDto) {
     return this.portalService.claimInvite(user.id, dto.token);
