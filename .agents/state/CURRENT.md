@@ -1,5 +1,13 @@
 # Current Operational State
 
+## December 8, 2026 — merge queue landed; Phase 0 exit recorded
+
+- 23 PRs merged 2026-12-08: #62 (ws audit) first, then queue #45/#55/#60/#61/#46/#47/#50/#54/#42/#43/#48/#49/#51/#56/#53/#52/#58, plus manual #63/#64/#65/#44/#66. #57 conflict resolved combining pagination + server status. All required checks green on exact heads; main-push CI green on completed runs since acc4192f. Production /health + /ready returned HTTP 200 after the queue.
+- Issue #40 billing restriction cleared by account owner (Actions executing again); ws production-audit failure fixed by #62 (ws 8.23.1). B-011 resolution path complete; B-009 (no migration/promotion gate) remains open by design.
+- Founder-directed Phase 1 prep merged ahead of formal claims: P1-04 Slice 1 token-version (#63), P1-06 Slice 0 redaction (#64) + Slice 1 structured logging (#65), P1-07 stage validation (#54), P1-08 search hardening (#66), P1-01 live metadata audit (#45). Board rows P1-04..P1-07 remain NOT_STARTED until full acceptance evidence passes.
+- Next claimable (dependencies DONE): P1-01 live remainder (formal column-drift diff + invalid-data aggregate checks), P1-04 (factor decisions pending, PR #60 section 7), P1-05 (negative-test execution), P1-06 slices 2+ (tracker/alarm decisions pending, PR #61), P1-07 remainder (multi-replica throttling proof). P1-02/P1-03 wait on P1-01 + staging access decision: Azure PG `fider-staging-pg-dk-20261122` exists (PG17, Ready, public access disabled, 7-day backups).
+- Open PRs remaining by design: #59 (hosted staging acceptance), #22 (wiki + counsel legal text), #27 (stacked on #22), #23-#26 (Phase 4 AI), #20 (original of #59), #9 (pricing decision). Superseded sources #5/#6/#7/#8/#10/#11/#12/#13 closed with replacement pointers.
+
 ## December 8, 2026 — P1-08 targeted search correction (REVIEW)
 
 - User requested bug, security and performance improvements. Verified project repository `MOUBI9A/carhubos`, clean `main` at `acc4192fbef14e226339111121064cb4435959bd`; earlier November snapshot below is historical, not current Git state. Reviewed 21 open PRs and search-path history; no dedicated search fix was open. Logging PRs #64/#65 are separate and unchanged.
