@@ -1001,6 +1001,14 @@ enum GuardianUploadIntentStatus {
   CANCELED
 }
 
+enum GuardianScanStatus {
+  PENDING
+  CLEAN
+  INFECTED
+  UNSCANNED
+  SKIPPED
+}
+
 /// Server-issued, actor-bound authorization for one private resumable MP4.
 /// The exact object path and booking/revision/phase snapshots cannot be chosen
 /// by a client. Finalization links one immutable, verified evidence row.
@@ -1028,6 +1036,15 @@ model GuardianUploadIntent {
   completedRevision Int?
   // Only the privileged orphan sweeper updates this timestamp.
   lastSweptAt       DateTime?
+  // Malware-scan outcome for the stored object (ClamAV INSTREAM when
+  // GUARDIAN_VIDEO_SCAN_MODE=required). UNSCANNED until a scan is attempted,
+  // PENDING when an attempt was retryable-failed, SKIPPED when scanning is
+  // disabled by mode. Additive/nullable metadata; see migration
+  // 20261208160000_guardian_scan_status.
+  scanStatus        GuardianScanStatus @default(UNSCANNED)
+  scannedAt         DateTime?
+  scanEngineVersion String?
+  scanResultDetail  String?
 
   @@index([agencyId, reportId, actorId, status])
   @@index([status, expiresAt])
