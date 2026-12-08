@@ -21,10 +21,20 @@ import {
   requestContextFromRequest,
   runWithRequestContext,
 } from './common/logging/request-context';
+import {
+  captureException,
+  flushErrorTracking,
+  initErrorTracking,
+} from './common/sentry/sentry';
 
 let bootstrapLogger: StructuredLoggerService | undefined;
 
 async function bootstrap() {
+  // Error tracking (P1-06 Slice 2): initialise before anything that can
+  // fail so the bootstrap fatal path below is captured too. This is a
+  // full no-op while SENTRY_DSN is unset/invalid.
+  initErrorTracking();
+
   // Zero-dependency structured logger (P1-06 Slice 1): JSON lines in
   // production (`LOG_FORMAT=json`, or NODE_ENV=production), plain text
   // locally. Passed via NestFactory options so Nest's Logger override
@@ -75,7 +85,6 @@ async function bootstrap() {
     new AutomotiveTelemetryInterceptor(automotiveTelemetry),
   );
 
-
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
@@ -99,7 +108,7 @@ async function bootstrap() {
 
   await app.listen(process.env.PORT ?? 5406);
 }
-bootstrap().catch((err) => {
+bootstrap().catch(async (err) => {
   // Structured fatal line through the same logger (scrubbed, JSON in
   // production) so bootstrap exits — the issue #17 path — are triageable
   // from host logs; console fallback only if the logger was never created.
@@ -108,5 +117,10 @@ bootstrap().catch((err) => {
   } else {
     console.error('Fatal error during bootstrap:', err);
   }
+  // Error tracking (P1-06 Slice 2): report the fatal bootstrap error and
+  // flush before exiting so the event is not lost with the container.
+  // Both are no-ops while no valid SENTRY_DSN is configured.
+  captureException(err, { source: 'bootstrap' });
+  await flushErrorTracking();
   process.exit(1);
 });

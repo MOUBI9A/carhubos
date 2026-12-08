@@ -4,6 +4,7 @@ import {
   BadRequestException,
   ForbiddenException,
   ConflictException,
+  Optional,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -16,6 +17,7 @@ import { TrustService } from '../trust/trust.service';
 import { EntitlementsService } from '../entitlements/entitlements.service';
 import { AutomationEngine } from '../automations/automation-engine.service';
 import { RentalPricingEngine } from './pricing/rental-pricing.engine';
+import { PricingService } from '../pricing/pricing.service';
 
 @Injectable()
 export class BookingsService {
@@ -30,6 +32,12 @@ export class BookingsService {
     // above) keep compiling; Nest always injects it in the app since
     // BookingsModule imports AutomationsModule.
     private automationEngine?: AutomationEngine,
+    // Also optional, same reason. When absent (unit specs that hand-build the
+    // service) pricing falls back to the built-in founder defaults via the
+    // static engine — never to a flat pricePerDay × days — so totals match
+    // the in-app path either way. Nest injects it in the app because
+    // PricingModule is @Global.
+    @Optional() private pricing?: PricingService,
   ) {}
 
   async create(
@@ -178,9 +186,20 @@ export class BookingsService {
     // 6. Calculate total price
     // car.pricePerDay is a Prisma.Decimal — the whole price/VAT chain stays in
     // Decimal space so we never round-trip money through binary float.
-    const diffTime = Math.abs(end.getTime() - start.getTime());
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    const totalPrice = car.pricePerDay.times(diffDays);
+    //
+    // The rate engine prices season (per day), duration (once, on the
+    // subtotal) and vehicle class on top of pricePerDay: the agency's active
+    // RateRules over the built-in universal defaults (weekly -10%, monthly
+    // -20%, Jul/Aug +20%). The SAME engine backs the pricing quote, so the
+    // number quoted at the desk is the number the booking is created at —
+    // previously create() charged a flat pricePerDay × days while the quote
+    // applied discounts, so the two could disagree.
+    const totalPrice = this.pricing
+      ? (await this.pricing.quote(agencyId, car, start, end)).totalPriceMad
+      : RentalPricingEngine.calculate(car.pricePerDay, start, end, {
+          enableSeasonality: true,
+          enableDurationTiers: true,
+        }).totalPriceMad;
 
     // 7. Create booking, invoice, and initial PENDING payment in a transaction
     const booking = await this.prisma.$transaction(async (tx) => {
@@ -746,11 +765,10 @@ export class BookingsService {
     carId: string,
     startDate: string,
     endDate: string,
-    options?: { enableSeasonality?: boolean; enableDurationTiers?: boolean },
   ) {
     const car = await this.prisma.car.findFirst({
       where: { id: carId, agencyId },
-      select: { id: true, brand: true, model: true, pricePerDay: true },
+      select: { id: true, brand: true, model: true, pricePerDay: true, vehicleClass: true },
     });
     if (!car) {
       throw new NotFoundException('Car not found');
@@ -762,10 +780,18 @@ export class BookingsService {
       throw new BadRequestException('Valid startDate and endDate (after startDate) are required');
     }
 
-    const quote = RentalPricingEngine.calculate(car.pricePerDay, start, end, {
-      enableSeasonality: options?.enableSeasonality ?? true,
-      enableDurationTiers: options?.enableDurationTiers ?? true,
-    });
+    // Same engine + same defaults as create(): no seasonality/duration
+    // toggles here any more. The old `?seasonality=` opt-in (off unless
+    // explicitly true) made the HTTP quote disagree with the booking total
+    // by default, which is exactly the failure this integration removes.
+    // Agencies opt out of a default by configuring a RateRule that wins
+    // over it (see docs/PRICING.md).
+    const quote = this.pricing
+      ? await this.pricing.quote(agencyId, car, start, end)
+      : RentalPricingEngine.calculate(car.pricePerDay, start, end, {
+          enableSeasonality: true,
+          enableDurationTiers: true,
+        });
 
     return {
       carId: car.id,

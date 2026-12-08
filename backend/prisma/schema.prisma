@@ -63,6 +63,7 @@ model Agency {
   diagnosticSessions DiagnosticSession[]
   workOrders         WorkOrder[]
   customerInvites    CustomerInvite[]
+  rateRules          RateRule[]
 
   @@index([deletedAt])
 }
@@ -96,6 +97,27 @@ model User {
   // P1-04 Slice 1 (design PR #60 §5.3 option A): bump to revoke all sessions.
   // JWTs carry this value as the `tv` claim; guard rejects stale `tv`.
   tokenVersion Int @default(0)
+  // P1-04 Slice 2 (design PR #60 §3.1/§5.1/§5.2, founder decisions
+  // 2026-12-08: factor=TOTP, OWNER grace=30d): TOTP second factor lives on
+  // the User row (design §5.1 `MfaCredential` fields collapsed onto User for
+  // this slice; a separate credential table returns with WebAuthn in
+  // Phase 3). The secret is AES-256-GCM ciphertext — NEVER plaintext.
+  // `totpEnabledAt` null + secret set = enrolment started, not confirmed.
+  totpSecretEncrypted String?
+  totpEnabledAt       DateTime?
+  // Replay protection (design §3.1): highest accepted TOTP step; a code
+  // whose step is <= this is rejected even inside the ±1 window.
+  totpLastUsedStep     Int?
+  totpLastUsedAt       DateTime?
+  // Failed-verify lockout (design §5.2 step 3: count failures, back off).
+  totpFailedAttempts Int       @default(0)
+  totpLockedUntil    DateTime?
+  // OWNER grace anchor (founder decision 2026-12-08, 30 days): set at the
+  // first post-deploy password login of an unenrolled OWNER to
+  // now + MFA_ENROLLMENT_GRACE_DAYS. Null for ROOT_ADMIN (immediate
+  // enrolment-required semantics) and for everyone pre-first-login.
+  mfaRequiredFrom DateTime?
+  mfaRecoveryCodes MfaRecoveryCode[]
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
@@ -140,6 +162,21 @@ model EmailVerificationToken {
   @@index([tokenHash])
 }
 
+// 🔐 P1-04 Slice 2 (design PR #60 §5.1/§5.4): single-use TOTP recovery
+// codes. Only SHA-256 hashes are stored (hashToken precedent), so a DB
+// leak never reveals a usable code. Plaintext codes are shown exactly
+// once, in the enrolment-confirm response.
+model MfaRecoveryCode {
+  id       String    @id @default(uuid())
+  codeHash String    @unique
+  userId   String
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  usedAt   DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
 // 🔐 CAPABILITY ENGINE (schema foundation; guard wiring is a later task)
 // A user's membership in one agency carries a granular capability set. Roles
 // (User.role) become named presets that seed these defaults; enforcement moves
@@ -177,6 +214,11 @@ model Car {
   mileage       Int      @default(0)
   nextServiceKm Int?     @default(10000) // Predictive maintenance (Vidange)
   currentRoi    Float    @default(0) // Real-time profitability score
+  /// 💰 Pricing segment this vehicle belongs to (ECONOMY, COMPACT, SUV,
+  /// LUXURY, VAN). Lets one seasonal/duration rule cover a whole tier instead
+  /// of being repeated per car. Null = not classified; only rules that target
+  /// "any class" (incl. the built-in universal defaults) then apply.
+  vehicleClass  String?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
@@ -191,11 +233,13 @@ model Car {
   accidents   Accident[]
   diagnosticVehicles DiagnosticVehicle[]
   workOrders  WorkOrder[]
+  rateRules   RateRule[]
 
   @@unique([id, agencyId])
   @@unique([agencyId, licensePlate])
   @@index([agencyId])
   @@index([status])
+  @@index([vehicleClass])
 }
 
 model CarDocument {
@@ -1068,4 +1112,57 @@ model GuardianEvent {
   createdAt DateTime       @default(now())
 
   @@index([reportId, createdAt])
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// 💰 RATE TIERS & SEASONALITY (port of PR #9)
+//
+// Adjustments on top of Car.pricePerDay (which stays the base) on the three
+// axes the founder asked for: WHEN (season/date), HOW LONG (duration), and
+// WHAT (vehicle class / specific car). Built-in universal defaults (weekly
+// -10%, monthly -20%, Jul/Aug +20%) live in code in
+// backend/src/bookings/pricing/rental-pricing.engine.ts — DB rules override
+// them per kind by priority/specificity; there is no per-class default price.
+// See docs/PRICING.md for stacking/eligibility semantics.
+// ═══════════════════════════════════════════════════════════════════════
+
+model RateRule {
+  id     String  @id @default(uuid())
+  name   String // operator-facing label, e.g. "August peak" / "Weekly deal"
+  kind   String // SEASONAL | DURATION
+  active Boolean @default(true)
+
+  /// Tie-break when several rules of the same kind match. Higher wins; ties
+  /// fall back to specificity (car > class > agency-wide) then id, so pricing
+  /// is deterministic rather than dependent on row order.
+  priority Int @default(0)
+
+  // ── Scope. Null means "any" — a rule with both null is agency-wide.
+  vehicleClass String?
+  carId        String?
+  car          Car?    @relation(fields: [carId], references: [id], onDelete: Cascade)
+
+  // ── SEASONAL window (inclusive, date-only semantics).
+  startDate DateTime?
+  endDate   DateTime?
+
+  // ── DURATION window, in whole rental days (inclusive).
+  minDays Int?
+  maxDays Int?
+
+  /// PERCENT  — adjustmentValue is a signed percentage (+25 = +25%, -10 = -10%)
+  /// FIXED_DAILY — adjustmentValue REPLACES the daily rate for seasonal rules,
+  ///               or sets the flat effective daily rate for duration rules.
+  adjustmentType  String
+  adjustmentValue Decimal @db.Decimal(12, 2)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  agencyId String
+  agency   Agency @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+
+  @@index([agencyId])
+  @@index([agencyId, kind, active])
+  @@index([carId])
 }

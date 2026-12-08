@@ -6,6 +6,7 @@ import type { Response, Request } from 'express';
 import { AuthGuard } from './auth.guard';
 import { AllowUnverified } from '../common/decorators/allow-unverified.decorator';
 import { AllowIncompleteOnboarding } from '../common/decorators/allow-incomplete-onboarding.decorator';
+import { AllowMfaPending } from '../common/decorators/allow-mfa-pending.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 
 const configuredAuthThrottle = Number(process.env.AUTH_THROTTLE_LIMIT ?? 5);
@@ -51,13 +52,17 @@ export class AuthController {
   @Post('login')
   async login(@Body() loginDto: LoginDto, @Res({ passthrough: true }) res: Response) {
     const data = await this.authService.login(loginDto);
-    
+
+    // P1-04 Slice 2: an MFA challenge token only lives 10 minutes and
+    // only reaches the MFA endpoints — its cookie mirrors that lifetime
+    // instead of the normal 7-day session cookie.
+    const isMfaChallenge = (data as any).mfaRequired === true;
     res.cookie('infinity_token', data.access_token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
       path: '/',
-      maxAge: 7 * 24 * 60 * 60 * 1000,
+      maxAge: isMfaChallenge ? 10 * 60 * 1000 : 7 * 24 * 60 * 60 * 1000,
     });
 
     return data;
@@ -112,6 +117,9 @@ export class AuthController {
   // clearing the cookie — a copied Bearer/access_token stops working too.
   // A stale/expired token gets 401 here; the frontend ignores logout
   // errors and clears local state regardless.
+  // P1-04 Slice 2: @AllowMfaPending so a challenge-token holder can abort
+  // the second step and revoke the challenge token itself (design §4).
+  @AllowMfaPending()
   @UseGuards(AuthGuard)
   @HttpCode(HttpStatus.OK)
   @Post('logout')
@@ -129,6 +137,9 @@ export class AuthController {
     return { message: 'Logged out successfully' };
   }
 
+  // P1-04 Slice 2: pending (challenge) tokens may reach /auth/me
+  // (design §4 Phase 2) so the frontend can render the enrol/verify step.
+  @AllowMfaPending()
   @UseGuards(AuthGuard)
   @Get('me')
   async getProfile(@CurrentUser() user: any) {

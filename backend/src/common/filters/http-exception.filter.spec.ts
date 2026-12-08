@@ -125,4 +125,63 @@ describe('AllExceptionsFilter (structured logging)', () => {
       expect.objectContaining({ path: '/api/health' }),
     );
   });
+
+  it('reports unhandled 5xx to the capture port with allowlisted context only', () => {
+    const capture = jest.fn();
+    const capturingFilter = new AllExceptionsFilter(capture);
+    const { host } = makeHost({
+      requestId: 'req-500',
+      method: 'POST',
+      path: '/api/bookings',
+      headers: { authorization: 'Bearer super-secret-token' },
+      body: { email: 'person@example.com' },
+    });
+
+    capturingFilter.catch(new Error('db exploded'), host);
+
+    expect(capture).toHaveBeenCalledTimes(1);
+    const [error, context] = capture.mock.calls[0];
+    expect(error).toBeInstanceOf(Error);
+    expect(context).toEqual({
+      source: 'http_exception',
+      requestId: 'req-500',
+      statusCode: 500,
+      method: 'POST',
+      path: '/api/bookings',
+    });
+    // No request body/headers/secrets are forwarded to the tracker.
+    const serialized = JSON.stringify(context);
+    expect(serialized).not.toContain('super-secret-token');
+    expect(serialized).not.toContain('person@example.com');
+    expect(serialized).not.toContain('authorization');
+  });
+
+  it('does not report handled 4xx exceptions to the capture port', () => {
+    const capture = jest.fn();
+    const capturingFilter = new AllExceptionsFilter(capture);
+    const { host } = makeHost({
+      requestId: 'req-404',
+      method: 'GET',
+      path: '/api/missing',
+    });
+
+    capturingFilter.catch(new HttpException('Not found', 404), host);
+
+    expect(capture).not.toHaveBeenCalled();
+  });
+
+  it('reports 5xx HttpExceptions (e.g. readiness failures) as well', () => {
+    const capture = jest.fn();
+    const capturingFilter = new AllExceptionsFilter(capture);
+    const { host } = makeHost({
+      requestId: 'req-503',
+      method: 'GET',
+      path: '/api/ready',
+    });
+
+    capturingFilter.catch(new HttpException('Service unavailable', 503), host);
+
+    expect(capture).toHaveBeenCalledTimes(1);
+    expect(capture.mock.calls[0][1].statusCode).toBe(503);
+  });
 });
