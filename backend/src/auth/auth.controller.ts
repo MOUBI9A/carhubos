@@ -101,9 +101,19 @@ export class AuthController {
     return this.authService.getVerificationStatus(user.id);
   }
 
+  // P1-04 Slice 1: logout is authenticated and revokes ALL of the user's
+  // sessions server-side (AuthService.logout bumps tokenVersion), not just
+  // clearing the cookie — a copied Bearer/access_token stops working too.
+  // A stale/expired token gets 401 here; the frontend ignores logout
+  // errors and clears local state regardless.
+  @UseGuards(AuthGuard)
   @HttpCode(HttpStatus.OK)
   @Post('logout')
-  logout(@Res({ passthrough: true }) res: Response) {
+  async logout(
+    @CurrentUser() user: any,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    await this.authService.logout(user.id);
     res.clearCookie('infinity_token', {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
