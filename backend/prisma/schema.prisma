@@ -97,6 +97,27 @@ model User {
   // P1-04 Slice 1 (design PR #60 §5.3 option A): bump to revoke all sessions.
   // JWTs carry this value as the `tv` claim; guard rejects stale `tv`.
   tokenVersion Int @default(0)
+  // P1-04 Slice 2 (design PR #60 §3.1/§5.1/§5.2, founder decisions
+  // 2026-12-08: factor=TOTP, OWNER grace=30d): TOTP second factor lives on
+  // the User row (design §5.1 `MfaCredential` fields collapsed onto User for
+  // this slice; a separate credential table returns with WebAuthn in
+  // Phase 3). The secret is AES-256-GCM ciphertext — NEVER plaintext.
+  // `totpEnabledAt` null + secret set = enrolment started, not confirmed.
+  totpSecretEncrypted String?
+  totpEnabledAt       DateTime?
+  // Replay protection (design §3.1): highest accepted TOTP step; a code
+  // whose step is <= this is rejected even inside the ±1 window.
+  totpLastUsedStep     Int?
+  totpLastUsedAt       DateTime?
+  // Failed-verify lockout (design §5.2 step 3: count failures, back off).
+  totpFailedAttempts Int       @default(0)
+  totpLockedUntil    DateTime?
+  // OWNER grace anchor (founder decision 2026-12-08, 30 days): set at the
+  // first post-deploy password login of an unenrolled OWNER to
+  // now + MFA_ENROLLMENT_GRACE_DAYS. Null for ROOT_ADMIN (immediate
+  // enrolment-required semantics) and for everyone pre-first-login.
+  mfaRequiredFrom DateTime?
+  mfaRecoveryCodes MfaRecoveryCode[]
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
@@ -139,6 +160,21 @@ model EmailVerificationToken {
 
   @@index([userId])
   @@index([tokenHash])
+}
+
+// 🔐 P1-04 Slice 2 (design PR #60 §5.1/§5.4): single-use TOTP recovery
+// codes. Only SHA-256 hashes are stored (hashToken precedent), so a DB
+// leak never reveals a usable code. Plaintext codes are shown exactly
+// once, in the enrolment-confirm response.
+model MfaRecoveryCode {
+  id       String    @id @default(uuid())
+  codeHash String    @unique
+  userId   String
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  usedAt   DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
 }
 
 // 🔐 CAPABILITY ENGINE (schema foundation; guard wiring is a later task)

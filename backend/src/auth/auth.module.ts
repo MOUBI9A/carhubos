@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
+import { MfaService } from './mfa/mfa.service';
+import { MfaController } from './mfa/mfa.controller';
 import { UsersModule } from '../users/users.module';
 import { JwtModule } from '@nestjs/jwt';
 
@@ -20,8 +22,8 @@ if (!jwtSecret) {
       signOptions: { expiresIn: '7d' },
     }),
   ],
-  providers: [AuthService],
-  controllers: [AuthController],
-  exports: [AuthService],
+  providers: [AuthService, MfaService],
+  controllers: [AuthController, MfaController],
+  exports: [AuthService, MfaService],
 })
 export class AuthModule {}
