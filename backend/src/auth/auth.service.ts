@@ -133,6 +133,8 @@ export class AuthService {
         agencyId: user.agencyId,
         isVerified: false,
         onboardingStatus: agencyId ? 'NOT_STARTED' : undefined,
+        // P1-04 Slice 1: token-version claim (design PR #60 §5.3).
+        tv: user.tokenVersion ?? 0,
       };
 
       return {
@@ -378,6 +380,8 @@ export class AuthService {
       agencyId: user.agencyId,
       isVerified: user.isVerified,
       onboardingStatus: user.agency?.onboardingStatus,
+      // P1-04 Slice 1: token-version claim (design PR #60 §5.3).
+      tv: user.tokenVersion ?? 0,
     };
     return {
       access_token: await this.jwtService.signAsync(payload),
@@ -427,6 +431,8 @@ export class AuthService {
       agencyId: user.agencyId,
       isVerified: user.isVerified,
       onboardingStatus: agency?.onboardingStatus,
+      // P1-04 Slice 1: token-version claim (design PR #60 §5.3).
+      tv: user.tokenVersion ?? 0,
     };
     return {
       access_token: await this.jwtService.signAsync(payload),
@@ -441,6 +447,43 @@ export class AuthService {
         onboardingCurrentStep: agency?.onboardingCurrentStep,
       },
     };
+  }
+
+  /**
+   * P1-04 Slice 1 (design PR #60 §5.3 option A): logout revokes ALL sessions
+   * for the user by bumping `User.tokenVersion`. Every outstanding JWT
+   * (cookie or copied Bearer) carries the old `tv` claim and is rejected
+   * by AuthGuard from this point on; the user must log in again to get a
+   * token with the new `tv`. This is deliberately per-user revoke-all —
+   * there is no per-device session store until Slice 2.
+   *
+   * Audit follows the existing pattern (deleteAccount): only written when
+   * the user belongs to an agency, since AuditLog.agencyId is a required
+   * FK — agency-less users (e.g. ROOT_ADMIN) skip the audit row rather
+   * than failing the logout on a bogus agency id.
+   */
+  async logout(userId: string) {
+    const updated = await this.prisma.user.update({
+      where: { id: userId },
+      data: { tokenVersion: { increment: 1 } },
+    });
+
+    if (this.auditLogs && updated.agencyId) {
+      await this.auditLogs.log(
+        updated.agencyId,
+        userId,
+        'USER_LOGGED_OUT',
+        'USER',
+        userId,
+        { tokenVersion: updated.tokenVersion - 1 },
+        {
+          tokenVersion: updated.tokenVersion,
+          revokedAllSessions: true,
+        },
+      );
+    }
+
+    return { success: true };
   }
 
   async getFreshProfile(userId: string, fallbackUser?: any) {
@@ -599,6 +642,9 @@ export class AuthService {
           qrHash: null,
           isVerified: false,
           emailVerifiedAt: null,
+          // P1-04 Slice 1 §5.3: revoking sessions on account scrub — the
+          // randomized password above plus this bump kill outstanding JWTs.
+          tokenVersion: { increment: 1 },
         },
       });
     });

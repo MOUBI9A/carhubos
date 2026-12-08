@@ -93,6 +93,9 @@ model User {
   qrHash     String?  @unique // Encrypted hash for the Trust Vault QR
   isVerified Boolean  @default(false)
   emailVerifiedAt DateTime?
+  // P1-04 Slice 1 (design PR #60 §5.3 option A): bump to revoke all sessions.
+  // JWTs carry this value as the `tv` claim; guard rejects stale `tv`.
+  tokenVersion Int @default(0)
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
