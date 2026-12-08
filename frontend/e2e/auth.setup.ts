@@ -105,7 +105,7 @@ setup('authenticate and seed a fresh agency', async ({ page, request }) => {
 
   // 4) Log in through the actual UI and capture the authenticated state.
   await page.goto('/login');
-  await page.getByPlaceholder('name@agency.com').fill(account.email);
+  await page.locator('input[type="email"]').fill(account.email);
   await page.locator('input[type="password"]').fill(account.password);
   // Locale-independent: the sign-in copy is translated (FR "Se connecter" is
   // the actual default-locale text; "Secure Login" never appears in any
