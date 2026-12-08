@@ -152,7 +152,7 @@ export class VaultStorageService {
       }
       return {
         bucketName,
-        endpoint: new URL('/storage/v1/upload/resumable', direct).toString(),
+        endpoint: new URL('/storage/v1/upload/resumable/sign', direct).toString(),
         token: data.token,
       };
     } catch {
