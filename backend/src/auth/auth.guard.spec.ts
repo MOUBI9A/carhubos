@@ -96,7 +96,7 @@ describe('AuthGuard — tokenVersion revocation (P1-04 Slice 1)', () => {
         findUnique: jest.fn().mockResolvedValue(dbUser),
       },
     };
-    const guard = new AuthGuard(jwtService as any, reflector as any, prisma as any);
+    const guard = new AuthGuard(jwtService as any, reflector, prisma as any);
     const ctx = {
       getHandler: () => {},
       getClass: () => {},
