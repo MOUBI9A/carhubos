@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   Logger,
   NotFoundException,
@@ -13,6 +14,7 @@ import {
 } from '../vault/dto/vault-file.dto';
 import { CreateRenterDocumentDto } from './dto/create-renter-document.dto';
 import { redactStoragePath, redactText } from '../common/redaction';
+import { hashCustomerInviteToken } from '../common/customer-invite-token';
 
 /** Strips anything unsafe in a storage-object key/path segment. */
 function sanitizeFilename(name: string): string {
@@ -217,5 +219,89 @@ export class PortalService {
       throw new NotFoundException('Notification not found.');
     }
     return { id: notificationId, read: true };
+  }
+
+  /**
+   * Consume a staff-issued invite, linking the target Customer row to the
+   * caller's own account. The token IS the authorization for *which*
+   * customer row — it's random, single-use and expiring (minted only by
+   * CustomersService.createInvite, tenant-scoped there) — this endpoint
+   * never accepts a customerId, only the opaque token, so it cannot be
+   * used to link an arbitrary Customer row. Only the token's SHA-256 hash
+   * is looked up; the plaintext never reaches the DB layer.
+   *
+   * On success sets Customer.userId to the caller, and — where the caller
+   * already has a verified renterIdentity and the customer doesn't yet —
+   * Customer.renterIdentityId too, so the row joins the cross-agency
+   * trust network without a separate resolution step. The invite moves
+   * PENDING -> CONSUMED in the same transaction.
+   */
+  async claimInvite(userId: string, token: string) {
+    const invite = await this.prisma.customerInvite.findUnique({
+      where: { tokenHash: hashCustomerInviteToken(token) },
+      include: {
+        customer: {
+          select: {
+            id: true,
+            userId: true,
+            renterIdentityId: true,
+            agencyId: true,
+            agency: { select: { name: true } },
+          },
+        },
+      },
+    });
+    if (
+      !invite ||
+      invite.status !== 'PENDING' ||
+      invite.consumedAt ||
+      // Defense in depth: the invite's agency must match its customer's.
+      invite.agencyId !== invite.customer.agencyId
+    ) {
+      throw new NotFoundException('Invite not found or expired.');
+    }
+    if (invite.expiresAt < new Date()) {
+      await this.prisma.customerInvite.update({
+        where: { id: invite.id },
+        data: { status: 'EXPIRED' },
+      });
+      throw new NotFoundException('Invite not found or expired.');
+    }
+    if (invite.customer.userId && invite.customer.userId !== userId) {
+      throw new ConflictException(
+        'This client record is already linked to a different account.',
+      );
+    }
+
+    const caller = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { renterIdentityId: true },
+    });
+    const customerData: { userId: string; renterIdentityId?: string } = {
+      userId,
+    };
+    if (!invite.customer.renterIdentityId && caller?.renterIdentityId) {
+      customerData.renterIdentityId = caller.renterIdentityId;
+    }
+
+    await this.prisma.$transaction([
+      this.prisma.customer.update({
+        where: { id: invite.customerId },
+        data: customerData,
+      }),
+      this.prisma.customerInvite.update({
+        where: { id: invite.id },
+        data: {
+          status: 'CONSUMED',
+          consumedAt: new Date(),
+          consumedByUserId: userId,
+        },
+      }),
+    ]);
+
+    return {
+      agencyId: invite.customer.agencyId,
+      agencyName: invite.customer.agency.name,
+    };
   }
 }

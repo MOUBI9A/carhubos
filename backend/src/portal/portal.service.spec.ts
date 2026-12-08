@@ -1,4 +1,5 @@
-import { NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
+import { createHash } from 'crypto';
 import { PortalService } from './portal.service';
 
 /**
@@ -227,5 +228,140 @@ describe('PortalService.createDocument / getDocumentDownloadUrl — Vault entity
 
     expect(storage.createSignedUrl).toHaveBeenCalledWith('renter-documents/renter-1/x');
     expect(result.url).toBe('https://signed.example/x');
+  });
+});
+
+describe('PortalService.claimInvite', () => {
+  const FUTURE = () => new Date(Date.now() + 60_000);
+  const inviteRow = (over: any = {}) => ({
+    id: 'inv-1',
+    customerId: 'c1',
+    agencyId: 'a1',
+    status: 'PENDING',
+    consumedAt: null,
+    expiresAt: FUTURE(),
+    customer: {
+      id: 'c1',
+      userId: null,
+      renterIdentityId: null,
+      agencyId: 'a1',
+      agency: { name: 'Atlas Cars' },
+    },
+    ...over,
+  });
+  const txPrisma = (row: any, callerIdentityId: any = null) => {
+    const customerUpdate = jest.fn().mockResolvedValue({});
+    const inviteUpdate = jest.fn().mockResolvedValue({});
+    const prisma = {
+      customerInvite: {
+        findUnique: jest.fn().mockResolvedValue(row),
+        update: inviteUpdate,
+      },
+      customer: { update: customerUpdate },
+      user: {
+        findUnique: jest
+          .fn()
+          .mockResolvedValue({ renterIdentityId: callerIdentityId }),
+      },
+      $transaction: jest.fn(async (ops: any[]) => Promise.all(ops)),
+    };
+    return { prisma, customerUpdate, inviteUpdate };
+  };
+
+  it('404s an unknown token and looks it up by hash, never plaintext', async () => {
+    const { prisma } = txPrisma(null);
+    const svc = new PortalService(prisma as any, {} as any);
+    await expect(svc.claimInvite('renter-1', 'nope')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(prisma.customerInvite.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          tokenHash: createHash('sha256').update('nope').digest('hex'),
+        },
+      }),
+    );
+  });
+
+  it.each([['CONSUMED', { consumedAt: new Date() }], ['REVOKED', {}], ['EXPIRED', {}]])(
+    '404s a %s invite without touching the customer',
+    async (_status: string, extra: any) => {
+      const row = inviteRow({ status: _status, ...extra });
+      const { prisma, customerUpdate } = txPrisma(row);
+      const svc = new PortalService(prisma as any, {} as any);
+      await expect(svc.claimInvite('renter-1', 'tok')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(customerUpdate).not.toHaveBeenCalled();
+    },
+  );
+
+  it('404s an expired invite and flips it to EXPIRED', async () => {
+    const row = inviteRow({ expiresAt: new Date(Date.now() - 1000) });
+    const { prisma, customerUpdate, inviteUpdate } = txPrisma(row);
+    const svc = new PortalService(prisma as any, {} as any);
+    await expect(svc.claimInvite('renter-1', 'tok')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(inviteUpdate).toHaveBeenCalledWith({
+      where: { id: 'inv-1' },
+      data: { status: 'EXPIRED' },
+    });
+    expect(customerUpdate).not.toHaveBeenCalled();
+  });
+
+  it('404s when the invite agency disagrees with its customer agency (cross-tenant guard)', async () => {
+    const row = inviteRow({ agencyId: 'other-agency' });
+    const { prisma, customerUpdate } = txPrisma(row);
+    const svc = new PortalService(prisma as any, {} as any);
+    await expect(svc.claimInvite('renter-1', 'tok')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(customerUpdate).not.toHaveBeenCalled();
+  });
+
+  it('refuses to re-link a customer already claimed by a DIFFERENT account', async () => {
+    const row = inviteRow();
+    row.customer.userId = 'someone-else';
+    const { prisma, customerUpdate } = txPrisma(row);
+    const svc = new PortalService(prisma as any, {} as any);
+    await expect(svc.claimInvite('renter-1', 'tok')).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(customerUpdate).not.toHaveBeenCalled();
+  });
+
+  it('links userId (and renterIdentityId where applicable) and consumes the invite', async () => {
+    const { prisma, customerUpdate, inviteUpdate } = txPrisma(
+      inviteRow(),
+      'identity-9',
+    );
+    const svc = new PortalService(prisma as any, {} as any);
+    const result = await svc.claimInvite('renter-1', 'tok');
+    expect(customerUpdate).toHaveBeenCalledWith({
+      where: { id: 'c1' },
+      data: { userId: 'renter-1', renterIdentityId: 'identity-9' },
+    });
+    expect(inviteUpdate).toHaveBeenCalledWith({
+      where: { id: 'inv-1' },
+      data: {
+        status: 'CONSUMED',
+        consumedAt: expect.any(Date),
+        consumedByUserId: 'renter-1',
+      },
+    });
+    expect(result).toEqual({ agencyId: 'a1', agencyName: 'Atlas Cars' });
+  });
+
+  it('does not overwrite an existing customer renterIdentityId / sets only userId when caller has none', async () => {
+    const row = inviteRow();
+    row.customer.renterIdentityId = 'existing-identity';
+    const { prisma, customerUpdate } = txPrisma(row, 'identity-9');
+    const svc = new PortalService(prisma as any, {} as any);
+    await svc.claimInvite('renter-1', 'tok');
+    expect(customerUpdate).toHaveBeenCalledWith({
+      where: { id: 'c1' },
+      data: { userId: 'renter-1' },
+    });
   });
 });

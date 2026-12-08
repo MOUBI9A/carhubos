@@ -1,16 +1,18 @@
 import { test, expect, Page, Route } from '@playwright/test';
 
 /**
- * Customer detail page's new "Digital vault access" panel
+ * Customer detail page's "Digital vault access" panel
  * (/dashboard/customers/[id]) — the consent-gated viewer for a renter's
- * RenterDocument vault. Every relevant network call (customer detail,
- * agency/consent/request, agency/consent/documents/**) is intercepted so
- * this never touches the real backend or Supabase, same approach as
- * vault-files.e2e.ts / fleet-car-documents.e2e.ts.
+ * RenterDocument vault, plus the staff create-invite action that links
+ * the customer to a portal account. Every relevant network call (customer
+ * detail, POST /customers/:id/invite, agency/consent/documents/**) is
+ * intercepted so this never touches the real backend or Supabase, same
+ * approach as vault-files.e2e.ts / fleet-car-documents.e2e.ts.
  *
- * Each test clears its own localStorage key first — the panel persists the
- * resolved renterUserId there (see VaultAccessPanel.tsx's storageKey()), so
- * a prior test's link must never leak into the next one.
+ * Each test clears its own localStorage key first — the panel still reads
+ * a legacy renterUserId cached there by the old QR bridge (see
+ * VaultAccessPanel.tsx's storageKey()), so a prior test's link must never
+ * leak into the next one. The invite flow itself never writes there.
  */
 
 const CUSTOMER_ID = 'customer-e2e-1';
@@ -52,62 +54,76 @@ async function clearVaultLocalStorage(page: Page) {
 }
 
 test.describe('Customer detail — Digital vault access panel', () => {
-  test('requesting access validates the code and scope client-side before calling the API', async ({ page }) => {
+  test('creating an invite calls POST once and shows the one-time link with a working copy action', async ({ page }) => {
     await clearVaultLocalStorage(page);
     await mockCustomerApi(page);
-    let requestCalls = 0;
-    await page.route('**/api/agency/consent/request', async (route: Route) => {
-      requestCalls++;
-      await route.fallback();
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: {
+          writeText: async (text: string) => {
+            (window as unknown as { __copiedInvite?: string }).__copiedInvite = text;
+          },
+        },
+      });
+    });
+    let inviteCalls = 0;
+    await page.route(`**/api/customers/${CUSTOMER_ID}/invite`, async (route: Route) => {
+      inviteCalls++;
+      await route.fulfill({
+        status: 201,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          id: 'invite-1',
+          token: 'e2e-invite-token',
+          status: 'PENDING',
+          expiresAt: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(),
+        }),
+      });
     });
 
     await page.goto(`/dashboard/customers/${CUSTOMER_ID}`);
     await expect(page.getByText('Digital vault access')).toBeVisible();
 
-    await page.getByRole('button', { name: 'Request access' }).click();
-    await expect(page.getByText("Enter the renter's Trust Vault code.")).toBeVisible();
-    expect(requestCalls).toBe(0);
+    await page.getByRole('button', { name: 'Create invite link' }).click();
 
-    await page.getByPlaceholder('Scan or paste the code').fill('renter-qr-code-1');
-    await page.getByRole('button', { name: 'Request access' }).click();
-    await expect(page.getByText('Select at least one document type.')).toBeVisible();
-    expect(requestCalls).toBe(0);
+    const link = page.locator('input[value*="inviteToken=e2e-invite-token"]');
+    await expect(link).toBeVisible();
+    expect(inviteCalls).toBe(1);
+    await expect(page.getByText(/Shown only once/)).toBeVisible();
+
+    await page.getByRole('button', { name: 'Copy link' }).click();
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { __copiedInvite?: string }).__copiedInvite ?? ''))
+      .toContain('/portal?inviteToken=e2e-invite-token');
+    await expect(page.getByRole('button', { name: 'Copied' })).toBeVisible();
+
+    const stored = await page.evaluate(
+      (customerId) => window.localStorage.getItem(`fider:vault-consent-renter:${customerId}`),
+      CUSTOMER_ID,
+    );
+    expect(stored).toBeNull();
   });
 
-  test('a successful request links the renter and shows the "no active consent" state', async ({ page }) => {
+  test('creating an invite for an already-linked client shows the honest 409 error', async ({ page }) => {
     await clearVaultLocalStorage(page);
     await mockCustomerApi(page);
-
-    await page.route('**/api/agency/consent/request', async (route: Route) => {
+    await page.route(`**/api/customers/${CUSTOMER_ID}/invite`, async (route: Route) => {
       await route.fulfill({
-        status: 201,
+        status: 409,
         contentType: 'application/json',
         body: JSON.stringify({
-          id: 'grant-1',
-          grantorUserId: RENTER_USER_ID,
-          agencyId: 'agency-1',
-          scope: ['DRIVING_LICENSE'],
-          status: 'PENDING',
+          message: 'This client is already linked to a portal account.',
+          statusCode: 409,
         }),
-      });
-    });
-    await page.route(`**/api/agency/consent/documents/${RENTER_USER_ID}`, async (route: Route) => {
-      await route.fulfill({
-        status: 403,
-        contentType: 'application/json',
-        body: JSON.stringify({ message: 'No active consent grant', statusCode: 403 }),
       });
     });
 
     await page.goto(`/dashboard/customers/${CUSTOMER_ID}`);
-    await page.getByPlaceholder('Scan or paste the code').fill('renter-qr-code-1');
-    await page.getByText('Driving License', { exact: true }).click();
-    await page.getByRole('button', { name: 'Request access' }).click();
+    await page.getByRole('button', { name: 'Create invite link' }).click();
 
-    await expect(page.getByText('Request Sent')).toBeVisible();
-    await expect(page.getByText('No active consent')).toBeVisible();
     await expect(
-      page.getByText(/hasn.t approved this request yet, or it expired/),
+      page.getByText(/already linked to a portal account, so no new invite can be created/),
     ).toBeVisible();
   });
 
@@ -171,7 +187,7 @@ test.describe('Customer detail — Digital vault access panel', () => {
     expect(downloadUrlCalls).toBe(1);
   });
 
-  test('unlinking clears the renter and returns to the request form', async ({ page }) => {
+  test('unlinking clears the renter and returns to the invite form', async ({ page }) => {
     await clearVaultLocalStorage(page);
     await mockCustomerApi(page);
     await page.addInitScript(
@@ -188,7 +204,7 @@ test.describe('Customer detail — Digital vault access panel', () => {
     await expect(page.getByText('No active consent')).toBeVisible();
 
     await page.getByRole('button', { name: 'Unlink renter' }).click();
-    await expect(page.getByPlaceholder('Scan or paste the code')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Create invite link' })).toBeVisible();
 
     const stored = await page.evaluate(
       (customerId) => window.localStorage.getItem(`fider:vault-consent-renter:${customerId}`),

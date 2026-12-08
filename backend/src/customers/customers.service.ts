@@ -4,6 +4,8 @@ import {
   ConflictException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { randomBytes } from 'crypto';
+import { hashCustomerInviteToken } from '../common/customer-invite-token';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import {
@@ -11,6 +13,9 @@ import {
   ListCustomersQueryDto,
   UpdateCustomerDto,
 } from './dto/customers.dto';
+
+/** Claim-invite links stay valid for 14 days before staff need to re-issue one. */
+const INVITE_WINDOW_MS = 14 * 24 * 60 * 60 * 1000;
 
 @Injectable()
 export class CustomersService {
@@ -242,5 +247,71 @@ export class CustomersService {
       where: { agencyId, status: 'BLACKLISTED' },
       orderBy: { updatedAt: 'desc' },
     });
+  }
+
+  /**
+   * Generate a single-use, expiring claim link for a Customer that isn't
+   * linked to a portal account yet. Staff share the link themselves
+   * (WhatsApp/SMS/email — no automated send wired here); the renter's own
+   * POST /portal/claim-invite consumes it.
+   *
+   * Only the SHA-256 hash of the token is persisted; the plaintext is
+   * returned once in `token` and is unrecoverable afterwards. For that
+   * reason a re-issue cannot hand back the previous link (unlike source
+   * PR #7, which stored plaintext): any still-PENDING invite for this
+   * customer is REVOKED and a fresh token minted, so repeated clicks never
+   * leave multiple live links floating around.
+   *
+   * Tenant safety: the customer is looked up by { id, agencyId } from the
+   * caller's JWT — another agency's customer id simply 404s.
+   */
+  async createInvite(agencyId: string, customerId: string, actorId: string) {
+    const customer = await this.prisma.customer.findFirst({
+      where: { id: customerId, agencyId },
+    });
+    if (!customer) {
+      throw new NotFoundException('Customer not found');
+    }
+    if (customer.userId) {
+      throw new ConflictException(
+        'This client is already linked to a portal account.',
+      );
+    }
+
+    const now = new Date();
+    const rawToken = randomBytes(32).toString('hex');
+    const expiresAt = new Date(now.getTime() + INVITE_WINDOW_MS);
+
+    const invite = await this.prisma.$transaction(async (tx) => {
+      // Supersede any still-live invite for this customer+agency.
+      await tx.customerInvite.updateMany({
+        where: { customerId, agencyId, status: 'PENDING', consumedAt: null },
+        data: { status: 'REVOKED' },
+      });
+      return tx.customerInvite.create({
+        data: {
+          tokenHash: hashCustomerInviteToken(rawToken),
+          status: 'PENDING',
+          agencyId,
+          customerId,
+          createdByUserId: actorId,
+          expiresAt,
+        },
+      });
+    });
+
+    await this.auditLogs.log(
+      agencyId,
+      actorId,
+      'CREATE_CUSTOMER_INVITE',
+      'CUSTOMER',
+      customerId,
+      null,
+      { inviteId: invite.id, expiresAt: invite.expiresAt },
+    );
+
+    // `token` is the ONLY place the plaintext ever appears.
+    const { tokenHash: _tokenHash, ...safe } = invite as any;
+    return { ...safe, token: rawToken };
   }
 }
