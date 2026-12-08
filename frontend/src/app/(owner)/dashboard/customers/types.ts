@@ -13,6 +13,8 @@ export interface Customer {
   identityNumber: string;
   nationality: string;
   status: CustomerStatus;
+  userId?: string | null;
+  renterIdentityId?: string | null;
   createdAt: string;
   updatedAt: string;
   _count?: { bookings: number };

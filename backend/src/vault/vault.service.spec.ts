@@ -126,6 +126,27 @@ describe('VaultService', () => {
       );
       expect(storage.remove).toHaveBeenCalledTimes(1);
     });
+
+    it('metadata-failure log excludes the storage path (agency id + filename) (R-04)', async () => {
+      const storage = makeStorage();
+      const prisma = {
+        vaultFile: {
+          create: jest.fn().mockRejectedValue(new Error('db down')),
+        },
+      };
+      const svc = new VaultService(prisma as any, storage as any);
+      const logger = { error: jest.fn(), log: jest.fn(), warn: jest.fn() };
+      (svc as any).logger = logger;
+
+      await expect(
+        svc.upload('agency-secret-id', 'user-1', makeFile({ originalname: 'passport-scan.pdf' })),
+      ).rejects.toThrow('db down');
+
+      const logged = logger.error.mock.calls.map((c: any[]) => String(c[0])).join('\n');
+      expect(logged).not.toContain('agency-secret-id');
+      expect(logged).not.toContain('passport-scan');
+      expect(logged).toContain('ext=.pdf');
+    });
   });
 
   describe('tenant isolation', () => {

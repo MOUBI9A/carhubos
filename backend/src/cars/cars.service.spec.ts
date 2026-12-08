@@ -167,3 +167,87 @@ describe('CarsService.findAll — pagination envelope', () => {
     ]);
   });
 });
+
+/** R-11: audit snapshots are picked-field objects — the plate never enters. */
+describe('CarsService audit snapshots — redaction (R-11)', () => {
+  const PLATE = 'SECRET-PLATE-999';
+  const carRow = (overrides: any = {}) => ({
+    id: 'car-1',
+    brand: 'Dacia',
+    model: 'Duster',
+    year: 2023,
+    licensePlate: PLATE,
+    imageUrl: 'https://cdn.example.com/car.jpg?token=supersecret123',
+    pricePerDay: { toNumber: () => 450 },
+    fuelType: 'DIESEL',
+    gearbox: 'MANUAL',
+    status: 'AVAILABLE',
+    mileage: 12000,
+    agencyId: 'agency-a',
+    ...overrides,
+  });
+
+  it('create() audits a picked snapshot without the plate or image URL', async () => {
+    const services = makeServices();
+    const created = carRow();
+    const svc = new CarsService(
+      {
+        car: {
+          findFirst: jest.fn().mockResolvedValue(null),
+          create: jest.fn().mockResolvedValue(created),
+        },
+      } as any,
+      services.auditLogs as any,
+      services.entitlements as any,
+    );
+
+    await svc.create('agency-a', { licensePlate: PLATE, brand: 'Dacia', model: 'Duster' } as any, 'actor-1');
+
+    const after = services.auditLogs.log.mock.calls[0][6];
+    expect(JSON.stringify(after)).not.toContain(PLATE);
+    expect(JSON.stringify(after)).not.toContain('supersecret123');
+    expect(after).toMatchObject({ id: 'car-1', brand: 'Dacia', pricePerDay: 450 });
+  });
+
+  it('update() audits picked before/after snapshots without the plate', async () => {
+    const services = makeServices();
+    const svc = new CarsService(
+      {
+        car: {
+          findFirst: jest.fn().mockResolvedValue(carRow()),
+          update: jest.fn().mockResolvedValue(carRow({ status: 'RENTED', pricePerDay: 500 })),
+        },
+      } as any,
+      services.auditLogs as any,
+      services.entitlements as any,
+    );
+
+    await svc.update('agency-a', 'car-1', { status: 'RENTED' }, 'actor-1');
+
+    const [, , , , , before, after] = services.auditLogs.log.mock.calls[0];
+    expect(JSON.stringify({ before, after })).not.toContain(PLATE);
+    expect(JSON.stringify({ before, after })).not.toContain('supersecret123');
+    expect(before).toMatchObject({ brand: 'Dacia', status: 'AVAILABLE' });
+    expect(after).toMatchObject({ status: 'RENTED', pricePerDay: 500 });
+  });
+
+  it('remove() audits a picked snapshot without the plate', async () => {
+    const services = makeServices();
+    const svc = new CarsService(
+      {
+        car: {
+          findFirst: jest.fn().mockResolvedValue(carRow()),
+          delete: jest.fn().mockResolvedValue(carRow()),
+        },
+      } as any,
+      services.auditLogs as any,
+      services.entitlements as any,
+    );
+
+    await svc.remove('agency-a', 'car-1', 'actor-1');
+
+    const before = services.auditLogs.log.mock.calls[0][5];
+    expect(JSON.stringify(before)).not.toContain(PLATE);
+    expect(before).toMatchObject({ id: 'car-1', brand: 'Dacia' });
+  });
+});

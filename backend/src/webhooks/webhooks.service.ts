@@ -6,6 +6,7 @@ import * as crypto from 'crypto';
 import * as http from 'http';
 import * as https from 'https';
 import { createSsrfSafeLookup } from './webhook-ssrf-guard';
+import { redactUrl } from '../common/redaction';
 
 @Injectable()
 export class WebhooksService {
@@ -59,7 +60,7 @@ export class WebhooksService {
 
     for (const sub of subscriptions) {
       this.sendPayload(sub, event, payload).catch((err) => {
-        this.logger.error(`Webhook failed for ${sub.url}: ${err.message}`);
+        this.logger.error(`Webhook failed for ${redactUrl(sub.url)}: ${err.message}`);
       });
     }
   }
@@ -98,6 +99,6 @@ export class WebhooksService {
       httpAgent: new http.Agent({ lookup }),
       httpsAgent: new https.Agent({ lookup }),
     });
-    this.logger.log(`Webhook triggered: ${event} -> ${subscription.url}`);
+    this.logger.log(`Webhook triggered: ${event} -> ${redactUrl(subscription.url)}`);
   }
 }

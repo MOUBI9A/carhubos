@@ -9,6 +9,32 @@ import { CreateCarDto, ListCarsQueryDto, UpdateCarDto } from './dto/cars.dto';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { EntitlementsService } from '../entitlements/entitlements.service';
 
+/**
+ * Audit-safe car snapshot (R-11): picked fields only — never the license
+ * plate (or image URL), even though AuditLogsService scrubbing is the
+ * backstop. Decimal prices are normalised to numbers when available.
+ */
+function auditCarSnapshot(car: any): any {
+  if (!car) return car;
+  const price =
+    car.pricePerDay && typeof car.pricePerDay.toNumber === 'function'
+      ? car.pricePerDay.toNumber()
+      : car.pricePerDay;
+  return {
+    id: car.id,
+    brand: car.brand,
+    model: car.model,
+    year: car.year,
+    pricePerDay: price,
+    fuelType: car.fuelType,
+    gearbox: car.gearbox,
+    status: car.status,
+    mileage: car.mileage,
+    nextServiceKm: car.nextServiceKm,
+    currentRoi: car.currentRoi,
+  };
+}
+
 @Injectable()
 export class CarsService {
   constructor(
@@ -48,7 +74,7 @@ export class CarsService {
       'CAR',
       car.id,
       null,
-      car,
+      auditCarSnapshot(car),
     );
 
     return car;
@@ -203,8 +229,8 @@ export class CarsService {
       action,
       'CAR',
       id,
-      oldCar,
-      updatedCar,
+      auditCarSnapshot(oldCar),
+      auditCarSnapshot(updatedCar),
     );
 
     return updatedCar;
@@ -235,7 +261,7 @@ export class CarsService {
       'DELETE_CAR',
       'CAR',
       id,
-      car,
+      auditCarSnapshot(car),
       null,
     );
   }

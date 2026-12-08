@@ -1,5 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { TransactionalEmailProvider, EmailPayload, EmailSendResult } from '../email.interface';
+import { redactText } from '../../common/redaction';
 
 export class ResendEmailProvider implements TransactionalEmailProvider {
   readonly name = 'RESEND';
@@ -29,7 +30,7 @@ export class ResendEmailProvider implements TransactionalEmailProvider {
 
       if (!res.ok) {
         const errorBody = await res.text();
-        this.logger.error(`Resend API failed with status ${res.status}: ${errorBody}`);
+        this.logger.error(`Resend API failed with status ${res.status}: ${redactText(errorBody).slice(0, 200)}`);
         return { success: false, error: `Resend error: ${res.statusText}` };
       }
 

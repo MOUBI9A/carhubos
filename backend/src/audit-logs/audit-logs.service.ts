@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { scrubAuditState } from '../common/redaction';
 
 @Injectable()
 export class AuditLogsService {
@@ -14,6 +15,10 @@ export class AuditLogsService {
     beforeState?: any,
     afterState?: any,
   ) {
+    // R-11: never persist raw email/name/plate/phone/body/token-ish fields
+    // from caller-supplied snapshots — scrub recursively before stringify.
+    const scrubbedBefore = beforeState ? scrubAuditState(beforeState) : null;
+    const scrubbedAfter = afterState ? scrubAuditState(afterState) : null;
     return this.prisma.auditLog.create({
       data: {
         agencyId,
@@ -21,8 +26,8 @@ export class AuditLogsService {
         action,
         entityType,
         entityId,
-        beforeState: beforeState ? JSON.stringify(beforeState) : null,
-        afterState: afterState ? JSON.stringify(afterState) : null,
+        beforeState: scrubbedBefore ? JSON.stringify(scrubbedBefore) : null,
+        afterState: scrubbedAfter ? JSON.stringify(scrubbedAfter) : null,
       },
     });
   }

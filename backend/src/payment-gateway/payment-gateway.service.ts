@@ -13,6 +13,7 @@ import {
 import { MockGateway } from './providers/mock.gateway';
 import { StripeGateway } from './providers/stripe.gateway';
 import { CmiGateway } from './providers/cmi.gateway';
+import { getHostedDeployStage } from '../common/deploy-stage';
 
 /**
  * Selects the active payment gateway from PAYMENT_PROVIDER and fronts the app
@@ -38,9 +39,30 @@ export class PaymentGatewayService {
       this.active = configured as PaymentProvider;
     } else {
       this.logger.warn(
-        `Unknown PAYMENT_PROVIDER "${configured}" — falling back to MOCK`,
+        `Unknown PAYMENT_PROVIDER value (length=${configured.length}) — falling back to MOCK`,
       );
       this.active = 'MOCK';
+    }
+
+    // P1-07 hosted-stage fail-closed check. When DEPLOY_STAGE is one of
+    // preview/staging/pilot/production, PAYMENT_PROVIDER must be explicitly
+    // DISABLED — unset, MOCK, unknown (would fall back to MOCK), and real
+    // providers all refuse to start until their own contract gate approves
+    // them for a hosted stage. When DEPLOY_STAGE is unset/unrecognised this
+    // branch never fires and behaviour below is byte-identical to legacy.
+    // The raw (untrimmed) uppercase comparison mirrors the resolution above,
+    // so a value that would resolve to MOCK via the unknown fallback cannot
+    // sneak past as "disabled".
+    const hostedStage = getHostedDeployStage();
+    if (hostedStage !== undefined) {
+      const explicit = (process.env.PAYMENT_PROVIDER ?? '').toUpperCase();
+      if (explicit !== 'DISABLED') {
+        throw new Error(
+          `DEPLOY_STAGE=${hostedStage} requires PAYMENT_PROVIDER=DISABLED explicitly — refusing to start ` +
+            `(got ${process.env.PAYMENT_PROVIDER === undefined ? 'unset' : `"${process.env.PAYMENT_PROVIDER}"`}). ` +
+            'Set PAYMENT_PROVIDER=DISABLED for hosted stages (see backend/.env.example).',
+        );
+      }
     }
 
     // MockGateway accepts an unsigned {providerRef, status:'PAID'} body as proof
