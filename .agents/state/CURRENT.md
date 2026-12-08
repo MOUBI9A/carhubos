@@ -1,5 +1,20 @@
 # Current Operational State
 
+## December 8, 2026 — P1-08 targeted search correction (REVIEW)
+
+- User requested bug, security and performance improvements. Verified project repository `MOUBI9A/carhubos`, clean `main` at `acc4192fbef14e226339111121064cb4435959bd`; earlier November snapshot below is historical, not current Git state. Reviewed 21 open PRs and search-path history; no dedicated search fix was open. Logging PRs #64/#65 are separate and unchanged.
+- Scoped branch `agent/search-tenant-hardening`, draft PR #66. Coordination claim published separately before task edits. This is a targeted corrective patch, not completion or bypass of the broader Phase 0/1 acceptance gates.
+- Reproduced missing search capabilities and missing agency context with synthetic Nest HTTP tests and a Prisma-like mock that omits undefined tenant filters. Initial 20-case suite: 15 failed / 5 passed before fix (including new validation expectations). No production data queried; real exposure is not established by this local reproduction.
+- Search now requires `fleet.view`, `customer.view`, `booking.view` via the existing membership-scoped guard. Missing agency context is rejected by the service even for platform callers. Root capability bypass remains usable only with explicit agency context. Partial-capability staff get 403 for this combined endpoint; their permitted domain endpoints are unchanged.
+- Query DTO rejects repeated/non-string, over-200-character and unknown query fields with 400. Existing `{cars, customers, bookings, total}` shape, prefix matching and five-row-per-domain caps remain unchanged. Invalid/unauthorized requests execute no business-data queries. This bounds wasted work; no measured latency improvement is claimed.
+- Changed runtime paths: `backend/src/common/search/search.controller.ts`, `search.service.ts`, new `search-query.dto.ts`; regression coverage: new `search.security.spec.ts`. No schemas, migrations, dependencies, environment settings, providers, money or consent behavior changed.
+- Local evidence: Prisma generation; focused Jest 3 suites / 49 tests (24 new search cases); full backend Jest 78 passed suites, 3 skipped suites, 787 passed tests / 16 skipped; `tsc --noEmit`, `eslint .`, targeted search lint and `npm run build` passed. Existing PDF test initially failed because Chromium was absent; installing the pinned Puppeteer browser resolved it without source changes. No tests weakened or newly skipped.
+- Compiled Node HTTP smoke with synthetic auth and mocked Prisma passed: scoped search 200, repeated query 400, unscoped root search 403; rejected requests leave business-query count unchanged. Review checked related data fields, root bypass, membership scope and production ValidationPipe parity.
+- Not proved: hosted preview/backend execution, real PostgreSQL behavior, browser UI, representative load/latency, or a full-platform security audit. Production unchanged. Required remote checks and owner review remain separate acceptance gates; do not merge automatically.
+- Rollback: reviewed code revert (no DB changes); reverting reopens the search flaw, so disabling the affected surface is safer containment if required. Next action: review PR #66 and exact-head CI, then obtain release-owner approval before production-affecting merge. Coordination release is a separate commit in the PR history.
+
+## Historical November handoff
+
 **Last verified:** 2026-11-24 for Git, required checks and read-only Actions budget UI; code/policy review remains November 23; hosting, cost and local QA observations remain dated November 22.
 
 **Canonical plan:** `docs/operations/PLATFORM_READINESS_MASTER_PLAN_20261117.md`

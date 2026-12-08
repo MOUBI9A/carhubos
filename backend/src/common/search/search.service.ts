@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 
 @Injectable()
@@ -6,6 +6,12 @@ export class SearchService {
   constructor(private prisma: PrismaService) {}
 
   async search(agencyId: string, query: string) {
+    // Prisma omits undefined filters. Even platform callers must select an
+    // agency context rather than accidentally searching across every tenant.
+    if (!agencyId) {
+      throw new ForbiddenException('An agency context is required for search.');
+    }
+
     if (!query || query.trim().length === 0) {
       return { cars: [], customers: [], bookings: [], total: 0 };
     }
