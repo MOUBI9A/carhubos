@@ -13,7 +13,7 @@ describe('CustomersController.findAll — status filter forwarding', () => {
 
     const result = await controller.findAll(
       { agencyId: 'agency-a' } as any,
-      { status: 'BLACKLISTED' } as any,
+      { status: 'BLACKLISTED' },
     );
 
     expect(findAll).toHaveBeenCalledWith('agency-a', { status: 'BLACKLISTED' });
@@ -24,7 +24,7 @@ describe('CustomersController.findAll — status filter forwarding', () => {
     const findAll = jest.fn().mockResolvedValue([{ id: 'c-1' }]);
     const controller = new CustomersController({ findAll } as any);
 
-    await controller.findAll({ agencyId: 'agency-a' } as any, {} as any);
+    await controller.findAll({ agencyId: 'agency-a' } as any, {});
 
     expect(findAll).toHaveBeenCalledWith('agency-a', {});
   });

@@ -13,7 +13,7 @@ describe('CarsController.findAll — status filter forwarding', () => {
 
     const result = await controller.findAll(
       { agencyId: 'agency-a' } as any,
-      { status: 'RENTED' } as any,
+      { status: 'RENTED' },
     );
 
     expect(findAll).toHaveBeenCalledWith('agency-a', { status: 'RENTED' });
@@ -24,7 +24,7 @@ describe('CarsController.findAll — status filter forwarding', () => {
     const findAll = jest.fn().mockResolvedValue([{ id: 'car-1' }]);
     const controller = new CarsController({ findAll } as any);
 
-    await controller.findAll({ agencyId: 'agency-a' } as any, {} as any);
+    await controller.findAll({ agencyId: 'agency-a' } as any, {});
 
     expect(findAll).toHaveBeenCalledWith('agency-a', {});
   });
