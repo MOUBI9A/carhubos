@@ -49,13 +49,9 @@ const inputCls =
 export default function CustomersPage() {
   const t = useTranslations('ownerPages');
   const { showToast } = useToast();
-
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<CustomerStatus | 'ALL'>('ALL');
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [form, setForm] = useState(INITIAL_FORM);
 
   // Debounce search input before it hits the server-side `search` param.
   useEffect(() => {
@@ -72,31 +68,35 @@ export default function CustomersPage() {
     error,
     refetch,
     loadMore,
-  } = useCustomers(debouncedQuery);
+  } = useCustomers(debouncedQuery, {
+    status: statusFilter === 'ALL' ? undefined : statusFilter,
+  });
+  // Unfiltered full-list call backs the stats strip + CSV export, which
+  // must reflect the whole directory.
+  const { data: allCustomers, isLoading: isAllLoading, refetch: refetchAll } =
+    useCustomers('', { paginate: false });
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [form, setForm] = useState(INITIAL_FORM);
 
   const setField = (key: keyof typeof INITIAL_FORM) =>
     (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
       setForm((f) => ({ ...f, [key]: e.target.value }));
 
-  // Search already happened server-side; status filter is client-side over
-  // whatever page(s) are currently loaded.
-  const filtered = useMemo(() => {
-    if (!customers) return [];
-    if (statusFilter === 'ALL') return customers;
-    return customers.filter((c) => c.status === statusFilter);
-  }, [customers, statusFilter]);
+  // Search + status already filtered server-side; `customers` is the loaded window.
+  const filtered = customers ?? [];
 
   // `total` is the server-side count across the whole directory; the other
-  // stats can only reflect whatever page(s) are currently loaded (Load More).
+  // stats come from the unfiltered full-list call.
   const stats = useMemo(() => {
-    const list = customers ?? [];
+    const list = allCustomers ?? [];
     return {
       total,
       active: list.filter((c) => c.status === 'ACTIVE').length,
       blacklisted: list.filter((c) => c.status === 'BLACKLISTED').length,
       totalBookings: list.reduce((sum, c) => sum + (c._count?.bookings ?? 0), 0),
     };
-  }, [customers, total]);
+  }, [allCustomers, total]);
 
   const closeAddModal = () => {
     setIsAddModalOpen(false);
@@ -123,6 +123,7 @@ export default function CustomersPage() {
       closeAddModal();
       showToast('success', 'Client Registered', `${form.firstName} ${form.lastName} added to your directory.`);
       refetch();
+      refetchAll();
     } catch (err: any) {
       const msg = err?.response?.data?.message || 'Failed to register client';
       showToast('danger', 'Registration Failed', Array.isArray(msg) ? msg.join(' ') : String(msg));
@@ -132,7 +133,7 @@ export default function CustomersPage() {
   };
 
   const exportCsv = () => {
-    const list = customers ?? [];
+    const list = allCustomers ?? [];
     if (list.length === 0) {
       showToast('info', 'Nothing to Export', 'Register clients first, then export the directory.');
       return;
@@ -209,7 +210,7 @@ export default function CustomersPage() {
       </header>
 
       {/* ═══════ Stats strip ═══════ */}
-      {isLoading ? (
+      {isLoading || isAllLoading ? (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {Array.from({ length: 4 }).map((_, i) => (
             <Skeleton key={i} className="h-20 rounded-2xl" />
@@ -279,7 +280,7 @@ export default function CustomersPage() {
             </div>
           ))}
         </Card>
-      ) : (customers?.length ?? 0) === 0 ? (
+      ) : (allCustomers?.length ?? 0) === 0 ? (
         <Card className="flex flex-col items-center gap-5 py-14 text-center">
           <AgencyImage slot="empty" alt="" ratio="1 / 1" rounded="rounded-2xl" className="w-20" />
           <div>

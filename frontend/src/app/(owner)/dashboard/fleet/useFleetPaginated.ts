@@ -14,12 +14,16 @@ interface FleetPageResponse {
 }
 
 /**
- * "Load more" pagination against GET /cars?page&limit&search, for the fleet
- * listing page only. Other pages (accidents, ai-vision, hub) still use the
- * plain useFleet() — they need the whole fleet for a car picker, not a
+ * "Load more" pagination against GET /cars?page&limit&search[&status], for
+ * the fleet listing page only. Other pages (accidents, ai-vision, hub) still
+ * use the plain useFleet() — they need the whole fleet for a car picker, not a
  * paginated window, so that hook is left untouched.
  */
-export function useFleetPaginated(search: string = '') {
+export function useFleetPaginated(
+  search: string = '',
+  options?: { status?: FleetCar['status'] },
+) {
+  const status = options?.status;
   const [data, setData] = useState<FleetCar[] | null>(null);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -34,7 +38,12 @@ export function useFleetPaginated(search: string = '') {
       else if (!hasLoadedRef.current) setIsLoading(true);
       setError(null);
       const res = await api.get<FleetPageResponse>('/cars', {
-        params: { page: targetPage, limit: PAGE_SIZE, ...(search ? { search } : {}) },
+        params: {
+          page: targetPage,
+          limit: PAGE_SIZE,
+          ...(search ? { search } : {}),
+          ...(status ? { status } : {}),
+        },
       });
       setData((prev) => (append && prev ? [...prev, ...res.data.items] : res.data.items));
       setTotal(res.data.total);
@@ -49,7 +58,7 @@ export function useFleetPaginated(search: string = '') {
       setIsLoading(false);
       setIsLoadingMore(false);
     }
-  }, [search]);
+  }, [search, status]);
 
   useEffect(() => {
     fetchPage(1, false);

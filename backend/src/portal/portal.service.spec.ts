@@ -181,6 +181,29 @@ describe('PortalService.createDocument / getDocumentDownloadUrl — Vault entity
     expect(storage.remove).toHaveBeenCalledTimes(1);
   });
 
+  it('metadata-failure log excludes the storage path (user id + filename) (R-04)', async () => {
+    const storage = makeStorage();
+    const prisma = {
+      renterDocument: { create: jest.fn().mockRejectedValue(new Error('db down')) },
+    };
+    const svc = new PortalService(prisma as any, storage as any);
+    const logger = { error: jest.fn(), log: jest.fn(), warn: jest.fn() };
+    (svc as any).logger = logger;
+
+    await expect(
+      svc.createDocument(
+        'renter-secret-id',
+        { type: 'CIN_FRONT' } as any,
+        makeFile({ originalname: 'passport-scan.jpg' }),
+      ),
+    ).rejects.toThrow('db down');
+
+    const logged = logger.error.mock.calls.map((c: any[]) => String(c[0])).join('\n');
+    expect(logged).not.toContain('renter-secret-id');
+    expect(logged).not.toContain('passport-scan');
+    expect(logged).toContain('ext=.jpg');
+  });
+
   it('getDocumentDownloadUrl 404s on a document owned by someone else', async () => {
     const storage = makeStorage();
     const prisma = { renterDocument: { findFirst: jest.fn().mockResolvedValue(null) } };

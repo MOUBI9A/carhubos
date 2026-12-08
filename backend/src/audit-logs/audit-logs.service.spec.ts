@@ -90,3 +90,68 @@ describe('AuditLogsService.findAllPlatform (N5 — ROOT_ADMIN platform trail)', 
     expect(args.skip).toBe(0); // page floored to 1
   });
 });
+
+/** R-11: snapshots are scrubbed before they are stringified into the DB. */
+describe('AuditLogsService.log — snapshot scrubbing (R-11)', () => {
+  it('never persists raw email/name/plate/phone/body/token-ish values', async () => {
+    const create = jest.fn().mockResolvedValue({ id: 'audit-1' });
+    const svc = new AuditLogsService({ auditLog: { create } } as any);
+
+    await svc.log(
+      'agency-a',
+      'actor-1',
+      'USER_ACCOUNT_DELETED',
+      'USER',
+      'user-1',
+      {
+        email: 'victim-secret@example.com',
+        name: 'Victim SecretName',
+        licensePlate: 'SECRET-999-MA',
+        phone: '+212' + '612345678',
+        token: 'raw-token-value',
+        password: 'hashed-secret',
+        body: 'raw message body',
+        reason: 'contact victim-secret@example.com',
+        role: 'RENTER',
+      },
+      {
+        status: 'DELETED_AND_SCRUBBED',
+        customer: { name: 'Victim SecretName', email: 'victim-secret@example.com' },
+      },
+    );
+
+    const data = create.mock.calls[0][0].data;
+    for (const raw of [
+      'victim-secret@example.com',
+      'Victim SecretName',
+      'SECRET-999-MA',
+      '612345678',
+      'raw-token-value',
+      'hashed-secret',
+      'raw message body',
+    ]) {
+      expect(data.beforeState).not.toContain(raw);
+      expect(data.afterState).not.toContain(raw);
+    }
+    expect(JSON.parse(data.beforeState)).toMatchObject({ role: 'RENTER' });
+    expect(JSON.parse(data.afterState)).toMatchObject({
+      status: 'DELETED_AND_SCRUBBED',
+    });
+  });
+
+  it('keeps null snapshots null (create-style calls)', async () => {
+    const create = jest.fn().mockResolvedValue({ id: 'audit-2' });
+    const svc = new AuditLogsService({ auditLog: { create } } as any);
+
+    await svc.log('agency-a', 'actor-1', 'CREATE_CAR', 'CAR', 'car-1', null, {
+      id: 'car-1',
+      brand: 'Dacia',
+      licensePlate: 'SECRET-999-MA',
+    });
+
+    const data = create.mock.calls[0][0].data;
+    expect(data.beforeState).toBeNull();
+    expect(data.afterState).not.toContain('SECRET-999-MA');
+    expect(JSON.parse(data.afterState)).toMatchObject({ brand: 'Dacia' });
+  });
+});
