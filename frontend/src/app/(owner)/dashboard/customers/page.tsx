@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from 'next-intl';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   Search,
@@ -50,13 +50,31 @@ export default function CustomersPage() {
   const t = useTranslations('ownerPages');
   const { showToast } = useToast();
   const [query, setQuery] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<CustomerStatus | 'ALL'>('ALL');
-  // Status filtering is server-side; the unfiltered call backs the stats
-  // strip + CSV export, which must reflect the whole directory.
-  const { data: customers, isLoading, error, refetch } = useCustomers({
+
+  // Debounce search input before it hits the server-side `search` param.
+  useEffect(() => {
+    const id = setTimeout(() => setDebouncedQuery(query.trim()), 300);
+    return () => clearTimeout(id);
+  }, [query]);
+
+  const {
+    data: customers,
+    total,
+    hasMore,
+    isLoading,
+    isLoadingMore,
+    error,
+    refetch,
+    loadMore,
+  } = useCustomers(debouncedQuery, {
     status: statusFilter === 'ALL' ? undefined : statusFilter,
   });
-  const { data: allCustomers, isLoading: isAllLoading, refetch: refetchAll } = useCustomers();
+  // Unfiltered full-list call backs the stats strip + CSV export, which
+  // must reflect the whole directory.
+  const { data: allCustomers, isLoading: isAllLoading, refetch: refetchAll } =
+    useCustomers('', { paginate: false });
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [form, setForm] = useState(INITIAL_FORM);
@@ -65,26 +83,20 @@ export default function CustomersPage() {
     (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
       setForm((f) => ({ ...f, [key]: e.target.value }));
 
-  const filtered = useMemo(() => {
-    if (!customers) return [];
-    const q = query.trim().toLowerCase();
-    return customers.filter((c) => {
-      if (!q) return true;
-      return `${c.firstName} ${c.lastName} ${c.phone} ${c.email ?? ''} ${c.identityNumber}`
-        .toLowerCase()
-        .includes(q);
-    });
-  }, [customers, query]);
+  // Search + status already filtered server-side; `customers` is the loaded window.
+  const filtered = customers ?? [];
 
+  // `total` is the server-side count across the whole directory; the other
+  // stats come from the unfiltered full-list call.
   const stats = useMemo(() => {
     const list = allCustomers ?? [];
     return {
-      total: list.length,
+      total,
       active: list.filter((c) => c.status === 'ACTIVE').length,
       blacklisted: list.filter((c) => c.status === 'BLACKLISTED').length,
       totalBookings: list.reduce((sum, c) => sum + (c._count?.bookings ?? 0), 0),
     };
-  }, [allCustomers]);
+  }, [allCustomers, total]);
 
   const closeAddModal = () => {
     setIsAddModalOpen(false);
@@ -344,6 +356,15 @@ export default function CustomersPage() {
             })}
           </div>
         </Card>
+      )}
+
+      {/* ═══════ Load more ═══════ */}
+      {!isLoading && hasMore && (
+        <div className="flex justify-center">
+          <Button variant="outline" onClick={loadMore} isLoading={isLoadingMore}>
+            {isLoadingMore ? t('loadingMore') : t('loadMore')}
+          </Button>
+        </div>
       )}
 
       {/* ═══════ Add Client Modal ═══════ */}

@@ -33,18 +33,21 @@ export class AllExceptionsFilter implements ExceptionFilter {
     // structured logs or being reflected back in error responses.
     const safePath = request.path;
 
+    // Structured object (not a hand-stringified line): the structured
+    // logger emits it as one JSON record, injecting requestId/traceparent
+    // from the request context when present and scrubbing the stack at the
+    // logger boundary. `error` stays the error *name* only, as before;
+    // `requestId` is included explicitly so the field is present even if
+    // this filter runs outside the ALS scope.
     this.logger.error(
-      JSON.stringify({
+      {
         event: 'http_exception',
         requestId: request.requestId,
         method: request.method,
         path: safePath,
         statusCode: status,
-        error:
-          exception instanceof Error
-            ? exception.name
-            : 'UnknownError',
-      }),
+        error: exception instanceof Error ? exception.name : 'UnknownError',
+      },
       exception instanceof Error ? exception.stack : undefined,
     );
 

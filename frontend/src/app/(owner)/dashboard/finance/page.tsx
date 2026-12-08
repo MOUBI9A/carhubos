@@ -68,6 +68,16 @@ type RecentPayment = PendingPayment & {
   date?: string;
 };
 
+/** Server-paginated envelope from GET /payments/recent?page=&limit= (opt-in). */
+type PaginatedRecentPayments = {
+  items: RecentPayment[];
+  total: number;
+  page: number;
+  limit: number;
+};
+
+const RECENT_PAGE_SIZE = 50;
+
 type ExpenseSummary = {
   total: number;
   byCategory: Record<string, number>;
@@ -94,6 +104,8 @@ export default function FinancialBrain() {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [pendingPayments, setPendingPayments] = useState<PendingPayment[]>([]);
   const [recentPayments, setRecentPayments] = useState<RecentPayment[]>([]);
+  const [recentPage, setRecentPage] = useState(1);
+  const [recentTotal, setRecentTotal] = useState(0);
   const [summary, setSummary] = useState<ExpenseSummary | null>(null);
   const [openInvoices, setOpenInvoices] = useState<OpenInvoice[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -105,19 +117,28 @@ export default function FinancialBrain() {
         await Promise.all([
           api.get<Expense[]>('/expenses'),
           api.get<PendingPayment[]>('/payments/pending'),
-          api.get<RecentPayment[]>('/payments/recent'),
+          api.get<PaginatedRecentPayments | RecentPayment[]>('/payments/recent', {
+            params: { page: recentPage, limit: RECENT_PAGE_SIZE },
+          }),
           api.get<ExpenseSummary>('/expenses/summary'),
         ]);
       setExpenses(expenseResponse.data);
       setPendingPayments(paymentResponse.data);
-      setRecentPayments(recentResponse.data);
+      // Envelope when paginated; bare-array fallback keeps older backends working.
+      if (Array.isArray(recentResponse.data)) {
+        setRecentPayments(recentResponse.data);
+        setRecentTotal(recentResponse.data.length);
+      } else {
+        setRecentPayments(recentResponse.data.items ?? []);
+        setRecentTotal(recentResponse.data.total ?? 0);
+      }
       setSummary(summaryResponse.data);
     } catch (err: any) {
       showToast('danger', 'Load Failed', err?.response?.data?.message || 'Could not load financial records.');
     } finally {
       setIsLoading(false);
     }
-  }, [showToast]);
+  }, [showToast, recentPage]);
 
   useEffect(() => { loadFinance(); }, [loadFinance]);
 
@@ -265,6 +286,8 @@ export default function FinancialBrain() {
   }, [expenses, recentPayments]);
 
   const pendingTotal = pendingPayments.reduce((total, payment) => total + Number(payment.amount), 0);
+  const recentTotalPages = Math.max(1, Math.ceil(recentTotal / RECENT_PAGE_SIZE));
+  const recordCount = expenses.length + recentTotal + pendingPayments.length;
 
   const categoryBars = useMemo(() => {
     if (!summary?.byCategory || Object.keys(summary.byCategory).length === 0) {
@@ -312,7 +335,7 @@ export default function FinancialBrain() {
         </Card>
         <Card className="group">
           <p className="eyebrow">{t('records')}</p>
-          <p className="mt-3 text-3xl font-semibold tracking-tight"><span className="font-mono tabular">{ledger.length + pendingPayments.length}</span></p>
+          <p className="mt-3 text-3xl font-semibold tracking-tight"><span className="font-mono tabular">{recordCount}</span></p>
         </Card>
       </div>
 
@@ -321,7 +344,7 @@ export default function FinancialBrain() {
            <CardHeader className="px-0 flex-row items-center justify-between">
               <div>
                 <CardTitle>{t('financialRecords')}</CardTitle>
-                <p className="mt-0.5 text-xs text-text-muted">{isLoading ? t('loadingRecords') : `${ledger.length + pendingPayments.length} ${t('records').toLowerCase()}`}</p>
+                <p className="mt-0.5 text-xs text-text-muted">{isLoading ? t('loadingRecords') : `${recordCount} ${t('records').toLowerCase()}`}</p>
               </div>
               <div className="flex gap-1 p-1 bg-surface rounded-xl border border-hairline">
                  <button
@@ -386,6 +409,29 @@ export default function FinancialBrain() {
                     ))}
                   </tbody>
                 </table>
+                {recentTotal > RECENT_PAGE_SIZE && (
+                  <div className="flex items-center justify-between px-5 py-3 border-t border-hairline">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={recentPage <= 1}
+                      onClick={() => setRecentPage((p) => Math.max(1, p - 1))}
+                    >
+                      Previous
+                    </Button>
+                    <p className="text-xs text-text-muted">
+                      Page {recentPage} of {recentTotalPages} · {recentTotal} payments
+                    </p>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={recentPage >= recentTotalPages}
+                      onClick={() => setRecentPage((p) => Math.min(recentTotalPages, p + 1))}
+                    >
+                      Next
+                    </Button>
+                  </div>
+                )}
                 </div>
               ) : (
                 <div>

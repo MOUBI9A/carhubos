@@ -51,6 +51,37 @@ export class AuthGuard implements CanActivate {
 
     const user = request['user'];
 
+    // ── 0. TOKEN-VERSION REVOCATION (P1-04 Slice 1, design PR #60 §5.3 A) ──
+    // Runs before the ROOT_ADMIN bypass and before the no-reflector legacy
+    // shortcut: a bumped tokenVersion must revoke even privileged sessions
+    // (design §5.3: guard DB-checks tokenVersion + user existence for
+    // ROOT_ADMIN/OWNER; applied to all roles so logout revoke-all works
+    // for every user). Cost: one indexed PK lookup per authenticated
+    // request when Prisma is injected (the production DI path — PrismaModule
+    // is @Global); populations are small. When no Prisma is injected
+    // (legacy unit tests constructing the guard directly) the check is
+    // skipped, preserving the prior stateless behaviour in those harnesses.
+    // Legacy pre-deploy tokens carry no `tv` claim: treated as 0, so they
+    // stay valid only while the DB value is still 0 (rollout window).
+    if (this.prisma) {
+      if (!payload.sub) {
+        throw new UnauthorizedException();
+      }
+      const claimTokenVersion =
+        typeof payload.tv === 'number'
+          ? payload.tv
+          : typeof payload.tokenVersion === 'number'
+            ? payload.tokenVersion
+            : 0;
+      const dbUser = await this.prisma.user.findUnique({
+        where: { id: payload.sub },
+        select: { tokenVersion: true },
+      });
+      if (!dbUser || (dbUser.tokenVersion ?? 0) !== claimTokenVersion) {
+        throw new UnauthorizedException();
+      }
+    }
+
     // If no reflector is provided (e.g. legacy unit tests without Nest DI context), allow
     if (!this.reflector) {
       return true;

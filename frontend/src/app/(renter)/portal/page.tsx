@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
@@ -38,6 +38,7 @@ import {
   usePortalDocuments,
 } from './usePortalData';
 import { UploadDocumentModal } from './UploadDocumentModal';
+import { ClaimInviteCard } from './ClaimInviteCard';
 import {
   CONSENT_STATUS_STYLES,
   CONSENT_STATUS_KEYS,
@@ -293,6 +294,10 @@ export default function RenterPortal() {
           </Button>
         </div>
       </header>
+
+      <Suspense fallback={null}>
+        <ClaimInviteCard />
+      </Suspense>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
         {/* ═══════ Column 1 — Profile / Trust / QR ═══════ */}
