@@ -14,13 +14,19 @@ const AUTH_THROTTLE_LIMIT =
     ? configuredAuthThrottle
     : 5;
 
+const configuredAuthThrottleTtl = Number(process.env.AUTH_THROTTLE_TTL_MS ?? 60000);
+const AUTH_THROTTLE_TTL_MS =
+  Number.isFinite(configuredAuthThrottleTtl) && configuredAuthThrottleTtl > 0
+    ? configuredAuthThrottleTtl
+    : 60000;
+
 @AllowUnverified()
 @AllowIncompleteOnboarding()
 @Controller('auth')
 export class AuthController {
   constructor(private authService: AuthService) {}
 
-  @Throttle({ default: { limit: AUTH_THROTTLE_LIMIT, ttl: 60000 } })
+  @Throttle({ default: { limit: AUTH_THROTTLE_LIMIT, ttl: AUTH_THROTTLE_TTL_MS } })
   @Post('register')
   async register(
     @Body() registerDto: RegisterDto,
@@ -40,7 +46,7 @@ export class AuthController {
     return data;
   }
 
-  @Throttle({ default: { limit: AUTH_THROTTLE_LIMIT, ttl: 60000 } })
+  @Throttle({ default: { limit: AUTH_THROTTLE_LIMIT, ttl: AUTH_THROTTLE_TTL_MS } })
   @HttpCode(HttpStatus.OK)
   @Post('login')
   async login(@Body() loginDto: LoginDto, @Res({ passthrough: true }) res: Response) {
@@ -57,7 +63,7 @@ export class AuthController {
     return data;
   }
 
-  @Throttle({ default: { limit: AUTH_THROTTLE_LIMIT * 2, ttl: 60000 } })
+  @Throttle({ default: { limit: AUTH_THROTTLE_LIMIT * 2, ttl: AUTH_THROTTLE_TTL_MS } })
   @HttpCode(HttpStatus.OK)
   @Post('verify-email')
   async verifyEmail(
@@ -79,7 +85,7 @@ export class AuthController {
     return data;
   }
 
-  @Throttle({ default: { limit: AUTH_THROTTLE_LIMIT, ttl: 60000 } })
+  @Throttle({ default: { limit: AUTH_THROTTLE_LIMIT, ttl: AUTH_THROTTLE_TTL_MS } })
   @HttpCode(HttpStatus.OK)
   @Post('resend-verification')
   async resendVerification(
