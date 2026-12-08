@@ -108,7 +108,7 @@ repeal of the protocol.
 
 ## 🔴 Live status board — Architect / Frontend Developer / QA Tester (current cohort)
 
-**Vercel Agent — 2026-12-08: P1-08 IN_PROGRESS.** User requested bug/security/performance improvements. Claims `backend/src/common/search/search.controller.ts`, `search.service.ts`, new `search-query.dto.ts`, new `search.security.spec.ts`, plus execution-board/CURRENT evidence. Scope: fail-closed agency search, existing read capabilities, bounded/typed query; no schema/providers/production changes. Based on verified main `acc4192`; open PRs #64/#65 own logging, not search. Earlier November board snapshots are stale relative to current main; no other claims assumed released.
+**Vercel Agent — 2026-12-08: P1-08 REVIEW / CLAIM RELEASED.** Draft PR #66 contains search tenant/capability checks, bounded typed query and 24 regression cases. Published code head `0678fda6b40c1933b565e2b874bd6f4c1708ba00`, base `acc4192`. Local backend 787 passed / 16 skipped; 49 focused regressions; type/lint/build and compiled-Node HTTP smoke passed. No schema/providers/production changes. Hosted runtime, real-DB/load evidence and required remote checks remain separate gates. No files claimed. Earlier November snapshots are historical; no other agent claims were changed.
 
 
 | Role | Working on | Files it owns right now | Last update |
