@@ -68,6 +68,8 @@ Allowed statuses: `NOT_STARTED`, `READY`, `IN_PROGRESS`, `BLOCKED`, `REVIEW`, `D
 | `P1-06` | `NOT_STARTED` | Observability, redaction, alerts, on-call and incident runbooks | `P0-05` | Error/request/provider/DB dashboards; alert reaches owner; tenant/payment/breach/provider/restore runbooks exercised | Unclaimed |
 | `P1-07` | `NOT_STARTED` | Shared throttling and runtime/dependency/security baseline | `P0-05` | Multi-replica rate-limit behavior defined/proven; runtime versions aligned deliberately; no unaccepted critical/high production issue | Unclaimed |
 
+| `P1-08` | `IN_PROGRESS` | Targeted global-search tenant/capability and input hardening (December 8 user request) | Corrective patch authorized independently; broader phase gates unchanged | Negative HTTP authorization/input tests; no query without agency; existing result shape/caps preserved; protected review before merge | Vercel Agent / scoped PR pending |
+
 ## Phase 2 — safe consolidation
 
 | ID | Status | Task | Dependencies | Acceptance evidence | Owner / PR |

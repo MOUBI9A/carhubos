@@ -108,6 +108,9 @@ repeal of the protocol.
 
 ## 🔴 Live status board — Architect / Frontend Developer / QA Tester (current cohort)
 
+**Vercel Agent — 2026-12-08: P1-08 IN_PROGRESS.** User requested bug/security/performance improvements. Claims `backend/src/common/search/search.controller.ts`, `search.service.ts`, new `search-query.dto.ts`, new `search.security.spec.ts`, plus execution-board/CURRENT evidence. Scope: fail-closed agency search, existing read capabilities, bounded/typed query; no schema/providers/production changes. Based on verified main `acc4192`; open PRs #64/#65 own logging, not search. Earlier November board snapshots are stale relative to current main; no other claims assumed released.
+
+
 | Role | Working on | Files it owns right now | Last update |
 |---|---|---|---|
 | **Architect** | **OFFLINE — hit usage limits, 2026-07-24. Not holding any claim.** Last verified state: PAYMENTS feature done (mock + real Stripe adapter) + hardening + N5 audit endpoint + pdf-engine security fixes, full history R9–R33. Their own "best next" list (Stripe live test, SaaS-subscription checkout, webhooks DNS-rebinding guard) is now this session's backlog — see the sole Frontend Developer row below, now covering all three roles. | None — role vacant. | 2026-07-24 |
