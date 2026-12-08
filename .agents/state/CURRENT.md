@@ -4,8 +4,8 @@
 
 **Canonical plan:** `docs/operations/PLATFORM_READINESS_MASTER_PLAN_20261117.md`
 **Canonical task board:** `docs/progress/EXECUTION_BOARD.md`
-**Working branch:** `codex/p0-09-source-inventory` (draft [PR #44](https://github.com/MOUBI9A/carhubos/pull/44), parent #43 at `e0ee6ba57967429757b000ed30d45c355301933f`).
-**Active task:** P0-09 in REVIEW. P0-06 (#43) and P0-07 (#42) remain in REVIEW.
+**Working branch:** `codex/p0-09-source-inventory` (draft [PR #44](https://github.com/MOUBI9A/carhubos/pull/44), retargeted to `main` after #43 merged).
+**Active task:** P0-09 in REVIEW. P0-06 (#43) and P0-07 (#42) merged 2026-12-08.
 
 ## P0-09 handoff
 
@@ -15,7 +15,7 @@ Local verification reproduced the report byte for byte and resolved the referenc
 
 ## Release order
 
-Resolve B-011 and accept #42 through protected review, then retarget and verify #43, followed by #44. Recheck the inventory if application sources move. The last verified #43 preview passed on `e0ee6ba`. CI for PRs targeting feature branches is unscheduled by the current workflow. Preserve the zero paid-overage limit.
+#42 and #43 merged 2026-12-08 after the B-011/#40 billing restriction cleared (Actions running; ws production-audit failure fixed by #62). #44 retargeted to `main` for protected review. Recheck the inventory if application sources move (snapshot pinned to `a854a21`). Preserve the zero paid-overage limit.
 
 ## Latest accepted and pending work
 

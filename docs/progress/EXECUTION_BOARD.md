@@ -10,7 +10,7 @@
 
 **Active phase:** Phase 0 — control and one source of truth
 
-**Active task:** P0-09 inventory in protected review on draft PR #44. P0-06 and P0-07 remain in review on #43 and #42.
+**Active task:** P0-09 inventory in protected review on draft PR #44. P0-06 (#43) and P0-07 (#42) merged 2026-12-08.
 
 **Plan/setup PR:** #28 (`codex/platform-readiness-master-plan`) — merged as `e010505e5f5ad53cc3bf9535e506668e2ed913ef`
 
