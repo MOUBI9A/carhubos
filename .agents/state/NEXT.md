@@ -2,24 +2,24 @@
 
 The task order is `docs/progress/EXECUTION_BOARD.md`; this is a near-term handoff only.
 
-## 1. Review P0-09 inventory
+## 1. Phase 1 claim order
 
-- Draft [PR #44](https://github.com/MOUBI9A/carhubos/pull/44) retargeted to `main` after #43 merged. Reproduce the report using its pinned main SHA (`a854a21`); review the source coverage before protected acceptance and note post-snapshot drift.
+- P1-01 live remainder: formal column-drift diff (live schema vs `backend/prisma/schema.prisma`) and invalid-data aggregate checks. Metadata audit already merged (#45): 41 tables, RLS 8-on/33-off live-verified, zero anon/authenticated grants, 21/21 migrations. Read-only; no row export.
+- P1-02 staging: Azure PG `fider-staging-pg-dk-20261122` exists (PG17, Ready, public access disabled, 7-day backups). Founder access-architecture decision gates app connectivity; Supabase staging slot needs a quota decision. No paid provisioning without verified allowance.
+- P1-03 restore/migration rehearsal on staging once P1-02 lands.
+- Implemented ahead of formal claims (board rows unchanged until acceptance evidence completes): P1-04 Slice 1 token-version (#63), P1-05 gates (#46/#47/#50/#66), P1-06 Slice 0 redaction (#64) + Slice 1 structured logging (#65), P1-07 stage validation (#54, rollout pending: `DEPLOY_STAGE` already set on Vercel production/preview 2026-12-08).
 
-- Draft P0-06 [PR #43](https://github.com/MOUBI9A/carhubos/pull/43) includes `docs/operations/ENVIRONMENT_PROVIDER_DATA_MATRIX.md`; initial implementation `cd5f8d3`, review corrections claimed at `21d509c` on November 23. Read its current head and COORDINATION before edits.
-- Review allowed data, credentials, providers, feature flags, seeding, retention, preview/staging separation and release approvals for each environment. It is policy documentation, not hosted staging.
-- PR #43 deliberately targets P0-07 PR #42. CI's `main` base filter means its five jobs are not scheduled yet. After #42 safely merges, retarget #43 to `main` and require final-head CI; use existing workflow dispatch if no run starts. Separate claim release is recorded in COORDINATION; do not repeat it.
+## 2. Founder decisions (see docs/operations/PENDING_FOUNDER_INPUTS.md)
 
-## 2. P0-07 and protected CI
+- Azure budget alert amount (optional); staging network design (B-003).
+- Real PR #22: wiki keep/drop decision + counsel-approved legal text/revision; then push dry-run merge 906578f as the real branch (migration rehearsal already passed locally, 23/23).
+- Rate-tier pricing model for PR #9 (classes, seasonal/duration rules).
+- Legal/operator inputs (B-004), provider contracts + keys (B-005), pilot agency + support owner (B-006). Secrets go in a local file outside the repo, never in chat.
+- MFA factor choices (PR #60 section 7) before P1-04 Slice 2; error-tracker choice (Sentry free vs GlitchTip) before P1-06 Slice 2.
 
-- P0-07 inventory is already in draft PR #42; do not duplicate it. All five GitHub required jobs are blocked before execution by account billing/allowance (#40); local passes do not satisfy exact-head required checks.
-- Never bypass branch protection, activate production services or increase spending because CI is blocked.
-- Founder/account owner must resolve the account restriction within included allowances (B-011); check annotations before retrying. Neither local QA nor Vercel status replaces the five required checks.
+## 3. Deferred by board
 
-## 3. P1-01 then P1-02
-
-- With the canonical Phase 0 handoff accepted, perform **read-only** database/schema/extension/grant provenance and data-quality checks before choosing hosted staging.
-- Azure student subscription is enabled but remaining credit/expiry is unverified; staging Azure group is empty; Supabase free-project creation is rejected by owner quota. Do not provision priced resources or touch unrelated products without verifiable allowance.
-- Carry B-012 into existing `P3-02`: generic WhatsApp mock success cannot prove delivery; Guardian flags do not disable generic sends. Stage-validation and log-redaction gaps belong to `P1-07` and `P1-06`; policy documentation does not implement them.
-
-AI, video, live payments and real agency import stay deferred until their independently accepted gates.
+- PR #59 Guardian uploads: hosted staging acceptance (nonprod Supabase project, real TUS/CORS/playback) + antivirus/codec scanning decision before merge; original PR #20 closes when #59 lands.
+- PR #27 retargets onto main after real #22 merges (dry-run already proved delta clean).
+- AI PRs #23–#26 stay unmerged until Phase 4. AI, live payments, telematics vehicle control and real agency import stay deferred until their independently accepted gates.
+- Issue #17 (Vercel container exits) stays open: capture logs within retention on next recurrence per PR #61 runbook RB-4.

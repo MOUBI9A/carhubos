@@ -2,15 +2,15 @@
 
 **Board version:** 1
 
-**Last updated:** 2026-11-24
+**Last updated:** 2026-12-08
 
 **Canonical plan:** `docs/operations/PLATFORM_READINESS_MASTER_PLAN_20261117.md`
 
 **Canonical base at board creation:** `origin/main` at `6a61b3c54d148e79b1dd82dcbc922f07607b2004`
 
-**Active phase:** Phase 0 — control and one source of truth
+**Active phase:** Phase 1 — security, data, recovery and observability foundation
 
-**Active task:** P0-09 inventory in protected review on draft PR #44. P0-06 (#43) and P0-07 (#42) merged 2026-12-08.
+**Active task:** Phase 0 exit recorded 2026-12-08 (#42/#43/#44 merged, required checks green on exact heads; main-push CI green). Next claimable: Phase 1 tasks whose dependencies are DONE (P1-01, P1-04, P1-05, P1-06, P1-07).
 
 **Plan/setup PR:** #28 (`codex/platform-readiness-master-plan`) — merged as `e010505e5f5ad53cc3bf9535e506668e2ed913ef`
 
@@ -32,7 +32,7 @@ Allowed statuses: `NOT_STARTED`, `READY`, `IN_PROGRESS`, `BLOCKED`, `REVIEW`, `D
 
 | Phase | Goal | Status | Entry dependency | Exit evidence |
 |---|---|---|---|---|
-| 0 | Protected repository, canonical truth, verified topology and controlled PR queue | `IN_PROGRESS` | None | Master plan accepted; CI unambiguous; `main` protected; ownership, environment rules, topology and PR disposition recorded |
+| 0 | Protected repository, canonical truth, verified topology and controlled PR queue | `DONE` | None | Master plan accepted; CI unambiguous; `main` protected; ownership, environment rules, topology and PR disposition recorded — exit recorded 2026-12-08 (#42/#43/#44 merged with five required checks green on exact heads; main-push CI green on runs 48013744174/48014388675/48015160085/48016596110/48017476227) |
 | 1 | Security, data, recovery and observability foundation | `NOT_STARTED` | Phase 0 | MFA/session controls, staging, restore/migration rehearsal, alerts and security gates proven |
 | 2 | Safe consolidation of compliance/contracts and still-useful legacy work | `NOT_STARTED` | Phase 1 | Reviewed current merge graph with no silent enablement; AI stack remains unmerged |
 | 3 | Non-AI core acceptance and controlled web pilot | `NOT_STARTED` | Phase 2 | First agency then 3–5 agencies complete accepted core cycles within pilot guardrails |
@@ -52,10 +52,10 @@ Allowed statuses: `NOT_STARTED`, `READY`, `IN_PROGRESS`, `BLOCKED`, `REVIEW`, `D
 | `P0-03` | `DONE` | Add CODEOWNERS and release/incident authority matrix | `P0-02` | Sensitive paths have reviewers; merge/deploy/migrate/secret/AI/payment/incident owners recorded and reviewed | Codex / #37; merge `091d320`; GitHub CODEOWNERS parser clean on `main`; all five jobs green on run `44446578976` |
 | `P0-04` | `DONE` | Consolidate canonical documentation and archive/signal stale readiness claims | `P0-00` | All active docs link to plan/board/current state; stale phase summaries visibly historical; no conflicting source-of-truth claim | Codex / #30; merged `ff6d167`; Antigravity `NO BLOCKER`; all five checks passed on run `44481889569` |
 | `P0-05` | `DONE` | Verify production topology and deployment trigger read-only | `P0-02` | Hosting project/team, deployed SHA/revision, DB/storage/DNS, env ownership, migration history and main-to-production behavior recorded without secrets | Codex / #39 merged `a854a21`; pre-merge exact-head five CI plus Vercel Preview passed. Production READY and read-only health/ready checks returned HTTP 200. Post-merge CI jobs could not start due billing restriction (#40); migration/promotion gap B-009 retained. Detailed topology: `docs/operations/PRODUCTION_TOPOLOGY.md` |
-| `P0-06` | `REVIEW` | Define environment/provider/data rules for development, test, staging, pilot and production | `P0-05` | Matrix covers allowed data, providers, credentials, feature flags, seeding, retention and approvals for every environment | Codex / draft PR #43, initial implementation `cd5f8d3`, review claim `21d509c`. November 23: Antigravity consultation, static code cross-check, retention ownership, policy/enforcement separation, links/whitespace/credential scan. Five CI jobs are not scheduled on this feature-base PR; parent #42 is billing-blocked (B-011). B-012 records provider-truth follow-up. Documentation only; acceptance/merge still pending. |
-| `P0-07` | `REVIEW` | Publish disposition/dependency matrix for PRs #5–#13, #20 and #22–#27 | `P0-04` | Every PR has exact base/head, owner, dependency, schema risk, port/close/rebase decision and exit evidence | Codex / draft PR #42 (`codex/p0-07-pr-disposition`); 16/16 exact GitHub heads verified, merge current `main` without force-push; documentation-only review. Mandatory GitHub CI blocked by account billing limit (#40); do not merge without five exact-head checks |
+| `P0-06` | `DONE` | Define environment/provider/data rules for development, test, staging, pilot and production | `P0-05` | Matrix covers allowed data, providers, credentials, feature flags, seeding, retention and approvals for every environment | Codex / draft PR #43, initial implementation `cd5f8d3`, review claim `21d509c`. November 23: Antigravity consultation, static code cross-check, retention ownership, policy/enforcement separation, links/whitespace/credential scan. Five CI jobs are not scheduled on this feature-base PR; parent #42 is billing-blocked (B-011). B-012 records provider-truth follow-up. Documentation only; merged 2026-12-08 via #43 (merge 2262789c), five required checks green on exact head. |
+| `P0-07` | `DONE` | Publish disposition/dependency matrix for PRs #5–#13, #20 and #22–#27 | `P0-04` | Every PR has exact base/head, owner, dependency, schema risk, port/close/rebase decision and exit evidence | Codex / draft PR #42 (`codex/p0-07-pr-disposition`); 16/16 exact GitHub heads verified, merge current `main` without force-push; documentation-only review. Mandatory GitHub CI blocked by account billing limit (#40); merged 2026-12-08 via #42 (merge 7ca31860), five required checks green. |
 | `P0-08` | `DONE` | Retire the withdrawn picomatch exception and restore the standard production audit | `P0-01` | Official withdrawal recorded; exception wrapper/monitor removed; standard production audit reports zero high/critical findings; exact-head and post-merge `main` CI green | Codex / #35; merge `eba3c5c`; all five jobs green on canonical run `44442498902` |
-| `P0-09` | `REVIEW` | Inventory the committed application surfaces required by master plan §6 Phase 0 | `P0-04` | Reproducible source snapshot for routes, controllers, models, migrations, jobs, providers, environment names, flags, TODOs and owner decisions | Codex / draft #44, implementation `a5245be`, source main `a854a21`; byte-identical regeneration and six independent count checks passed. Static coverage limits in CURRENT. |
+| `P0-09` | `DONE` | Inventory the committed application surfaces required by master plan §6 Phase 0 | `P0-04` | Reproducible source snapshot for routes, controllers, models, migrations, jobs, providers, environment names, flags, TODOs and owner decisions | Codex / draft #44, implementation `a5245be`, source main `a854a21`; byte-identical regeneration and six independent count checks passed. Static coverage limits in CURRENT. Merged 2026-12-08 via #44 (merge 847b1425), five required checks green. |
 
 ## Phase 1 — security, data and recovery
 
