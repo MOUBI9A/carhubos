@@ -190,6 +190,19 @@ describe('StructuredLoggerService', () => {
       const record = last();
       expect(record.meta).toEqual({ secret: '[redacted]', ok: 1 });
     });
+
+    it('redacts estimate approval tokens embedded in request paths', () => {
+      const { logger, lines, last } = makeLogger();
+      const token = 'abc123def456.ghi789jkl012';
+
+      logger.log(
+        { event: 'http_request', path: `/public/estimates/${token}` },
+        'HTTP',
+      );
+
+      expect(lines[0].line).not.toContain(token);
+      expect(last().path).toBe('/public/estimates/[redacted]');
+    });
   });
 
   describe('error serialization', () => {

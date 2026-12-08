@@ -63,6 +63,7 @@ model Agency {
   diagnosticSessions DiagnosticSession[]
   workOrders         WorkOrder[]
   customerInvites    CustomerInvite[]
+  rateRules          RateRule[]
 
   @@index([deletedAt])
 }
@@ -213,6 +214,11 @@ model Car {
   mileage       Int      @default(0)
   nextServiceKm Int?     @default(10000) // Predictive maintenance (Vidange)
   currentRoi    Float    @default(0) // Real-time profitability score
+  /// 💰 Pricing segment this vehicle belongs to (ECONOMY, COMPACT, SUV,
+  /// LUXURY, VAN). Lets one seasonal/duration rule cover a whole tier instead
+  /// of being repeated per car. Null = not classified; only rules that target
+  /// "any class" (incl. the built-in universal defaults) then apply.
+  vehicleClass  String?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
@@ -227,11 +233,13 @@ model Car {
   accidents   Accident[]
   diagnosticVehicles DiagnosticVehicle[]
   workOrders  WorkOrder[]
+  rateRules   RateRule[]
 
   @@unique([id, agencyId])
   @@unique([agencyId, licensePlate])
   @@index([agencyId])
   @@index([status])
+  @@index([vehicleClass])
 }
 
 model CarDocument {
@@ -1104,4 +1112,57 @@ model GuardianEvent {
   createdAt DateTime       @default(now())
 
   @@index([reportId, createdAt])
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// 💰 RATE TIERS & SEASONALITY (port of PR #9)
+//
+// Adjustments on top of Car.pricePerDay (which stays the base) on the three
+// axes the founder asked for: WHEN (season/date), HOW LONG (duration), and
+// WHAT (vehicle class / specific car). Built-in universal defaults (weekly
+// -10%, monthly -20%, Jul/Aug +20%) live in code in
+// backend/src/bookings/pricing/rental-pricing.engine.ts — DB rules override
+// them per kind by priority/specificity; there is no per-class default price.
+// See docs/PRICING.md for stacking/eligibility semantics.
+// ═══════════════════════════════════════════════════════════════════════
+
+model RateRule {
+  id     String  @id @default(uuid())
+  name   String // operator-facing label, e.g. "August peak" / "Weekly deal"
+  kind   String // SEASONAL | DURATION
+  active Boolean @default(true)
+
+  /// Tie-break when several rules of the same kind match. Higher wins; ties
+  /// fall back to specificity (car > class > agency-wide) then id, so pricing
+  /// is deterministic rather than dependent on row order.
+  priority Int @default(0)
+
+  // ── Scope. Null means "any" — a rule with both null is agency-wide.
+  vehicleClass String?
+  carId        String?
+  car          Car?    @relation(fields: [carId], references: [id], onDelete: Cascade)
+
+  // ── SEASONAL window (inclusive, date-only semantics).
+  startDate DateTime?
+  endDate   DateTime?
+
+  // ── DURATION window, in whole rental days (inclusive).
+  minDays Int?
+  maxDays Int?
+
+  /// PERCENT  — adjustmentValue is a signed percentage (+25 = +25%, -10 = -10%)
+  /// FIXED_DAILY — adjustmentValue REPLACES the daily rate for seasonal rules,
+  ///               or sets the flat effective daily rate for duration rules.
+  adjustmentType  String
+  adjustmentValue Decimal @db.Decimal(12, 2)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  agencyId String
+  agency   Agency @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+
+  @@index([agencyId])
+  @@index([agencyId, kind, active])
+  @@index([carId])
 }
