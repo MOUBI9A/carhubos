@@ -100,7 +100,7 @@ export class WorkOrdersController {
   }
 
   @Get(':id/share-link')
-  @RequireCapabilities('work_order.view')
+  @RequireCapabilities('work_order.manage')
   getApprovalShareLink(
     @CurrentUser() user: UserSession,
     @Param('id') id: string,

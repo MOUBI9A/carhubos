@@ -156,4 +156,28 @@ describe('VaultStorageService', () => {
       service.remove('agency-a/file.pdf'),
     ).resolves.toBeUndefined();
   });
+
+  it('failure logs carry bucket + extension only — never the storage path or ids (R-04)', async () => {
+    configureModernSecret();
+    const path = 'agency-secret-id/uuidpass-passport-scan.pdf';
+    mockSupabaseStorage({
+      upload: jest.fn().mockResolvedValue({
+        error: { message: `failed for ${path} to victim-secret@example.com` },
+      }),
+    });
+    const service = new VaultStorageService();
+    const logger = { error: jest.fn(), log: jest.fn(), warn: jest.fn() };
+    (service as any).logger = logger;
+
+    await expect(
+      service.upload(path, Buffer.from('x'), 'application/pdf'),
+    ).rejects.toBeInstanceOf(ServiceUnavailableException);
+
+    const logged = logger.error.mock.calls.map((c: any[]) => String(c[0])).join('\n');
+    expect(logged).toContain('bucket=vault-files');
+    expect(logged).toContain('ext=.pdf');
+    expect(logged).not.toContain('agency-secret-id');
+    expect(logged).not.toContain('passport-scan');
+    expect(logged).not.toContain('victim-secret@example.com');
+  });
 });

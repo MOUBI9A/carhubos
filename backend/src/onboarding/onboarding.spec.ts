@@ -19,6 +19,10 @@ describe('Mandatory Owner Onboarding & Tenant Scoping (P0-3)', () => {
 
   beforeEach(() => {
     mockPrisma = {
+      // P1-04 Slice 1: AuthGuard now DB-checks User.tokenVersion first.
+      user: {
+        findUnique: jest.fn().mockResolvedValue({ tokenVersion: 0 }),
+      },
       agency: {
         findUnique: jest.fn(),
         findFirst: jest.fn(),

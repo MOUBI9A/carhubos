@@ -246,8 +246,130 @@ describe('AuthService.deleteAccount — compliant account deletion', () => {
         data: expect.objectContaining({
           name: 'Utilisateur Supprimé',
           isVerified: false,
+          // P1-04 Slice 1: scrub also revokes outstanding sessions.
+          tokenVersion: { increment: 1 },
         }),
       }),
     );
+  });
+
+  it('audit beforeState carries role + reason only — never the email or name (R-11)', async () => {
+    const hashedPassword = await bcrypt.hash('mypassword123', 10);
+    const tx = {
+      emailVerificationToken: { deleteMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      consentGrant: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      renterDocument: { deleteMany: jest.fn().mockResolvedValue({ count: 0 }) },
+      agency: { update: jest.fn() },
+      user: { update: jest.fn().mockResolvedValue({ id: 'u-agency' }) },
+    };
+    const prisma = {
+      user: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'u-agency',
+          email: 'victim-secret@example.com',
+          name: 'Victim SecretName',
+          role: 'RENTER',
+          agencyId: 'ag-1',
+          password: hashedPassword,
+        }),
+      },
+      booking: { count: jest.fn().mockResolvedValue(0) },
+      $transaction: jest.fn((cb: any) => cb(tx)),
+    };
+    const auditLogs = { log: jest.fn().mockResolvedValue({ id: 'audit-1' }) };
+    const svc = new AuthService(
+      {} as any,
+      {} as any,
+      prisma as any,
+      undefined,
+      auditLogs as any,
+    );
+
+    await svc.deleteAccount('u-agency', 'mypassword123', 'account no longer needed');
+
+    expect(auditLogs.log).toHaveBeenCalledTimes(1);
+    const beforeState = auditLogs.log.mock.calls[0][5];
+    expect(beforeState).toEqual({
+      role: 'RENTER',
+      reason: 'account no longer needed',
+    });
+    expect(JSON.stringify(beforeState)).not.toContain('victim-secret@example.com');
+    expect(JSON.stringify(beforeState)).not.toContain('Victim SecretName');
+  });
+});
+
+describe('AuthService.logout — tokenVersion bump (P1-04 Slice 1)', () => {
+  it('increments tokenVersion and writes a USER_LOGGED_OUT audit row', async () => {
+    const auditLogs = { log: jest.fn().mockResolvedValue({ id: 'audit-1' }) };
+    const prisma = {
+      user: {
+        update: jest
+          .fn()
+          .mockResolvedValue({ id: 'u1', agencyId: 'agency-1', tokenVersion: 3 }),
+      },
+    };
+    const svc = new AuthService(
+      {} as any,
+      {} as any,
+      prisma as any,
+      undefined,
+      auditLogs as any,
+    );
+
+    const result = await svc.logout('u1');
+
+    expect(result).toEqual({ success: true });
+    expect(prisma.user.update).toHaveBeenCalledWith({
+      where: { id: 'u1' },
+      data: { tokenVersion: { increment: 1 } },
+    });
+    expect(auditLogs.log).toHaveBeenCalledWith(
+      'agency-1',
+      'u1',
+      'USER_LOGGED_OUT',
+      'USER',
+      'u1',
+      { tokenVersion: 2 },
+      { tokenVersion: 3, revokedAllSessions: true },
+    );
+  });
+
+  it('still bumps for an agency-less user and skips the audit row (no FK agency)', async () => {
+    const auditLogs = { log: jest.fn() };
+    const prisma = {
+      user: {
+        update: jest
+          .fn()
+          .mockResolvedValue({ id: 'root-1', agencyId: null, tokenVersion: 1 }),
+      },
+    };
+    const svc = new AuthService(
+      {} as any,
+      {} as any,
+      prisma as any,
+      undefined,
+      auditLogs as any,
+    );
+
+    await svc.logout('root-1');
+
+    expect(prisma.user.update).toHaveBeenCalledWith({
+      where: { id: 'root-1' },
+      data: { tokenVersion: { increment: 1 } },
+    });
+    expect(auditLogs.log).not.toHaveBeenCalled();
+  });
+
+  it('works when no audit service is injected', async () => {
+    const prisma = {
+      user: {
+        update: jest
+          .fn()
+          .mockResolvedValue({ id: 'u9', agencyId: 'agency-1', tokenVersion: 5 }),
+      },
+    };
+    const svc = new AuthService({} as any, {} as any, prisma as any);
+
+    await expect(svc.logout('u9')).resolves.toEqual({ success: true });
   });
 });

@@ -97,4 +97,17 @@ export class CustomersController {
   remove(@CurrentUser() user: any, @Param('id') id: string) {
     return this.customersService.remove(user.agencyId, id);
   }
+
+  /**
+   * Mint a claim invite for an unlinked customer in the caller's agency.
+   * `customer.manage`, same gate as every other customer write here (and
+   * the consent controller's writes are likewise capability-gated, never
+   * bare AuthGuard). The response carries the plaintext token exactly
+   * once — only its hash is stored.
+   */
+  @Post(':id/invite')
+  @RequireCapabilities('customer.manage')
+  createInvite(@CurrentUser() user: any, @Param('id') id: string) {
+    return this.customersService.createInvite(user.agencyId, id, user.id);
+  }
 }

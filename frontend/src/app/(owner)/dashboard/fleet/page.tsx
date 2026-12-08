@@ -17,12 +17,11 @@ import {
   RefreshCw,
   TrendingUp,
   SearchX,
-  ChevronLeft,
-  ChevronRight,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/lib/contexts/ToastContext';
 import api from '@/lib/api';
+import { useFleetPaginated } from './useFleetPaginated';
 import { useFleet } from './useFleet';
 import {
   CAR_STATUSES,
@@ -55,10 +54,31 @@ const FILTERS: Array<{ value: CarStatus | 'ALL'; label: string }> = [
 export default function FleetGuardian() {
   const t = useTranslations('ownerPages');
   const { showToast } = useToast();
-  const { data: cars, isLoading, error, refetch } = useFleet();
-
   const [query, setQuery] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<CarStatus | 'ALL'>('ALL');
+  // Debounce search input before it hits the server-side `search` param.
+  useEffect(() => {
+    const id = setTimeout(() => setDebouncedQuery(query.trim()), 300);
+    return () => clearTimeout(id);
+  }, [query]);
+
+  const {
+    data: cars,
+    total,
+    hasMore,
+    isLoading,
+    isLoadingMore,
+    error,
+    refetch,
+    loadMore,
+  } = useFleetPaginated(debouncedQuery, {
+    status: statusFilter === 'ALL' ? undefined : statusFilter,
+  });
+  // Unfiltered full-list call backs the stats strip, which must count
+  // the whole fleet. No-arg useFleet() elsewhere (pickers) keeps the
+  // full-list contract.
+  const { data: allCars, isLoading: isAllLoading, refetch: refetchAll } = useFleet();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [form, setForm] = useState(INITIAL_FORM);
@@ -67,40 +87,18 @@ export default function FleetGuardian() {
     (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
       setForm((f) => ({ ...f, [key]: e.target.value }));
 
-  const filtered = useMemo(() => {
-    if (!cars) return [];
-    const q = query.trim().toLowerCase();
-    return cars.filter((car) => {
-      if (statusFilter !== 'ALL' && car.status !== statusFilter) return false;
-      if (!q) return true;
-      return `${car.brand} ${car.model} ${car.licensePlate}`
-        .toLowerCase()
-        .includes(q);
-    });
-  }, [cars, query, statusFilter]);
+  // Search + status already filtered server-side; `cars` is the loaded window.
+  const filtered = cars ?? [];
 
-  const [page, setPage] = useState(1);
-  const PAGE_SIZE = 12;
-
-  // Reset page when filters change
-  useEffect(() => {
-    setPage(1);
-  }, [query, statusFilter]);
-
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const paginatedCars = useMemo(() => {
-    const start = (page - 1) * PAGE_SIZE;
-    return filtered.slice(start, start + PAGE_SIZE);
-  }, [filtered, page]);
-
+  // `stats.total` is the server-side count across the whole fleet; the
+  // per-status breakdown comes from the unfiltered full-list call.
   const stats = useMemo(() => {
-    const counts = { total: 0, AVAILABLE: 0, RENTED: 0, MAINTENANCE: 0, OUT_OF_SERVICE: 0 };
-    for (const car of cars ?? []) {
-      counts.total++;
+    const counts = { total, AVAILABLE: 0, RENTED: 0, MAINTENANCE: 0, OUT_OF_SERVICE: 0 };
+    for (const car of allCars ?? []) {
       counts[car.status] = (counts[car.status] ?? 0) + 1;
     }
     return counts;
-  }, [cars]);
+  }, [allCars, total]);
 
   const closeAddModal = () => {
     setIsAddModalOpen(false);
@@ -140,6 +138,7 @@ export default function FleetGuardian() {
       closeAddModal();
       showToast('success', 'Asset Registered', `${form.brand} ${form.model} added to your fleet.`);
       refetch();
+      refetchAll();
     } catch (err: any) {
       const msg = err?.response?.data?.message || 'Failed to register vehicle';
       showToast('danger', 'Registration Failed', Array.isArray(msg) ? msg.join(' ') : String(msg));
@@ -183,7 +182,7 @@ export default function FleetGuardian() {
       </header>
 
       {/* ═══════ Stats strip ═══════ */}
-      {isLoading ? (
+      {isLoading || isAllLoading ? (
         <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
           {Array.from({ length: 5 }).map((_, i) => (
             <Skeleton key={i} className="h-20 rounded-2xl" />
@@ -250,7 +249,7 @@ export default function FleetGuardian() {
             <SkeletonCard key={i} />
           ))}
         </div>
-      ) : (cars?.length ?? 0) === 0 ? (
+      ) : (allCars?.length ?? 0) === 0 ? (
         <Card className="flex flex-col items-center gap-5 py-14 text-center">
           <AgencyImage slot="empty" alt="" ratio="1 / 1" rounded="rounded-2xl" className="w-20" />
           <div>
@@ -278,7 +277,7 @@ export default function FleetGuardian() {
       ) : (
         <div className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {paginatedCars.map((car) => {
+            {filtered.map((car) => {
               const score = complianceScore(car.documents);
               const health = complianceHealth(score);
               const statusStyle = STATUS_STYLES[car.status];
@@ -343,42 +342,15 @@ export default function FleetGuardian() {
               );
             })}
           </div>
+        </div>
+      )}
 
-          {/* Pagination controls */}
-          {filtered.length > PAGE_SIZE && (
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-hairline pt-6">
-              <p className="text-xs text-text-muted">
-                Affichage de <span className="font-semibold text-foreground">{(page - 1) * PAGE_SIZE + 1}</span> à{' '}
-                <span className="font-semibold text-foreground">{Math.min(page * PAGE_SIZE, filtered.length)}</span> sur{' '}
-                <span className="font-semibold text-foreground">{filtered.length}</span> véhicules
-              </p>
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="gap-1 text-xs"
-                >
-                  <ChevronLeft className="w-3.5 h-3.5" />
-                  <span>Précédent</span>
-                </Button>
-                <span className="text-xs font-mono px-3 py-1 bg-surface-elevated border border-hairline rounded-lg">
-                  Page {page} / {totalPages}
-                </span>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={page >= totalPages}
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  className="gap-1 text-xs"
-                >
-                  <span>Suivant</span>
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </Button>
-              </div>
-            </div>
-          )}
+      {/* ═══════ Load more ═══════ */}
+      {!isLoading && hasMore && (
+        <div className="flex justify-center">
+          <Button variant="outline" onClick={loadMore} isLoading={isLoadingMore}>
+            {isLoadingMore ? t('loadingMore') : t('loadMore')}
+          </Button>
         </div>
       )}
 

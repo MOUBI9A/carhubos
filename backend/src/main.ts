@@ -12,12 +12,32 @@ import {
   requestIdMiddleware,
   RequestWithId,
 } from './common/middleware/request-id.middleware';
+import {
+  createStructuredLogger,
+  StructuredLoggerService,
+} from './common/logging/structured-logger.service';
+import {
+  getRequestContext,
+  requestContextFromRequest,
+  runWithRequestContext,
+} from './common/logging/request-context';
+
+let bootstrapLogger: StructuredLoggerService | undefined;
 
 async function bootstrap() {
+  // Zero-dependency structured logger (P1-06 Slice 1): JSON lines in
+  // production (`LOG_FORMAT=json`, or NODE_ENV=production), plain text
+  // locally. Passed via NestFactory options so Nest's Logger override
+  // routes every `new Logger(...)` call site through it.
+  const structuredLogger = createStructuredLogger();
+  bootstrapLogger = structuredLogger;
   // rawBody: true captures the raw request body (req.rawBody) alongside the
   // normal parsed body — required to verify payment-gateway webhook signatures
   // (e.g. Stripe). Additive: existing @Body() parsing is unaffected.
-  const app = await NestFactory.create(AppModule, { rawBody: true });
+  const app = await NestFactory.create(AppModule, {
+    rawBody: true,
+    logger: structuredLogger,
+  });
   const requestLogger = new Logger('HTTP');
 
   app.use(helmet());
@@ -26,9 +46,13 @@ async function bootstrap() {
   app.use(requestIdMiddleware);
   app.use((req: RequestWithId, res, next) => {
     const startedAt = Date.now();
+    // Capture the correlation context now (this middleware runs inside
+    // requestIdMiddleware's scope) so the `finish` log line — emitted after
+    // the response, outside the original call stack — still carries it.
+    const logContext = getRequestContext() ?? requestContextFromRequest(req);
     res.on('finish', () => {
-      requestLogger.log(
-        JSON.stringify({
+      runWithRequestContext(logContext, () => {
+        requestLogger.log({
           event: 'http_request',
           requestId: req.requestId,
           method: req.method,
@@ -38,8 +62,8 @@ async function bootstrap() {
           path: req.path,
           statusCode: res.statusCode,
           durationMs: Date.now() - startedAt,
-        }),
-      );
+        });
+      });
     });
     next();
   });
@@ -76,6 +100,13 @@ async function bootstrap() {
   await app.listen(process.env.PORT ?? 5406);
 }
 bootstrap().catch((err) => {
-  console.error('Fatal error during bootstrap:', err);
+  // Structured fatal line through the same logger (scrubbed, JSON in
+  // production) so bootstrap exits — the issue #17 path — are triageable
+  // from host logs; console fallback only if the logger was never created.
+  if (bootstrapLogger) {
+    bootstrapLogger.error('Fatal error during bootstrap', err);
+  } else {
+    console.error('Fatal error during bootstrap:', err);
+  }
   process.exit(1);
 });

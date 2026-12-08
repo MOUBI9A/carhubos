@@ -70,6 +70,7 @@ export class ForensicService {
       email: string;
       role: string;
       agencyId: string | null;
+      tokenVersion?: number;
     },
   ) {
     await this.auditLogs.log(
@@ -90,6 +91,10 @@ export class ForensicService {
         agencyId: target.agencyId,
         isImpersonated: true,
         impersonatorId: rootAdminId,
+        // P1-04 Slice 1: impersonation token carries the target's current
+        // tokenVersion so AuthGuard's `tv` check passes (and a later bump
+        // for the target revokes the impersonation token too).
+        tv: target.tokenVersion ?? 0,
       },
       { expiresIn: IMPERSONATION_TTL },
     );
