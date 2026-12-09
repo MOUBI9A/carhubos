@@ -16,17 +16,20 @@ SOCKET="$SCRATCH/socket"
 BACKUP_DIR="$SCRATCH/backups"
 DB1_URL="postgresql://postgres:postgres@127.0.0.1:$PGPORT/carhub_src"
 DB2_URL="postgresql://postgres:postgres@127.0.0.1:$PGPORT/carhub_dst"
+export PGPASSWORD=postgres
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export LC_ALL=C LANG=C
 
 cleanup() {
   pg_ctl -D "$PGDATA" stop -m fast >/dev/null 2>&1 || true
+  rm -f "$SCRATCH/.pgpw"
 }
 trap cleanup EXIT
 
 echo "== [1/7] init throwaway cluster =="
 rm -rf "$SCRATCH"; mkdir -p "$PGDATA" "$SOCKET" "$BACKUP_DIR"
-initdb -D "$PGDATA" -U postgres --auth=trust >/dev/null
+umask 077; printf 'postgres' > "$SCRATCH/.pgpw"
+initdb -D "$PGDATA" -U postgres --auth=scram-sha-256 --pwfile="$SCRATCH/.pgpw" >/dev/null
 pg_ctl -D "$PGDATA" -o "-p $PGPORT -k $SOCKET -c listen_addresses=127.0.0.1" -l "$SCRATCH/pg.log" start >/dev/null
 sleep 2
 createdb -h 127.0.0.1 -p "$PGPORT" -U postgres carhub_src
