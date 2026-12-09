@@ -14,9 +14,13 @@ PGPORT="${PGPORT:-55432}"
 PGDATA="$SCRATCH/pgdata"
 SOCKET="$SCRATCH/socket"
 BACKUP_DIR="$SCRATCH/backups"
-DB1_URL="postgresql://postgres:postgres@127.0.0.1:$PGPORT/carhub_src"
-DB2_URL="postgresql://postgres:postgres@127.0.0.1:$PGPORT/carhub_dst"
-export PGPASSWORD=postgres
+PGUSER=postgres
+# Random per-run superuser password (never a default); cluster is localhost-only
+# and disposable. Keeps the rehearsal from exposing a passwordless/weak superuser.
+PGPW="$(openssl rand -base64 48 | tr -dc 'A-Za-z0-9' | head -c 32)"
+DB1_URL="postgresql://${PGUSER}:${PGPW}@127.0.0.1:$PGPORT/carhub_src"
+DB2_URL="postgresql://${PGUSER}:${PGPW}@127.0.0.1:$PGPORT/carhub_dst"
+export PGPASSWORD="$PGPW"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export LC_ALL=C LANG=C
 
@@ -28,8 +32,8 @@ trap cleanup EXIT
 
 echo "== [1/7] init throwaway cluster =="
 rm -rf "$SCRATCH"; mkdir -p "$PGDATA" "$SOCKET" "$BACKUP_DIR"
-umask 077; printf 'postgres' > "$SCRATCH/.pgpw"
-initdb -D "$PGDATA" -U postgres --auth=scram-sha-256 --pwfile="$SCRATCH/.pgpw" >/dev/null
+umask 077; printf '%s' "$PGPW" > "$SCRATCH/.pgpw"
+initdb -D "$PGDATA" -U "$PGUSER" --auth=scram-sha-256 --pwfile="$SCRATCH/.pgpw" >/dev/null
 pg_ctl -D "$PGDATA" -o "-p $PGPORT -k $SOCKET -c listen_addresses=127.0.0.1" -l "$SCRATCH/pg.log" start >/dev/null
 sleep 2
 createdb -h 127.0.0.1 -p "$PGPORT" -U postgres carhub_src
