@@ -14,12 +14,13 @@ PGPW="$(openssl rand -base64 48 | tr -dc 'A-Za-z0-9' | head -c 32)"
 export PGPASSWORD="$PGPW"
 DB1_URL="postgresql://postgres:${PGPW}@127.0.0.1:${PORT}/carhub_src"
 DB2_URL="postgresql://postgres:${PGPW}@127.0.0.1:${PORT}/carhub_dst"
-BACKUP_DIR="${TMPDIR:-/tmp}/pgtest/backups"
+BACKUP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/fider-backup-XXXXXX")"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export LC_ALL=C LANG=C
 
 cleanup() {
   docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
+  rm -rf "$BACKUP_DIR" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
 
