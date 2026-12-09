@@ -10,7 +10,7 @@
 
 **Active phase:** Phase 1 — security, data, recovery and observability foundation
 
-**Active task:** Phase 0 exit recorded 2026-12-08. 2026-12-09: production repaired (stale Vercel layer cleared via forced rebuild; /api/ready 200), PRs #76/#59/#78/#79 merged. P1-04 core MFA implemented+enforced+tested; P1-06 slices 0-2 present on main + #79 grep guard merged. Next claimable: P1-03 (restore rehearsal — only un-started P1 item), then P1-05 final coverage/review evidence.
+**Active task:** Phase 0 exit recorded 2026-12-08. 2026-12-09: production repaired (stale Vercel layer cleared via forced rebuild; /api/ready 200), PRs #76/#59/#78/#79 merged. P1-04 core MFA implemented+enforced+tested; P1-06 slices 0-2 present on main + #79 grep guard merged. Next claimable: P1-05 final coverage/review evidence. P1-03 (restore rehearsal) is BLOCKED on P1-02 staging provisioning + the staging-access decision (see BLOCKERS), not claimable yet.
 
 **Plan/setup PR:** #28 (`codex/platform-readiness-master-plan`) — merged as `e010505e5f5ad53cc3bf9535e506668e2ed913ef`
 
