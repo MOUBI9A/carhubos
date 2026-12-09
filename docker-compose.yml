@@ -33,6 +33,32 @@ services:
       DATABASE_URL: postgresql://${DB_USER:-carhub_admin}:${DB_PASSWORD:?DB_PASSWORD is required (no committed default)}@db:5432/${DB_NAME:-carhub_os}?schema=public
     command: ["npx", "prisma", "migrate", "deploy"]
 
+  # Guardian video malware scanning (ClamAV INSTREAM). Opt-in only:
+  #   docker compose --profile scan up clamav
+  # Then point the backend at it (CLAMAV_HOST=clamav inside compose) and set
+  # GUARDIAN_VIDEO_SCAN_MODE=required. Not started by a plain
+  # `docker compose up`. Hosted (e.g. Vercel) backends need a reachable
+  # ClamAV endpoint separately configured via CLAMAV_HOST/CLAMAV_PORT.
+  clamav:
+    image: clamav/clamav:latest
+    container_name: carhub-clamav
+    profiles:
+      - scan
+    restart: unless-stopped
+    # No host port mapping: the backend reaches ClamAV over the compose
+    # network (clamav:3310). Publishing 3310 would expose an unauthenticated
+    # daemon on every host interface (Vercel security review finding).
+    expose:
+      - "3310"
+    volumes:
+      - clamav_data:/var/lib/clamav
+    healthcheck:
+      test: ["CMD-SHELL", "clamdready || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+
   backend:
     build:
       context: ./backend
@@ -85,3 +111,4 @@ services:
 
 volumes:
   postgres_data:
+  clamav_data:
