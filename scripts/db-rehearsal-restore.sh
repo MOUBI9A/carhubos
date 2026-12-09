@@ -1,44 +1,41 @@
 #!/usr/bin/env bash
-# P1-03 restore rehearsal: throwaway Postgres cluster + real schema (prisma
-# migrate deploy) + fixtures + scripts/db-backup.sh -> scripts/db-restore.sh
-# + integrity smoke (table/RLS counts, fixture rows). Never touches production:
-# everything lives in a temporary cluster that is stopped and deleted at the end.
+# P1-03 restore rehearsal: throwaway DOCKER Postgres container (isolated from the
+# host — no local superuser exposed) + real schema (prisma migrate deploy) +
+# fixtures + scripts/db-backup.sh -> scripts/db-restore.sh + integrity smoke.
+# Never touches production. The container is removed on exit.
 #
 # Usage: bash scripts/db-rehearsal-restore.sh
-# Requires: postgres client/server binaries (initdb, pg_ctl, pg_dump, pg_restore,
-# createdb, psql) and the backend node_modules (for the local prisma CLI).
+# Requires: Docker, and the backend node_modules (for the local prisma CLI).
 set -euo pipefail
 
-SCRATCH="${SCRATCH:-${TMPDIR:-/tmp}/pgtest}"
-PGPORT="${PGPORT:-55432}"
-PGDATA="$SCRATCH/pgdata"
-SOCKET="$SCRATCH/socket"
-BACKUP_DIR="$SCRATCH/backups"
-PGUSER=postgres
-# Random per-run superuser password (never a default); cluster is localhost-only
-# and disposable. Keeps the rehearsal from exposing a passwordless/weak superuser.
+CONTAINER="fider-rehearsal-$$"
+PORT="${PORT:-55435}"
 PGPW="$(openssl rand -base64 48 | tr -dc 'A-Za-z0-9' | head -c 32)"
-DB1_URL="postgresql://${PGUSER}:${PGPW}@127.0.0.1:$PGPORT/carhub_src"
-DB2_URL="postgresql://${PGUSER}:${PGPW}@127.0.0.1:$PGPORT/carhub_dst"
 export PGPASSWORD="$PGPW"
+DB1_URL="postgresql://postgres:${PGPW}@127.0.0.1:${PORT}/carhub_src"
+DB2_URL="postgresql://postgres:${PGPW}@127.0.0.1:${PORT}/carhub_dst"
+BACKUP_DIR="${TMPDIR:-/tmp}/pgtest/backups"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export LC_ALL=C LANG=C
 
 cleanup() {
-  pg_ctl -D "$PGDATA" stop -m fast >/dev/null 2>&1 || true
-  rm -f "$SCRATCH/.pgpw"
+  docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
 
-echo "== [1/7] init throwaway cluster =="
-rm -rf "$SCRATCH"; mkdir -p "$PGDATA" "$SOCKET" "$BACKUP_DIR"
-umask 077; printf '%s' "$PGPW" > "$SCRATCH/.pgpw"
-initdb -D "$PGDATA" -U "$PGUSER" --auth=scram-sha-256 --pwfile="$SCRATCH/.pgpw" >/dev/null
-pg_ctl -D "$PGDATA" -o "-p $PGPORT -k $SOCKET -c listen_addresses=127.0.0.1" -l "$SCRATCH/pg.log" start >/dev/null
-sleep 2
-createdb -h 127.0.0.1 -p "$PGPORT" -U postgres carhub_src
-createdb -h 127.0.0.1 -p "$PGPORT" -U postgres carhub_dst
-echo "   cluster up on :$PGPORT (src + dst databases)"
+echo "== [1/7] start throwaway Postgres container (isolated) =="
+docker run -d --name "$CONTAINER" \
+  --publish 127.0.0.1:${PORT}:5432 \
+  -e POSTGRES_PASSWORD="$PGPW" \
+  postgres:17-alpine >/dev/null
+for _ in $(seq 1 40); do
+  docker exec "$CONTAINER" pg_isready -U postgres >/dev/null 2>&1 && break
+  sleep 1
+done
+docker exec "$CONTAINER" pg_isready -U postgres >/dev/null
+psql -h 127.0.0.1 -p "$PORT" -U postgres -q -c "CREATE DATABASE carhub_src;"
+psql -h 127.0.0.1 -p "$PORT" -U postgres -q -c "CREATE DATABASE carhub_dst;"
+echo "   container ready on 127.0.0.1:${PORT} (src + dst created)"
 
 echo "== [2/7] apply real schema (prisma migrate deploy) to src =="
 ( cd "$REPO_ROOT/backend" && DATABASE_URL="$DB1_URL" ./node_modules/.bin/prisma migrate deploy >/tmp/migrate.log 2>&1 ) \
@@ -51,12 +48,12 @@ psql "$DB1_URL" -q -c "INSERT INTO \"User\"(id,email,password,name,\"createdAt\"
 echo "   fixtures inserted (Agency ag1, User u1)"
 
 echo "== [4/7] backup src (scripts/db-backup.sh) =="
-DATABASE_URL="$DB1_URL" BACKUP_DIR="$BACKUP_DIR" bash "$REPO_ROOT/scripts/db-backup.sh" | tail -2
+DATABASE_URL="$DB1_URL" BACKUP_DIR="$BACKUP_DIR" bash "$REPO_ROOT/scripts/db-backup.sh" | tail -1
 DUMP=$(ls -t "$BACKUP_DIR"/fider_*.dump | head -1)
 echo "   dump: $(basename "$DUMP") ($(du -h "$DUMP" | cut -f1))"
 
 echo "== [5/7] restore dump into dst (scripts/db-restore.sh, ALLOW_DB_RESTORE=YES) =="
-DATABASE_URL="$DB2_URL" ALLOW_DB_RESTORE=YES bash "$REPO_ROOT/scripts/db-restore.sh" "$DUMP" | tail -2
+DATABASE_URL="$DB2_URL" ALLOW_DB_RESTORE=YES bash "$REPO_ROOT/scripts/db-restore.sh" "$DUMP" | tail -1
 
 echo "== [6/7] integrity smoke on restored DB =="
 TABLES=$(psql "$DB2_URL" -tAc "select count(*) from information_schema.tables where table_schema='public' and table_type='BASE TABLE';")
@@ -68,8 +65,8 @@ FAIL=0
 [ "$TABLES" -gt 0 ] || { echo "   FAIL: no tables restored"; FAIL=1; }
 [ "$AGENCY" = "1" ] || { echo "   FAIL: fixture agency missing"; FAIL=1; }
 [ "$USER" = "1" ] || { echo "   FAIL: fixture user missing"; FAIL=1; }
-[ "$RLS" -ge 8 ] || { echo "   FAIL: RLS tables < 8 after restore"; FAIL=1; }
+[ "$RLS" -ge 11 ] || { echo "   FAIL: RLS tables < 11 after restore"; FAIL=1; }
 
-echo "== [7/7] result =="
+echo "== result =="
 if [ "$FAIL" = "0" ]; then echo "   PASS: restore complete, data + RLS intact"; else echo "   FAIL"; fi
 exit "$FAIL"

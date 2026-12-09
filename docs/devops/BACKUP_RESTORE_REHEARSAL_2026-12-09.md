@@ -6,8 +6,9 @@
 
 A real backup→restore→integrity cycle on the **actual schema** (all Prisma
 migrations applied via `prisma migrate deploy`, including the RLS migrations),
-using the repository's own scripts, against a **throwaway Postgres cluster**
-that is created and deleted by the script. Production was never touched.
+using the repository's own scripts, against a **throwaway Docker Postgres 17
+container** bound to localhost and removed on exit (isolated — no host superuser
+exposed). Production was never touched.
 
 Steps (`scripts/db-rehearsal-restore.sh`):
 
