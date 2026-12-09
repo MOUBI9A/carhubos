@@ -2,7 +2,7 @@
 
 **Board version:** 1
 
-**Last updated:** 2026-12-08
+**Last updated:** 2026-12-09
 
 **Canonical plan:** `docs/operations/PLATFORM_READINESS_MASTER_PLAN_20261117.md`
 
@@ -10,7 +10,7 @@
 
 **Active phase:** Phase 1 — security, data, recovery and observability foundation
 
-**Active task:** Phase 0 exit recorded 2026-12-08 (#42/#43/#44 merged, required checks green on exact heads; main-push CI green). Next claimable: Phase 1 tasks whose dependencies are DONE (P1-01, P1-04, P1-05, P1-06, P1-07).
+**Active task:** Phase 0 exit recorded 2026-12-08. 2026-12-09: production repaired (stale Vercel layer cleared via forced rebuild; /api/ready 200), PRs #76/#59/#78/#79 merged. P1-04 core MFA implemented+enforced+tested; P1-06 slices 0-2 present on main + #79 grep guard merged. Next claimable: P1-05 final coverage/review evidence. P1-03 (restore rehearsal) is BLOCKED on P1-02 staging provisioning + the staging-access decision (see BLOCKERS), not claimable yet.
 
 **Plan/setup PR:** #28 (`codex/platform-readiness-master-plan`) — merged as `e010505e5f5ad53cc3bf9535e506668e2ed913ef`
 
@@ -64,9 +64,9 @@ Allowed statuses: `NOT_STARTED`, `READY`, `IN_PROGRESS`, `BLOCKED`, `REVIEW`, `D
 | `P1-01` | `NOT_STARTED` | Read-only production schema, migration and data-quality provenance audit | Phase 0 | Deployed SHA/schema/migration table/version/extensions/scale/drift and invalid-data risks recorded; no raw customer export | Unclaimed |
 | `P1-02` | `NOT_STARTED` | Select and provision production-shaped staging plus managed PostgreSQL/PITR | `P1-01` | Approved service/region/access/backup policy; staging isolated with sandbox providers | Unclaimed |
 | `P1-03` | `NOT_STARTED` | Rehearse backup restore, PITR, pending migrations and rollback/forward repair | `P1-02` | Measured RPO/RTO, successful disposable restore, integrity smoke, migration lock/duration evidence and named owners | Unclaimed |
-| `P1-04` | `NOT_STARTED` | Privileged MFA, session inventory/revocation and emergency recovery | Phase 0 | ROOT_ADMIN/OWNER MFA and recovery pass; session revoke proven; impersonation time-bound/audited | Unclaimed |
-| `P1-05` | `NOT_STARTED` | Controller/tenant/capability/consent security audit | Phase 0 | Negative IDOR/authz/consent suite and review cover every sensitive controller; Supabase exposed-schema grants and compatible RLS policy posture reviewed; findings resolved or explicitly gated | Unclaimed |
-| `P1-06` | `NOT_STARTED` | Observability, redaction, alerts, on-call and incident runbooks | `P0-05` | Error/request/provider/DB dashboards; alert reaches owner; tenant/payment/breach/provider/restore runbooks exercised | Unclaimed |
+| `P1-04` | `IN_PROGRESS` | Privileged MFA, session inventory/revocation and emergency recovery | Phase 0 | ROOT_ADMIN/OWNER MFA and recovery pass; session revoke proven; impersonation time-bound/audited | Core TOTP MFA implemented + enforced on `origin/main` (`tokenVersion`/`totp*`/`mfaRequiredFrom` schema, `totp.util`, `mfa.service`, guard MFA gate with grace + impersonation carve-outs); 40 unit tests green; tokenVersion revokes sessions. Slice 5/6 hardening evidence (revoke drill, impersonation start-MFA/audit) still to record. | Awaiting revoke/impersonation acceptance evidence
+| `P1-05` | `IN_PROGRESS` | Controller/tenant/capability/consent security audit | Phase 0 | Negative IDOR/authz/consent suite and review cover every sensitive controller; Supabase exposed-schema grants and compatible RLS policy posture reviewed; findings resolved or explicitly gated | 33 negative authz/IDOR/consent unit specs + `backend/test/tenant-isolation.e2e-spec.ts` (8 tests, needs live DB) present on main; P1-01 provenance audit confirms RLS 8/33 + zero anon/authenticated grants. Remaining: explicit every-sensitive-controller coverage map + Supabase grants/RLS posture review sign-off. | Awaiting controller-coverage map + grants/RLS review sign-off |
+| `P1-06` | `IN_PROGRESS` | Observability, redaction, alerts, on-call and incident runbooks | `P0-05` | Error/request/provider/DB dashboards; alert reaches owner; tenant/payment/breach/provider/restore runbooks exercised | Slices 0-2 present on `origin/main` (`common/redaction.ts`/`scrubAuditState`, `common/logging/structured-logger`+`request-context`, `common/sentry/sentry.ts`/`scrubSentryEvent` + 5xx-only filter wiring); #79 added the repo-wide log-redaction guard (Slice 0 acceptance) and merged. Remaining: Slice 3 dashboards + $0 alerting (needs founder external-monitor account) and Slice 4 runbook drills. | Awaiting founder monitor account for Slice 3 alert-reaches-owner
 | `P1-07` | `NOT_STARTED` | Shared throttling and runtime/dependency/security baseline | `P0-05` | Multi-replica rate-limit behavior defined/proven; runtime versions aligned deliberately; no unaccepted critical/high production issue | Unclaimed |
 | `P1-08` | `REVIEW` | Targeted global-search tenant/capability and input hardening (December 8 user request) | Corrective patch authorized independently; broader phase gates unchanged | Local: 24 new HTTP/service tests; 49 focused tests; full backend 787 passed / 16 skipped; type/lint/build and compiled-Node HTTP smoke pass. No hosted/runtime or latency proof; protected review before merge | Vercel Agent / draft #66 |
 
