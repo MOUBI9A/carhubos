@@ -5,7 +5,7 @@
 ## What was rehearsed
 
 A real backup→restore→integrity cycle on the **actual schema** (all Prisma
-migrations applied via `prisma migrate deploy`, including the RLS migration),
+migrations applied via `prisma migrate deploy`, including the RLS migrations),
 using the repository's own scripts, against a **throwaway Postgres cluster**
 that is created and deleted by the script. Production was never touched.
 
@@ -24,15 +24,16 @@ Steps (`scripts/db-rehearsal-restore.sh`):
 ## Observed result
 
 ```
-tables=41  rls_enabled_tables=8  agency_ag1=1  user_u1=1
+tables=45  rls_enabled_tables=11  agency_ag1=1  user_u1=1
 PASS: restore complete, data + RLS intact
 ```
 
 - Backup archive created and verified readable before being called successful.
 - Restore into a clean database completed with `--clean --if-exists` and no
   owner/privilege assumption.
-- All **41** tables restored; all **8** RLS-enabled tables still have RLS enabled
-  after restore (matches the P1-01 provenance of "RLS on 8/33").
+- All **45** tables restored; all **11** RLS-enabled tables still have RLS enabled
+  after restore (34 tables remain unprotected — consistent with the P1-05 review:
+  RLS on 11/45).
 - Fixture data (Agency/User) survived the round-trip.
 - End-to-end wall time for the whole rehearsal (cluster init + schema apply +
   backup + restore + smoke) was **~4.6s** on this small dataset; the
@@ -41,7 +42,7 @@ PASS: restore complete, data + RLS intact
 ## What this does / does not prove
 
 **Proven:** the backup/restore scripts and the restore path work end-to-end on
-the real schema; the RLS migration survives restore; data round-trips; integrity
+the real schema; the RLS migrations survive restore; data round-trips; integrity
 checks pass; the `ALLOW_DB_RESTORE` guard behaves as intended.
 
 **Not proven here:** a **production-data** restore and real RPO/RTO. That needs a
