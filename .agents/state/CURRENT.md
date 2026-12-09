@@ -1,5 +1,14 @@
 # Current Operational State
 
+## December 9, 2026 — production repaired; PR queue merged; P1-06 Slice 0 guard closed
+
+- **Production repaired.** After the #59 merge, login 500'd with `User.tokenVersion does not exist` — a stale Vercel build layer (source has 0 `tokenVersion` refs; the merge was clean). `vercel deploy --prod --force` cleared it: `/api/ready` → 200 (`fider-api`, `database: reachable`), `/` → 200 → `/landing`, login → 401 (auth working).
+- **Merged 2026-12-09:** #76 (Vercel Speed Insights), #59 (Guardian resumable `/upload/resumable/sign` + ClamAV host-port no longer published; merge `09acb3f`), #78 (BotID OIDC token + fail-open; BotID re-enabled and smoke-verified 403-not-500), #79 (repo-wide log-redaction guard — closes P1-06 Slice 0's last explicit acceptance criterion). PR #79 needed the two Vercel agent-review findings actually fixed (per-interpolation redaction, case-insensitive camelCase leaf matching) before it would merge.
+- **P1-04 (MFA) verified already implemented + enforced** on `origin/main` (schema `tokenVersion`/`totp*`/`mfaRequiredFrom`, `totp.util`, `mfa.service`, guard MFA gate with grace + impersonation carve-outs; 40 unit tests green). Not re-implemented.
+- **P1-06 verified present on `origin/main`:** Slice 0 redaction (`common/redaction.ts`, `scrubAuditState`), Slice 1 structured logging (`common/logging/structured-logger`, `request-context`), Slice 2 Sentry (`common/sentry/sentry.ts`, `scrubSentryEvent`, 5xx-only filter wiring). Founder decisions already recorded: tracker=Sentry. Only the repo-level grep guard was missing → #79.
+- **P1-05:** 33 negative authz/IDOR/consent unit specs + 8 test `tenant-isolation.e2e-spec.ts` (e2e needs a live DB, separate config). P1-03: `docs/devops/BACKUP_RESTORE.md` + `scripts/db-backup.sh` / `db-restore.sh` (with `ALLOW_DB_RESTORE` guard) exist, but **no executed rehearsal** (RPO/RTO measured, disposable restore, integrity smoke) — that is the one genuinely un-started P1 item. P1-02 staging exists (Azure `fider-staging-pg-dk-20261122`).
+- Board rows P1-04…P1-07 remain `NOT_STARTED` (stale relative to the above); flagged for the next docs pass. Do not re-open #59/#76/#78/#79 work.
+
 ## December 8, 2026 — merge queue landed; Phase 0 exit recorded
 
 - 23 PRs merged 2026-12-08: #62 (ws audit) first, then queue #45/#55/#60/#61/#46/#47/#50/#54/#42/#43/#48/#49/#51/#56/#53/#52/#58, plus manual #63/#64/#65/#44/#66. #57 conflict resolved combining pagination + server status. All required checks green on exact heads; main-push CI green on completed runs since acc4192f. Production /health + /ready returned HTTP 200 after the queue.
