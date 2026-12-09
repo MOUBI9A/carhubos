@@ -6,20 +6,26 @@ against the P1-01 live provenance. Read-only; no changes made.
 
 ## Findings
 
-**8 "private feature" tables are locked down** (migration
-`20261111190000_private_feature_tables_rls`):
+**11 tables are locked down** (default-deny, no policies):
 
-- `EmailVerificationToken`, `DiagnosticVehicle`, `DiagnosticSession`,
+- 8 from migration `20261111190000_private_feature_tables_rls`:
+  `EmailVerificationToken`, `DiagnosticVehicle`, `DiagnosticSession`,
   `WorkOrder`, `GuardianReport`, `GuardianEvidence`, `GuardianFinding`,
   `GuardianEvent`.
+- 3 from later migrations: `CustomerInvite` (`20261208120000_add_customer_invite`),
+  `MfaRecoveryCode` (`20261208150000_add_user_totp_mfa`),
+  `GuardianUploadIntent` (`20261112100000_guardian_resumable_upload_intents`).
 - For each: `ENABLE ROW LEVEL SECURITY`, `REVOKE ALL PRIVILEGES ... FROM PUBLIC`,
   and `REVOKE ALL ... FROM anon` / `authenticated`.
-- **No `CREATE POLICY`** exists in the schema → these tables are **default-deny**
-  for any role that is not the owner / a privileged role.
+- **No `CREATE POLICY`** exists anywhere in the migrations (0 occurrences) →
+  all 11 are **default-deny** for any role that is not the owner / a privileged
+  role. (`GuardianUploadIntent`'s migration notes client Data API roles must
+  have neither grants nor a bypassing RLS policy.)
 
-**Overall posture matches P1-01 provenance:** RLS enabled on **8 of 33** tables
-(consistent with "RLS 8/33"), and **zero grants** to `anon`/`authenticated` on
-the exposed `public` schema.
+**Overall posture matches P1-01 provenance (updated):** RLS enabled on **11 of
+33** tables — P1-01's "8/33" was the earlier snapshot; 3 later migrations added
+RLS to `CustomerInvite`, `MfaRecoveryCode`, `GuardianUploadIntent` — and
+**zero grants** to `anon`/`authenticated` on the exposed `public` schema.
 
 ## Important nuance (for the founder to confirm)
 
@@ -33,7 +39,7 @@ options are: (a) confirm the app uses a **non-owner** role with explicit
 per-tenant policies. This is a design/role question, not a defect — but it is
 the one thing to verify before relying on the DB layer for these tables.
 
-The remaining schema tables have no RLS (consistent with 8/33); their tenant
+The remaining schema tables (22) have no RLS (RLS applies to 11/33); their tenant
 isolation is **app-enforced** and covered by the negative authz/IDOR tests
 (PR #81, #83).
 
@@ -47,7 +53,7 @@ sandbox. This is an explicit **blocker**, not evidence of live verification.
 ## To close P1-05 (grants/RLS leg)
 
 1. Re-run the grants/RLS query against prod with a **current** connection (or via
-   the Supabase dashboard / SQL editor) and confirm: 8/33 RLS, zero
+   the Supabase dashboard / SQL editor) and confirm: 11/33 RLS, zero
    anon/authenticated grants, and the app-role vs owner/RLS-FORCE question above.
 2. Founder review sign-off of this review + the controller coverage map.
 
