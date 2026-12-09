@@ -30,10 +30,10 @@ docker run -d --name "$CONTAINER" \
   -e POSTGRES_PASSWORD="$PGPW" \
   postgres:17-alpine >/dev/null
 for _ in $(seq 1 40); do
-  docker exec "$CONTAINER" pg_isready -U postgres >/dev/null 2>&1 && break
+  pg_isready -h 127.0.0.1 -p "$PORT" -U postgres >/dev/null 2>&1 && break
   sleep 1
 done
-docker exec "$CONTAINER" pg_isready -U postgres >/dev/null
+pg_isready -h 127.0.0.1 -p "$PORT" -U postgres >/dev/null
 psql -h 127.0.0.1 -p "$PORT" -U postgres -q -c "CREATE DATABASE carhub_src;"
 psql -h 127.0.0.1 -p "$PORT" -U postgres -q -c "CREATE DATABASE carhub_dst;"
 echo "   container ready on 127.0.0.1:${PORT} (src + dst created)"
