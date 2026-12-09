@@ -181,3 +181,70 @@ describe('CheckoutService.createSubscriptionCheckout', () => {
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 });
+
+// P1-05 tenant-isolation negative coverage: CheckoutService.createCheckout
+// resolves the invoice under the caller's agency (findFirst { id, agencyId }),
+// so a cross-tenant invoiceId 404s with no gateway/session side effects.
+describe('CheckoutService.createCheckout (booking invoice) — tenant scoping (P1-05)', () => {
+  function make(invoice: any) {
+    const prisma = {
+      invoice: { findFirst: jest.fn().mockResolvedValue(invoice) },
+      checkoutSession: { create: jest.fn().mockResolvedValue({}) },
+    };
+    const gateway = {
+      activeProvider: 'MOCK',
+      createCheckout: jest.fn().mockResolvedValue({
+        providerRef: 'mock_sess-1',
+        redirectUrl: 'http://localhost:3002/pay/mock?ref=mock_sess-1',
+      }),
+    };
+    const svc = new CheckoutService(prisma as any, gateway as any, {} as any);
+    return { svc, prisma, gateway };
+  }
+
+  it('cross-tenant: an invoiceId owned by another agency 404s with no side effects', async () => {
+    // invoice-of-agency-b belongs to agency-b; agency-a must not open a
+    // checkout for it. The scoped lookup resolves to nothing -> 404 before the
+    // gateway is ever called.
+    const { svc, prisma, gateway } = make(null);
+
+    await expect(
+      svc.createCheckout('agency-a', 'invoice-of-agency-b', {
+        successUrl: 'https://a/success',
+        cancelUrl: 'https://a/cancel',
+      }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+
+    expect(prisma.invoice.findFirst).toHaveBeenCalledWith({
+      where: { id: 'invoice-of-agency-b', agencyId: 'agency-a' },
+    });
+    // No money-movement side effects on the rejected path.
+    expect(gateway.createCheckout).not.toHaveBeenCalled();
+    expect(prisma.checkoutSession.create).not.toHaveBeenCalled();
+  });
+
+  it('own-agency invoice: proceeds and scopes the session to the caller', async () => {
+    const { svc, prisma, gateway } = make({
+      id: 'invoice-1',
+      agencyId: 'agency-a',
+      status: 'PENDING',
+      amount: new Prisma.Decimal(1500),
+    });
+
+    const res = await svc.createCheckout('agency-a', 'invoice-1', {});
+
+    expect(res.provider).toBe('MOCK');
+    expect(prisma.checkoutSession.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          agencyId: 'agency-a',
+          invoiceId: 'invoice-1',
+          purpose: 'BOOKING_INVOICE',
+        }),
+      }),
+    );
+    expect(gateway.createCheckout).toHaveBeenCalledWith(
+      expect.objectContaining({ amount: 1500, currency: 'MAD' }),
+    );
+  });
+});

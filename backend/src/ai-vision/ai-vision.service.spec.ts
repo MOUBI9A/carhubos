@@ -1,4 +1,4 @@
-import { ServiceUnavailableException } from '@nestjs/common';
+import { NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { AiVisionService } from './ai-vision.service';
 
 describe('AiVisionService', () => {
@@ -135,6 +135,31 @@ describe('AiVisionService', () => {
       expect(() => makeService()).toThrow(
         /AI_VISION_MODE=simulation is refused while DEPLOY_STAGE=production/,
       );
+    });
+  });
+});
+
+// P1-05 tenant-isolation negative coverage: ai-vision routes carId through the
+// JWT agency scope (analyzeVehicle(agencyId, carId, ...)). A car id belonging
+// to another agency must not resolve — the lookup is scoped to the caller, so
+// it 404s and no analysis runs.
+describe('AiVisionService — tenant scoping (P1-05)', () => {
+  it('cross-tenant: a car id owned by another agency 404s (lookup scoped to caller)', async () => {
+    process.env.NODE_ENV = 'test';
+    process.env.AI_VISION_MODE = 'simulation';
+    // agency-a's car table does not contain car-of-agency-b -> findFirst null
+    const prisma = { car: { findFirst: jest.fn().mockResolvedValue(null) } };
+    const service = new AiVisionService(prisma as any);
+
+    await expect(
+      service.analyzeVehicle('agency-a', 'car-of-agency-b', Buffer.from('image')),
+    ).rejects.toBeInstanceOf(NotFoundException);
+
+    // The lookup is bounded to agency-a (not just the bare id), so the
+    // agency-b car can never be returned.
+    expect(prisma.car.findFirst).toHaveBeenCalledWith({
+      where: { id: 'car-of-agency-b', agencyId: 'agency-a' },
+      select: { id: true },
     });
   });
 });
