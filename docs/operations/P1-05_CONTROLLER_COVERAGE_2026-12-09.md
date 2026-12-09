@@ -20,19 +20,25 @@ records what was added 2026-12-09.
 
 ## Gaps found and closed in this pass (2026-12-09)
 
-Two tenant-scoped controllers had no explicit cross-tenant negative test:
+Three tenant-scoped controllers had no explicit cross-tenant negative test:
 
 | Controller | Endpoint(s) | Scoping in code | Before | After |
 |---|---|---|---|---|
 | `AiVisionController` | `POST /ai-vision/analyze`, `GET /ai-vision/recent` | `analyzeVehicle(agencyId, carId, …)` → `car.findFirst({ id: carId, agencyId })` → 404 | no cross-tenant test | `ai-vision.service.spec.ts`: car id from another agency 404s, lookup bounded to caller's agency |
 | `CheckoutController` (`payments`) | `POST /payments/checkout/:invoiceId` | `createCheckout(agencyId, invoiceId, …)` → `invoice.findFirst({ id, agencyId })` → 404 | no `createCheckout` describe at all | `checkout.service.spec.ts`: cross-tenant invoiceId 404s with zero gateway/session side effects; own-agency invoice proceeds and scopes the session |
+| `ReportsController` (`saas-admin`) | `GET /reports/contract/:bookingId` | `booking.findFirst({ id: bookingId, agencyId: user.agencyId })` → 404 | no authz/tenant test (found by PR #82 review) | `reports.controller.spec.ts`: cross-tenant bookingId 404s with no PDF generated; own-agency booking generates and downloads the PDF scoped to the caller |
+
+`ReportsController.downloadFleetAudit` is an unimplemented stub
+(NotImplementedException) — covered by the stub, not by this gap.
 
 ## Coverage summary after this pass
 
-All 38 controllers now have at least one negative authz/tenant-isolation or
-consent assertion, either via a domain spec, the shared `multi-tenant-boundary`
-suite, or the new cross-tenant cases above. `vault` was already covered via
-`vault.service.spec.ts`.
+The map now covers every controller that has a tenant/agency-scoped data path:
+the three above were the last explicit gaps. **Caveat (do not over-read):** this
+is negative-test coverage, not a sign-off. Each controller is covered by at least
+one assertion, but P1-05 acceptance also requires a human review sign-off of this
+map plus the live-DB e2e, and the Supabase grants/RLS posture review sign-off —
+all still outstanding (see below).
 
 ## Not proved by this map (still required for P1-05 acceptance)
 
