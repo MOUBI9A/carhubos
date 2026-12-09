@@ -45,8 +45,11 @@ services:
     profiles:
       - scan
     restart: unless-stopped
-    ports:
-      - "3310:3310"
+    # No host port mapping: the backend reaches ClamAV over the compose
+    # network (clamav:3310). Publishing 3310 would expose an unauthenticated
+    # daemon on every host interface (Vercel security review finding).
+    expose:
+      - "3310"
     volumes:
       - clamav_data:/var/lib/clamav
     healthcheck:
