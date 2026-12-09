@@ -26,6 +26,18 @@ describe('Guardian signed video HTTP authentication and capability boundary', ()
     cancelVideoUpload: jest.fn(async () => ({ status: 'CANCELED' })),
   };
   const membership = jest.fn();
+  const userFindUnique = jest.fn(async () => ({
+    tokenVersion: 0,
+    totpEnabledAt: null,
+    mfaRequiredFrom: null,
+    isVerified: true,
+    onboardingStatus: 'COMPLETED',
+    onboardingCurrentStep: 1,
+  }));
+  const agencyFindUnique = jest.fn(async () => ({
+    onboardingStatus: 'COMPLETED',
+    onboardingCurrentStep: 1,
+  }));
   const body = {
     revision: 1,
     kind: 'VIDEO',
@@ -43,7 +55,11 @@ describe('Guardian signed video HTTP authentication and capability boundary', ()
         { provide: JwtService, useValue: jwt },
         {
           provide: PrismaService,
-          useValue: { agencyMembership: { findUnique: membership } },
+          useValue: {
+            agencyMembership: { findUnique: membership },
+            user: { findUnique: userFindUnique },
+            agency: { findUnique: agencyFindUnique },
+          },
         },
       ],
     }).compile();
