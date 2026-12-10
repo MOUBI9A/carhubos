@@ -1,4 +1,5 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -158,13 +159,15 @@ export class AnalyticsService {
 
     const monthlyData = payments.reduce((acc, payment) => {
       const month = months[new Date(payment.date).getMonth()];
-      acc[month] = (acc[month] || 0) + payment.amount.toNumber();
+      // Money stays Decimal end-to-end (no float accumulation); serialize to a
+      // cents-rounded number only at the API boundary.
+      acc[month] = (acc[month] ?? new Prisma.Decimal(0)).plus(payment.amount);
       return acc;
-    }, {} as Record<string, number>);
+    }, {} as Record<string, Prisma.Decimal>);
 
     return Object.entries(monthlyData).map(([name, revenue]) => ({
       name,
-      revenue,
+      revenue: Number(revenue.toFixed(2)),
     }));
   }
 
