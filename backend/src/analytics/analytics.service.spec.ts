@@ -197,8 +197,10 @@ describe('AnalyticsService — ROI tenant boundary (F1)', () => {
       const jan = result.find((r: any) => r.name === 'Jan');
       const feb = result.find((r: any) => r.name === 'Feb');
 
-      expect(jan.revenue).toBe(0.3); // 0.10 + 0.20 = 0.30, exact
-      expect(feb.revenue).toBe(1000.3); // 1000.00 + 0.30, no float drift
+      expect(jan).toBeDefined();
+      expect(feb).toBeDefined();
+      expect(jan!.revenue).toBe(0.3); // 0.10 + 0.20 = 0.30, exact
+      expect(feb!.revenue).toBe(1000.3); // 1000.00 + 0.30, no float drift
     });
   });
 });
