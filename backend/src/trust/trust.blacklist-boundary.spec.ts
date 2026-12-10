@@ -9,7 +9,7 @@ function makePrisma(customer: any, flags: any[]) {
     renterIdentity: {
       findUnique: jest.fn().mockResolvedValue({ id: 'identity-1' }),
     },
-    blacklistEntry: { findMany: jest.fn().mockResolvedValue(flags) },
+    blacklistEntry: { findMany: jest.fn().mockImplementation(async () => flags.filter((f) => !f.expiresAt || f.expiresAt > new Date())) },
   };
 }
 
@@ -56,6 +56,39 @@ describe('TrustService.blockingFlagForCustomer — severity boundary', () => {
     const prisma = makePrisma(CUSTOMER, [
       { severity: 'LOW', agency: { name: 'X' } },
       { severity: 'HIGH', agency: { name: 'Y' } },
+    ]);
+    const svc = new TrustService(prisma as any);
+    expect(await svc.blockingFlagForCustomer('agency-a', 'c1')).not.toBeNull();
+  });
+
+  // #6: an EXPIRED flag must not block bookings until the daily sweep runs.
+  it('does not block on an EXPIRED HIGH/CRITICAL flag (expiresAt in the past)', async () => {
+    const prisma = makePrisma(CUSTOMER, [
+      { severity: 'HIGH', agency: { name: 'X' }, expiresAt: new Date(Date.now() - 60_000) },
+      { severity: 'CRITICAL', agency: { name: 'Y' }, expiresAt: new Date(Date.now() - 1) },
+    ]);
+    const svc = new TrustService(prisma as any);
+    expect(await svc.blockingFlagForCustomer('agency-a', 'c1')).toBeNull();
+  });
+
+  it('the blocking query keeps permanent (null expiry) and future flags, drops expired', async () => {
+    const prisma = makePrisma(CUSTOMER, []);
+    const svc = new TrustService(prisma as any);
+    await svc.blockingFlagForCustomer('agency-a', 'c1');
+    const where = prisma.blacklistEntry.findMany.mock.calls[0][0].where;
+    expect(where.status).toBe('ACTIVE');
+    // A permanent flag (expiresAt null) must still block; only actually-expired ones drop out.
+    expect(where.OR).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ expiresAt: null }),
+        expect.objectContaining({ expiresAt: { gt: expect.any(Date) } }),
+      ]),
+    );
+  });
+
+  it('a permanent blacklist flag (no expiresAt) still blocks until the sweep expires it', async () => {
+    const prisma = makePrisma(CUSTOMER, [
+      { severity: 'HIGH', agency: { name: 'X' }, expiresAt: null },
     ]);
     const svc = new TrustService(prisma as any);
     expect(await svc.blockingFlagForCustomer('agency-a', 'c1')).not.toBeNull();
