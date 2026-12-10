@@ -11,11 +11,15 @@ import { PricingService } from '../pricing/pricing.service';
  * not the DB. The other transitions (deposit HOLD, car status sync, general
  * audit/webhook) are pre-existing and untouched by this change.
  */
-function makeTx() {
+function makeTx(updateManyCount = 1) {
   return {
     booking: {
       findFirst: jest.fn().mockResolvedValue(null), // no conflicting booking
       update: jest.fn().mockResolvedValue({ id: 'b1', status: 'COMPLETED' }),
+      // F2: updateStatus now guards the status transition on the observed old
+      // status; count 0 simulates losing a concurrent completion.
+      updateMany: jest.fn().mockResolvedValue({ count: updateManyCount }),
+      findUniqueOrThrow: jest.fn().mockResolvedValue({ id: 'b1', status: 'COMPLETED' }),
     },
     invoice: {
       findFirst: jest.fn(),
@@ -484,5 +488,43 @@ describe('BookingsService.create — quote == booking (rate tiers)', () => {
     expect(
       tx.booking.create.mock.calls[0][0].data.totalPrice.toFixed(2),
     ).toBe('2400.00'); // 5 × 480 — defaults, not flat 2000
+  });
+});
+
+/**
+ * F2 regression: two concurrent completions of one OVERDUE booking must not both
+ * charge the late fee. updateStatus now guards the status transition on the
+ * observed old status; the transaction that loses that race (updateMany count 0)
+ * re-reads and returns WITHOUT charging. The pre-fix code charged twice because
+ * both requests read the stale OVERDUE status and each created a verified fee.
+ */
+describe('BookingsService.updateStatus — F2 duplicate late-fee guard', () => {
+  it('does not charge a late fee when losing a concurrent completion (transition count 0)', async () => {
+    const tx = makeTx(0); // a concurrent completion already moved the booking
+    const prisma = makePrisma(tx);
+    const services = makeServices();
+    const svc = new BookingsService(
+      prisma as any,
+      services.auditLogs as any,
+      services.webhooks as any,
+      services.pdfEngine as any,
+      services.trust as any,
+      services.entitlements as any,
+    );
+    jest.spyOn(svc, 'findOne').mockResolvedValue(makeOverdueBooking(3) as any);
+
+    const result = await svc.updateStatus('agency-1', 'b1', 'COMPLETED', 'actor-1');
+
+    // The loser must not charge a late fee or touch the invoice.
+    expect(tx.payment.create).not.toHaveBeenCalled();
+    expect(tx.invoice.update).not.toHaveBeenCalled();
+    // It attempted the transition conditional on the observed OVERDUE status...
+    expect(tx.booking.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ id: 'b1', status: 'OVERDUE' }),
+      }),
+    );
+    // ...and returned the current row rather than forcing a stale overwrite.
+    expect(result.status).toBe('COMPLETED');
   });
 });
