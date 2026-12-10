@@ -104,6 +104,16 @@ describe('Multi-tenant boundary — agency A can never reach agency B resources'
           ),
         ),
         update: jest.fn().mockResolvedValue({}),
+        updateMany: jest.fn(({ where }: any) =>
+          Promise.resolve({
+            count:
+              where.id === RESOURCE_ID &&
+              where.agencyId === AGENCY_B &&
+              where.status === 'SENT'
+                ? 1
+                : 0,
+          }),
+        ),
       },
     };
     const svc = new ContractsService(prisma as any);
