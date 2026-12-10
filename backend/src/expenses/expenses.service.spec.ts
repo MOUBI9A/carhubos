@@ -1,4 +1,5 @@
 import { NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
 import { ExpensesService } from './expenses.service';
@@ -136,5 +137,18 @@ describe('ExpensesService', () => {
       NotFoundException,
     );
     expect(del).not.toHaveBeenCalled();
+  });
+
+  it('getSummary() sums Decimal expenses exactly (no float artifacts — F5)', async () => {
+    // 0.10 + 0.20 must be exactly 0.30; a JS-float sum would be 0.30000000000000004.
+    const findMany = jest.fn().mockResolvedValue([
+      { id: 'e1', category: 'RENT', amount: new Prisma.Decimal('0.10') },
+      { id: 'e2', category: 'RENT', amount: new Prisma.Decimal('0.20') },
+    ]);
+    const svc = new ExpensesService({ expense: { findMany } } as any);
+    const summary = await svc.getSummary(AGENCY_A);
+    expect(summary.total).toBe(0.3);
+    expect(summary.byCategory['RENT']).toBe(0.3);
+    expect(summary.count).toBe(2);
   });
 });
