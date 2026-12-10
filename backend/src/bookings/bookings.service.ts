@@ -44,6 +44,7 @@ export class BookingsService {
     agencyId: string,
     createBookingDto: CreateBookingDto,
     actorId: string,
+    actorRole?: string,
   ) {
     // SaaS gates: block suspended tenants, then enforce the plan's monthly
     // booking quota (no-op on unlimited/BETA plans).
@@ -107,6 +108,7 @@ export class BookingsService {
       customerId,
     );
     if (blockingFlag) {
+      const canOverride = actorRole === 'OWNER' || actorRole === 'MANAGER';
       if (!createBookingDto.overrideReason) {
         await this.prisma.refusalLog.create({
           data: {
@@ -124,6 +126,11 @@ export class BookingsService {
           `Renter Hard-Locked by the Trust Network: ${blockingFlag.reason} ` +
             `(flagged by ${(blockingFlag as any).agency?.name ?? 'another agency'}). ` +
             `Manager override required.`,
+        );
+      }
+      if (!canOverride) {
+        throw new ForbiddenException(
+          'Only a manager or owner can override a hard trust block.',
         );
       }
       // Override path — record who bypassed the network flag and why.
