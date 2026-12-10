@@ -1,5 +1,6 @@
 import {
   IsIn,
+  IsNotEmpty,
   IsOptional,
   IsString,
   IsUrl,
@@ -114,5 +115,6 @@ export class SubscribeWebhookDto {
 
   @IsString()
   @MaxLength(256)
+  @IsNotEmpty({ message: 'secret must be a non-empty signing secret' })
   secret: string;
 }

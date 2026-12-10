@@ -120,6 +120,15 @@ describe('SubscribeWebhookDto — validation', () => {
     });
     expect(await errorsOn(dto, 'secret')).toBe(true);
   });
+
+  it('rejects an empty secret (Vercel bot — "" must not pass as "required")', async () => {
+    const dto = plainToInstance(SubscribeWebhookDto, {
+      url: 'https://hooks.example.com/incoming',
+      event: 'BOOKING_STATUS_UPDATED',
+      secret: '',
+    });
+    expect(await errorsOn(dto, 'secret')).toBe(true);
+  });
 });
 
 describe('WebhooksController — capability gating (finding #6)', () => {
