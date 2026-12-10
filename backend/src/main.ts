@@ -1,4 +1,5 @@
 import { NestFactory } from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
 import { Logger, ValidationPipe } from '@nestjs/common';
 import helmet from 'helmet';
@@ -44,7 +45,7 @@ async function bootstrap() {
   // rawBody: true captures the raw request body (req.rawBody) alongside the
   // normal parsed body — required to verify payment-gateway webhook signatures
   // (e.g. Stripe). Additive: existing @Body() parsing is unaffected.
-  const app = await NestFactory.create(AppModule, {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     rawBody: true,
     logger: structuredLogger,
   });
@@ -101,6 +102,11 @@ async function bootstrap() {
     credentials: true,
   });
   app.setGlobalPrefix('api');
+  // P1-07: behind a trusted ingress, honour X-Forwarded-For so rate-limit keys
+  // use the real client IP (not the proxy hop). Trust exactly 1 proxy.
+  // Note: `app.set` (not getHttpServer().set) — getHttpServer() returns the
+  // raw Node http.Server, which has no `.set` and would throw at boot.
+  app.set('trust proxy', 1);
 
   // Vercel Containers send SIGTERM during scale-down and replacement. Let
   // Nest close providers/connections cleanly instead of looking like a crash.

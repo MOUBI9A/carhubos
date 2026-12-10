@@ -1,8 +1,9 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import { ThrottlerStorageRedisService } from '@nest-lab/throttler-storage-redis';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { PrismaModule } from './prisma/prisma.module';
@@ -57,12 +58,30 @@ const throttleLimit = Number(process.env.THROTTLE_LIMIT ?? 100);
     ConfigModule.forRoot({
       isGlobal: true,
     }),
-    ThrottlerModule.forRoot([
-      {
-        ttl: 60000,
-        limit: Number.isFinite(throttleLimit) && throttleLimit > 0 ? throttleLimit : 100,
+    ThrottlerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => {
+        const redisUrl = config.get<string>('REDIS_URL');
+        if (process.env.NODE_ENV === 'production' && !redisUrl) {
+          console.warn(
+            '[throttler] REDIS_URL not set — using in-memory rate limiting (per-process, not shared across replicas). Set REDIS_URL for multi-replica limiting.',
+          );
+        }
+        return {
+          throttlers: [
+            {
+              ttl: 60000,
+              limit: Number.isFinite(throttleLimit) && throttleLimit > 0 ? throttleLimit : 100,
+            },
+          ],
+          // P1-07: shared Redis store (ONE counter across replicas) when REDIS_URL
+          // is configured. When unset (local dev / e2e & Playwright CI, which run
+          // no Redis service) fall back to the in-memory store instead of crashing
+          // startup — those environments are single-process.
+          ...(redisUrl ? { storage: new ThrottlerStorageRedisService(redisUrl) } : {}),
+        };
       },
-    ]),
+    }),
     ScheduleModule.forRoot(),
     PrismaModule,
     AuthModule,
