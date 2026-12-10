@@ -93,3 +93,18 @@ The next external action is account-owner resolution of included Actions access,
 4. Later Phase 1 starts with P1-01 read-only provenance, then P1-02 hosted staging and P1-03 recovery rehearsal. No agency import until those gates pass.
 
 The canonical board and master plan, not this file, define completion. No P0-06 claim is `DONE` before the required protected evidence and merge into main.
+
+## 2026-12-10 — fresh codex review closure (read-only re-review of main b012b37)
+
+Eight new findings confirmed in source and fixed on dedicated branches. All local-green (tsc clean + targeted suites green); PRs open, NOT merged — merges need founder authorization (B-009 makes any runtime/schema merge a production deploy).
+
+- #1 deposit RETURN/CLAIM race → `fix/booking-return-claim-race` → **PR #104** (conditional depositStatus guard; CLAIM mirror pattern).
+- #2 duplicate late fee under concurrent completion → `fix/duplicate-late-fee` → **PR #105** (conditional status transition; winner charges, loser returns without charging).
+- #3 overlapping bookings under concurrency → `fix/overlapping-bookings` → **PR #106** (per-car `pg_advisory_xact_lock` + in-tx recheck in create/approve; permanent fix = DB exclusion constraint, needs schema → B-009).
+- #4 checkout open redirect → `fix/checkout-open-redirect` → **PR #107** (redirect URLs origin-checked to app origin + CHECKOUT_ALLOWED_REDIRECT_ORIGINS; relative dev URLs resolved).
+- #5 money as JS floats → `fix/expenses-decimal` → **PR #109** (expenses.getSummary + analytics forecast accumulate in Prisma.Decimal; 0.10+0.20==0.30 regression test).
+- #6 blacklist foreign bookingId → `fix/trust-booking-id` → **PR #110** (bookingId verified to caller's agency before write; foreign → 404).
+- #7 webhook without signing secret → `fix/webhook-secret-required` → **PR #108** (secret required on SubscribeWebhookDto; subscribe is create-only).
+- #8 failed webhook deliveries dropped → **DEFERRED**: needs a durable outbox / persistent delivery+retry (schema/queue), a production-migration change → B-009 human gate. Current fire-and-forget still loses events on transient failure.
+
+Merge note: #105 (F2) and #106 (F3) both edit `bookings.service.ts` updateStatus tx and the spec `makeTx` harness; when merging both, combine the harness mocks (`$executeRaw` + `updateMany`/`findUniqueOrThrow`) and the two tx edits (advisory lock + conditional status update) — complementary, not duplicative. The advisory lock (#106) is app-level; the permanent DB exclusion constraint for overlap is a schema change (B-009).
