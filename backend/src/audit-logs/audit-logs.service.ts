@@ -7,7 +7,7 @@ export class AuditLogsService {
   constructor(private prisma: PrismaService) {}
 
   async log(
-    agencyId: string,
+    agencyId: string | null,
     actorId: string,
     action: string,
     entityType: string,

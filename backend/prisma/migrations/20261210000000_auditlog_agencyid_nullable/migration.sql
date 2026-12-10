@@ -1,0 +1,1 @@
+ALTER TABLE "AuditLog" ALTER COLUMN "agencyId" DROP NOT NULL;

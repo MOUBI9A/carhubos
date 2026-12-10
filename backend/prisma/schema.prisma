@@ -345,8 +345,8 @@ model AuditLog {
   ipAddress   String?
   createdAt   DateTime @default(now())
 
-  agencyId String
-  agency   Agency @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  agencyId String?
+  agency   Agency? @relation(fields: [agencyId], references: [id], onDelete: Cascade)
 
   @@index([agencyId])
 }
