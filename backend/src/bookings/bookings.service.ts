@@ -410,10 +410,20 @@ export class BookingsService {
         depositPatch.depositStatus = 'HELD';
       }
 
-      const updated = await tx.booking.update({
-        where: { id },
+      // F2: make the status transition conditional on the status we observed, so a
+      // concurrent completion can't both apply it AND charge the late fee. Only
+      // the transaction that actually performs the overdue->completed transition
+      // (updateMany count 1) charges the late fee; a loser (count 0) re-reads and
+      // returns without charging (and without overwriting a newer terminal state).
+      const statusUpdated = await tx.booking.updateMany({
+        where: { id, status: booking.status },
         data: depositPatch,
       });
+      if (statusUpdated.count === 0) {
+        const current = await tx.booking.findUniqueOrThrow({ where: { id } });
+        return { updated: current, lateFee: null };
+      }
+      const updated = await tx.booking.findUniqueOrThrow({ where: { id } });
 
       // Late fee: an OVERDUE booking being closed out is charged for every day
       // past its scheduled return, at the car's own daily rate — a real rate
