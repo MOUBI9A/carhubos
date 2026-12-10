@@ -47,8 +47,39 @@ export class CheckoutService {
 
     const sessionId = randomUUID();
     const base = process.env.PUBLIC_APP_URL ?? 'http://localhost:3002';
-    const successUrl = urls.successUrl ?? `${base}/portal/bookings`;
-    const cancelUrl = urls.cancelUrl ?? `${base}/portal/bookings`;
+    // F4: only allow post-payment redirect URLs on the app origin (+ any
+    // explicitly allowlisted origins). Resolve relative dev URLs against the app
+    // origin, then reject absolute URLs on other origins (open-redirect guard).
+    const allowedOrigins = new Set(
+      [
+        new URL(base).origin,
+        ...(process.env.CHECKOUT_ALLOWED_REDIRECT_ORIGINS ?? '')
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
+      ],
+    );
+    const resolveRedirect = (raw: string | undefined, fallback: string): string => {
+      const candidate = raw ?? fallback;
+      const absolute =
+        candidate.startsWith('http://') || candidate.startsWith('https://')
+          ? candidate
+          : new URL(candidate, base).toString();
+      let origin: string;
+      try {
+        origin = new URL(absolute).origin;
+      } catch {
+        throw new BadRequestException('Invalid redirect URL.');
+      }
+      if (!allowedOrigins.has(origin)) {
+        throw new BadRequestException(
+          'Redirect URL must point to an allowed origin.',
+        );
+      }
+      return absolute;
+    };
+    const successUrl = resolveRedirect(urls.successUrl, `${base}/portal/bookings`);
+    const cancelUrl = resolveRedirect(urls.cancelUrl, `${base}/portal/bookings`);
 
     const { providerRef, redirectUrl } = await this.gateway.createCheckout({
       sessionId,

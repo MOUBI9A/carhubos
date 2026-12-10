@@ -247,4 +247,44 @@ describe('CheckoutService.createCheckout (booking invoice) — tenant scoping (P
       expect.objectContaining({ amount: 1500, currency: 'MAD' }),
     );
   });
+
+  // F4: post-payment redirect URLs must not be open-redirectable to arbitrary
+  // origins. Only the app origin (+ CHECKOUT_ALLOWED_REDIRECT_ORIGINS) allowed;
+  // relative dev URLs resolved against the app origin.
+  it('rejects a post-payment redirect to a non-allowed origin (open redirect) — no gateway/session side effects', async () => {
+    const { svc, gateway, prisma } = make({
+      id: 'invoice-1',
+      agencyId: 'agency-a',
+      status: 'PENDING',
+      amount: new Prisma.Decimal(1500),
+    });
+    await expect(
+      svc.createCheckout('agency-a', 'invoice-1', {
+        successUrl: 'https://evil.example/phish',
+        cancelUrl: 'https://evil.example/cancel',
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(gateway.createCheckout).not.toHaveBeenCalled();
+    expect(prisma.checkoutSession.create).not.toHaveBeenCalled();
+  });
+
+  it('allows the app origin and relative dev URLs (resolved to the app origin)', async () => {
+    const { svc, gateway } = make({
+      id: 'invoice-1',
+      agencyId: 'agency-a',
+      status: 'PENDING',
+      amount: new Prisma.Decimal(1500),
+    });
+    const base = process.env.PUBLIC_APP_URL ?? 'http://localhost:3002';
+    await svc.createCheckout('agency-a', 'invoice-1', {
+      successUrl: '/portal/bookings',
+      cancelUrl: `${base}/portal/bookings`,
+    });
+    expect(gateway.createCheckout).toHaveBeenCalledWith(
+      expect.objectContaining({
+        successUrl: expect.stringContaining(new URL(base).origin),
+        cancelUrl: expect.stringContaining(new URL(base).origin),
+      }),
+    );
+  });
 });
