@@ -100,13 +100,34 @@ describe('SubscribeWebhookDto — validation', () => {
     expect(await errorsOn(dto, 'event')).toBe(true);
   });
 
-  it('accepts a public https url + a real event (with optional secret)', async () => {
+  it('accepts a public https url + a real event with a signing secret', async () => {
     const dto = plainToInstance(SubscribeWebhookDto, {
       url: 'https://hooks.example.com/incoming',
       event: 'BOOKING_STATUS_UPDATED',
       secret: 's3cr3t',
     });
     expect(await validate(dto)).toHaveLength(0);
+  });
+
+  // F7: a secret is now REQUIRED — an outbound webhook without one can't be
+  // authenticated by its receiver (forged-submission surface), so subscribe
+  // must reject it rather than silently shipping unsigned payloads.
+  it('rejects a missing secret (F7 — outbound webhook must be signed)', async () => {
+    const dto = plainToInstance(SubscribeWebhookDto, {
+      url: 'https://hooks.example.com/incoming',
+      event: 'BOOKING_STATUS_UPDATED',
+      // no secret
+    });
+    expect(await errorsOn(dto, 'secret')).toBe(true);
+  });
+
+  it('rejects an empty secret (Vercel bot — "" must not pass as "required")', async () => {
+    const dto = plainToInstance(SubscribeWebhookDto, {
+      url: 'https://hooks.example.com/incoming',
+      event: 'BOOKING_STATUS_UPDATED',
+      secret: '',
+    });
+    expect(await errorsOn(dto, 'secret')).toBe(true);
   });
 });
 
