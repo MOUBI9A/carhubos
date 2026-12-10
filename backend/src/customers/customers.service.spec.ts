@@ -165,6 +165,30 @@ describe('CustomersService.blacklist / unblacklist — transitions + audit', () 
     expect(audit.log).not.toHaveBeenCalled();
   });
 
+  it('update: 404s (without updating) a cross-tenant customer', async () => {
+    const prisma = {
+      customer: { findFirst: jest.fn().mockResolvedValue(null), update: jest.fn() },
+    };
+    const svc = new CustomersService(prisma as any, makeAudit() as any);
+    await expect(
+      svc.update(AGENCY, 'nope', { firstName: 'X' } as any),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.customer.update).not.toHaveBeenCalled();
+  });
+
+  it('unblacklist: 404s (without updating or auditing) a cross-tenant customer', async () => {
+    const audit = makeAudit();
+    const prisma = {
+      customer: { findFirst: jest.fn().mockResolvedValue(null), update: jest.fn() },
+    };
+    const svc = new CustomersService(prisma as any, audit as any);
+    await expect(
+      svc.unblacklist(AGENCY, 'nope', ACTOR),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.customer.update).not.toHaveBeenCalled();
+    expect(audit.log).not.toHaveBeenCalled();
+  });
+
   it('reinstates to ACTIVE and audits UNBLACKLIST_CUSTOMER', async () => {
     const audit = makeAudit();
     const prisma = {

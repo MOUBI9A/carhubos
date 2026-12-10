@@ -94,6 +94,25 @@ export class AuthGuard implements CanActivate {
         throw new UnauthorizedException();
       }
       dbUserForMfa = dbUser;
+      // P1-04 revocation (impersonation): the IMPERSONATOR's tokenVersion must
+      // also match, so revoking the founder kills the 30m impersonation session.
+      // Old tokens carry no impTv → skipped (backward-compatible).
+      if (
+        payload.isImpersonated &&
+        typeof payload.impTv === 'number' &&
+        payload.impersonatorId
+      ) {
+        const impersonator = await this.prisma.user.findUnique({
+          where: { id: payload.impersonatorId },
+          select: { tokenVersion: true },
+        });
+        if (
+          !impersonator ||
+          (impersonator.tokenVersion ?? 0) !== payload.impTv
+        ) {
+          throw new UnauthorizedException();
+        }
+      }
     }
 
     // ── 0b. MFA GATE (P1-04 Slice 2, design PR #60 §1.3/§4/§5.2) ──────────
