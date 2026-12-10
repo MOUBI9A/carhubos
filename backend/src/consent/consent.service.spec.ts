@@ -96,12 +96,24 @@ describe('ConsentService', () => {
         grantorUserId: 'other-renter',
         status: 'PENDING',
       });
+      prisma.consentGrant.updateMany.mockResolvedValue({ count: 0 });
       const svc = new ConsentService(prisma as any, {} as any);
 
       await expect(svc.approve('renter-1', 'g1')).rejects.toBeInstanceOf(
         NotFoundException,
       );
-      expect(prisma.consentGrant.update).not.toHaveBeenCalled();
+      // The transition is conditional on caller + PENDING and affected 0 rows.
+      expect(prisma.consentGrant.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            grantorUserId: 'renter-1',
+            status: 'PENDING',
+          }),
+        }),
+      );
+      expect(prisma.consentGrant.updateMany.mock.calls[0][0].where.status).toBe(
+        'PENDING',
+      );
     });
 
     it('revoke → 404 when the caller is not the grantor', async () => {
@@ -111,24 +123,29 @@ describe('ConsentService', () => {
         grantorUserId: 'other-renter',
         status: 'APPROVED',
       });
+      prisma.consentGrant.updateMany.mockResolvedValue({ count: 0 });
       const svc = new ConsentService(prisma as any, {} as any);
 
       await expect(svc.revoke('renter-1', 'g1')).rejects.toBeInstanceOf(
         NotFoundException,
       );
-      expect(prisma.consentGrant.update).not.toHaveBeenCalled();
+      expect(prisma.consentGrant.updateMany.mock.calls[0][0].where.status).toEqual(
+        { in: ['PENDING', 'APPROVED'] },
+      );
     });
 
     it('approve sets APPROVED with a 7-day window and notifies the requester', async () => {
       const prisma = makePrisma();
+      prisma.consentGrant.updateMany.mockResolvedValue({ count: 1 });
       prisma.consentGrant.findUnique.mockResolvedValue({
         id: 'g1',
         grantorUserId: 'renter-1',
-        status: 'PENDING',
+        requestedByUserId: 'staff-1',
+        status: 'APPROVED',
+        approvedAt: new Date(),
+        expiresAt: new Date(Date.now() + 7 * 24 * 3600 * 1000),
+        revokedAt: null,
       });
-      prisma.consentGrant.update.mockImplementation(({ data }: any) =>
-        Promise.resolve({ id: 'g1', requestedByUserId: 'staff-1', ...data }),
-      );
       const svc = new ConsentService(prisma as any, {} as any);
 
       const res: any = await svc.approve('renter-1', 'g1');
@@ -140,23 +157,63 @@ describe('ConsentService', () => {
       );
       expect(days).toBe(7);
       expect(prisma.notification.create).toHaveBeenCalledTimes(1);
+      expect(prisma.consentGrant.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            grantorUserId: 'renter-1',
+            status: 'PENDING',
+          }),
+        }),
+      );
     });
 
     it('revoke works from APPROVED and stamps revokedAt', async () => {
       const prisma = makePrisma();
+      prisma.consentGrant.updateMany.mockResolvedValue({ count: 1 });
       prisma.consentGrant.findUnique.mockResolvedValue({
         id: 'g1',
         grantorUserId: 'renter-1',
-        status: 'APPROVED',
+        requestedByUserId: 'staff-1',
+        status: 'REVOKED',
+        revokedAt: new Date(),
       });
-      prisma.consentGrant.update.mockImplementation(({ data }: any) =>
-        Promise.resolve({ id: 'g1', requestedByUserId: 'staff-1', ...data }),
-      );
       const svc = new ConsentService(prisma as any, {} as any);
 
       const res: any = await svc.revoke('renter-1', 'g1');
       expect(res.status).toBe('REVOKED');
       expect(res.revokedAt).toBeInstanceOf(Date);
+      expect(prisma.consentGrant.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            grantorUserId: 'renter-1',
+            status: { in: ['PENDING', 'APPROVED'] },
+          }),
+        }),
+      );
+    });
+
+    // REGRESSION (codex finding #3): a concurrent revoke must not be lost —
+    // approving a grant that is now REVOKED must be rejected (conditional
+    // update affected 0 rows), leaving it REVOKED (access NOT restored).
+    it('approve on a REVOKED grant (concurrent revoke) is rejected and does not restore access', async () => {
+      const prisma = makePrisma();
+      prisma.consentGrant.updateMany.mockResolvedValue({ count: 0 }); // PENDING→APPROVED matched 0 (revoked first)
+      prisma.consentGrant.findUnique.mockResolvedValue({
+        id: 'g1',
+        grantorUserId: 'renter-1',
+        status: 'REVOKED',
+        revokedAt: new Date(),
+      });
+      const svc = new ConsentService(prisma as any, {} as any);
+
+      await expect(svc.approve('renter-1', 'g1')).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+      // The conditional update required PENDING, so it could not flip REVOKED→APPROVED.
+      expect(prisma.consentGrant.updateMany.mock.calls[0][0].where.status).toBe(
+        'PENDING',
+      );
+      expect(prisma.notification.create).not.toHaveBeenCalled();
     });
   });
 

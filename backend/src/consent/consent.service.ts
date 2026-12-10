@@ -252,19 +252,13 @@ export class ConsentService {
    * approvedAt + a 7-day expiry, then notifies the requesting staff member.
    */
   async approve(renterUserId: string, grantId: string) {
-    const grant = await this.prisma.consentGrant.findUnique({
-      where: { id: grantId },
-    });
-    if (!grant || grant.grantorUserId !== renterUserId) {
-      throw new NotFoundException('Consent grant not found.');
-    }
-    if (grant.status !== 'PENDING') {
-      throw new ConflictException('Only a pending grant can be approved.');
-    }
-
+    // Atomic conditional transition: only a PENDING grant owned by this renter
+    // can be approved. A concurrent revoke commits first → count 0 → Conflict,
+    // so approval can never restore access to an already-revoked grant (no
+    // read-then-unconditional-update race).
     const now = new Date();
-    const updated = await this.prisma.consentGrant.update({
-      where: { id: grantId },
+    const { count } = await this.prisma.consentGrant.updateMany({
+      where: { id: grantId, grantorUserId: renterUserId, status: 'PENDING' },
       data: {
         status: 'APPROVED',
         approvedAt: now,
@@ -272,15 +266,20 @@ export class ConsentService {
         revokedAt: null,
       },
     });
-
+    const updated = await this.prisma.consentGrant.findUnique({ where: { id: grantId } });
+    if (count === 0) {
+      if (!updated || updated.grantorUserId !== renterUserId) {
+        throw new NotFoundException('Consent grant not found.');
+      }
+      throw new ConflictException('Only a pending grant can be approved.');
+    }
     await this.notifyRequester(
-      updated,
+      updated!,
       'CONSENT_APPROVED',
       'Consent approved',
       'The renter approved your document access request.',
     );
-
-    return updated;
+    return updated!;
   }
 
   /**
@@ -288,31 +287,33 @@ export class ConsentService {
    * check → 404 for a non-grantor. Sets REVOKED + revokedAt.
    */
   async revoke(renterUserId: string, grantId: string) {
-    const grant = await this.prisma.consentGrant.findUnique({
-      where: { id: grantId },
+    // Atomic conditional transition: only a PENDING/APPROVED grant owned by this
+    // renter can be revoked. A concurrent approve commits first → still
+    // revocable (APPROVED is allowed); a revoke that loses to a later state is
+    // rejected. No read-then-unconditional-update race.
+    const now = new Date();
+    const { count } = await this.prisma.consentGrant.updateMany({
+      where: {
+        id: grantId,
+        grantorUserId: renterUserId,
+        status: { in: ['PENDING', 'APPROVED'] },
+      },
+      data: { status: 'REVOKED', revokedAt: now },
     });
-    if (!grant || grant.grantorUserId !== renterUserId) {
-      throw new NotFoundException('Consent grant not found.');
+    const updated = await this.prisma.consentGrant.findUnique({ where: { id: grantId } });
+    if (count === 0) {
+      if (!updated || updated.grantorUserId !== renterUserId) {
+        throw new NotFoundException('Consent grant not found.');
+      }
+      throw new ConflictException('Only a pending or approved grant can be revoked.');
     }
-    if (grant.status !== 'PENDING' && grant.status !== 'APPROVED') {
-      throw new ConflictException(
-        'Only a pending or approved grant can be revoked.',
-      );
-    }
-
-    const updated = await this.prisma.consentGrant.update({
-      where: { id: grantId },
-      data: { status: 'REVOKED', revokedAt: new Date() },
-    });
-
     await this.notifyRequester(
-      updated,
+      updated!,
       'CONSENT_REVOKED',
       'Consent revoked',
       'The renter revoked your document access.',
     );
-
-    return updated;
+    return updated!;
   }
 
   /** Notify the agency staff member who requested the grant (if recorded). */
