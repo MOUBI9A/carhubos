@@ -15,6 +15,7 @@ import { CreateCheckoutDto } from './dto/checkout.dto';
 import { CreateSubscriptionCheckoutDto } from './dto/checkout-subscription.dto';
 import { AuthGuard } from '../auth/auth.guard';
 import { CapabilitiesGuard } from '../common/guards/capabilities.guard';
+import { AgencyContextGuard } from '../common/guards/agency-context.guard';
 import { RequireCapabilities } from '../common/decorators/require-capabilities.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 
@@ -30,7 +31,7 @@ export class CheckoutController {
    * swallow the literal segment `subscription` as a param value.
    */
   @Post('checkout/subscription')
-  @UseGuards(AuthGuard, CapabilitiesGuard)
+  @UseGuards(AuthGuard, CapabilitiesGuard, AgencyContextGuard)
   @RequireCapabilities('billing.manage')
   createSubscriptionCheckout(
     @CurrentUser() user: any,
@@ -46,7 +47,7 @@ export class CheckoutController {
    * cross-tenant invoiceId 404s.
    */
   @Post('checkout/:invoiceId')
-  @UseGuards(AuthGuard, CapabilitiesGuard)
+  @UseGuards(AuthGuard, CapabilitiesGuard, AgencyContextGuard)
   @RequireCapabilities('payment.record')
   createCheckout(
     @CurrentUser() user: any,
