@@ -73,8 +73,12 @@ export class ForensicService {
       tokenVersion?: number;
     },
   ) {
+    // P1-04: audit under the TARGET's agency when it has one; for an
+    // agency-less target (e.g. a renter) audit under null — AuditLog.agencyId
+    // is nullable, so this satisfies the FK. Never a placeholder like 'ROOT',
+    // which has no Agency row and would violate the FK (P2003).
     await this.auditLogs.log(
-      target.agencyId || 'ROOT',
+      target.agencyId,
       rootAdminId,
       'IMPERSONATE_START',
       'USER',
