@@ -26,6 +26,9 @@ function makeTx() {
       aggregate: jest.fn(),
     },
     car: { update: jest.fn(), updateMany: jest.fn() },
+    // F3: updateStatus now takes a per-car advisory lock (tx.$executeRaw) before
+    // the overlap recheck; mock it so the late-fee tests don't hit a missing fn.
+    $executeRaw: jest.fn().mockResolvedValue(0),
   };
 }
 
@@ -361,9 +364,15 @@ describe('BookingsService.create — quote == booking (rate tiers)', () => {
       documents: [],
     };
     const tx = {
-      booking: { create: jest.fn((a: any) => ({ id: 'b1', ...a.data })) },
+      booking: {
+        create: jest.fn((a: any) => ({ id: 'b1', ...a.data })),
+        // F3: the create tx takes a per-car advisory lock and re-checks overlap
+        // in-tx; findFirst returns null (no conflict) by default.
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
       invoice: { create: jest.fn((a: any) => ({ id: 'inv-1', ...a.data })) },
       payment: { create: jest.fn((a: any) => ({ id: 'pay-1', ...a.data })) },
+      $executeRaw: jest.fn().mockResolvedValue(0),
     };
     const prisma = {
       car: { findFirst: jest.fn().mockResolvedValue(car) },
@@ -403,7 +412,19 @@ describe('BookingsService.create — quote == booking (rate tiers)', () => {
       customerId: 'cust-1',
       startDate,
       endDate,
-    }) as any;
+    } as any);
+
+  it('create re-checks overlap under the advisory lock and rejects an in-tx race', async () => {
+    const { svc, tx } = makeCreateHarness();
+    // Fast-path outside check passes (null), but a concurrent booking committed
+    // before this tx took the lock -> the in-tx recheck must reject.
+    tx.booking.findFirst.mockResolvedValue({ id: 'race-booking' });
+    const start = '2026-04-01T10:00:00Z';
+    const end = '2026-04-08T10:00:00Z';
+    await expect(svc.create('agency-1', dto(start, end), 'actor-1')).rejects.toThrow(/already booked/i);
+    // $executeRaw is tagged-template: the first arg is the strings array.
+    expect(tx.$executeRaw.mock.calls[0][0].join('')).toContain('pg_advisory_xact_lock');
+  });
 
   it('weekly Apr rental: booking total == quote total, VAT stays inclusive', async () => {
     const { svc, tx } = makeCreateHarness();
@@ -484,5 +505,67 @@ describe('BookingsService.create — quote == booking (rate tiers)', () => {
     expect(
       tx.booking.create.mock.calls[0][0].data.totalPrice.toFixed(2),
     ).toBe('2400.00'); // 5 × 480 — defaults, not flat 2000
+  });
+});
+
+/**
+ * F3 regression: approving/creating an overlapping booking must serialize on a
+ * per-car advisory lock so the overlap check can't both pass concurrently. The
+ * tests assert the lock is taken BEFORE the recheck and that an in-tx conflict
+ * (a booking committed after the fast-path check) is rejected. True concurrency
+ * needs an integration test; the permanent fix is a DB exclusion constraint.
+ */
+describe('BookingsService — F3 overlapping-booking advisory lock', () => {
+  it('approve takes a per-car advisory lock BEFORE the overlap recheck and rejects a conflict', async () => {
+    const booking = {
+      id: 'b1',
+      agencyId: 'agency-1',
+      status: 'REQUESTED',
+      carId: 'car-1',
+      depositStatus: 'PENDING',
+      depositAmount: new Prisma.Decimal(0),
+      startDate: new Date('2026-04-01T00:00:00Z'),
+      endDate: new Date('2026-04-08T00:00:00Z'),
+      car: { pricePerDay: new Prisma.Decimal(400) },
+    };
+    const tx = {
+      $executeRaw: jest.fn().mockResolvedValue(0),
+      booking: {
+        // the in-tx overlap recheck sees a concurrent conflicting booking
+        findFirst: jest.fn().mockResolvedValue({ id: 'other' }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        findUniqueOrThrow: jest.fn().mockResolvedValue({ ...booking, status: 'APPROVED' }),
+      },
+      car: { update: jest.fn(), updateMany: jest.fn() },
+    };
+    const prisma = {
+      booking: { findFirst: jest.fn().mockResolvedValue(booking) }, // findOne
+      $transaction: jest.fn((cb: any) => cb(tx)),
+    };
+    const services = {
+      auditLogs: { log: jest.fn() },
+      webhooks: { trigger: jest.fn() },
+      pdfEngine: {},
+      trust: {},
+      entitlements: {},
+    };
+    const svc = new BookingsService(
+      prisma as any,
+      services.auditLogs as any,
+      services.webhooks as any,
+      services.pdfEngine as any,
+      services.trust as any,
+      services.entitlements as any,
+    );
+
+    await expect(
+      svc.updateStatus('agency-1', 'b1', 'APPROVED', 'actor-1'),
+    ).rejects.toThrow(/already booked/i);
+    // The advisory lock on the car was taken before the overlap recheck.
+    // $executeRaw is tagged-template: the first arg is the strings array.
+    expect(tx.$executeRaw.mock.calls[0][0].join('')).toContain('pg_advisory_xact_lock');
+    expect(tx.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(
+      tx.booking.findFirst.mock.invocationCallOrder[0],
+    );
   });
 });
