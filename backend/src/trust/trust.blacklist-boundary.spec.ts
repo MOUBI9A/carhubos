@@ -9,7 +9,7 @@ function makePrisma(customer: any, flags: any[]) {
     renterIdentity: {
       findUnique: jest.fn().mockResolvedValue({ id: 'identity-1' }),
     },
-    blacklistEntry: { findMany: jest.fn().mockResolvedValue(flags) },
+    blacklistEntry: { findMany: jest.fn().mockImplementation(async () => flags.filter((f) => !f.expiresAt || f.expiresAt > new Date())) },
   };
 }
 
@@ -59,5 +59,24 @@ describe('TrustService.blockingFlagForCustomer — severity boundary', () => {
     ]);
     const svc = new TrustService(prisma as any);
     expect(await svc.blockingFlagForCustomer('agency-a', 'c1')).not.toBeNull();
+  });
+
+  // #6: an EXPIRED flag must not block bookings until the daily sweep runs.
+  it('does not block on an EXPIRED HIGH/CRITICAL flag (expiresAt in the past)', async () => {
+    const prisma = makePrisma(CUSTOMER, [
+      { severity: 'HIGH', agency: { name: 'X' }, expiresAt: new Date(Date.now() - 60_000) },
+      { severity: 'CRITICAL', agency: { name: 'Y' }, expiresAt: new Date(Date.now() - 1) },
+    ]);
+    const svc = new TrustService(prisma as any);
+    expect(await svc.blockingFlagForCustomer('agency-a', 'c1')).toBeNull();
+  });
+
+  it('the blocking query excludes expired flags (expiresAt > now)', async () => {
+    const prisma = makePrisma(CUSTOMER, []);
+    const svc = new TrustService(prisma as any);
+    await svc.blockingFlagForCustomer('agency-a', 'c1');
+    const where = prisma.blacklistEntry.findMany.mock.calls[0][0].where;
+    expect(where.status).toBe('ACTIVE');
+    expect(where.expiresAt.gt).toBeInstanceOf(Date);
   });
 });
