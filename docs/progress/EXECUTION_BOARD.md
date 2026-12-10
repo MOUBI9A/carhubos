@@ -28,9 +28,10 @@ This board is the canonical work queue. Strategy belongs in the master plan; exa
 
 Allowed statuses: `NOT_STARTED`, `READY`, `IN_PROGRESS`, `BLOCKED`, `REVIEW`, `DONE`, `DEFERRED`.
 
-## Open webhooks reliability PRs (gated B-009, not merged)
-- `fix/webhook-secret-required` → PR #108: require a signing secret on subscribe (F7).
-- `fix/webhook-durable-outbox` → PR #111: durable outbox so failed deliveries are retried/backoff/dead-lettered, not dropped (F8). 48/48 webhooks tests + tsc clean; schema + migration included.
+## Webhooks reliability — F7/F8 MERGED 2026-12-10
+- #108 (00eeb2d): require a signing secret on subscribe + reject empty secret (Vercel bot).
+- #111 (6b78a13): durable outbox (enqueue + flushDue sweeper, exponential backoff, MAX_ATTEMPTS=8 dead-letter), atomic PENDING->SENDING claim (no double-send), claimedAt + RLS (default-deny).
+- Follow-up: live grant check on WebhookDelivery needs DB creds (P1-05 live review; currently blocked — pooler password rotated / Vercel secrets masked).
 
 ## Phase gates
 
