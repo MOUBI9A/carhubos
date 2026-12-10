@@ -3,12 +3,13 @@ import { PdfEngineService } from '../pdf-engine/pdf-engine.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthGuard } from '../auth/auth.guard';
 import { CapabilitiesGuard } from '../common/guards/capabilities.guard';
+import { AgencyContextGuard } from '../common/guards/agency-context.guard';
 import { RequireCapabilities } from '../common/decorators/require-capabilities.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import type { Response } from 'express';
 
 @Controller('reports')
-@UseGuards(AuthGuard, CapabilitiesGuard)
+@UseGuards(AuthGuard, CapabilitiesGuard, AgencyContextGuard)
 export class ReportsController {
   constructor(
     private readonly pdfEngine: PdfEngineService,
