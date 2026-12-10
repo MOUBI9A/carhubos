@@ -186,10 +186,14 @@ describe('CheckoutService.createSubscriptionCheckout', () => {
 // resolves the invoice under the caller's agency (findFirst { id, agencyId }),
 // so a cross-tenant invoiceId 404s with no gateway/session side effects.
 describe('CheckoutService.createCheckout (booking invoice) — tenant scoping (P1-05)', () => {
-  function make(invoice: any) {
+  function make(invoice: any, opts: { activeSession?: any; verifiedPayments?: any[] } = {}) {
     const prisma = {
       invoice: { findFirst: jest.fn().mockResolvedValue(invoice) },
-      checkoutSession: { create: jest.fn().mockResolvedValue({}) },
+      checkoutSession: {
+        create: jest.fn().mockResolvedValue({}),
+        findFirst: jest.fn().mockResolvedValue(opts.activeSession ?? null),
+      },
+      payment: { findMany: jest.fn().mockResolvedValue(opts.verifiedPayments ?? []) },
     };
     const gateway = {
       activeProvider: 'MOCK',
@@ -246,5 +250,61 @@ describe('CheckoutService.createCheckout (booking invoice) — tenant scoping (P
     expect(gateway.createCheckout).toHaveBeenCalledWith(
       expect.objectContaining({ amount: 1500, currency: 'MAD' }),
     );
+  });
+
+  it('rejects a second PENDING session for the same invoice (double-charge guard) — no gateway/session create', async () => {
+    const { svc, prisma, gateway } = make(
+      {
+        id: 'invoice-1',
+        agencyId: 'agency-a',
+        status: 'PENDING',
+        amount: new Prisma.Decimal(1500),
+      },
+      { activeSession: { id: 'sess-active' } },
+    );
+
+    await expect(svc.createCheckout('agency-a', 'invoice-1', {})).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(gateway.createCheckout).not.toHaveBeenCalled();
+    expect(prisma.checkoutSession.create).not.toHaveBeenCalled();
+  });
+
+  it('partial invoice: charges the REMAINING balance, not the full amount', async () => {
+    const { svc, prisma, gateway } = make(
+      {
+        id: 'invoice-1',
+        agencyId: 'agency-a',
+        status: 'PARTIAL',
+        amount: new Prisma.Decimal(1500),
+      },
+      { verifiedPayments: [{ amount: new Prisma.Decimal(400) }] },
+    );
+
+    await svc.createCheckout('agency-a', 'invoice-1', {});
+    expect(gateway.createCheckout).toHaveBeenCalledWith(
+      expect.objectContaining({ amount: 1100 }),
+    );
+    const data = prisma.checkoutSession.create.mock.calls[0][0].data;
+    expect(data.amount).toBeInstanceOf(Prisma.Decimal);
+    expect(data.amount.equals(new Prisma.Decimal(1100))).toBe(true);
+  });
+
+  it('already paid in full → 409, no gateway/session create', async () => {
+    const { svc, prisma, gateway } = make(
+      {
+        id: 'invoice-1',
+        agencyId: 'agency-a',
+        status: 'PENDING',
+        amount: new Prisma.Decimal(1500),
+      },
+      { verifiedPayments: [{ amount: new Prisma.Decimal(1500) }] },
+    );
+
+    await expect(svc.createCheckout('agency-a', 'invoice-1', {})).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(gateway.createCheckout).not.toHaveBeenCalled();
+    expect(prisma.checkoutSession.create).not.toHaveBeenCalled();
   });
 });

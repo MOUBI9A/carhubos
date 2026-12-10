@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { randomUUID } from 'crypto';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { PaymentGatewayService } from '../payment-gateway/payment-gateway.service';
 import { PaymentsService } from '../payments/payments.service';
@@ -45,6 +46,35 @@ export class CheckoutService {
       throw new ConflictException('Invoice is cancelled.');
     }
 
+    // One ACTIVE checkout per invoice: a second PENDING session for the same
+    // invoice would settle a second full payment (double-charge). Reject rather
+    // than open a second session; the client completes or lets the existing one
+    // expire before retrying.
+    const active = await this.prisma.checkoutSession.findFirst({
+      where: { invoiceId, status: 'PENDING' },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (active) {
+      throw new ConflictException(
+        'An active checkout already exists for this invoice. Complete it or wait for it to expire.',
+      );
+    }
+
+    // Charge the REMAINING balance (invoice.amount − verified income), not the
+    // full amount: a partially paid invoice must not be re-charged in full.
+    const verified = await this.prisma.payment.findMany({
+      where: { invoiceId, status: 'VERIFIED', type: 'INCOME' },
+      select: { amount: true },
+    });
+    const alreadyPaid = verified.reduce(
+      (sum, p) => sum.plus(p.amount),
+      new Prisma.Decimal(0),
+    );
+    const remaining = invoice.amount.minus(alreadyPaid);
+    if (remaining.lte(0)) {
+      throw new ConflictException('Invoice is already paid in full.');
+    }
+
     const sessionId = randomUUID();
     const base = process.env.PUBLIC_APP_URL ?? 'http://localhost:3002';
     const successUrl = urls.successUrl ?? `${base}/portal/bookings`;
@@ -54,7 +84,7 @@ export class CheckoutService {
       sessionId,
       // Informational to the gateway; the money OF RECORD is the Decimal stored
       // on the session below and used at settlement.
-      amount: invoice.amount.toNumber(),
+      amount: remaining.toNumber(),
       currency: 'MAD',
       description: `Invoice ${invoice.id.slice(0, 8)}`,
       successUrl,
@@ -67,7 +97,7 @@ export class CheckoutService {
         provider: this.gateway.activeProvider,
         providerRef,
         status: 'PENDING',
-        amount: invoice.amount, // Prisma.Decimal — money of record
+        amount: remaining, // Prisma.Decimal — money of record (remaining balance)
         currency: 'MAD',
         purpose: 'BOOKING_INVOICE',
         agencyId,
