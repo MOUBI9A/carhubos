@@ -641,10 +641,21 @@ export class BookingsService {
           `RETURN requires depositStatus HELD (got ${booking.depositStatus}).`,
         );
       }
-      const updated = await this.prisma.booking.update({
-        where: { id: bookingId },
+      // Compound-`where` guard closes the check-then-act race with CLAIM: only
+      // the first request to flip HELD→RETURNED wins. A concurrent CLAIM (or
+      // RETURN) that already moved the deposit leaves this update matching zero
+      // rows, so we throw instead of overwriting CLAIMED with RETURNED (which
+      // would orphan the claim's recorded damage charge). Mirrors the CLAIM guard.
+      const result = await this.prisma.booking.updateMany({
+        where: { id: bookingId, depositStatus: 'HELD' },
         data: { depositStatus: 'RETURNED' },
       });
+      if (result.count === 0) {
+        throw new ConflictException(
+          'RETURN requires depositStatus HELD — this deposit was already updated by another request.',
+        );
+      }
+      const updated = { ...booking, depositStatus: 'RETURNED' as const };
       await this.auditLogs.log(
         agencyId,
         actorId,

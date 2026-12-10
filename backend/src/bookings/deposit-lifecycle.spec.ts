@@ -189,7 +189,8 @@ describe('BookingsService.updateDeposit — RETURN', () => {
       ),
     );
     const update = jest.fn((args: any) => Promise.resolve({ ...booking, ...args.data }));
-    const prisma = { booking: { findFirst, update } };
+    const updateMany = jest.fn().mockResolvedValue({ count: 1 });
+    const prisma = { booking: { findFirst, update, updateMany } };
     const services = makeServices();
     const svc = new BookingsService(
       prisma as any,
@@ -199,18 +200,23 @@ describe('BookingsService.updateDeposit — RETURN', () => {
       services.trust as any,
       services.entitlements as any,
     );
-    return { svc, update };
+    return { svc, update, updateMany };
   }
 
   it('HELD -> RETURNED, no payment or invoice touched (off-books release)', async () => {
     const booking = makeBooking({ depositStatus: 'HELD', depositAmount: money(500) });
-    const { svc, update } = makeSvc(booking);
+    const { svc, updateMany } = makeSvc(booking);
 
     const result = await svc.updateDeposit('agency-a', 'booking-1', 'actor-1', {
       action: 'RETURN',
     } as any);
 
-    expect(update.mock.calls[0][0].data).toEqual({ depositStatus: 'RETURNED' });
+    // F1: the release is a conditional update guarded on HELD (not an
+    // read-then-unconditional update), so a concurrent CLAIM can't be overwritten.
+    expect(updateMany).toHaveBeenCalledWith({
+      where: { id: 'booking-1', depositStatus: 'HELD' },
+      data: { depositStatus: 'RETURNED' },
+    });
     expect(result.depositStatus).toBe('RETURNED');
   });
 

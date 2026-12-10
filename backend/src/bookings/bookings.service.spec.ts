@@ -486,3 +486,71 @@ describe('BookingsService.create — quote == booking (rate tiers)', () => {
     ).toBe('2400.00'); // 5 × 480 — defaults, not flat 2000
   });
 });
+
+/**
+ * F1 regression: a concurrent CLAIM must win the HELD→terminal flip. RETURN
+ * used to do a read-then-`update({ where: { id } })`, so a CLAIM that committed
+ * first would be overwritten back to RETURNED, orphaning the claim's recorded
+ * damage charge. The guard is now a conditional `updateMany({ where: { id,
+ * depositStatus: 'HELD' } })`; if it matches 0 rows we throw instead of
+ * overwriting. A mocked Prisma that returns count 0 reproduces the lost race.
+ */
+describe('BookingsService.updateDeposit — RETURN vs CLAIM race', () => {
+  const heldBooking = {
+    id: 'b1',
+    agencyId: 'agency-1',
+    depositStatus: 'HELD',
+    depositAmount: new Prisma.Decimal(100),
+    depositMethod: 'CASH',
+    invoices: [],
+  };
+  function makeSvc(updateManyCount: number) {
+    const prisma = {
+      booking: {
+        findFirst: jest.fn().mockResolvedValue(heldBooking), // initial read (depositStatus HELD)
+        updateMany: jest.fn().mockResolvedValue({ count: updateManyCount }),
+      },
+    };
+    const auditLogs = { log: jest.fn() };
+    const svc = new BookingsService(
+      prisma as any,
+      auditLogs as any,
+      {} as any, // webhooks
+      {} as any, // pdfEngine
+      {} as any, // trust
+      {} as any, // entitlements
+    );
+    return { svc, prisma, auditLogs };
+  }
+
+  it('rejects RETURN when a concurrent CLAIM already moved the deposit to CLAIMED', async () => {
+    const { svc, prisma } = makeSvc(0); // CLAIM won the flip
+    await expect(
+      svc.updateDeposit('agency-1', 'b1', 'actor-1', { action: 'RETURN' }),
+    ).rejects.toThrow(/already updated by another request/);
+    // The guard must be conditional in the UPDATE itself (not read-then-write).
+    expect(prisma.booking.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ id: 'b1', depositStatus: 'HELD' }),
+      }),
+    );
+  });
+
+  it('returns RETURNED and logs when the conditional update matches', async () => {
+    const { svc, auditLogs } = makeSvc(1);
+    const res = await svc.updateDeposit('agency-1', 'b1', 'actor-1', {
+      action: 'RETURN',
+      note: 'returned clean',
+    });
+    expect(res?.depositStatus).toBe('RETURNED');
+    expect(auditLogs.log).toHaveBeenCalledWith(
+      'agency-1',
+      'actor-1',
+      'RETURN_DEPOSIT',
+      'BOOKING',
+      'b1',
+      expect.anything(),
+      expect.objectContaining({ depositStatus: 'RETURNED' }),
+    );
+  });
+});
