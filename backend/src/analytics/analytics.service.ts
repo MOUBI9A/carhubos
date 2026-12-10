@@ -1,4 +1,5 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -442,10 +443,15 @@ export class AnalyticsService {
       _sum: { totalPrice: true },
     });
 
-    const inflows = [
+    // F5: keep the forecast in Prisma.Decimal end-to-end — the aggregates are
+    // Decimals; converting each to a JS float and re-summing returns
+    // fractional-cent artifacts. Totals/projected are Decimal (the API
+    // interceptor converts to numbers on the wire).
+    const ZERO = new Prisma.Decimal(0);
+    const inflows: { source: string; amount: Prisma.Decimal; date: string }[] = [
       {
         source: 'Active & Confirmed Bookings',
-        amount: futureBookingsAgg._sum.totalPrice?.toNumber() ?? 0,
+        amount: futureBookingsAgg._sum.totalPrice ?? ZERO,
         date: 'Ongoing',
       },
     ];
@@ -463,7 +469,7 @@ export class AnalyticsService {
     if (pendingPaymentsAgg._count._all > 0) {
       inflows.push({
         source: 'Pending Payment Verifications',
-        amount: pendingPaymentsAgg._sum.amount?.toNumber() ?? 0,
+        amount: pendingPaymentsAgg._sum.amount ?? ZERO,
         date: 'Awaiting Verification',
       });
     }
@@ -477,7 +483,7 @@ export class AnalyticsService {
     if (refusalPotentialAgg._count._all > 0) {
       inflows.push({
         source: `Recoverable Demand (${refusalPotentialAgg._count._all} leads)`,
-        amount: refusalPotentialAgg._sum.potentialRevenue?.toNumber() ?? 0,
+        amount: refusalPotentialAgg._sum.potentialRevenue ?? ZERO,
         date: 'If Recovered',
       });
     }
@@ -487,10 +493,10 @@ export class AnalyticsService {
       _sum: { amount: true },
     });
 
-    const outflows = [
+    const outflows: { source: string; amount: Prisma.Decimal; date: string }[] = [
       {
         source: 'Pending Expenses',
-        amount: pendingExpensesAgg._sum.amount?.toNumber() ?? 0,
+        amount: pendingExpensesAgg._sum.amount ?? ZERO,
         date: 'Scheduled',
       },
     ];
@@ -500,19 +506,19 @@ export class AnalyticsService {
       (c) => c.nextServiceKm != null && c.nextServiceKm > 0 && c.mileage >= c.nextServiceKm * 0.9,
     );
     if (carsNeedingService.length > 0) {
-      // Estimate average maintenance cost
+      // Estimate average maintenance cost (Decimal, not float)
       const avgMaintCost = maintenanceCosts.length > 0
-        ? maintenanceCosts.reduce((sum, mc) => sum + mc.cost.toNumber(), 0) / maintenanceCosts.length
-        : 500;
+        ? maintenanceCosts.reduce((sum, mc) => sum.plus(mc.cost), ZERO).div(maintenanceCosts.length)
+        : new Prisma.Decimal(500);
       outflows.push({
         source: `Estimated Maintenance (${carsNeedingService.length} vehicles)`,
-        amount: Math.round(carsNeedingService.length * avgMaintCost),
+        amount: new Prisma.Decimal(carsNeedingService.length).mul(avgMaintCost).toDecimalPlaces(0),
         date: 'Forecasted',
       });
     }
 
-    const totalInflows = inflows.reduce((sum, i) => sum + i.amount, 0);
-    const totalOutflows = outflows.reduce((sum, o) => sum + o.amount, 0);
+    const totalInflows = inflows.reduce((sum, i) => sum.plus(i.amount), ZERO);
+    const totalOutflows = outflows.reduce((sum, o) => sum.plus(o.amount), ZERO);
 
     // ── 9. Branch Data (single-agency = 1 branch) ──────────────────
     const agencyInfo = await this.prisma.agency.findUnique({
@@ -560,7 +566,7 @@ export class AnalyticsService {
         action: advisorAction,
       },
       forecast: {
-        projected30Day: totalInflows - totalOutflows,
+        projected30Day: totalInflows.minus(totalOutflows),
         inflows,
         outflows,
       },

@@ -1,4 +1,5 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateExpenseDto, UpdateExpenseDto } from './dto/expenses.dto';
 
@@ -33,18 +34,21 @@ export class ExpensesService {
       where: { agencyId },
     });
 
-    // amount is Prisma.Decimal — coerce to number per addend so we never
-    // string-concatenate a Decimal into these numeric summary totals.
+    // F5: accumulate in Prisma.Decimal — never per-addend JS floats (that
+    // returns fractional-cent artifacts). Convert the final totals to numbers
+    // once, on the way out (the API interceptor already returns numbers).
+    const ZERO = new Prisma.Decimal(0);
     const byCategory = expenses.reduce((acc, exp) => {
-      acc[exp.category] = (acc[exp.category] || 0) + exp.amount.toNumber();
+      acc[exp.category] = (acc[exp.category] ?? ZERO).plus(exp.amount);
       return acc;
-    }, {} as Record<string, number>);
-
-    const total = expenses.reduce((sum, exp) => sum + exp.amount.toNumber(), 0);
+    }, {} as Record<string, Prisma.Decimal>);
+    const total = expenses.reduce((sum, exp) => sum.plus(exp.amount), ZERO);
 
     return {
-      total,
-      byCategory,
+      total: total.toNumber(),
+      byCategory: Object.fromEntries(
+        Object.entries(byCategory).map(([k, v]) => [k, v.toNumber()]),
+      ),
       count: expenses.length,
     };
   }
