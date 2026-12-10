@@ -14,6 +14,12 @@ export class WebhooksService {
 
   constructor(private prisma: PrismaService) {}
 
+  private static readonly MAX_ATTEMPTS = 8;
+  private static readonly BACKOFF_BASE_MS = 2_000;
+  private static readonly BACKOFF_CAP_MS = 5 * 60_000;
+
+  private worker?: NodeJS.Timeout;
+
   async subscribe(agencyId: string, data: SubscribeWebhookDto) {
     return this.prisma.webhookSubscription.create({
       data: {
@@ -38,18 +44,21 @@ export class WebhooksService {
   }
 
   /**
-   * Triggers webhooks for a specific event. Callers (bookings.service.ts's
-   * create()/updateStatus(), on the request path) await this synchronously
-   * right after the booking/invoice/payment are already committed — this must
-   * never throw, or a DB hiccup here turns an already-successful booking into
-   * a 500 to the client. Per-subscription sends are already fire-and-forget
-   * (.catch, not awaited); the lookup itself was the one unguarded step.
+   * Fires webhooks for an event via a DURABLE OUTBOX: one persisted
+   * WebhookDelivery per active subscription (snapshot of url/secret/event/
+   * payload), then an immediate flush. A send failure is retried with backoff
+   * and dead-lettered after MAX_ATTEMPTS instead of being dropped — the old
+   * fire-and-forget version lost the event on any transient failure. Never
+   * throws: a write/flush hiccup is logged (the booking/invoice is already
+   * committed); anything successfully enqueued is retried by the sweeper
+   * (onModuleInit) or the next trigger.
    */
   async trigger(agencyId: string, event: string, payload: any) {
-    let subscriptions: Array<{ url: string }>;
+    let subscriptions: Array<{ id: string; url: string; secret: string | null }>;
     try {
       subscriptions = await this.prisma.webhookSubscription.findMany({
         where: { agencyId, event, isActive: true },
+        select: { id: true, url: true, secret: true },
       });
     } catch (err) {
       this.logger.error(
@@ -57,12 +66,105 @@ export class WebhooksService {
       );
       return;
     }
+    if (subscriptions.length === 0) return;
 
-    for (const sub of subscriptions) {
-      this.sendPayload(sub, event, payload).catch((err) => {
-        this.logger.error(`Webhook failed for ${redactUrl(sub.url)}: ${err.message}`);
-      });
+    try {
+      for (const sub of subscriptions) {
+        await this.prisma.webhookDelivery.create({
+          data: {
+            subscriptionId: sub.id,
+            agencyId,
+            url: sub.url,
+            secret: sub.secret,
+            event,
+            payload,
+            status: 'PENDING',
+            attempts: 0,
+            nextAttemptAt: new Date(),
+          },
+        });
+      }
+      await this.flushDue();
+    } catch (err) {
+      this.logger.error(
+        `Webhook outbox enqueue/flush failed for ${event}: ${(err as Error).message}`,
+      );
     }
+  }
+
+  /** Deliver due outbox rows; success DELIVERED, failure backoff-retry or DEAD. */
+  async flushDue(
+    limit = 50,
+  ): Promise<{ delivered: number; retrying: number; dead: number }> {
+    const now = new Date();
+    const due = await this.prisma.webhookDelivery.findMany({
+      where: {
+        status: 'PENDING',
+        attempts: { lt: WebhooksService.MAX_ATTEMPTS },
+        OR: [{ nextAttemptAt: null }, { nextAttemptAt: { lte: now } }],
+      },
+      take: limit,
+      orderBy: { nextAttemptAt: 'asc' },
+    });
+    let delivered = 0;
+    let retrying = 0;
+    let dead = 0;
+    for (const d of due) {
+      try {
+        // d is a self-contained snapshot (url/secret/event/payload).
+        await this.sendPayload(d, d.event, d.payload);
+        await this.prisma.webhookDelivery.update({
+          where: { id: d.id },
+          data: { status: 'DELIVERED', attempts: { increment: 1 }, lastError: null },
+        });
+        delivered++;
+      } catch (err) {
+        const attempts = d.attempts + 1;
+        const message = (err as Error).message.slice(0, 500);
+        this.logger.error(
+          `Webhook delivery ${d.id} failed for ${redactUrl(d.url)}: ${message}`,
+        );
+        if (attempts >= WebhooksService.MAX_ATTEMPTS) {
+          await this.prisma.webhookDelivery.update({
+            where: { id: d.id },
+            data: { status: 'DEAD', attempts, lastError: message },
+          });
+          dead++;
+        } else {
+          const backoff = Math.min(
+            WebhooksService.BACKOFF_BASE_MS * 2 ** (attempts - 1),
+            WebhooksService.BACKOFF_CAP_MS,
+          );
+          await this.prisma.webhookDelivery.update({
+            where: { id: d.id },
+            data: {
+              status: 'PENDING',
+              attempts,
+              nextAttemptAt: new Date(Date.now() + backoff),
+              lastError: message,
+            },
+          });
+          retrying++;
+        }
+      }
+    }
+    return { delivered, retrying, dead };
+  }
+
+  onModuleInit() {
+    // Periodic sweeper so enqueued events aren't dropped when no further
+    // trigger arrives (e.g. the send failed and the next trigger is hours
+    // away). unref'd so it never holds the process open; unit tests construct
+    // the service directly (no lifecycle) so they don't start it.
+    const timer = setInterval(() => {
+      void this.flushDue().catch(() => {});
+    }, 30_000);
+    timer.unref?.();
+    this.worker = timer;
+  }
+
+  onModuleDestroy() {
+    if (this.worker) clearInterval(this.worker);
   }
 
   private async sendPayload(subscription: any, event: string, payload: any) {
