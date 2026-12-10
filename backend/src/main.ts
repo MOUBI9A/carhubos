@@ -101,6 +101,9 @@ async function bootstrap() {
     credentials: true,
   });
   app.setGlobalPrefix('api');
+  // P1-07: behind a trusted ingress, honour X-Forwarded-For so rate-limit keys
+  // use the real client IP (not the proxy hop). Trust exactly 1 proxy.
+  app.getHttpServer().set('trust proxy', 1);
 
   // Vercel Containers send SIGTERM during scale-down and replacement. Let
   // Nest close providers/connections cleanly instead of looking like a crash.

@@ -1,8 +1,9 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import { ThrottlerStorageRedisService } from '@nest-lab/throttler-storage-redis';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { PrismaModule } from './prisma/prisma.module';
@@ -57,12 +58,23 @@ const throttleLimit = Number(process.env.THROTTLE_LIMIT ?? 100);
     ConfigModule.forRoot({
       isGlobal: true,
     }),
-    ThrottlerModule.forRoot([
-      {
-        ttl: 60000,
-        limit: Number.isFinite(throttleLimit) && throttleLimit > 0 ? throttleLimit : 100,
-      },
-    ]),
+    ThrottlerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        throttlers: [
+          {
+            ttl: 60000,
+            limit: Number.isFinite(throttleLimit) && throttleLimit > 0 ? throttleLimit : 100,
+          },
+        ],
+        // P1-07: shared Redis store so every replica enforces ONE counter.
+        // Previously the default in-memory storage was per-process, so N replicas
+        // effectively allowed N× the limit. REDIS_URL defaults to localhost.
+        storage: new ThrottlerStorageRedisService(
+          config.get<string>('REDIS_URL') ?? 'redis://127.0.0.1:6379',
+        ),
+      }),
+    }),
     ScheduleModule.forRoot(),
     PrismaModule,
     AuthModule,
