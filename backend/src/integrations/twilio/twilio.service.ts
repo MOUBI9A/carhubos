@@ -168,6 +168,14 @@ export class TwilioService {
         return { success: false, error: message };
       }
     } else {
+      // Never fake a send in production: missing credentials must surface as a
+      // failure, not a simulated "sent" (B-012). Dev/test keep the simulation.
+      if (this.configService.get<string>('NODE_ENV') === 'production') {
+        this.logger.error(
+          '[TWILIO] Missing credentials in production; refusing to simulate a WhatsApp send.',
+        );
+        return { success: false, error: 'Twilio is not configured in production.' };
+      }
       this.logger.log(
         `[TWILIO MOCK] WhatsApp message to ${maskPhone(formattedTo)} (bodyLength=${message.length})`,
       );
