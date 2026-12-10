@@ -60,20 +60,27 @@ const throttleLimit = Number(process.env.THROTTLE_LIMIT ?? 100);
     }),
     ThrottlerModule.forRootAsync({
       inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        throttlers: [
-          {
-            ttl: 60000,
-            limit: Number.isFinite(throttleLimit) && throttleLimit > 0 ? throttleLimit : 100,
-          },
-        ],
-        // P1-07: shared Redis store so every replica enforces ONE counter.
-        // Previously the default in-memory storage was per-process, so N replicas
-        // effectively allowed N× the limit. REDIS_URL defaults to localhost.
-        storage: new ThrottlerStorageRedisService(
-          config.get<string>('REDIS_URL') ?? 'redis://127.0.0.1:6379',
-        ),
-      }),
+      useFactory: (config: ConfigService) => {
+        const redisUrl = config.get<string>('REDIS_URL');
+        if (process.env.NODE_ENV === 'production' && !redisUrl) {
+          console.warn(
+            '[throttler] REDIS_URL not set — using in-memory rate limiting (per-process, not shared across replicas). Set REDIS_URL for multi-replica limiting.',
+          );
+        }
+        return {
+          throttlers: [
+            {
+              ttl: 60000,
+              limit: Number.isFinite(throttleLimit) && throttleLimit > 0 ? throttleLimit : 100,
+            },
+          ],
+          // P1-07: shared Redis store (ONE counter across replicas) when REDIS_URL
+          // is configured. When unset (local dev / e2e & Playwright CI, which run
+          // no Redis service) fall back to the in-memory store instead of crashing
+          // startup — those environments are single-process.
+          ...(redisUrl ? { storage: new ThrottlerStorageRedisService(redisUrl) } : {}),
+        };
+      },
     }),
     ScheduleModule.forRoot(),
     PrismaModule,
