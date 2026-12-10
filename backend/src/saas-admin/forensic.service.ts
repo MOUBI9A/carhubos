@@ -83,6 +83,16 @@ export class ForensicService {
       { impersonatedAt: new Date().toISOString() },
     );
 
+    // P1-04 revocation: bind the token to the IMPERSONATOR's tokenVersion too,
+    // so revoking the founder (logout / MFA revoke-all) kills the 30m session.
+    // (Old tokens carry no impTv; the guard skips the check for them.)
+    const rootAdminTokenVersion = (
+      await this.prisma.user.findUnique({
+        where: { id: rootAdminId },
+        select: { tokenVersion: true },
+      })
+    )?.tokenVersion;
+
     const access_token = await this.jwtService.signAsync(
       {
         sub: target.id,
@@ -95,6 +105,7 @@ export class ForensicService {
         // tokenVersion so AuthGuard's `tv` check passes (and a later bump
         // for the target revokes the impersonation token too).
         tv: target.tokenVersion ?? 0,
+        ...(rootAdminTokenVersion != null ? { impTv: rootAdminTokenVersion } : {}),
       },
       { expiresIn: IMPERSONATION_TTL },
     );

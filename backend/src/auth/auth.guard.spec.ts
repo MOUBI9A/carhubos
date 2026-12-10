@@ -175,6 +175,56 @@ describe('AuthGuard — tokenVersion revocation (P1-04 Slice 1)', () => {
       UnauthorizedException,
     );
   });
+
+  // P1-04 revocation (impersonation): the impersonator's tokenVersion is
+  // bound as impTv, so bumping the founder kills the 30m impersonation session.
+  function makeImpersonationGuard(
+    payload: any,
+    dbUserForTarget: any,
+    dbUserForImpersonator: any,
+  ) {
+    const jwtService = { verifyAsync: jest.fn().mockResolvedValue(payload) };
+    const reflector = new Reflector();
+    jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
+    const prisma = {
+      user: {
+        findUnique: jest.fn(({ where }: any) =>
+          Promise.resolve(
+            where.id === 'imp-1' ? dbUserForImpersonator : dbUserForTarget,
+          ),
+        ),
+      },
+    };
+    const guard = new AuthGuard(jwtService as any, reflector, prisma as any);
+    const ctx = {
+      getHandler: () => {},
+      getClass: () => {},
+      switchToHttp: () => ({
+        getRequest: () => ({ cookies: { infinity_token: 'tok' }, headers: {} }),
+      }),
+    } as any;
+    return { guard, ctx };
+  }
+
+  it('accepts an impersonation token when the impersonator tokenVersion matches', async () => {
+    const { guard, ctx } = makeImpersonationGuard(
+      { sub: 'target-1', role: 'OWNER', isImpersonated: true, impersonatorId: 'imp-1', tv: 0, impTv: 5, isVerified: true },
+      { tokenVersion: 0 },
+      { tokenVersion: 5 },
+    );
+    await expect(guard.canActivate(ctx)).resolves.toBe(true);
+  });
+
+  it('rejects an impersonation token when the impersonator tokenVersion is bumped', async () => {
+    const { guard, ctx } = makeImpersonationGuard(
+      { sub: 'target-1', role: 'OWNER', isImpersonated: true, impersonatorId: 'imp-1', tv: 0, impTv: 5, isVerified: true },
+      { tokenVersion: 0 },
+      { tokenVersion: 6 },
+    );
+    await expect(guard.canActivate(ctx)).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+  });
 });
 
 describe('AuthGuard — MFA gate (P1-04 Slice 2)', () => {
