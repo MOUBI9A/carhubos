@@ -221,8 +221,12 @@ export class ConsentService {
       throw new NotFoundException('Document not found.');
     }
 
+    // Short-TTL signed URL: revocation cannot individually invalidate an
+    // already-issued S3/Supabase signed URL (no per-URL revoke), so the window
+    // after a revoke must be as short as possible. Each fresh read re-checks the
+    // grant is APPROVED/not-revoked/expired before minting a new URL.
     const url = await this.vaultStorage.createSignedUrl(doc.storagePath);
-    return { url, expiresInSeconds: 300 };
+    return { url, expiresInSeconds: 60 };
   }
 
   /** A renter's own grants (pending + active + past), with agency name. */
