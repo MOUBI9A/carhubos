@@ -208,6 +208,21 @@ export class BookingsService {
         throw new BadRequestException('depositAmount cannot be negative.');
       }
 
+      // F3: serialize per-car operations and re-check overlap under the lock.
+      // The fast-path check above can race a concurrent create/approval that
+      // commits before this transaction; the in-tx lock + recheck is authoritative.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${carId})::bigint)`;
+      const overlapNow = await tx.booking.findFirst({
+        where: {
+          carId,
+          status: { in: ['REQUESTED', 'APPROVED', 'ACTIVE', 'OVERDUE'] },
+          OR: [{ startDate: { lte: end }, endDate: { gte: start } }],
+        },
+      });
+      if (overlapNow) {
+        throw new ConflictException('Car is already booked for these dates.');
+      }
+
       const b = await tx.booking.create({
         data: {
           startDate: start,
@@ -359,9 +374,15 @@ export class BookingsService {
     }
 
     const { updated: updatedBooking, lateFee } = await this.prisma.$transaction(async (tx) => {
-      // Re-check for a conflicting booking INSIDE the transaction before
-      // flipping to APPROVED/ACTIVE. Closes the check-then-act race where
-      // two overlapping REQUESTED bookings for the same car both get
+      // F3: serialize per-car operations with a Postgres advisory transaction
+      // lock so the overlap re-check below is authoritative against a concurrent
+      // approval that committed after our read. (The permanent fix is a DB
+      // exclusion constraint; the advisory lock is the app-level guard that needs
+      // no schema change and is released automatically at tx end.)
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${booking.carId})::bigint)`;
+      // Re-check for a conflicting booking INSIDE the transaction (under the car
+      // lock) before flipping to APPROVED/ACTIVE. Closes the check-then-act race
+      // where two overlapping REQUESTED bookings for the same car both get
       // approved concurrently.
       // TODO(Phase 2): add DB-level overlap exclusion constraint on Postgres
       if (status === 'APPROVED' || status === 'ACTIVE') {
