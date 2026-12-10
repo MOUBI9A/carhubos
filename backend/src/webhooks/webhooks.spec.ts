@@ -344,7 +344,7 @@ describe('WebhooksService outbox (F8 — no dropped deliveries)', () => {
     const { service, deliveries, deliveryCreate } = makeOutbox([
       { id: 'sub-1', url: 'https://example.com/hook', secret: 's3cr3t' },
     ]);
-    const post = jest.spyOn(axios, 'post').mockResolvedValue({ status: 200 } as any);
+    const post = jest.spyOn(axios, 'post').mockResolvedValue({ status: 200 });
 
     await service.trigger('agency-a', 'BOOKING_CREATED', { id: 'b1' });
 
@@ -403,7 +403,7 @@ describe('WebhooksService outbox (F8 — no dropped deliveries)', () => {
     expect(deliveries[0].attempts).toBe(1);
 
     deliveries[0].nextAttemptAt = new Date(Date.now() - 1000); // backoff elapsed
-    jest.spyOn(axios, 'post').mockResolvedValueOnce({ status: 200 } as any); // now succeeds
+    jest.spyOn(axios, 'post').mockResolvedValueOnce({ status: 200 }); // now succeeds
     await service.flushDue();
 
     expect(deliveries[0].status).toBe('DELIVERED');
