@@ -17,6 +17,7 @@ export class WebhooksService {
   private static readonly MAX_ATTEMPTS = 8;
   private static readonly BACKOFF_BASE_MS = 2_000;
   private static readonly BACKOFF_CAP_MS = 5 * 60_000;
+  private static readonly SENDING_TIMEOUT_MS = 5 * 60_000; // stale SENDING reclaim
 
   private worker?: NodeJS.Timeout;
 
@@ -92,11 +93,21 @@ export class WebhooksService {
     }
   }
 
-  /** Deliver due outbox rows; success DELIVERED, failure backoff-retry or DEAD. */
+  /** Deliver due outbox rows; success DELIVERED, failure backoff-retry or DEAD.
+   * Each row is atomically claimed (PENDING->SENDING) before sending so
+   * overlapping sweeps can't double-send it; stale SENDING is reset. */
   async flushDue(
     limit = 50,
   ): Promise<{ delivered: number; retrying: number; dead: number }> {
     const now = new Date();
+    // Recover rows a previous sweep died while holding (stale SENDING).
+    await this.prisma.webhookDelivery.updateMany({
+      where: {
+        status: 'SENDING',
+        claimedAt: { lt: new Date(now.getTime() - WebhooksService.SENDING_TIMEOUT_MS) },
+      },
+      data: { status: 'PENDING', claimedAt: null },
+    });
     const due = await this.prisma.webhookDelivery.findMany({
       where: {
         status: 'PENDING',
@@ -110,12 +121,23 @@ export class WebhooksService {
     let retrying = 0;
     let dead = 0;
     for (const d of due) {
+      // Atomic claim: only the sweep that flips PENDING->SENDING proceeds.
+      const claimed = await this.prisma.webhookDelivery.updateMany({
+        where: {
+          id: d.id,
+          status: 'PENDING',
+          attempts: { lt: WebhooksService.MAX_ATTEMPTS },
+          OR: [{ nextAttemptAt: null }, { nextAttemptAt: { lte: now } }],
+        },
+        data: { status: 'SENDING', claimedAt: now },
+      });
+      if (claimed.count !== 1) continue; // lost the race to another sweep
       try {
         // d is a self-contained snapshot (url/secret/event/payload).
         await this.sendPayload(d, d.event, d.payload);
         await this.prisma.webhookDelivery.update({
           where: { id: d.id },
-          data: { status: 'DELIVERED', attempts: { increment: 1 }, lastError: null },
+          data: { status: 'DELIVERED', attempts: { increment: 1 }, lastError: null, claimedAt: null },
         });
         delivered++;
       } catch (err) {
@@ -127,7 +149,7 @@ export class WebhooksService {
         if (attempts >= WebhooksService.MAX_ATTEMPTS) {
           await this.prisma.webhookDelivery.update({
             where: { id: d.id },
-            data: { status: 'DEAD', attempts, lastError: message },
+            data: { status: 'DEAD', attempts, lastError: message, claimedAt: null },
           });
           dead++;
         } else {
@@ -142,6 +164,7 @@ export class WebhooksService {
               attempts,
               nextAttemptAt: new Date(Date.now() + backoff),
               lastError: message,
+              claimedAt: null,
             },
           });
           retrying++;

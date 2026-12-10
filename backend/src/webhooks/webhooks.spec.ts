@@ -205,6 +205,24 @@ describe('WebhooksService.trigger — exception safety', () => {
           if (d) Object.assign(d, data);
           return d;
         }),
+        updateMany: jest.fn().mockImplementation(async ({ where, data }: any) => {
+          if (where.id) {
+            const d = deliveries.find((x) => x.id === where.id);
+            if (d && d.status === 'PENDING' && (d.attempts ?? 0) < (where.attempts?.lt ?? 8) && (!d.nextAttemptAt || d.nextAttemptAt <= new Date())) {
+              d.status = 'SENDING'; d.claimedAt = data.claimedAt ?? new Date();
+              return { count: 1 };
+            }
+            return { count: 0 };
+          }
+          if (where.status === 'SENDING' && where.claimedAt) {
+            let n = 0;
+            for (const d of deliveries) {
+              if (d.status === 'SENDING' && d.claimedAt && d.claimedAt.getTime() < where.claimedAt.lt.getTime()) { d.status = 'PENDING'; d.claimedAt = null; n++; }
+            }
+            return { count: n };
+          }
+          return { count: 0 };
+        }),
       },
     } as any);
     const sendSpy = jest
@@ -255,12 +273,31 @@ describe('WebhooksService — log redaction (R-05)', () => {
       if (d) Object.assign(d, data);
       return d;
     });
+    const deliveryUpdateMany = jest.fn().mockImplementation(async ({ where, data }: any) => {
+      if (where.id) {
+        const d = deliveries.find((x) => x.id === where.id);
+        if (d && d.status === 'PENDING' && (d.attempts ?? 0) < (where.attempts?.lt ?? 8) && (!d.nextAttemptAt || d.nextAttemptAt <= new Date())) {
+          d.status = 'SENDING'; d.claimedAt = data.claimedAt ?? new Date();
+          return { count: 1 };
+        }
+        return { count: 0 };
+      }
+      if (where.status === 'SENDING' && where.claimedAt) {
+        let n = 0;
+        for (const d of deliveries) {
+          if (d.status === 'SENDING' && d.claimedAt && d.claimedAt.getTime() < where.claimedAt.lt.getTime()) { d.status = 'PENDING'; d.claimedAt = null; n++; }
+        }
+        return { count: n };
+      }
+      return { count: 0 };
+    });
     const service = new WebhooksService({
       webhookSubscription: { findMany: subFindMany },
       webhookDelivery: {
         create: deliveryCreate,
         findMany: deliveryFindMany,
         update: deliveryUpdate,
+        updateMany: deliveryUpdateMany,
       },
     } as any);
     const logger = { log: jest.fn(), error: jest.fn(), warn: jest.fn() };
@@ -333,9 +370,32 @@ describe('WebhooksService outbox (F8 — no dropped deliveries)', () => {
       }
       return d;
     });
+    // Atomic claim (PENDING->SENDING) + stale-SENDING reset, mirroring the service.
+    const deliveryUpdateMany = jest.fn().mockImplementation(async ({ where, data }: any) => {
+      if (where.status === 'SENDING' && where.claimedAt) {
+        let n = 0;
+        for (const d of deliveries) {
+          if (d.status === 'SENDING' && d.claimedAt && d.claimedAt.getTime() < where.claimedAt.lt.getTime()) {
+            d.status = 'PENDING'; d.claimedAt = null; n++;
+          }
+        }
+        return { count: n };
+      }
+      if (where.id) {
+        const d = deliveries.find((x) => x.id === where.id);
+        const maxAttempts = where.attempts?.lt ?? 8;
+        const due = !d.nextAttemptAt || d.nextAttemptAt <= new Date();
+        if (d && d.status === 'PENDING' && d.attempts < maxAttempts && due) {
+          d.status = 'SENDING'; d.claimedAt = data.claimedAt ?? new Date();
+          return { count: 1 };
+        }
+        return { count: 0 };
+      }
+      return { count: 0 };
+    });
     const service = new WebhooksService({
       webhookSubscription: { findMany: subFindMany },
-      webhookDelivery: { create: deliveryCreate, findMany: deliveryFindMany, update: deliveryUpdate },
+      webhookDelivery: { create: deliveryCreate, findMany: deliveryFindMany, update: deliveryUpdate, updateMany: deliveryUpdateMany },
     } as any);
     return { service, deliveries, deliveryCreate };
   }
