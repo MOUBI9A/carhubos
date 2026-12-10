@@ -407,12 +407,18 @@ export class TrustService {
     return updated;
   }
 
-  /** Cross-tenant network feed of active flags (masked identity, agency name only). */
-  async listBlacklist(_agencyId: string) {
+  /**
+   * Cross-tenant network feed of active flags (masked identity, agency name only).
+   * The free-text `details` are the REPORTER's own words and may contain PII
+   * about the flagged person — so only the reporting agency sees them; every
+   * other agency in the network feed gets the structured `reason` instead
+   * (no cross-tenant PII leak).
+   */
+  async listBlacklist(agencyId: string) {
     const entries = await this.prisma.blacklistEntry.findMany({
       where: { status: 'ACTIVE' },
       include: {
-        agency: { select: { name: true, city: true } },
+        agency: { select: { id: true, name: true, city: true } },
         identity: {
           select: { identityMasked: true, identityType: true, globalScore: true },
         },
@@ -424,7 +430,7 @@ export class TrustService {
       id: e.id,
       reason: e.reason,
       severity: e.severity,
-      details: e.details,
+      details: e.agency?.id === agencyId ? e.details : e.reason,
       status: e.status,
       identity: `${e.identity.identityType} ${e.identity.identityMasked}`,
       reportedBy: e.agency?.name ?? 'Agency',
