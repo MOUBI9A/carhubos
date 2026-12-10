@@ -215,3 +215,24 @@ describe('TwilioService.sendWhatsAppMessage — log redaction (R-01)', () => {
     expect(logged).not.toContain(BODY);
   });
 });
+
+describe('TwilioService.sendWhatsAppMessage — no fake send in production (B-012)', () => {
+  it('production + missing credentials returns a failure, not a simulated send', async () => {
+    const { service, create } = setup({
+      TWILIO_ACCOUNT_SID: undefined,
+      NODE_ENV: 'production',
+    });
+    const result = await service.sendWhatsAppMessage('+212612345678', 'hello');
+    expect(result.success).toBe(false);
+    expect(result).not.toMatchObject({ status: 'mock_sent' });
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('non-production + missing credentials still simulates for local dev', async () => {
+    const { service, create } = setup({ TWILIO_ACCOUNT_SID: undefined });
+    const result = await service.sendWhatsAppMessage('+212612345678', 'hello');
+    expect(result.success).toBe(true);
+    expect(result).toMatchObject({ status: 'mock_sent' });
+    expect(create).not.toHaveBeenCalled();
+  });
+});
