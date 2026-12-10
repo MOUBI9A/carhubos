@@ -1,5 +1,5 @@
 import { BookingsService } from './bookings.service';
-import { NotFoundException } from '@nestjs/common';
+import { NotFoundException, ForbiddenException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PricingService } from '../pricing/pricing.service';
 
@@ -350,6 +350,7 @@ describe('BookingsService.create — quote == booking (rate tiers)', () => {
     vehicleClass?: string | null;
     rules?: any[];
     withPricing?: boolean;
+    blockingFlag?: any;
   } = {}) {
     const car = {
       id: 'car-1',
@@ -376,7 +377,7 @@ describe('BookingsService.create — quote == booking (rate tiers)', () => {
       auditLogs: { log: jest.fn().mockResolvedValue(undefined) },
       webhooks: { trigger: jest.fn().mockResolvedValue(undefined) },
       pdfEngine: {},
-      trust: { blockingFlagForCustomer: jest.fn().mockResolvedValue(null) },
+      trust: { blockingFlagForCustomer: jest.fn().mockResolvedValue(opts.blockingFlag ?? null) },
       entitlements: {
         assertOperating: jest.fn().mockResolvedValue(undefined),
         assertWithinLimit: jest.fn().mockResolvedValue(undefined),
@@ -394,7 +395,7 @@ describe('BookingsService.create — quote == booking (rate tiers)', () => {
         ? undefined
         : new PricingService(prisma as any),
     );
-    return { svc, tx, prisma, car };
+    return { svc, tx, prisma, car, services };
   }
 
   const dto = (startDate: string, endDate: string) =>
@@ -484,5 +485,61 @@ describe('BookingsService.create — quote == booking (rate tiers)', () => {
     expect(
       tx.booking.create.mock.calls[0][0].data.totalPrice.toFixed(2),
     ).toBe('2400.00'); // 5 × 480 — defaults, not flat 2000
+  });
+
+  describe('hard trust-block override requires MANAGER/OWNER', () => {
+    const blockingFlag = {
+      id: 'flag-1',
+      reason: 'FRAUD',
+      agency: { name: 'Other Agency' },
+    };
+    const dtoWithOverride = (start: string, end: string) => ({
+      ...dto(start, end),
+      overrideReason: 'VIP customer',
+    });
+
+    it('rejects an AGENT override with 403 and does not create a booking', async () => {
+      const { svc, tx } = makeCreateHarness({ blockingFlag });
+      await expect(
+        svc.create(
+          'agency-1',
+          dtoWithOverride('2026-04-01T10:00:00Z', '2026-04-08T10:00:00Z'),
+          'actor-agent',
+          'AGENT',
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(tx.booking.create).not.toHaveBeenCalled();
+    });
+
+    it('allows a MANAGER override and records TRUST_OVERRIDE with the reason', async () => {
+      const { svc, tx, services } = makeCreateHarness({ blockingFlag });
+      await svc.create(
+        'agency-1',
+        dtoWithOverride('2026-04-01T10:00:00Z', '2026-04-08T10:00:00Z'),
+        'actor-mgr',
+        'MANAGER',
+      );
+      expect(tx.booking.create).toHaveBeenCalled();
+      expect(services.auditLogs.log).toHaveBeenCalledWith(
+        'agency-1',
+        'actor-mgr',
+        'TRUST_OVERRIDE',
+        'CUSTOMER',
+        'cust-1',
+        undefined,
+        expect.objectContaining({ overrideReason: 'VIP customer' }),
+      );
+    });
+
+    it('allows an OWNER override', async () => {
+      const { svc, tx } = makeCreateHarness({ blockingFlag });
+      await svc.create(
+        'agency-1',
+        dtoWithOverride('2026-04-01T10:00:00Z', '2026-04-08T10:00:00Z'),
+        'actor-owne',
+        'OWNER',
+      );
+      expect(tx.booking.create).toHaveBeenCalled();
+    });
   });
 });
