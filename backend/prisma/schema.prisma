@@ -51,6 +51,7 @@ model Agency {
   auditLogs        AuditLog[]
   hubListings      HubListing[]
   webhooks         WebhookSubscription[]
+  webhookDeliveries WebhookDelivery[]
   renterReviews    RenterReview[]
   blacklistEntries BlacklistEntry[]
   memberships      AgencyMembership[]
@@ -690,6 +691,35 @@ model WebhookSubscription {
 
   @@index([agencyId])
   @@index([event])
+}
+
+// 🌐 Durable webhook outbox: one row per (subscription, event) so a failed send
+// is retried with backoff (and dead-lettered) instead of being dropped. Self-
+// contained snapshot (url/secret/event/payload captured at event time) with a
+// nullable subscriptionId for traceability only — NO foreign key, so deleting or
+// editing a subscription never drops queued deliveries. The secret is stored
+// here as in WebhookSubscription (same plaintext classification; the outbox is
+// internal, never exposed to anon/authenticated reads).
+model WebhookDelivery {
+  id             String    @id @default(uuid())
+  subscriptionId String? // traceability only — no FK (see comment)
+  url            String // snapshot of target at event time
+  secret         String? // snapshot of signing secret at event time
+  event          String
+  payload        Json
+  status         String    @default("PENDING") // PENDING | DELIVERED | DEAD
+  attempts       Int       @default(0)
+  nextAttemptAt  DateTime?
+  lastError      String?
+  claimedAt      DateTime? // set while a flushDue sweep owns the row (SENDING)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  agencyId String
+  agency   Agency @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+
+  @@index([status, nextAttemptAt])
+  @@index([agencyId, createdAt])
 }
 
 // 🌐 PILLAR 6: GLOBAL TRUST NETWORK (CROSS-TENANT)

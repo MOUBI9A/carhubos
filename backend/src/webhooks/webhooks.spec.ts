@@ -205,12 +205,46 @@ describe('WebhooksService.trigger — exception safety', () => {
     ).resolves.toBeUndefined();
   });
 
-  it('still fires real subscriptions when the lookup succeeds', async () => {
+  it('still fires real subscriptions when the lookup succeeds (via the outbox)', async () => {
+    const deliveries: any[] = [];
     const findMany = jest
       .fn()
       .mockResolvedValue([{ id: 'sub-1', url: 'https://example.com/hook' }]);
     const service = new WebhooksService({
       webhookSubscription: { findMany },
+      webhookDelivery: {
+        create: jest.fn().mockImplementation(async (args: any) => {
+          const d = { id: 'del-1', status: 'PENDING', attempts: 0, nextAttemptAt: new Date(), ...args.data };
+          deliveries.push(d);
+          return d;
+        }),
+        findMany: jest.fn().mockImplementation(async () =>
+          deliveries.filter((d) => d.status === 'PENDING' && (d.nextAttemptAt == null || d.nextAttemptAt <= new Date())),
+        ),
+        update: jest.fn().mockImplementation(async ({ where, data }: any) => {
+          const d = deliveries.find((x) => x.id === where.id);
+          if (d) Object.assign(d, data);
+          return d;
+        }),
+        updateMany: jest.fn().mockImplementation(async ({ where, data }: any) => {
+          if (where.id) {
+            const d = deliveries.find((x) => x.id === where.id);
+            if (d && d.status === 'PENDING' && (d.attempts ?? 0) < (where.attempts?.lt ?? 8) && (!d.nextAttemptAt || d.nextAttemptAt <= new Date())) {
+              d.status = 'SENDING'; d.claimedAt = data.claimedAt ?? new Date();
+              return { count: 1 };
+            }
+            return { count: 0 };
+          }
+          if (where.status === 'SENDING' && where.claimedAt) {
+            let n = 0;
+            for (const d of deliveries) {
+              if (d.status === 'SENDING' && d.claimedAt && d.claimedAt.getTime() < where.claimedAt.lt.getTime()) { d.status = 'PENDING'; d.claimedAt = null; n++; }
+            }
+            return { count: n };
+          }
+          return { count: 0 };
+        }),
+      },
     } as any);
     const sendSpy = jest
       .spyOn(service as any, 'sendPayload')
@@ -234,13 +268,62 @@ describe('WebhooksService — log redaction (R-05)', () => {
   });
 
   function makeService(subscriptions: any[]) {
-    const findMany = jest.fn().mockResolvedValue(subscriptions);
+    const deliveries: any[] = [];
+    const subFindMany = jest.fn().mockResolvedValue(subscriptions);
+    const deliveryCreate = jest.fn().mockImplementation(async (args: any) => {
+      const d = {
+        id: `del-${deliveries.length + 1}`,
+        status: 'PENDING',
+        attempts: 0,
+        nextAttemptAt: new Date(),
+        ...args.data,
+      };
+      deliveries.push(d);
+      return d;
+    });
+    const deliveryFindMany = jest.fn().mockImplementation(async () => {
+      const now = new Date();
+      return deliveries.filter(
+        (d) =>
+          d.status === 'PENDING' &&
+          (d.nextAttemptAt == null || d.nextAttemptAt <= now),
+      );
+    });
+    const deliveryUpdate = jest.fn().mockImplementation(async ({ where, data }: any) => {
+      const d = deliveries.find((x) => x.id === where.id);
+      if (d) Object.assign(d, data);
+      return d;
+    });
+    const deliveryUpdateMany = jest.fn().mockImplementation(async ({ where, data }: any) => {
+      if (where.id) {
+        const d = deliveries.find((x) => x.id === where.id);
+        if (d && d.status === 'PENDING' && (d.attempts ?? 0) < (where.attempts?.lt ?? 8) && (!d.nextAttemptAt || d.nextAttemptAt <= new Date())) {
+          d.status = 'SENDING'; d.claimedAt = data.claimedAt ?? new Date();
+          return { count: 1 };
+        }
+        return { count: 0 };
+      }
+      if (where.status === 'SENDING' && where.claimedAt) {
+        let n = 0;
+        for (const d of deliveries) {
+          if (d.status === 'SENDING' && d.claimedAt && d.claimedAt.getTime() < where.claimedAt.lt.getTime()) { d.status = 'PENDING'; d.claimedAt = null; n++; }
+        }
+        return { count: n };
+      }
+      return { count: 0 };
+    });
     const service = new WebhooksService({
-      webhookSubscription: { findMany },
+      webhookSubscription: { findMany: subFindMany },
+      webhookDelivery: {
+        create: deliveryCreate,
+        findMany: deliveryFindMany,
+        update: deliveryUpdate,
+        updateMany: deliveryUpdateMany,
+      },
     } as any);
     const logger = { log: jest.fn(), error: jest.fn(), warn: jest.fn() };
     (service as any).logger = logger;
-    return { service, logger };
+    return { service, logger, deliveries };
   }
 
   it('success log reduces the destination URL to scheme + host', async () => {
@@ -271,5 +354,140 @@ describe('WebhooksService — log redaction (R-05)', () => {
     expect(logged).toContain('https://hooks.example.com:8443');
     expect(logged).not.toContain('supersecret123');
     expect(logged).not.toContain('incoming');
+  });
+});
+
+/**
+ * F8 — durable outbox: a failed send must be retried with backoff (and
+ * dead-lettered), never dropped. Covers enqueue (persisted snapshot), the
+ * retry-not-dropped path, dead-lettering after MAX_ATTEMPTS, and retry after
+ * the backoff elapses.
+ */
+describe('WebhooksService outbox (F8 — no dropped deliveries)', () => {
+  function makeOutbox(subs: any[], deliveries: any[] = []) {
+    const subFindMany = jest.fn().mockResolvedValue(subs);
+    const deliveryCreate = jest.fn().mockImplementation(async (args: any) => {
+      const d = { id: `del-${deliveries.length + 1}`, status: 'PENDING', attempts: 0, nextAttemptAt: new Date(), ...args.data };
+      deliveries.push(d);
+      return d;
+    });
+    const deliveryFindMany = jest.fn().mockImplementation(async () => {
+      const now = new Date();
+      return deliveries.filter((d) => d.status === 'PENDING' && (d.nextAttemptAt == null || d.nextAttemptAt <= now));
+    });
+    const deliveryUpdate = jest.fn().mockImplementation(async ({ where, data }: any) => {
+      const d = deliveries.find((x) => x.id === where.id);
+      if (d) {
+        // Resolve Prisma's atomic increment (and plain numeric attempts, which
+        // the service also writes on the failure path) so the in-memory row
+        // reflects the update.
+        if (data.attempts && typeof data.attempts === 'object' && typeof data.attempts.increment === 'number') {
+          d.attempts += data.attempts.increment;
+        } else if (typeof data.attempts === 'number') {
+          d.attempts = data.attempts;
+        }
+        const { attempts, ...rest } = data;
+        Object.assign(d, rest);
+      }
+      return d;
+    });
+    // Atomic claim (PENDING->SENDING) + stale-SENDING reset, mirroring the service.
+    const deliveryUpdateMany = jest.fn().mockImplementation(async ({ where, data }: any) => {
+      if (where.status === 'SENDING' && where.claimedAt) {
+        let n = 0;
+        for (const d of deliveries) {
+          if (d.status === 'SENDING' && d.claimedAt && d.claimedAt.getTime() < where.claimedAt.lt.getTime()) {
+            d.status = 'PENDING'; d.claimedAt = null; n++;
+          }
+        }
+        return { count: n };
+      }
+      if (where.id) {
+        const d = deliveries.find((x) => x.id === where.id);
+        const maxAttempts = where.attempts?.lt ?? 8;
+        const due = !d.nextAttemptAt || d.nextAttemptAt <= new Date();
+        if (d && d.status === 'PENDING' && d.attempts < maxAttempts && due) {
+          d.status = 'SENDING'; d.claimedAt = data.claimedAt ?? new Date();
+          return { count: 1 };
+        }
+        return { count: 0 };
+      }
+      return { count: 0 };
+    });
+    const service = new WebhooksService({
+      webhookSubscription: { findMany: subFindMany },
+      webhookDelivery: { create: deliveryCreate, findMany: deliveryFindMany, update: deliveryUpdate, updateMany: deliveryUpdateMany },
+    } as any);
+    return { service, deliveries, deliveryCreate };
+  }
+
+  it('enqueues a persisted snapshot per subscription and delivers it on flush', async () => {
+    const { service, deliveries, deliveryCreate } = makeOutbox([
+      { id: 'sub-1', url: 'https://example.com/hook', secret: 's3cr3t' },
+    ]);
+    const post = jest.spyOn(axios, 'post').mockResolvedValue({ status: 200 });
+
+    await service.trigger('agency-a', 'BOOKING_CREATED', { id: 'b1' });
+
+    expect(deliveryCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          url: 'https://example.com/hook',
+          secret: 's3cr3t',
+          event: 'BOOKING_CREATED',
+          status: 'PENDING',
+        }),
+      }),
+    );
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(deliveries[0].status).toBe('DELIVERED');
+  });
+
+  it('does NOT drop a failed send — schedules a backoff retry (attempts++, future nextAttemptAt)', async () => {
+    const { service, deliveries } = makeOutbox([
+      { id: 'sub-1', url: 'https://example.com/hook', secret: 's3cr3t' },
+    ]);
+    jest.spyOn(axios, 'post').mockRejectedValue(new Error('endpoint down'));
+
+    await service.trigger('agency-a', 'BOOKING_CREATED', { id: 'b1' });
+
+    const d = deliveries[0];
+    expect(d.status).toBe('PENDING'); // retried, not dropped
+    expect(d.attempts).toBe(1);
+    expect(d.nextAttemptAt.getTime()).toBeGreaterThan(Date.now());
+    expect(d.lastError).toContain('endpoint down');
+  });
+
+  it('dead-letters after MAX_ATTEMPTS instead of looping forever', async () => {
+    const { service, deliveries } = makeOutbox([
+      { id: 'sub-1', url: 'https://example.com/hook', secret: 's3cr3t' },
+    ]);
+    jest.spyOn(axios, 'post').mockRejectedValue(new Error('down'));
+
+    await service.trigger('agency-a', 'BOOKING_CREATED', { id: 'b1' });
+    // force due each sweep so the backoff doesn't block progress to DEAD
+    for (let i = 0; i < 10 && deliveries[0].status === 'PENDING'; i++) {
+      deliveries[0].nextAttemptAt = new Date(Date.now() - 1000);
+      await service.flushDue();
+    }
+    expect(deliveries[0].status).toBe('DEAD');
+    expect(deliveries[0].attempts).toBe(8); // MAX_ATTEMPTS
+  });
+
+  it('retries a due failed delivery once its backoff elapses', async () => {
+    const { service, deliveries } = makeOutbox([
+      { id: 'sub-1', url: 'https://example.com/hook', secret: 's3cr3t' },
+    ]);
+    jest.spyOn(axios, 'post').mockRejectedValueOnce(new Error('down')); // first attempt fails
+    await service.trigger('agency-a', 'BOOKING_CREATED', { id: 'b1' });
+    expect(deliveries[0].status).toBe('PENDING');
+    expect(deliveries[0].attempts).toBe(1);
+
+    deliveries[0].nextAttemptAt = new Date(Date.now() - 1000); // backoff elapsed
+    jest.spyOn(axios, 'post').mockResolvedValueOnce({ status: 200 }); // now succeeds
+    await service.flushDue();
+
+    expect(deliveries[0].status).toBe('DELIVERED');
+    expect(deliveries[0].attempts).toBe(2);
   });
 });
