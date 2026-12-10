@@ -80,23 +80,26 @@ export class ContractsService {
   }
 
   async sign(agencyId: string, id: string, signatureData: string) {
-    const contract = await this.prisma.contract.findFirst({
-      where: { id, agencyId },
-      select: { id: true, status: true },
+    // Atomic conditional transition: only a SENT contract in this agency can be
+    // signed. A concurrent second sign affects 0 rows (already SIGNED) ->
+    // rejected, so the last writer cannot overwrite the first signature, and a
+    // DRAFT cannot be signed directly (must be SENT first).
+    const { count } = await this.prisma.contract.updateMany({
+      where: { id, agencyId, status: 'SENT' },
+      data: { signatureData, signedAt: new Date(), status: 'SIGNED' },
     });
-    if (!contract) throw new NotFoundException('Contract not found');
-    if (contract.status === 'SIGNED') {
-      throw new ConflictException('Contract is already signed');
+    if (count === 0) {
+      const current = await this.prisma.contract.findFirst({
+        where: { id, agencyId },
+        select: { id: true, status: true },
+      });
+      if (!current) throw new NotFoundException('Contract not found');
+      if (current.status === 'SIGNED') {
+        throw new ConflictException('Contract is already signed');
+      }
+      throw new ConflictException('Only a sent contract can be signed');
     }
-
-    return this.prisma.contract.update({
-      where: { id },
-      data: {
-        signatureData,
-        signedAt: new Date(),
-        status: 'SIGNED',
-      },
-    });
+    return this.prisma.contract.findFirst({ where: { id, agencyId } });
   }
 
   async findOne(agencyId: string, id: string) {
