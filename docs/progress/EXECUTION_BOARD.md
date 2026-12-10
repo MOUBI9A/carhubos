@@ -28,6 +28,10 @@ This board is the canonical work queue. Strategy belongs in the master plan; exa
 
 Allowed statuses: `NOT_STARTED`, `READY`, `IN_PROGRESS`, `BLOCKED`, `REVIEW`, `DONE`, `DEFERRED`.
 
+## Open webhooks reliability PRs (gated B-009, not merged)
+- `fix/webhook-secret-required` → PR #108: require a signing secret on subscribe (F7).
+- `fix/webhook-durable-outbox` → PR #111: durable outbox so failed deliveries are retried/backoff/dead-lettered, not dropped (F8). 48/48 webhooks tests + tsc clean; schema + migration included.
+
 ## Phase gates
 
 | Phase | Goal | Status | Entry dependency | Exit evidence |
