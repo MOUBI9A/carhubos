@@ -12,12 +12,13 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { AiVisionService } from './ai-vision.service';
 import { AuthGuard } from '../auth/auth.guard';
 import { CapabilitiesGuard } from '../common/guards/capabilities.guard';
+import { AgencyContextGuard } from '../common/guards/agency-context.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { RequireCapabilities } from '../common/decorators/require-capabilities.decorator';
 import { AnalyzeVehicleDto } from './dto/analyze-vehicle.dto';
 
 @Controller('ai-vision')
-@UseGuards(AuthGuard, CapabilitiesGuard)
+@UseGuards(AuthGuard, CapabilitiesGuard, AgencyContextGuard)
 export class AiVisionController {
   constructor(private readonly aiVisionService: AiVisionService) {}
 

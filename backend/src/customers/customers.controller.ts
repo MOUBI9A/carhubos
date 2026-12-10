@@ -18,6 +18,7 @@ import {
 import { BlacklistCustomerDto } from './dto/blacklist-customer.dto';
 import { AuthGuard } from '../auth/auth.guard';
 import { CapabilitiesGuard } from '../common/guards/capabilities.guard';
+import { AgencyContextGuard } from '../common/guards/agency-context.guard';
 import { RequireCapabilities } from '../common/decorators/require-capabilities.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 
@@ -26,7 +27,7 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 // `customer.manage`. This is DISTINCT from the renter's global RenterDocument
 // vault, which is reachable only via an active ConsentGrant (see ConsentService).
 @Controller('customers')
-@UseGuards(AuthGuard, CapabilitiesGuard)
+@UseGuards(AuthGuard, CapabilitiesGuard, AgencyContextGuard)
 export class CustomersController {
   constructor(private readonly customersService: CustomersService) {}
 
