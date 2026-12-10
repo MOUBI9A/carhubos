@@ -1,4 +1,5 @@
 import { NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { AnalyticsService } from './analytics.service';
 
 /**
@@ -174,6 +175,32 @@ describe('AnalyticsService — ROI tenant boundary (F1)', () => {
       // Only the 1 elapsed day should count, not the 11-day full span.
       expect(result.totalRentedDays).toBe(1);
       expect(result.totalFleetDays).toBe(30);
+    });
+  });
+
+  describe('getFinancialPulse — Decimal accumulation (codex finding #10)', () => {
+    function makePulsePrisma(payments: any[]) {
+      return { payment: { findMany: jest.fn().mockResolvedValue(payments) } };
+    }
+
+    it('sums each month in Decimal (cents-accurate) and returns rounded numbers', async () => {
+      // Values that would drift with float accumulation (0.1 + 0.2 = 0.30000000000000004).
+      const payments = [
+        { amount: new Prisma.Decimal('0.10'), date: new Date('2026-01-05') },
+        { amount: new Prisma.Decimal('0.20'), date: new Date('2026-01-20') },
+        { amount: new Prisma.Decimal('1000.00'), date: new Date('2026-02-10') },
+        { amount: new Prisma.Decimal('0.30'), date: new Date('2026-02-15') },
+      ];
+      const svc = new AnalyticsService(makePulsePrisma(payments) as any);
+
+      const result = await svc.getFinancialPulse(AGENCY_A);
+      const jan = result.find((r: any) => r.name === 'Jan');
+      const feb = result.find((r: any) => r.name === 'Feb');
+
+      expect(jan).toBeDefined();
+      expect(feb).toBeDefined();
+      expect(jan!.revenue).toBe(0.3); // 0.10 + 0.20 = 0.30, exact
+      expect(feb!.revenue).toBe(1000.3); // 1000.00 + 0.30, no float drift
     });
   });
 });
