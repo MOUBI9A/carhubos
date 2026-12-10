@@ -304,5 +304,21 @@ describe('ConsentService', () => {
       expect(storage.createSignedUrl).toHaveBeenCalledWith('renter-documents/renter-1/cin.jpg');
       expect(result.url).toBe('https://signed.example/x');
     });
+
+    // #8: revocation cannot individually invalidate an issued signed URL, so the
+    // post-revoke window is the TTL — kept short (60s, was 300s).
+    it('returns a short-TTL (60s) signed URL (codex finding #8)', async () => {
+      const prisma = makePrisma();
+      prisma.consentGrant.findFirst.mockResolvedValue({ id: 'g1', scope: ['CIN_FRONT'] });
+      prisma.renterDocument.findFirst.mockResolvedValue({
+        storagePath: 'renter-documents/renter-1/cin.jpg',
+      });
+      const storage = makeStorage();
+      const svc = new ConsentService(prisma as any, storage as any);
+
+      const result = await svc.getConsentedDocumentDownloadUrl('agency-1', 'renter-1', 'cin-doc');
+
+      expect(result.expiresInSeconds).toBe(60); // was 300
+    });
   });
 });
