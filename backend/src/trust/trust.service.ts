@@ -369,6 +369,18 @@ export class TrustService {
     if (!customer) throw new NotFoundException('Customer not found');
     const identity = await this.resolveIdentityForCustomer(customer);
 
+    // F6: a supplied bookingId must belong to the caller's agency — it is
+    // stored on the cross-tenant BlacklistEntry, so a foreign bookingId would
+    // link this report to another agency's booking. Verify before the write.
+    if (dto.bookingId) {
+      const booking = await this.prisma.booking.findFirst({
+        where: { id: dto.bookingId, agencyId },
+      });
+      if (!booking) {
+        throw new NotFoundException('Booking not found for this agency');
+      }
+    }
+
     const entry = await this.prisma.blacklistEntry.create({
       data: {
         reason: dto.reason,
