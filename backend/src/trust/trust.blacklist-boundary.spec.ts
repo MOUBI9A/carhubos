@@ -71,12 +71,26 @@ describe('TrustService.blockingFlagForCustomer — severity boundary', () => {
     expect(await svc.blockingFlagForCustomer('agency-a', 'c1')).toBeNull();
   });
 
-  it('the blocking query excludes expired flags (expiresAt > now)', async () => {
+  it('the blocking query keeps permanent (null expiry) and future flags, drops expired', async () => {
     const prisma = makePrisma(CUSTOMER, []);
     const svc = new TrustService(prisma as any);
     await svc.blockingFlagForCustomer('agency-a', 'c1');
     const where = prisma.blacklistEntry.findMany.mock.calls[0][0].where;
     expect(where.status).toBe('ACTIVE');
-    expect(where.expiresAt.gt).toBeInstanceOf(Date);
+    // A permanent flag (expiresAt null) must still block; only actually-expired ones drop out.
+    expect(where.OR).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ expiresAt: null }),
+        expect.objectContaining({ expiresAt: { gt: expect.any(Date) } }),
+      ]),
+    );
+  });
+
+  it('a permanent blacklist flag (no expiresAt) still blocks until the sweep expires it', async () => {
+    const prisma = makePrisma(CUSTOMER, [
+      { severity: 'HIGH', agency: { name: 'X' }, expiresAt: null },
+    ]);
+    const svc = new TrustService(prisma as any);
+    expect(await svc.blockingFlagForCustomer('agency-a', 'c1')).not.toBeNull();
   });
 });

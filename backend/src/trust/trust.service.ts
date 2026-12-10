@@ -112,7 +112,7 @@ export class TrustService {
           where: { identityId, status: 'PUBLISHED' },
         }),
         tx.blacklistEntry.findMany({
-          where: { identityId, status: 'ACTIVE', expiresAt: { gt: new Date() } },
+          where: { identityId, status: 'ACTIVE', OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] },
         }),
       ]);
 
@@ -199,7 +199,7 @@ export class TrustService {
         orderBy: { createdAt: 'desc' },
       }),
       this.prisma.blacklistEntry.findMany({
-        where: { identityId: identity.id, status: 'ACTIVE', expiresAt: { gt: new Date() } },
+        where: { identityId: identity.id, status: 'ACTIVE', OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] },
         include: { agency: { select: { name: true, city: true } } },
         orderBy: { createdAt: 'desc' },
       }),
@@ -316,7 +316,7 @@ export class TrustService {
     if (!customer) return null;
     const identity = await this.resolveIdentityForCustomer(customer);
     const flags = await this.prisma.blacklistEntry.findMany({
-      where: { identityId: identity.id, status: 'ACTIVE', expiresAt: { gt: new Date() } },
+      where: { identityId: identity.id, status: 'ACTIVE', OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] },
       include: { agency: { select: { name: true, city: true } } },
     });
     if (!this.isHardBlock(flags)) return null;
@@ -410,7 +410,7 @@ export class TrustService {
   /** Cross-tenant network feed of active flags (masked identity, agency name only). */
   async listBlacklist(_agencyId: string) {
     const entries = await this.prisma.blacklistEntry.findMany({
-      where: { status: 'ACTIVE', expiresAt: { gt: new Date() } },
+      where: { status: 'ACTIVE', OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] },
       include: {
         agency: { select: { name: true, city: true } },
         identity: {
