@@ -320,9 +320,13 @@ describe('WebhooksService outbox (F8 — no dropped deliveries)', () => {
     const deliveryUpdate = jest.fn().mockImplementation(async ({ where, data }: any) => {
       const d = deliveries.find((x) => x.id === where.id);
       if (d) {
-        // Resolve Prisma's atomic increment so the in-memory row reflects it.
+        // Resolve Prisma's atomic increment (and plain numeric attempts, which
+        // the service also writes on the failure path) so the in-memory row
+        // reflects the update.
         if (data.attempts && typeof data.attempts === 'object' && typeof data.attempts.increment === 'number') {
           d.attempts += data.attempts.increment;
+        } else if (typeof data.attempts === 'number') {
+          d.attempts = data.attempts;
         }
         const { attempts, ...rest } = data;
         Object.assign(d, rest);
