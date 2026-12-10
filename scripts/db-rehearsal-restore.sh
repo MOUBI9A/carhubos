@@ -56,18 +56,30 @@ echo "   dump: $(basename "$DUMP") ($(du -h "$DUMP" | cut -f1))"
 echo "== [5/7] restore dump into dst (scripts/db-restore.sh, ALLOW_DB_RESTORE=YES) =="
 DATABASE_URL="$DB2_URL" ALLOW_DB_RESTORE=YES bash "$REPO_ROOT/scripts/db-restore.sh" "$DUMP" | tail -1
 
-echo "== [6/7] integrity smoke on restored DB =="
+echo "== [6/7] rollback/forward-repair: destructive change on src, then restore the backup over it =="
+psql "$DB1_URL" -q -c 'DELETE FROM "User" WHERE id='"'"'u1'"'"';'
+U1_BAD=$(psql "$DB1_URL" -tAc "select count(*) from \"User\" where id='u1';")
+echo "   destructive change applied: u1=$U1_BAD (expect 0)"
+DATABASE_URL="$DB1_URL" ALLOW_DB_RESTORE=YES bash "$REPO_ROOT/scripts/db-restore.sh" "$DUMP" | tail -1
+U1_RECOVERED=$(psql "$DB1_URL" -tAc "select count(*) from \"User\" where id='u1';")
+AGENCY_RECOVERED=$(psql "$DB1_URL" -tAc "select count(*) from \"Agency\" where id='ag1';")
+echo "   after restore: u1=$U1_RECOVERED ag1=$AGENCY_RECOVERED (expect 1/1)"
+
+echo "== [7/7] integrity smoke on restored dst + src rollback recovery =="
 TABLES=$(psql "$DB2_URL" -tAc "select count(*) from information_schema.tables where table_schema='public' and table_type='BASE TABLE';")
 RLS=$(psql "$DB2_URL" -tAc "select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind='r' and c.relrowsecurity;")
 AGENCY=$(psql "$DB2_URL" -tAc "select count(*) from \"Agency\" where id='ag1';")
 USER=$(psql "$DB2_URL" -tAc "select count(*) from \"User\" where id='u1';")
-echo "   tables=$TABLES  rls_enabled_tables=$RLS  agency_ag1=$AGENCY  user_u1=$USER"
+echo "   dst: tables=$TABLES rls=$RLS ag1=$AGENCY u1=$USER"
 FAIL=0
 [ "$TABLES" -gt 0 ] || { echo "   FAIL: no tables restored"; FAIL=1; }
-[ "$AGENCY" = "1" ] || { echo "   FAIL: fixture agency missing"; FAIL=1; }
-[ "$USER" = "1" ] || { echo "   FAIL: fixture user missing"; FAIL=1; }
+[ "$AGENCY" = "1" ] || { echo "   FAIL: fixture agency missing (dst)"; FAIL=1; }
+[ "$USER" = "1" ] || { echo "   FAIL: fixture user missing (dst)"; FAIL=1; }
 [ "$RLS" -ge 11 ] || { echo "   FAIL: RLS tables < 11 after restore"; FAIL=1; }
+[ "$U1_BAD" = "0" ] || { echo "   FAIL: destructive change not applied (setup)"; FAIL=1; }
+[ "$U1_RECOVERED" = "1" ] || { echo "   FAIL: src not recovered (rollback failed)"; FAIL=1; }
+[ "$AGENCY_RECOVERED" = "1" ] || { echo "   FAIL: src agency not recovered"; FAIL=1; }
 
 echo "== result =="
-if [ "$FAIL" = "0" ]; then echo "   PASS: restore complete, data + RLS intact"; else echo "   FAIL"; fi
+if [ "$FAIL" = "0" ]; then echo "   PASS: restore + rollback/forward-repair complete, data + RLS intact"; else echo "   FAIL"; fi
 exit "$FAIL"

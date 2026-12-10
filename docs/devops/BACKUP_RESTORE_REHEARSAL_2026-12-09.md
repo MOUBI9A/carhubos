@@ -12,21 +12,24 @@ exposed). Production was never touched.
 
 Steps (`scripts/db-rehearsal-restore.sh`):
 
-1. `initdb` a temporary cluster on an ephemeral port/socket.
+1. Start a throwaway Postgres 17 container on an ephemeral port/socket.
 2. `prisma migrate deploy` the real schema into `carhub_src`.
 3. Insert fixtures (`Agency ag1`, `User u1`).
 4. `scripts/db-backup.sh` (custom format, compress 9, `--no-owner/--no-privileges`,
    archive verified with `pg_restore --list`, retention prune).
 5. `scripts/db-restore.sh` into a fresh `carhub_dst` with `ALLOW_DB_RESTORE=YES`
    (the guard that refuses destructive restores by default).
-6. Integrity smoke on the restored DB: table count, RLS-enabled table count,
-   fixture row presence.
+6. Rollback/forward-repair: `DELETE` a fixture user from `src` (simulating a
+   post-backup destructive change), then restore the pre-change backup over
+   `src` and verify the destructive change is reverted (user back, agency intact).
+7. Integrity smoke: dst table/RLS/fixture counts AND src post-recovery counts.
 
 ## Observed result
 
 ```
-tables=45  rls_enabled_tables=11  agency_ag1=1  user_u1=1
-PASS: restore complete, data + RLS intact
+dst:  tables=45  rls_enabled_tables=11  agency_ag1=1  user_u1=1
+rollback: destructive change applied u1=0 -> after restore u1=1 ag1=1
+PASS: restore + rollback/forward-repair complete, data + RLS intact
 ```
 
 - Backup archive created and verified readable before being called successful.
@@ -36,6 +39,9 @@ PASS: restore complete, data + RLS intact
   after restore (34 tables remain unprotected — consistent with the P1-05 review:
   RLS on 11/45).
 - Fixture data (Agency/User) survived the round-trip.
+- **Rollback/forward-repair works:** a destructive post-backup change (DELETE of
+  fixture user `u1`) was fully reverted by restoring the pre-change backup, and
+  the agency fixture survived it.
 - End-to-end wall time for the whole rehearsal (cluster init + schema apply +
   backup + restore + smoke) was **~4.6s** on this small dataset; the
   backup→restore of the ~128 KB dump completes in seconds.
