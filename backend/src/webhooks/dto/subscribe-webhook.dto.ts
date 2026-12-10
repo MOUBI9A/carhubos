@@ -112,8 +112,7 @@ export class SubscribeWebhookDto {
   @IsIn(WEBHOOK_EVENTS)
   event!: (typeof WEBHOOK_EVENTS)[number];
 
-  @IsOptional()
   @IsString()
   @MaxLength(256)
-  secret?: string;
+  secret: string;
 }
