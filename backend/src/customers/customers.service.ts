@@ -107,6 +107,11 @@ export class CustomersService {
             car: {
               select: { id: true, brand: true, model: true, licensePlate: true, imageUrl: true },
             },
+            // What went wrong on earlier rentals, so the desk knows before the next one.
+            accidents: {
+              orderBy: { occurredAt: 'desc' },
+              select: { id: true, occurredAt: true, severity: true, status: true, description: true, estimatedCost: true },
+            },
           },
         },
         documents: { orderBy: { createdAt: 'desc' } },

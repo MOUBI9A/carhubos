@@ -1,4 +1,5 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { RemindersService } from '../reminders/reminders.service';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';
 import { TwilioService } from '../integrations/twilio/twilio.service';
@@ -33,6 +34,8 @@ export class AutomationsService {
     private notifications: NotificationsService,
     private trust: TrustService,
     private engine: AutomationEngine,
+    // Optional so the unit specs that build this by hand keep compiling.
+    private reminders?: RemindersService,
   ) {}
 
   private readonly lastCatchUp = new Map<string, number>();
@@ -54,6 +57,30 @@ export class AutomationsService {
     } catch (err) {
       this.logger.error(`Catch-up for agency ${agencyId} failed: ${(err as Error).message}`);
     }
+    // Emails can be slow; the page does not wait for them.
+    void this.reminders?.run(agencyId);
+  }
+
+  private lastDaily = 0;
+
+  /**
+   * Everything that must happen once a day even when nobody opens CarHub. Called
+   * every morning by the hosting timer, which also wakes the server up. Calling it
+   * again does no harm: every task and every email is made once.
+   */
+  async daily(): Promise<{ ran: boolean; papers: number; returns: number }> {
+    if (Date.now() - this.lastDaily < CATCH_UP_EVERY_MS) return { ran: false, papers: 0, returns: 0 };
+    this.lastDaily = Date.now();
+    await this.handleOverdueReturns();
+    await this.handleDocumentExpiryChecks();
+    await this.handleBlacklistExpiry();
+    const sent = (await this.reminders?.run()) ?? { papers: 0, returns: 0 };
+    return { ran: true, ...sent };
+  }
+
+  @Cron(CronExpression.EVERY_HOUR)
+  runReminders() {
+    return this.reminders?.run();
   }
 
   // ── Agency-configurable rules (CRUD) ──────────────────────────────────────

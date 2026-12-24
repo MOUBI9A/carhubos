@@ -1,5 +1,6 @@
 import { Controller, Get, Post, Body, Param, UseGuards } from '@nestjs/common';
 import { MaintenanceService } from './maintenance.service';
+import { LocksService } from '../locks/locks.service';
 import { PredictiveMaintenanceService } from './predictive/predictive-maintenance.service';
 import { CreateMaintenanceDto } from './dto/maintenance.dto';
 import { AuthGuard } from '../auth/auth.guard';
@@ -17,11 +18,13 @@ export class MaintenanceController {
   constructor(
     private readonly maintenanceService: MaintenanceService,
     private readonly predictiveService: PredictiveMaintenanceService,
+    private readonly locks: LocksService,
   ) {}
 
   @Post()
   @RequireCapabilities('fleet.manage')
-  create(@CurrentUser() user: any, @Body() dto: CreateMaintenanceDto) {
+  async create(@CurrentUser() user: any, @Body() dto: CreateMaintenanceDto) {
+    await this.locks.assertFree(user, dto.carId, 'edit');
     return this.maintenanceService.create(user.agencyId, dto);
   }
 

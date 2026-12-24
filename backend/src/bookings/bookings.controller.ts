@@ -1,5 +1,8 @@
 import { Controller, Get, Post, Body, Param, Query, UseGuards, Patch, Res } from '@nestjs/common';
 import { BookingsService } from './bookings.service';
+import { ExtensionsService } from './extensions.service';
+import { AnswerExtensionDto } from './dto/extension.dto';
+import { LocksService } from '../locks/locks.service';
 import { AutomationsService } from '../automations/automations.service';
 import { CreateBookingDto, UpdateBookingStatusDto } from './dto/bookings.dto';
 import { CaptureDepositDto, UpdateDepositDto } from './dto/deposit.dto';
@@ -15,16 +18,22 @@ export class BookingsController {
   constructor(
     private readonly bookingsService: BookingsService,
     private readonly automations: AutomationsService,
+    private readonly extensions: ExtensionsService,
+    private readonly locks: LocksService,
   ) {}
 
   @Post()
   @RequireCapabilities('booking.create')
-  create(@CurrentUser() user: any, @Body() createBookingDto: CreateBookingDto) {
-    return this.bookingsService.create(
+  async create(@CurrentUser() user: any, @Body() createBookingDto: CreateBookingDto) {
+    // While a colleague is booking this car, nobody else can take it.
+    await this.locks.assertFree(user, createBookingDto.carId, 'booking');
+    const booking = await this.bookingsService.create(
       user.agencyId,
       createBookingDto,
       user.id,
     );
+    await this.locks.release(user, createBookingDto.carId, 'booking');
+    return booking;
   }
 
   @Get()
@@ -78,6 +87,13 @@ export class BookingsController {
     @Body() dto: UpdateBookingStatusDto,
   ) {
     return this.bookingsService.updateStatus(user.agencyId, id, dto.status, user.id);
+  }
+
+  /** Yes or no to a client who asks to keep the car longer. */
+  @Patch(':id/extension')
+  @RequireCapabilities('booking.manage')
+  answerExtension(@CurrentUser() user: any, @Param('id') id: string, @Body() dto: AnswerExtensionDto) {
+    return this.extensions.answer(user.agencyId, id, dto.accept, user.id);
   }
 
   /** Set deposit amount while still PENDING (contract-time capture). */

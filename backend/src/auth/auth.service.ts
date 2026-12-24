@@ -70,6 +70,8 @@ export class AuthService {
             subscriptionTier: DEFAULT_PLAN_KEY,
             onboardingStatus: 'NOT_STARTED',
             onboardingCurrentStep: 1,
+            // Automatic emails use the language the owner signed up in.
+            emailLanguage: locale,
           },
         });
         agencyId = agency.id;

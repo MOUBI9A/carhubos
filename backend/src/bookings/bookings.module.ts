@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { BookingsService } from './bookings.service';
 import { BookingsController } from './bookings.controller';
+import { ExtensionsService } from './extensions.service';
 import { AutomationsModule } from '../automations/automations.module';
 
 @Module({
@@ -8,9 +9,9 @@ import { AutomationsModule } from '../automations/automations.module';
   // AutomationsModule imports only NotificationsModule) so BOOKING_CREATED can
   // fire user automation rules.
   imports: [AutomationsModule],
-  providers: [BookingsService],
+  providers: [BookingsService, ExtensionsService],
   controllers: [BookingsController],
   // The renter portal sends online requests through the same create() rules.
-  exports: [BookingsService],
+  exports: [BookingsService, ExtensionsService],
 })
 export class BookingsModule {}

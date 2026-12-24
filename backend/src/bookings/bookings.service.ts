@@ -144,7 +144,6 @@ export class BookingsService {
     // A REQUESTED booking still reserves the car for these dates — it must
     // block conflicting requests, not just APPROVED/ACTIVE ones, otherwise
     // two pending requests for the same dates can both later be approved.
-    // TODO(Phase 2): add DB-level overlap exclusion constraint on Postgres
     const overlappingBooking = await this.prisma.booking.findFirst({
       where: {
         carId,
@@ -189,6 +188,19 @@ export class BookingsService {
       if (deposit.lt(0)) {
         throw new BadRequestException('depositAmount cannot be negative.');
       }
+
+      // The check above can be a moment old. Hold the car and look again, so two
+      // people saving at the same second can never both get it.
+      await tx.$queryRaw`SELECT "id" FROM "Car" WHERE "id" = ${carId} FOR UPDATE`;
+      const taken = await tx.booking.findFirst({
+        where: {
+          carId,
+          status: { in: ['REQUESTED', 'APPROVED', 'ACTIVE', 'OVERDUE'] },
+          ...sameDaysWhere(start, end),
+        },
+        select: { id: true },
+      });
+      if (taken) throw new ConflictException('Car is already booked for these dates.');
 
       const b = await tx.booking.create({
         data: {
@@ -293,6 +305,11 @@ export class BookingsService {
         customer: true,
         // Finance UI needs invoice ids/status for partial payment recording.
         invoices: { select: { id: true, amount: true, status: true, taxAmount: true } },
+        // A client waiting for more days: shown on the booking until somebody answers.
+        extensions: {
+          where: { status: 'PENDING' },
+          select: { id: true, newEndDate: true, extraPrice: true },
+        },
       },
       orderBy: { createdAt: 'desc' },
     };
@@ -346,8 +363,8 @@ export class BookingsService {
       // flipping to APPROVED/ACTIVE. Closes the check-then-act race where
       // two overlapping REQUESTED bookings for the same car both get
       // approved concurrently.
-      // TODO(Phase 2): add DB-level overlap exclusion constraint on Postgres
       if (status === 'APPROVED' || status === 'ACTIVE') {
+        await tx.$queryRaw`SELECT "id" FROM "Car" WHERE "id" = ${booking.carId} FOR UPDATE`;
         const conflictingBooking = await tx.booking.findFirst({
           where: {
             carId: booking.carId,

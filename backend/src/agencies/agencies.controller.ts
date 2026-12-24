@@ -11,7 +11,7 @@ import { CapabilitiesGuard } from '../common/guards/capabilities.guard';
 import { RequireCapabilities } from '../common/decorators/require-capabilities.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { AllowIncompleteOnboarding } from '../common/decorators/allow-incomplete-onboarding.decorator';
-import { IsOptional, IsString, IsEmail, MaxLength } from 'class-validator';
+import { IsBoolean, IsIn, IsOptional, IsString, IsEmail, IsUrl, MaxLength, ValidateIf } from 'class-validator';
 
 class UpdateAgencyDto {
   @IsOptional()
@@ -34,6 +34,23 @@ class UpdateAgencyDto {
   @IsOptional()
   @IsString()
   website?: string;
+
+  /** Language of the automatic emails. */
+  @IsOptional()
+  @IsIn(['fr', 'ar', 'en'])
+  emailLanguage?: string;
+
+  /** The website where this agency renews its car insurance; empty removes it. */
+  @IsOptional()
+  @ValidateIf((o: UpdateAgencyDto) => o.insuranceUrl !== '')
+  @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
+  @MaxLength(300)
+  insuranceUrl?: string;
+
+  /** Email the client two days before the car comes back. */
+  @IsOptional()
+  @IsBoolean()
+  remindClients?: boolean;
 }
 
 /**

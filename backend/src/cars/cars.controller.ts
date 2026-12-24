@@ -1,5 +1,6 @@
 import { Controller, Get, Post, Body, Param, Patch, Delete, Query, UseGuards } from '@nestjs/common';
 import { CarsService } from './cars.service';
+import { LocksService } from '../locks/locks.service';
 import { CreateCarDto, ListCarsQueryDto, UpdateCarDto } from './dto/cars.dto';
 import { AuthGuard } from '../auth/auth.guard';
 import { CapabilitiesGuard } from '../common/guards/capabilities.guard';
@@ -10,7 +11,10 @@ import { AllowIncompleteOnboarding } from '../common/decorators/allow-incomplete
 @Controller('cars')
 @UseGuards(AuthGuard, CapabilitiesGuard)
 export class CarsController {
-  constructor(private readonly carsService: CarsService) {}
+  constructor(
+    private readonly carsService: CarsService,
+    private readonly locks: LocksService,
+  ) {}
 
   @AllowIncompleteOnboarding()
   @Post()
@@ -34,13 +38,15 @@ export class CarsController {
 
   @Patch(':id')
   @RequireCapabilities('fleet.manage')
-  update(@CurrentUser() user: any, @Param('id') id: string, @Body() updateCarDto: UpdateCarDto) {
+  async update(@CurrentUser() user: any, @Param('id') id: string, @Body() updateCarDto: UpdateCarDto) {
+    await this.locks.assertFree(user, id, 'edit');
     return this.carsService.update(user.agencyId, id, updateCarDto, user.id);
   }
 
   @Delete(':id')
   @RequireCapabilities('fleet.manage')
-  remove(@CurrentUser() user: any, @Param('id') id: string) {
+  async remove(@CurrentUser() user: any, @Param('id') id: string) {
+    await this.locks.assertFree(user, id, 'edit');
     return this.carsService.remove(user.agencyId, id, user.id);
   }
 }

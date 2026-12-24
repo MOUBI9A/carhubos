@@ -440,13 +440,13 @@ export class GuardianService {
     this.assertRevision(report, revision);
     if (
       side === 'CUSTOMER' &&
-      (kind !== 'DAMAGE' ||
+      (!['DAMAGE', 'VIDEO'].includes(kind) ||
         !['CUSTOMER_REVIEW', 'CORRECTIONS_PENDING', 'DISPUTED'].includes(
           report.status,
         ))
     ) {
       throw new ConflictException(
-        'Customer may add damage photos only during review.',
+        'Customer may add photos and videos only during review.',
       );
     }
     // Never allow new baseline evidence while the customer is approving a

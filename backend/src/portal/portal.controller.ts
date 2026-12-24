@@ -16,6 +16,8 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { RenterGuard } from './guards/renter.guard';
 import { PortalService } from './portal.service';
 import { PortalBookingsService } from './portal-bookings.service';
+import { ExtensionsService } from '../bookings/extensions.service';
+import { AskExtensionDto } from '../bookings/dto/extension.dto';
 import { RequestBookingDto } from './dto/request-booking.dto';
 import { ConsentService } from '../consent/consent.service';
 import { UsersService } from '../users/users.service';
@@ -39,6 +41,7 @@ export class PortalController {
     private readonly consentService: ConsentService,
     private readonly usersService: UsersService,
     private readonly portalBookings: PortalBookingsService,
+    private readonly extensions: ExtensionsService,
   ) {}
 
   @Get('me')
@@ -105,6 +108,12 @@ export class PortalController {
   @Post('bookings')
   requestBooking(@CurrentUser() user: any, @Body() dto: RequestBookingDto) {
     return this.portalBookings.request(user.id, dto);
+  }
+
+  /** Ask to keep the car longer. The agency says yes or no. */
+  @Post('bookings/:id/extension')
+  askExtension(@CurrentUser() user: any, @Param('id') id: string, @Body() dto: AskExtensionDto) {
+    return this.extensions.ask(user.id, id, dto.newEndDate);
   }
 
   @Get('notifications')

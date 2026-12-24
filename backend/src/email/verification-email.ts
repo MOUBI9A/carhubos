@@ -1,3 +1,7 @@
+import { escapeHtml, renderEmail } from './layout';
+
+export { escapeHtml };
+
 /**
  * The "confirm your email" message, in the language the visitor uses on the site.
  * Same rule as the website: French first, Arabic is right-to-left.
@@ -6,15 +10,6 @@ export type EmailLocale = 'fr' | 'ar' | 'en';
 
 export function toEmailLocale(value: unknown): EmailLocale {
   return value === 'ar' || value === 'en' ? value : 'fr';
-}
-
-export function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
 }
 
 interface LinkEmailCopy {
@@ -94,7 +89,7 @@ const RESET_COPY: Record<EmailLocale, LinkEmailCopy> = {
  * The name is typed by a stranger and this mail goes out under our domain, so it
  * is one short word only: no links, no line breaks, no sentence of their own.
  */
-function safeFirstName(fullName: string): string {
+export function safeFirstName(fullName: string): string {
   const first = (fullName || '').trim().split(/\s+/)[0] || '';
   return /^[\p{L}\p{M}'’-]{1,40}$/u.test(first) ? first : '';
 }
@@ -107,81 +102,19 @@ export function buildResetEmail(fullName: string, url: string, locale: EmailLoca
   return buildLinkEmail(RESET_COPY[locale], fullName, url, locale);
 }
 
-/** One short message with one button: the look of every CarHub email. */
 function buildLinkEmail(
   c: LinkEmailCopy,
   fullName: string,
   link: string,
   locale: EmailLocale,
 ): { subject: string; text: string; html: string } {
-  const hello = c.hello(safeFirstName(fullName));
-  const url = escapeHtml(link);
-  const rtl = locale === 'ar';
-  const dir = rtl ? 'rtl' : 'ltr';
-  const start = rtl ? 'right' : 'left';
-  const font = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
-
-  const text = [
-    hello,
-    '',
-    c.body,
-    '',
+  return renderEmail(locale, {
+    subject: c.subject,
+    title: c.title,
+    lines: [c.hello(safeFirstName(fullName)), c.body],
+    button: c.button,
     link,
-    '',
-    c.footer,
-    '',
-    'CarHub',
-  ].join('\n');
-
-  const html = `<!DOCTYPE html>
-<html lang="${locale}" dir="${dir}">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>${escapeHtml(c.subject)}</title>
-</head>
-<body style="margin:0;padding:0;background-color:#f4f2ee;font-family:${font};">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f4f2ee;">
-    <tr>
-      <td align="center" style="padding:32px 16px;">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" dir="${dir}" style="max-width:520px;background-color:#ffffff;border:1px solid #e6e1d8;border-radius:16px;">
-          <tr>
-            <td align="${start}" style="padding:28px 32px 0 32px;">
-              <table role="presentation" cellpadding="0" cellspacing="0" border="0" dir="ltr">
-                <tr>
-                  <td align="center" valign="middle" width="36" height="36" style="width:36px;height:36px;background-color:#171513;border-radius:9px;color:#e3bd57;font-size:20px;font-weight:700;line-height:36px;">C</td>
-                  <td style="padding-left:10px;font-size:18px;font-weight:700;color:#171513;">CarHub</td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-          <tr>
-            <td align="${start}" style="padding:24px 32px 0 32px;">
-              <h1 style="margin:0 0 16px 0;font-size:22px;line-height:1.3;font-weight:700;color:#171513;">${escapeHtml(c.title)}</h1>
-              <p style="margin:0 0 8px 0;font-size:16px;line-height:1.6;color:#3b3733;">${escapeHtml(hello)}</p>
-              <p style="margin:0 0 24px 0;font-size:16px;line-height:1.6;color:#3b3733;">${escapeHtml(c.body)}</p>
-              <table role="presentation" cellpadding="0" cellspacing="0" border="0">
-                <tr>
-                  <td style="background-color:#6d3fc4;border-radius:10px;">
-                    <a href="${url}" style="display:inline-block;padding:14px 28px;font-size:16px;font-weight:600;color:#ffffff;text-decoration:none;">${escapeHtml(c.button)}</a>
-                  </td>
-                </tr>
-              </table>
-              <p style="margin:28px 0 0 0;font-size:13px;line-height:1.6;color:#6d675f;">${escapeHtml(c.linkHint)}</p>
-              <p dir="ltr" style="margin:4px 0 0 0;font-size:13px;line-height:1.6;word-break:break-all;text-align:${start};"><a href="${url}" style="color:#6d3fc4;">${url}</a></p>
-            </td>
-          </tr>
-          <tr>
-            <td align="${start}" style="padding:24px 32px 28px 32px;">
-              <p style="margin:0;padding-top:16px;border-top:1px solid #e6e1d8;font-size:13px;line-height:1.6;color:#6d675f;">${escapeHtml(c.footer)}</p>
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>`;
-
-  return { subject: c.subject, text, html };
+    after: { label: c.linkHint, text: link, link },
+    footer: c.footer,
+  });
 }

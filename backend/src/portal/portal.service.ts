@@ -181,8 +181,14 @@ export class PortalService {
         endDate: true,
         totalPrice: true,
         createdAt: true,
+        extensions: {
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+          select: { id: true, status: true, newEndDate: true, extraPrice: true },
+        },
         car: {
           select: {
+            pricePerDay: true,
             id: true,
             brand: true,
             model: true,
