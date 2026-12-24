@@ -65,7 +65,7 @@ export default function BillingPage() {
             {t('billing')}
           </h1>
           <p className="mt-1.5 text-sm text-text-muted">
-            Your CarHub subscription, usage &amp; invoices
+            {tx("Your CarHub subscription, usage & invoices")}
           </p>
         </div>
       </header>
@@ -104,9 +104,7 @@ function BillingBody({ data }: { data: BillingSnapshot }) {
         <div className="flex items-start gap-3">
           <Sparkles className="w-5 h-5 text-info shrink-0 mt-0.5" />
           <p className="text-sm text-text-muted leading-relaxed">
-            You&apos;re on the <span className="font-semibold text-foreground">CarHub beta</span> — every plan is
-            free while we build. Your plan limits and features below are already live; billing starts
-            when the beta ends. To change your plan, just reach out.
+            {tx("You're on the")} <span className="font-semibold text-foreground">{tx("CarHub beta")}</span> {tx("— every plan is free while we build. Your plan limits and features below are already live; billing starts when the beta ends. To change your plan, just reach out.")}
           </p>
         </div>
       </Card>
@@ -128,7 +126,7 @@ function BillingBody({ data }: { data: BillingSnapshot }) {
           <p className="text-sm text-text-muted font-medium mt-1">
             {data.priceMonthly > 0 ? (
               <>
-                <span className="font-mono tabular text-foreground">{fmtMoney(data.priceMonthly)}</span> / month
+                <span className="font-mono tabular text-foreground">{fmtMoney(data.priceMonthly)}</span> {tx("/ month")}
               </>
             ) : (
               'Free during beta'
@@ -136,7 +134,7 @@ function BillingBody({ data }: { data: BillingSnapshot }) {
           </p>
           {trial !== null && (
             <p className="text-xs text-text-muted mt-3">
-              {trial > 0 ? `Trial ends in ${trial} day${trial !== 1 ? 's' : ''} (${fmtDate(data.trialEndsAt)})` : 'Trial ended'}
+              {trial > 0 ? `Trial ends in ${trial} day${trial !== 1 ? 's' : ''} (${fmtDate(data.trialEndsAt)})` : tx("Trial ended")}
             </p>
           )}
           <div className="mt-6 pt-6 border-t border-hairline space-y-2">
@@ -156,7 +154,7 @@ function BillingBody({ data }: { data: BillingSnapshot }) {
             <div>
               <CardTitle>{tx("What you use now")}</CardTitle>
               <CardDescription className="normal-case tracking-normal text-text-muted font-medium text-xs mt-1">
-                How much of your plan you&apos;re using right now.
+                {tx("How much of your plan you're using right now.")}
               </CardDescription>
             </div>
           </CardHeader>

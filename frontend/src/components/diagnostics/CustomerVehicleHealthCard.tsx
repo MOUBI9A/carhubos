@@ -15,6 +15,7 @@ import {
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import api from '@/lib/api';
+import { useTx } from '@/i18n/tx';
 
 export interface CustomerHealthData {
   overallRating: 'HEALTHY' | 'ATTENTION_NEEDED' | 'CRITICAL_ACTION_REQUIRED';
@@ -52,6 +53,7 @@ export function CustomerVehicleHealthCard({
   sessionId: string;
   canPerform: boolean;
 }) {
+  const tx = useTx();
   const t = useTranslations('diagnostics');
   const [data, setData] = useState<CustomerHealthData | null>(null);
   const [loading, setLoading] = useState(false);
@@ -81,7 +83,7 @@ export function CustomerVehicleHealthCard({
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-danger/10 text-danger border border-danger/20">
             <ShieldAlert className="h-3.5 w-3.5" />
-            Critical Action
+            {tx("Critical Action")}
           </span>
         );
       case 'ATTENTION':
@@ -89,14 +91,14 @@ export function CustomerVehicleHealthCard({
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-warning/10 text-warning border border-warning/20">
             <AlertTriangle className="h-3.5 w-3.5" />
-            Attention Needed
+            {tx("Attention Needed")}
           </span>
         );
       default:
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-success/10 text-success border border-success/20">
             <ShieldCheck className="h-3.5 w-3.5" />
-            Healthy
+            {tx("Healthy")}
           </span>
         );
     }
@@ -108,10 +110,10 @@ export function CustomerVehicleHealthCard({
         <div>
           <h3 className="font-semibold flex items-center gap-2">
             <HelpCircle className="h-4 w-4 text-metal" />
-            Customer Vehicle Health View
+            {tx("Customer Vehicle Health View")}
           </h3>
           <p className="mt-1 text-xs text-text-muted">
-            Evidence-grounded, layman-translated health assessment with zero false precision
+            {tx("Evidence-grounded, layman-translated health assessment with zero false precision")}
           </p>
         </div>
         <Button
@@ -120,7 +122,7 @@ export function CustomerVehicleHealthCard({
           onClick={fetchSummary}
           disabled={loading}
         >
-          {loading ? 'Translating...' : isOpen ? 'Refresh Health Card' : 'View Health Card'}
+          {loading ? tx("Translating...") : isOpen ? tx("Refresh Health Card") : tx("View Health Card")}
         </Button>
       </div>
 
@@ -139,7 +141,7 @@ export function CustomerVehicleHealthCard({
             }`}
           >
             <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-              <span className="text-sm font-medium">Driveability & Overall Health:</span>
+              <span className="text-sm font-medium">{tx("Driveability & Overall Health:")}</span>
               {getStatusBadge(data.overallRating)}
             </div>
             <p className="text-sm text-text-muted mt-1 leading-relaxed">
@@ -147,7 +149,7 @@ export function CustomerVehicleHealthCard({
             </p>
             <div className="mt-3 flex items-center gap-4 text-xs text-text-muted">
               <span className="flex items-center gap-1">
-                <Clock className="h-3.5 w-3.5 text-metal" /> Urgency: <strong>{data.urgency}</strong>
+                <Clock className="h-3.5 w-3.5 text-metal" /> {tx("Urgency:")} <strong>{data.urgency}</strong>
               </span>
               <span className="flex items-center gap-1">
                 {data.canDrive ? (
@@ -155,7 +157,7 @@ export function CustomerVehicleHealthCard({
                 ) : (
                   <AlertTriangle className="h-3.5 w-3.5 text-danger" />
                 )}
-                Safe to drive: <strong>{data.canDrive ? 'Yes' : 'No (Stop Driving)'}</strong>
+                {tx("Safe to drive:")} <strong>{data.canDrive ? tx("Yes") : tx("No (Stop Driving)")}</strong>
               </span>
             </div>
           </div>
@@ -163,7 +165,7 @@ export function CustomerVehicleHealthCard({
           {/* Subsystems Breakdown Grid */}
           <div>
             <h4 className="text-xs font-semibold text-text-muted mb-3">
-              Monitored Systems Breakdown
+              {tx("Monitored Systems Breakdown")}
             </h4>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {data.subsystems.map((sub) => (
@@ -191,26 +193,26 @@ export function CustomerVehicleHealthCard({
           {/* Plain-Language Customer Q&A */}
           <div className="p-4 rounded-xl border border-hairline bg-surface-raised space-y-4">
             <h4 className="text-sm font-semibold flex items-center gap-2">
-              <Wrench className="h-4 w-4 text-metal" /> Plain-Language Explanation for Owner
+              <Wrench className="h-4 w-4 text-metal" /> {tx("Plain-Language Explanation for Owner")}
             </h4>
 
             <div className="grid gap-4 sm:grid-cols-2 text-xs">
               <div>
-                <strong className="block text-text-muted mb-1">What happened?</strong>
+                <strong className="block text-text-muted mb-1">{tx("What happened?")}</strong>
                 <p className="leading-relaxed">{data.qAndA.whatHappened}</p>
               </div>
               <div>
-                <strong className="block text-text-muted mb-1">What needs to be repaired?</strong>
+                <strong className="block text-text-muted mb-1">{tx("What needs to be repaired?")}</strong>
                 <p className="leading-relaxed">{data.qAndA.whatNeedsRepair}</p>
               </div>
               <div>
-                <strong className="block text-text-muted mb-1">What happens if ignored?</strong>
+                <strong className="block text-text-muted mb-1">{tx("What happens if ignored?")}</strong>
                 <p className="leading-relaxed text-warning">{data.qAndA.whatHappensIfIgnored}</p>
               </div>
               <div>
-                <strong className="block text-text-muted mb-1">Estimated duration & cost:</strong>
+                <strong className="block text-text-muted mb-1">{tx("Estimated duration & cost:")}</strong>
                 <p className="leading-relaxed">
-                  Time: {data.qAndA.estimatedRepairDuration} | Est. Cost: {data.qAndA.estimatedCostRangeMad}
+                  {tx("Time:")} {data.qAndA.estimatedRepairDuration} {tx("| Est. Cost:")} {data.qAndA.estimatedCostRangeMad}
                 </p>
               </div>
             </div>
@@ -219,11 +221,11 @@ export function CustomerVehicleHealthCard({
           {/* Provenance Badge */}
           <div className="flex flex-wrap items-center justify-between text-xs text-text-muted pt-2 border-t border-hairline">
             <span>
-              Evidence basis: <strong>{data.provenance.dtcCount} DTC(s)</strong> (
+              {tx("Evidence basis:")} <strong>{data.provenance.dtcCount} {tx("DTC(s)")}</strong> (
               {data.provenance.dtcCodes.join(', ') || 'None'})
             </span>
             <span>
-              Status: <strong>{data.provenance.confidence}</strong>
+              {tx("Status:")} <strong>{data.provenance.confidence}</strong>
             </span>
           </div>
         </div>

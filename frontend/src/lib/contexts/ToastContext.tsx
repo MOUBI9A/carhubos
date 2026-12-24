@@ -12,10 +12,8 @@ import {
   TrendingUp
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import arMessages from '../../../messages/ar.json';
-import enMessages from '../../../messages/en.json';
-import frMessages from '../../../messages/fr.json';
 import { defaultLocale, isLocale, LOCALE_COOKIE, type Locale } from '@/i18n/config';
+import { isOurText, translate } from '@/i18n/tx';
 
 type ToastType = 'success' | 'danger' | 'warning' | 'info' | 'pulse';
 
@@ -32,35 +30,6 @@ interface ToastContextType {
 
 const ToastContext = createContext<ToastContextType | undefined>(undefined);
 
-const TOAST_KEYS: Record<string, string> = {
-  'Missing Fields': 'missingFields',
-  'Registration Failed': 'registrationFailed',
-  'Booking Confirmed': 'bookingConfirmed',
-  'Booking Failed': 'bookingFailed',
-  'All Clear': 'allClear',
-  'Task Created': 'taskCreated',
-  'Invalid Dates': 'invalidDates',
-  'Customer Required': 'customerRequired',
-  'Renter Blocked': 'renterBlocked',
-  'Deploying Booking': 'deployingBooking',
-  'Customer Registered': 'customerRegistered',
-  'Load Failed': 'loadFailed',
-  Failed: 'failed',
-  'Action Failed': 'actionFailed',
-  'Search Failed': 'searchFailed',
-  'Input Required': 'inputRequired',
-  'Listing Created': 'listingCreated',
-  'B2B Request Sent': 'b2bRequestSent',
-  'Contract Ready': 'contractReady',
-  'Status Updated': 'statusUpdated',
-  'Save Failed': 'saveFailed',
-  'Update Failed': 'updateFailed',
-  'Deletion Blocked': 'deleteFailed',
-  'Inspection Recorded': 'inspectionRecorded',
-};
-
-const catalogs = { fr: frMessages, ar: arMessages, en: enMessages } as const;
-
 function currentLocale(): Locale {
   if (typeof document === 'undefined') return defaultLocale;
   const value = document.cookie
@@ -70,27 +39,27 @@ function currentLocale(): Locale {
   return isLocale(value) ? value : defaultLocale;
 }
 
-function translateToast(locale: Locale, text: string): string {
-  const key = TOAST_KEYS[text];
-  return key ? catalogs[locale].toast[key as keyof typeof frMessages.toast] : text;
-}
-
-function translateCommon(locale: Locale, key: 'close'): string {
-  return catalogs[locale].common[key];
+/**
+ * Error details often come straight from the server, in technical English. Readers of
+ * French or Arabic get a plain sentence instead; English readers see the detail.
+ */
+function readable(type: ToastType, text: string, locale: Locale): string {
+  if (!text || isOurText(text)) return translate(text, locale);
+  const raw = type === 'danger' && locale !== 'en' && /^[\x20-\x7e]+$/.test(text) && /[a-z]{3,} [a-z]{2,}/i.test(text);
+  return raw ? translate('Check the details and try again.', locale) : text;
 }
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
 
   const showToast = useCallback((type: ToastType, title: string, message: string) => {
-    const id = Math.random().toString(36).substr(2, 9);
+    const id = Math.random().toString(36).slice(2, 11);
     const locale = currentLocale();
-    setToasts((prev) => [...prev, {
-      id,
-      type,
-      title: translateToast(locale, title),
-      message,
-    }]);
+    setToasts((prev) => [
+      // Never more than three at once, or they cover the page.
+      ...prev.slice(-2),
+      { id, type, title: translate(title, locale), message: readable(type, message, locale) },
+    ]);
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
     }, 5000);
@@ -103,7 +72,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      <div className="fixed bottom-8 end-8 z-[200] flex flex-col gap-4 w-[calc(100vw-4rem)] max-w-sm pointer-events-none">
+      <div aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-20 z-[200] flex flex-col gap-3 sm:inset-x-auto sm:end-6 sm:w-96 lg:bottom-6">
         <AnimatePresence>
           {toasts.map((toast) => (
             <motion.div
@@ -114,7 +83,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               className="pointer-events-auto"
             >
               <div className={cn(
-                "glass p-5 rounded-2xl flex gap-4 shadow-2xl relative overflow-hidden",
+                "relative flex gap-3 overflow-hidden rounded-2xl border border-hairline bg-popover p-4 ps-5 shadow-lg",
                 "before:absolute before:start-0 before:top-0 before:bottom-0 before:w-1",
                 toast.type === 'danger' ? 'before:bg-danger' : 
                 toast.type === 'success' ? 'before:bg-success' : 
@@ -133,12 +102,12 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                   {toast.type === 'pulse' && <Zap className="w-5 h-5 animate-pulse" />}
                 </div>
                 <div className="flex-1">
-                  <h4 className="text-sm font-semibold text-white tracking-tight">{toast.title}</h4>
+                  <h4 className="text-sm font-semibold text-foreground">{toast.title}</h4>
                   <p className="text-xs text-text-muted mt-0.5 leading-relaxed font-medium">{toast.message}</p>
                 </div>
                 <button 
                   onClick={() => removeToast(toast.id)}
-                  aria-label={translateCommon(currentLocale(), 'close')}
+                  aria-label={translate('Close', currentLocale())}
                   className="p-1 hover:bg-foreground/5 rounded-lg transition-colors h-fit"
                 >
                   <X className="w-4 h-4 text-text-faint" />

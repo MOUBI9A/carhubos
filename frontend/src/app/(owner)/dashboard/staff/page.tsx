@@ -35,6 +35,8 @@ import {
   DEFAULT_ROLE_STYLE,
   type StaffMember,
 } from './capabilities';
+import { useTx } from '@/i18n/tx';
+import { ROLE, word } from '@/lib/words';
 
 const inputCls =
   'w-full bg-surface border border-hairline rounded-xl px-4 py-3 text-sm text-foreground outline-none focus:border-primary transition-colors placeholder:text-text-faint';
@@ -55,6 +57,7 @@ function errorMessage(err: any, fallback: string) {
 }
 
 export default function StaffPage() {
+  const tx = useTx();
   const t = useTranslations('ownerPages');
   const { showToast } = useToast();
   const { data: staff, isLoading, error, refetch } = useStaff();
@@ -86,7 +89,7 @@ export default function StaffPage() {
       showToast(
         'success',
         'Staff Member Added',
-        `${createForm.name.trim()} can now sign in with the assigned capabilities.`,
+        createForm.name.trim(),
       );
       closeAddModal();
       refetch();
@@ -140,7 +143,7 @@ export default function StaffPage() {
       await api.patch(`/agency/staff/${editingMember.userId}/capabilities`, {
         capabilities: Array.from(editCaps),
       });
-      showToast('success', 'Capabilities Updated', `${editingMember.name}'s access has been updated.`);
+      showToast('success', 'Capabilities Updated', editingMember.name);
       closeEdit();
       refetch();
     } catch (err: any) {
@@ -176,7 +179,7 @@ export default function StaffPage() {
     setIsRemoving(true);
     try {
       await api.delete(`/agency/staff/${removingMember.userId}`);
-      showToast('info', 'Staff Removed', `${removingMember.name}'s access has been revoked.`);
+      showToast('info', 'Staff Removed', removingMember.name);
       setRemovingMember(null);
       refetch();
     } catch (err: any) {
@@ -281,7 +284,7 @@ export default function StaffPage() {
                     <p className="text-sm font-medium text-foreground truncate">{member.name}</p>
                     <Badge variant="outline" className="gap-1.5 shrink-0">
                       <span className={cn('w-1.5 h-1.5 rounded-full', style.dot)} aria-hidden />
-                      {member.rolePreset}
+                      {tx(word(ROLE, member.rolePreset))}
                     </Badge>
                   </div>
                   <p className="text-xs text-text-muted mt-0.5 truncate">{member.email}</p>
@@ -290,16 +293,16 @@ export default function StaffPage() {
                     <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                       {visibleCaps.map((cap) => (
                         <Badge key={cap} variant="outline" className="font-normal text-text-muted">
-                          {CAPABILITY_LABELS[cap] ?? cap}
+                          {tx(CAPABILITY_LABELS[cap] ?? cap)}
                         </Badge>
                       ))}
                       {overflowCaps.length > 0 && (
                         <Badge
                           variant="outline"
                           className="font-normal text-text-faint"
-                          title={overflowCaps.map((cap) => CAPABILITY_LABELS[cap] ?? cap).join(', ')}
+                          title={overflowCaps.map((cap) => tx(CAPABILITY_LABELS[cap] ?? cap)).join(', ')}
                         >
-                          +{overflowCaps.length} more
+                          +{overflowCaps.length} {tx("more")}
                         </Badge>
                       )}
                     </div>
@@ -315,7 +318,7 @@ export default function StaffPage() {
                   </Button>
                   <button
                     onClick={() => setRemovingMember(member)}
-                    aria-label={`Remove ${member.name}`}
+                    aria-label={`${tx('Remove')} ${member.name}`}
                     className="p-2.5 text-text-faint hover:text-danger hover:bg-danger/10 rounded-xl transition-colors"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -390,7 +393,7 @@ export default function StaffPage() {
             >
               {CREATE_STAFF_PRESETS.map((preset) => (
                 <option key={preset} value={preset}>
-                  {preset}
+                  {tx(word(ROLE, preset))}
                 </option>
               ))}
             </select>
@@ -428,7 +431,7 @@ export default function StaffPage() {
               ) : (
                 <ShieldCheck className="w-4 h-4 me-2" />
               )}
-              {isSavingCaps ? 'Saving...' : 'Save capabilities'}
+              {isSavingCaps ? tx("Saving...") : tx("Save capabilities")}
             </Button>
           </>
         }
@@ -445,7 +448,7 @@ export default function StaffPage() {
                     onClick={() => applyPreset(preset)}
                     className="px-3 py-1.5 rounded-lg border border-hairline bg-surface text-xs font-medium text-text-muted hover:border-primary/50 hover:text-primary transition-colors"
                   >
-                    {preset}
+                    {tx(word(ROLE, preset))}
                   </button>
                 ))}
                 <button
@@ -461,7 +464,7 @@ export default function StaffPage() {
             <div className="space-y-5">
               {CAPABILITY_GROUPS.map((group) => (
                 <div key={group.title}>
-                  <p className={labelCls}>{group.title}</p>
+                  <p className={labelCls}>{tx(group.title)}</p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {group.capabilities.map((cap) => {
                       const checked = editCaps.has(cap);
@@ -499,7 +502,7 @@ export default function StaffPage() {
                               checked ? 'text-foreground' : 'text-text-muted',
                             )}
                           >
-                            {CAPABILITY_LABELS[cap]}
+                            {tx(CAPABILITY_LABELS[cap])}
                           </span>
                         </label>
                       );
@@ -510,8 +513,7 @@ export default function StaffPage() {
             </div>
 
             <p className="text-xs text-text-faint">
-              {editCaps.size} of {AGENCY_CAPABILITIES.length} capabilities selected. You can only grant capabilities
-              you hold yourself.
+              {editCaps.size} {tx("of")} {AGENCY_CAPABILITIES.length} {tx("capabilities selected. You can only grant capabilities you hold yourself.")}
             </p>
           </div>
         )}
@@ -529,17 +531,16 @@ export default function StaffPage() {
             <div className="p-4 bg-danger/10 border border-danger/20 rounded-2xl flex items-start gap-4">
               <AlertTriangle className="w-5 h-5 text-danger shrink-0 mt-0.5" />
               <p className="text-xs text-text-muted leading-relaxed">
-                <span className="text-foreground font-medium">{removingMember.name}</span> ({removingMember.email}) will
-                permanently lose access to this agency. This cannot be undone.
+                <span className="text-foreground font-medium">{removingMember.name}</span> ({removingMember.email}{tx(") will permanently lose access to this agency. This cannot be undone.")}
               </p>
             </div>
             <div className="flex gap-3">
               <Button variant="outline" className="flex-1" onClick={() => setRemovingMember(null)}>
-                Cancel
+                {tx("Cancel")}
               </Button>
               <Button variant="danger" className="flex-1" onClick={handleConfirmRemove} disabled={isRemoving}>
                 {isRemoving ? <Loader2 className="w-4 h-4 me-2 animate-spin" /> : <Trash2 className="w-4 h-4 me-2" />}
-                {isRemoving ? 'Removing...' : 'Remove staff'}
+                {isRemoving ? tx("Removing...") : tx("Remove staff")}
               </Button>
             </div>
           </div>

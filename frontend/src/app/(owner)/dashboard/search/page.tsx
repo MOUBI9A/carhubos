@@ -201,7 +201,7 @@ export default function SearchPage() {
         <EmptyState
           icon={SearchX}
           title={t('noMatchesFound')}
-          description={`No matches found for "${query}" in ${activeCategory === 'all' ? 'any category' : activeCategory}.`}
+          description={tx('Check the spelling, or search a name, a phone number or a plate.')}
           action={
             <Button variant="outline" size="sm" onClick={() => { setQuery(''); setResults(null); }}>
               {t('clearSearch')}
@@ -213,7 +213,7 @@ export default function SearchPage() {
           {/* Summary */}
           <div className="flex items-center justify-between px-1">
             <span className="eyebrow">
-              {totalShown} {totalShown !== 1 ? t('results') : t('result')} for &ldquo;{query}&rdquo;
+              {totalShown} {totalShown !== 1 ? t('results') : t('result')} {tx("for \"")}{query}&rdquo;
             </span>
           </div>
 
@@ -244,7 +244,7 @@ export default function SearchPage() {
                         </Badge>
                       </div>
                       <p className="text-xs text-text-muted mt-0.5">
-                        <span className="font-mono tabular">{car.licensePlate}</span> · <span className="font-mono tabular">{car.pricePerDay.toLocaleString()}</span> MAD/day
+                        <span className="font-mono tabular">{car.licensePlate}</span> · <span className="font-mono tabular">{car.pricePerDay.toLocaleString()}</span> {tx("MAD/day")}
                       </p>
                     </div>
                     <ArrowRight className="w-4 h-4 text-primary opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />

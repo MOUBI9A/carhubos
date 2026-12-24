@@ -114,7 +114,8 @@ describe('BookingsService.updateStatus — late fee', () => {
     const paymentArg = tx.payment.create.mock.calls[0][0].data;
     expect(paymentArg.amount.toNumber()).toBe(900); // 3 days late * 300 MAD/day
     expect(paymentArg.type).toBe('INCOME');
-    expect(paymentArg.status).toBe('VERIFIED');
+    // Owed, not yet received: it waits in "To check" until the client pays.
+    expect(paymentArg.status).toBe('PENDING');
     expect(paymentArg.invoiceId).toBe('inv-1');
     expect(paymentArg.reference).toMatch(/Late fee/);
 

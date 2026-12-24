@@ -45,7 +45,7 @@ const label = (t: string) => TAG_LABELS[t] ?? t.replace(/_/g, ' ');
 
 function Stars({ score }: { score: number }) {
   return (
-    <div className="flex gap-0.5" aria-label={`${score} out of 5`}>
+    <div className="flex gap-0.5" aria-label={`${score} / 5`}>
       {Array.from({ length: 5 }).map((_, i) => (
         <Star
           key={i}
@@ -122,7 +122,7 @@ export function RiskAssessmentPanel({
         </span>
         <span className="text-xs font-medium text-text-faint">
           {assessment.status === 'NEW'
-            ? 'No network match — new identity'
+            ? tx("No network match — new identity")
             : `Matched across ${assessment.agencyCount} ${assessment.agencyCount === 1 ? 'agency' : 'agencies'}`}
         </span>
       </div>
@@ -132,7 +132,7 @@ export function RiskAssessmentPanel({
         <div className="rounded-2xl border border-danger/30 bg-danger/10 p-4" role="alert">
           <div className="flex items-center justify-between gap-2 mb-1.5">
             <h4 className="text-[13px] font-semibold text-danger">
-              Active flag — {label(assessment.flags[0].reason)}
+              {tx("Active flag —")} {label(assessment.flags[0].reason)}
             </h4>
             <span className="eyebrow text-danger px-2 py-0.5 rounded border border-danger/30 bg-danger/10">
               {assessment.flags[0].severity}
@@ -140,8 +140,8 @@ export function RiskAssessmentPanel({
           </div>
           <p className="text-xs text-text-muted leading-relaxed">{assessment.flags[0].details}</p>
           <div className="flex gap-3 mt-2 flex-wrap eyebrow">
-            <span>Reported by {assessment.flags[0].agencyName}{assessment.flags[0].agencyCity ? ` · ${assessment.flags[0].agencyCity}` : ''}</span>
-            {assessment.flags[0].evidenceCount > 0 && <span className="text-danger">Evidence ({assessment.flags[0].evidenceCount})</span>}
+            <span>{tx("Reported by")} {assessment.flags[0].agencyName}{assessment.flags[0].agencyCity ? ` · ${assessment.flags[0].agencyCity}` : ''}</span>
+            {assessment.flags[0].evidenceCount > 0 && <span className="text-danger">{tx("Evidence (")}{assessment.flags[0].evidenceCount})</span>}
           </div>
         </div>
       )}
@@ -201,7 +201,7 @@ export function RiskAssessmentPanel({
       {assessment.history.length > 0 && (
         <div>
           <p className="eyebrow mb-2">{tx('Last rentals')}</p>
-          <div className="flex gap-1" role="img" aria-label="Rental history">
+          <div className="flex gap-1" role="img" aria-label={tx("Rental history")}>
             {assessment.history.map((h, i) => (
               <span
                 key={i}

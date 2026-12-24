@@ -5,10 +5,23 @@ import { TwilioService } from '../integrations/twilio/twilio.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { TrustService } from '../trust/trust.service';
 import { AutomationEngine } from './automation-engine.service';
+import { dayKey } from '../analytics/day';
 import {
   CreateAutomationDto,
   UpdateAutomationDto,
 } from './dto/automations.dto';
+
+/** How the papers are called in a task the team reads. */
+const PAPER_NAME: Record<string, string> = {
+  INSURANCE: 'insurance',
+  TECHNICAL_INSPECTION: 'technical inspection',
+  VISITE_TECHNIQUE: 'technical inspection',
+  VIGNETTE: 'road tax',
+  CARTE_GRISE: 'registration card',
+};
+
+/** The hosting puts a quiet server to sleep, so timers alone can miss a check. */
+const CATCH_UP_EVERY_MS = 10 * 60_000;
 
 @Injectable()
 export class AutomationsService {
@@ -22,14 +35,31 @@ export class AutomationsService {
     private engine: AutomationEngine,
   ) {}
 
+  private readonly lastCatchUp = new Map<string, number>();
+
+  /**
+   * Runs the "always on" checks for one agency when somebody of the team opens
+   * CarHub, at most once every ten minutes. The timers below do the same for all
+   * agencies, but only while the server is awake. Never throws: a page must open
+   * even when a check fails.
+   */
+  async catchUp(agencyId: string | null | undefined): Promise<void> {
+    if (!agencyId) return;
+    const last = this.lastCatchUp.get(agencyId) ?? 0;
+    if (Date.now() - last < CATCH_UP_EVERY_MS) return;
+    this.lastCatchUp.set(agencyId, Date.now());
+    try {
+      await this.handleOverdueReturns(agencyId);
+      await this.handleDocumentExpiryChecks(agencyId);
+    } catch (err) {
+      this.logger.error(`Catch-up for agency ${agencyId} failed: ${(err as Error).message}`);
+    }
+  }
+
   // ── Agency-configurable rules (CRUD) ──────────────────────────────────────
   // Every query is scoped by the caller's agencyId (from the JWT, never the
   // body); a cross-tenant id makes updateMany/deleteMany affect 0 rows → 404
-  // (CLAUDE.md §5.1). Execution: the @Cron handlers below now evaluate these
-  // rows via AutomationEngine.runTrigger for the DOCUMENT_EXPIRING_7D and
-  // RETURN_OVERDUE_2H triggers (safe CREATE_MAINTENANCE_TASK dispatch; other
-  // actions deferred). Request-path triggers (e.g. BOOKING_CREATED) are the next
-  // increment — the engine is Prisma-only + exported, ready to inject there.
+  // (CLAUDE.md §5.1). The checks below run these rows through AutomationEngine.
 
   async findAll(agencyId: string) {
     return this.prisma.automationRule.findMany({
@@ -81,7 +111,11 @@ export class AutomationsService {
   }
 
   @Cron(CronExpression.EVERY_DAY_AT_MIDNIGHT)
-  async handleDocumentExpiryChecks() {
+  runDocumentExpiryChecks() {
+    return this.handleDocumentExpiryChecks();
+  }
+
+  async handleDocumentExpiryChecks(agencyId?: string) {
     this.logger.log('Running automated document expiry checks...');
 
     const nextWeek = new Date();
@@ -90,7 +124,9 @@ export class AutomationsService {
     const expiringSoon = await this.prisma.carDocument.findMany({
       where: {
         expiryDate: { lte: nextWeek },
-        status: 'VALID',
+        // Papers flagged EXPIRING_SOON (30 days before) still need this reminder.
+        status: { in: ['VALID', 'EXPIRING_SOON'] },
+        ...(agencyId ? { car: { agencyId } } : {}),
       },
       include: { car: { include: { agency: true } } },
     });
@@ -100,17 +136,26 @@ export class AutomationsService {
         `Document ${doc.type} for car ${doc.car.licensePlate} is expiring soon!`,
       );
 
-      // 1. Create an automated task for employees
-      const title = `Renew ${doc.type}`;
+      // 1. Create an automated task for employees, once per paper and per car.
+      const paper = PAPER_NAME[doc.type] ?? doc.type.toLowerCase().replace(/_/g, ' ');
+      const day = doc.expiryDate.toISOString().slice(0, 10);
+      const title = `Renew the ${paper} — ${doc.car.licensePlate}`;
       const existingTask = await this.prisma.task.findFirst({
-        where: { agencyId: doc.car.agencyId, title, status: { in: ['PENDING', 'IN_PROGRESS'] } },
+        where: {
+          agencyId: doc.car.agencyId,
+          title,
+          OR: [
+            { status: { in: ['PENDING', 'IN_PROGRESS'] } },
+            { createdAt: { gte: new Date(Date.now() - 30 * 86_400_000) } },
+          ],
+        },
         select: { id: true },
       });
       if (!existingTask) {
         await this.prisma.task.create({
           data: {
             title,
-            description: `Car: ${doc.car.brand} ${doc.car.model} (${doc.car.licensePlate}). Expiry: ${doc.expiryDate.toLocaleDateString()}`,
+            description: `${doc.car.brand} ${doc.car.model} (${doc.car.licensePlate}) — ${day}`,
             priority: 'HIGH',
             status: 'PENDING',
             agencyId: doc.car.agencyId,
@@ -122,9 +167,13 @@ export class AutomationsService {
       // user rules — tenant-scoped + dedup'd inside the engine; placed before the
       // phone-gated send below so it runs even for agencies with no WhatsApp).
       await this.engine.runTrigger(doc.car.agencyId, 'DOCUMENT_EXPIRING_7D', {
-        subject: doc.car.licensePlate,
-        detail: `${doc.type} on ${doc.car.brand} ${doc.car.model} (${doc.car.licensePlate}) expires ${doc.expiryDate.toLocaleDateString()}.`,
+        subject: `${doc.car.brand} ${doc.car.model} (${doc.car.licensePlate}), ${paper}`,
+        detail: day,
+        onceInDays: 30,
       });
+
+      // The message below goes out once, together with the new task.
+      if (existingTask) continue;
 
       // 3. BP Pillar D: Send real WhatsApp nudge to the Agency Owner
       const daysLeft = Math.ceil((doc.expiryDate.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
@@ -150,18 +199,26 @@ export class AutomationsService {
   }
 
   @Cron(CronExpression.EVERY_HOUR)
-  async handleOverdueReturns() {
+  runOverdueReturns() {
+    return this.handleOverdueReturns();
+  }
+
+  async handleOverdueReturns(agencyId?: string) {
     this.logger.log('Checking for overdue returns...');
 
     const now = new Date();
 
-    const overdueBookings = await this.prisma.booking.findMany({
+    const outPastEnd = await this.prisma.booking.findMany({
       where: {
         endDate: { lt: now },
         status: 'ACTIVE',
+        ...(agencyId ? { agencyId } : {}),
       },
       include: { customer: true, car: true },
     });
+    // The client has the whole last day to bring the car back.
+    const today = dayKey(now);
+    const overdueBookings = outPastEnd.filter((b) => dayKey(b.endDate) < today);
 
     for (const booking of overdueBookings) {
       const markedOverdue = await this.prisma.booking.updateMany({
@@ -177,8 +234,8 @@ export class AutomationsService {
       // 1. Create urgent task
       await this.prisma.task.create({
         data: {
-          title: `Overdue Return: ${booking.car.licensePlate}`,
-          description: `Customer ${booking.customer.firstName} ${booking.customer.lastName} was supposed to return the car at ${booking.endDate.toLocaleDateString()}.`,
+          title: `Late car: call the client — ${booking.car.licensePlate}`,
+          description: `${booking.customer.firstName} ${booking.customer.lastName}, ${booking.customer.phone} — ${booking.car.brand} ${booking.car.model}, ${booking.endDate.toISOString().slice(0, 10)}`,
           priority: 'URGENT',
           status: 'PENDING',
           agencyId: booking.agencyId,
@@ -188,8 +245,8 @@ export class AutomationsService {
       // Fire this agency's RETURN_OVERDUE_2H automation rules (before the send
       // below, so a throw in the WhatsApp path can't skip them).
       await this.engine.runTrigger(booking.agencyId, 'RETURN_OVERDUE_2H', {
-        subject: booking.car.licensePlate,
-        detail: `${booking.car.brand} ${booking.car.model} (${booking.car.licensePlate}) overdue — customer ${booking.customer.firstName} ${booking.customer.lastName}.`,
+        subject: `${booking.car.brand} ${booking.car.model} (${booking.car.licensePlate})`,
+        detail: `${booking.customer.firstName} ${booking.customer.lastName}, ${booking.customer.phone}`,
       });
 
       // 2. Send real WhatsApp alert to the Customer

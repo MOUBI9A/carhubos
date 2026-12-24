@@ -14,6 +14,8 @@ import { cn } from '@/lib/utils';
 import { useToast } from '@/lib/contexts/ToastContext';
 import api from '@/lib/api';
 import { useAdminOverview, type PlatformAgency } from '../useAdminOverview';
+import { useTx } from '@/i18n/tx';
+import { PLAN, SUBSCRIPTION, word } from '@/lib/words';
 
 const PLANS = ['BETA', 'STARTER', 'PRO', 'BUSINESS'];
 const STATUSES = ['TRIAL', 'ACTIVE', 'PAST_DUE', 'SUSPENDED', 'CANCELED'];
@@ -28,6 +30,7 @@ const STATUS_CHIP: Record<string, string> = {
 };
 
 export default function AgencyManagement() {
+  const tx = useTx();
   const t = useTranslations('adminPages');
   const router = useRouter();
   const { showToast } = useToast();
@@ -54,7 +57,7 @@ export default function AgencyManagement() {
         <div>
           <h1 className="text-3xl font-semibold tracking-tight text-foreground">{t('agencyManagement')}</h1>
           <p className="text-sm text-text-muted mt-1">
-            Agencies, their plan and their team
+            {tx("Agencies, their plan and their team")}
           </p>
         </div>
         <Button onClick={() => router.push('/admin/provision')}>
@@ -72,7 +75,7 @@ export default function AgencyManagement() {
               <AlertTriangle className="w-5 h-5 text-danger" />
             </div>
             <p className="text-sm text-text-muted">{error || 'No data'}</p>
-            <Button variant="outline" size="sm" onClick={() => refetch()}><RefreshCw className="w-3.5 h-3.5 me-2" /> Retry</Button>
+            <Button variant="outline" size="sm" onClick={() => refetch()}><RefreshCw className="w-3.5 h-3.5 me-2" /> {tx("Retry")}</Button>
           </div>
         </Card>
       ) : (
@@ -81,11 +84,11 @@ export default function AgencyManagement() {
             <table className="w-full text-start border-collapse min-w-[720px]">
               <thead>
                 <tr className="border-b border-hairline bg-surface-raised">
-                  <th className="px-6 py-3 eyebrow text-start">Agency</th>
-                  <th className="px-6 py-3 eyebrow text-start">Plan</th>
-                  <th className="px-6 py-3 eyebrow text-start">Cars · Team</th>
-                  <th className="px-6 py-3 eyebrow text-start">Status</th>
-                  <th className="px-6 py-3 eyebrow text-end">Control</th>
+                  <th className="px-6 py-3 eyebrow text-start">{tx("Agency")}</th>
+                  <th className="px-6 py-3 eyebrow text-start">{tx("Plan")}</th>
+                  <th className="px-6 py-3 eyebrow text-start">{tx("Cars · Team")}</th>
+                  <th className="px-6 py-3 eyebrow text-start">{tx("Status")}</th>
+                  <th className="px-6 py-3 eyebrow text-end">{tx("Control")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-hairline">
@@ -99,9 +102,9 @@ export default function AgencyManagement() {
                     </td>
                     <td className="px-6 py-4">
                       {agency.tier === 'BUSINESS' ? (
-                        <Badge variant="trust">{agency.tier}</Badge>
+                        <Badge variant="trust">{tx(word(PLAN, agency.tier))}</Badge>
                       ) : (
-                        <Badge variant="outline" className="text-text-muted">{agency.tier}</Badge>
+                        <Badge variant="outline" className="text-text-muted">{tx(word(PLAN, agency.tier))}</Badge>
                       )}
                     </td>
                     <td className="px-6 py-4 text-sm font-mono tabular text-text-muted">
@@ -109,7 +112,7 @@ export default function AgencyManagement() {
                     </td>
                     <td className="px-6 py-4">
                       <Badge variant="outline" className={cn(STATUS_CHIP[agency.subscriptionStatus] ?? STATUS_CHIP.NONE)}>
-                        {agency.subscriptionStatus}
+                        {tx(word(SUBSCRIPTION, agency.subscriptionStatus))}
                       </Badge>
                     </td>
                     <td className="px-6 py-4 text-end">
@@ -121,10 +124,10 @@ export default function AgencyManagement() {
                           isLoading={busyId === agency.id}
                           onClick={() => impersonate(agency)}
                         >
-                          <LogIn className="w-3.5 h-3.5 me-1" /> Open as owner
+                          <LogIn className="w-3.5 h-3.5 me-1" /> {tx("Open as owner")}
                         </Button>
                         <Button variant="outline" size="sm" className="text-xs h-auto py-1.5" onClick={() => setManaged(agency)}>
-                          <SlidersHorizontal className="w-3.5 h-3.5 me-1" /> Manage
+                          <SlidersHorizontal className="w-3.5 h-3.5 me-1" /> {tx("Manage")}
                         </Button>
                       </div>
                     </td>
@@ -156,6 +159,7 @@ function ManageModal({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const tx = useTx();
   const { showToast } = useToast();
   const [planKey, setPlanKey] = useState(agency.tier);
   const [status, setStatus] = useState(agency.subscriptionStatus === 'NONE' ? 'ACTIVE' : agency.subscriptionStatus);
@@ -170,7 +174,7 @@ function ManageModal({
       const body: any = { planKey, status };
       if (extendDays) body.extendTrialDays = Number(extendDays);
       await api.patch(`/saas-admin/agency/${agency.id}/subscription`, body);
-      showToast('success', 'Subscription Updated', `${agency.name} is now on ${planKey} (${status}).`);
+      showToast('success', 'Subscription Updated', agency.name);
       onSaved();
     } catch (err: any) {
       showToast('danger', 'Update Failed', err?.response?.data?.message || 'Could not update the subscription.');
@@ -188,7 +192,7 @@ function ManageModal({
     setInvoicing(true);
     try {
       await api.post(`/saas-admin/agency/${agency.id}/invoice`, { amount });
-      showToast('success', 'Invoice Issued', `${amount} MAD invoice issued to ${agency.name}.`);
+      showToast('success', 'Invoice Issued', `${agency.name}: ${amount} MAD`);
       setInvoiceAmount('');
     } catch (err: any) {
       showToast('danger', 'Invoice Failed', err?.response?.data?.message || 'Could not issue the invoice.');
@@ -198,10 +202,10 @@ function ManageModal({
   };
 
   return (
-    <Modal isOpen onClose={onClose} title={`Manage — ${agency.name}`} description="Subscription & billing">
+    <Modal isOpen onClose={onClose} title={agency.name} description={tx("Plan and billing")}>
       <div className="space-y-6">
         <div className="space-y-1.5">
-          <p className="eyebrow px-1">Plan</p>
+          <p className="eyebrow px-1">{tx("Plan")}</p>
           <div className="grid grid-cols-4 gap-2">
             {PLANS.map((p) => (
               <button
@@ -210,14 +214,14 @@ function ManageModal({
                 className={cn('p-2.5 rounded-xl border text-xs font-semibold  transition-all',
                   planKey === p ? 'border-primary bg-primary/10 text-foreground' : 'border-hairline bg-surface text-text-muted hover:bg-surface-raised')}
               >
-                {p}
+                {tx(word(PLAN, p))}
               </button>
             ))}
           </div>
         </div>
 
         <div className="space-y-1.5">
-          <p className="eyebrow px-1">Lifecycle status</p>
+          <p className="eyebrow px-1">{tx("Status")}</p>
           <div className="flex flex-wrap gap-2">
             {STATUSES.map((s) => (
               <button
@@ -226,14 +230,14 @@ function ManageModal({
                 className={cn('px-3 py-1.5 rounded-lg border text-xs font-semibold  transition-all',
                   status === s ? 'border-primary bg-primary/10 text-foreground' : 'border-hairline bg-surface text-text-muted hover:bg-surface-raised')}
               >
-                {s}
+                {tx(word(SUBSCRIPTION, s))}
               </button>
             ))}
           </div>
         </div>
 
         <div className="space-y-1.5">
-          <p className="eyebrow px-1">Extend trial (days, optional)</p>
+          <p className="eyebrow px-1">{tx("Extend trial (days, optional)")}</p>
           <input
             type="number"
             min={1}
@@ -245,12 +249,12 @@ function ManageModal({
         </div>
 
         <Button className="w-full" isLoading={saving} onClick={saveSubscription}>
-          Save Subscription
+          {tx("Save Subscription")}
         </Button>
 
         <div className="pt-6 border-t border-hairline space-y-1.5">
           <p className="eyebrow px-1 flex items-center gap-1.5">
-            <Receipt className="w-3.5 h-3.5" /> Issue a platform invoice (MAD)
+            <Receipt className="w-3.5 h-3.5" /> {tx("Issue a platform invoice (MAD)")}
           </p>
           <div className="flex gap-2">
             <input
@@ -261,7 +265,7 @@ function ManageModal({
               className="flex-1 bg-surface border border-hairline rounded-xl px-4 py-3 text-sm font-mono tabular text-foreground outline-none focus:border-primary transition-colors"
               placeholder="799"
             />
-            <Button variant="outline" isLoading={invoicing} onClick={issueInvoice}>Issue</Button>
+            <Button variant="outline" isLoading={invoicing} onClick={issueInvoice}>{tx("Issue")}</Button>
           </div>
         </div>
       </div>

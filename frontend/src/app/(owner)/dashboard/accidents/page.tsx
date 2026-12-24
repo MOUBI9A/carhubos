@@ -56,8 +56,8 @@ const STATUS_STEPS: {
 ];
 
 const SEVERITY_LABEL: Record<AccidentSeverity, string> = {
-  MINOR: 'Minor',
-  MODERATE: 'Moderate',
+  MINOR: 'Small',
+  MODERATE: 'Medium',
   SEVERE: 'Severe',
   TOTAL: 'Total loss',
 };
@@ -302,9 +302,9 @@ export default function AccidentsPage() {
           <p className="mt-1.5 text-sm text-text-muted flex items-center gap-2">
             <ShieldAlert className="w-3.5 h-3.5 text-danger" />
             {isLoading
-              ? 'Loading incident dossiers…'
+              ? tx("Loading incident dossiers…")
               : error
-                ? 'Could not load incidents'
+                ? tx("Could not load incidents")
                 : `${activeCount} ${tx('open')} · ${(accidents ?? []).length} ${tx('total')}`}
           </p>
         </div>
@@ -339,7 +339,7 @@ export default function AccidentsPage() {
             <EmptyState
               icon={RefreshCw}
               title={tx("Accidents could not be loaded")}
-              description={typeof error === 'string' ? error : 'Something went wrong talking to the API.'}
+              description={typeof error === 'string' ? error : tx("Something went wrong talking to the API.")}
               action={
                 <Button variant="outline" size="sm" onClick={() => void refetch()}>
                   <RefreshCw className="w-3.5 h-3.5 me-2" />
@@ -604,11 +604,11 @@ export default function AccidentsPage() {
               options={carOptions}
               value={carId}
               onChange={setCarId}
-              placeholder={isFleetLoading ? 'Loading vehicles…' : 'Select vehicle…'}
+              placeholder={isFleetLoading ? tx("Loading vehicles…") : tx("Select vehicle…")}
               emptyText={
                 isFleetLoading
-                  ? 'Loading vehicles…'
-                  : 'No vehicles in this agency’s fleet'
+                  ? tx("Loading vehicles…")
+                  : tx("No vehicles in this agency’s fleet")
               }
               icon={<Car className="w-4 h-4" />}
             />
@@ -692,8 +692,7 @@ export default function AccidentsPage() {
             <div>
               <p className="text-xs font-semibold text-foreground mb-1">{tx("What is saved")}</p>
               <p className="text-xs text-text-muted leading-relaxed">
-                Creates a real accident dossier on the server (vehicle, date, severity,
-                description). Photo/constat upload and insurance notify are not wired yet.
+                {tx("Creates a real accident dossier on the server (vehicle, date, severity, description). Photo/constat upload and insurance notify are not wired yet.")}
               </p>
             </div>
           </div>

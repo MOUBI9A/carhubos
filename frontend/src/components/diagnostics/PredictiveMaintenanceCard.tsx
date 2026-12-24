@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useTx } from '@/i18n/tx';
 
 export interface PredictiveServiceItem {
   key: string;
@@ -33,6 +34,7 @@ export function PredictiveMaintenanceCard({
   items,
   onAddToWorkOrder,
 }: PredictiveMaintenanceProps) {
+  const tx = useTx();
   const [filter, setFilter] = useState<'ALL' | 'OVERDUE' | 'DUE_SOON'>('ALL');
 
   const filteredItems = items.filter((item) => {
@@ -49,25 +51,25 @@ export function PredictiveMaintenanceCard({
       case 'OVERDUE':
         return (
           <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-danger/80 border border-danger/40 text-danger">
-            Overdue
+            {tx("Overdue")}
           </span>
         );
       case 'DUE_SOON':
         return (
           <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-warning/80 border border-warning/40 text-warning">
-            Due Soon
+            {tx("Due Soon")}
           </span>
         );
       case 'UPCOMING':
         return (
           <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-info/60 border border-info/40 text-info">
-            Upcoming
+            {tx("Upcoming")}
           </span>
         );
       default:
         return (
           <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-success/60 border border-success/40 text-success">
-            Healthy
+            {tx("Healthy")}
           </span>
         );
     }
@@ -80,7 +82,7 @@ export function PredictiveMaintenanceCard({
         <div>
           <div className="flex items-center gap-2">
             <h3 className="text-base font-semibold text-foreground ">
-              Predictive Mileage & Service Schedule
+              {tx("Predictive Mileage & Service Schedule")}
             </h3>
             <span
               className={`px-2 py-0.5 rounded-full text-xs font-mono font-medium ${
@@ -95,7 +97,7 @@ export function PredictiveMaintenanceCard({
             </span>
           </div>
           <p className="text-xs text-text-muted mt-0.5 font-mono">
-            {vehicleName} • Current Odometer: {currentMileage.toLocaleString()} km
+            {vehicleName} {tx("• Current Odometer:")} {currentMileage.toLocaleString()} km
           </p>
         </div>
 
@@ -109,7 +111,7 @@ export function PredictiveMaintenanceCard({
                 : 'text-text-muted hover:text-foreground bg-surface-raised'
             }`}
           >
-            All ({items.length})
+            {tx("All (")}{items.length})
           </button>
           <button
             onClick={() => setFilter('OVERDUE')}
@@ -119,7 +121,7 @@ export function PredictiveMaintenanceCard({
                 : 'text-danger hover:text-danger bg-danger/40 border border-danger/60'
             }`}
           >
-            Overdue ({overdueCount})
+            {tx("Overdue (")}{overdueCount})
           </button>
           <button
             onClick={() => setFilter('DUE_SOON')}
@@ -129,7 +131,7 @@ export function PredictiveMaintenanceCard({
                 : 'text-warning hover:text-warning bg-warning/40 border border-warning/60'
             }`}
           >
-            Due Soon ({dueSoonCount})
+            {tx("Due Soon (")}{dueSoonCount})
           </button>
         </div>
       </div>
@@ -162,14 +164,14 @@ export function PredictiveMaintenanceCard({
                     {getStatusBadge(item.status)}
                   </div>
                   <span className="text-xs text-text-muted font-mono">
-                    Interval: every {item.intervalKm.toLocaleString()} km
+                    {tx("Interval: every")} {item.intervalKm.toLocaleString()} km
                   </span>
                 </div>
                 <div className="text-right">
                   <span className="text-xs font-mono font-semibold text-success">
                     ~{item.estimatedCostMad} MAD
                   </span>
-                  <div className="text-xs text-text-muted">est. cost</div>
+                  <div className="text-xs text-text-muted">{tx("est. cost")}</div>
                 </div>
               </div>
 
@@ -181,7 +183,7 @@ export function PredictiveMaintenanceCard({
                       ? `Exceeded by ${Math.abs(item.remainingKm).toLocaleString()} km`
                       : `${item.remainingKm.toLocaleString()} km remaining`}
                   </span>
-                  <span className="text-text-faint">{item.remainingDays > 0 ? `~${item.remainingDays} days` : 'Overdue'}</span>
+                  <span className="text-text-faint">{item.remainingDays > 0 ? `~${item.remainingDays} days` : tx("Overdue")}</span>
                 </div>
                 <div className="w-full bg-surface-raised rounded-full h-1.5 overflow-hidden">
                   <div
@@ -209,7 +211,7 @@ export function PredictiveMaintenanceCard({
                     onClick={() => onAddToWorkOrder(item)}
                     className="text-xs font-medium px-2.5 py-1 bg-surface-raised hover:bg-surface-raised text-foreground hover:text-foreground rounded transition border border-hairline"
                   >
-                    + Add to Work Order Estimate
+                    {tx("+ Add to Work Order Estimate")}
                   </button>
                 </div>
               )}

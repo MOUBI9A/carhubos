@@ -66,6 +66,3 @@ export function initials(c: { firstName: string; lastName: string }): string {
   return `${c.firstName[0] ?? ''}${c.lastName[0] ?? ''}`.toUpperCase();
 }
 
-export function formatDocType(type: string): string {
-  return type.replace(/_/g, ' ');
-}

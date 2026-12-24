@@ -19,6 +19,7 @@ import { cn } from '@/lib/utils';
 import { useTranslations } from 'next-intl';
 import api from '@/lib/api';
 import { useTx } from '@/i18n/tx';
+import { EVENT, ROLE, THING, word } from '@/lib/words';
 
 interface PlatformAuditLog {
   id: string;
@@ -98,7 +99,7 @@ export default function AuditLogs() {
         </div>
         <Button variant="outline" onClick={() => load(1, false)} disabled={isLoading}>
           <RefreshCw className={cn('w-4 h-4 me-2', isLoading && 'animate-spin')} />
-          Refresh
+          {tx("Refresh")}
         </Button>
       </header>
 
@@ -119,8 +120,8 @@ export default function AuditLogs() {
         <Card>
           <EmptyState
             icon={History}
-            title="No audit activity yet"
-            description="Platform-wide events (provisioning, impersonation, blacklist actions, bookings) will appear here as they happen."
+            title={tx("No audit activity yet")}
+            description={tx("Platform-wide events (provisioning, impersonation, blacklist actions, bookings) will appear here as they happen.")}
           />
         </Card>
       ) : (
@@ -129,11 +130,11 @@ export default function AuditLogs() {
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent border-hairline">
-                  <TableHead className="eyebrow text-start ps-6 pe-2 h-11">Who</TableHead>
-                  <TableHead className="eyebrow text-start px-2 h-11">What</TableHead>
-                  <TableHead className="eyebrow text-start px-2 h-11">Agency</TableHead>
-                  <TableHead className="eyebrow text-start px-2 h-11">Type</TableHead>
-                  <TableHead className="eyebrow text-start px-2 h-11 pe-6">When</TableHead>
+                  <TableHead className="eyebrow text-start ps-6 pe-2 h-11">{tx("Who")}</TableHead>
+                  <TableHead className="eyebrow text-start px-2 h-11">{tx("What")}</TableHead>
+                  <TableHead className="eyebrow text-start px-2 h-11">{tx("Agency")}</TableHead>
+                  <TableHead className="eyebrow text-start px-2 h-11">{tx("Type")}</TableHead>
+                  <TableHead className="eyebrow text-start px-2 h-11 pe-6">{tx("When")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -143,18 +144,18 @@ export default function AuditLogs() {
                       <span className="flex items-center gap-2.5">
                         <Avatar name={log.actor.name} size={24} />
                         <span className="text-[13px] font-medium text-foreground">{log.actor.name}</span>
-                        <span className="text-xs text-text-faint">({log.actor.role})</span>
+                        <span className="text-xs text-text-faint">{tx(word(ROLE, log.actor.role))}</span>
                       </span>
                     </TableCell>
-                    <TableCell className="px-2 py-3 text-[13px] text-text-muted font-mono tabular">
-                      {log.action.replace(/_/g, ' ').toLowerCase()}
+                    <TableCell className="px-2 py-3 text-[13px] text-text-muted">
+                      {tx(word(EVENT, log.action))}
                     </TableCell>
                     <TableCell className="px-2 py-3 text-[13px] text-text-muted">
                       {log.agency?.name ?? '—'}
                     </TableCell>
                     <TableCell className="px-2 py-3">
                       <span className={cn('inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium', tintFor(log.action))}>
-                        {log.entityType}
+                        {tx(word(THING, log.entityType))}
                       </span>
                     </TableCell>
                     <TableCell className="px-2 py-3 pe-6 font-mono tabular text-xs text-text-muted">
@@ -169,7 +170,7 @@ export default function AuditLogs() {
           {hasMore && (
             <div className="flex justify-center">
               <Button variant="outline" size="sm" onClick={() => load(page + 1, true)} disabled={isLoadingMore}>
-                {isLoadingMore ? 'Loading…' : 'Load Older Logs'}
+                {isLoadingMore ? tx("Loading…") : tx("Load Older Logs")}
               </Button>
             </div>
           )}

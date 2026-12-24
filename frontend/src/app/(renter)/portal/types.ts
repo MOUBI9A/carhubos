@@ -179,19 +179,6 @@ export const BOOKING_STATUS_KEYS: Record<
   CANCELLED: 'statusCancelled',
 };
 
-/** Matches backend CONSENT_DOC_TYPES (consent/dto/consent.dto.ts). */
-export const SCOPE_LABELS: Record<string, string> = {
-  CIN: 'National ID (CIN)',
-  CIN_FRONT: 'National ID — Front',
-  CIN_BACK: 'National ID — Back',
-  DRIVING_LICENSE: 'Driving License',
-  PASSPORT: 'Passport',
-};
-
-export function scopeLabel(type: string): string {
-  return SCOPE_LABELS[type] ?? type;
-}
-
 // ── Formatters (locale-aware via lib/format; default FR / fr-MA) ───────────
 
 export {

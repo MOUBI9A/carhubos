@@ -81,3 +81,72 @@ describe('AutomationsService — rule CRUD tenant boundary (N4)', () => {
     });
   });
 });
+
+describe('AutomationsService — always-on checks', () => {
+  const agencyId = 'agency-aaaa';
+  const day = (n: number) => new Date(Date.now() + n * 86_400_000);
+
+  function setup(bookings: any[], documents: any[] = [], openTask: any = null) {
+    const prisma = {
+      booking: {
+        findMany: jest.fn().mockResolvedValue(bookings),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      carDocument: { findMany: jest.fn().mockResolvedValue(documents) },
+      task: { create: jest.fn(), findFirst: jest.fn().mockResolvedValue(openTask) },
+    };
+    const twilio = { sendWhatsAppMessage: jest.fn() };
+    const notifications = { getWhatsAppLink: jest.fn().mockResolvedValue('https://wa.me/1?text=hello') };
+    const engine = { runTrigger: jest.fn() };
+    const svc = new AutomationsService(
+      prisma as any, twilio as any, notifications as any, {} as any, engine as any,
+    );
+    return { svc, prisma, twilio, engine };
+  }
+
+  const booking = (id: string, endDate: Date) => ({
+    id, agencyId, endDate,
+    customer: { firstName: 'Sara', lastName: 'B', phone: '+212600000000' },
+    car: { brand: 'Kia', model: 'Picanto', licensePlate: '1-A-1' },
+  });
+
+  it('marks a car late from the day after its last day, not on the last day itself', async () => {
+    const { svc, prisma } = setup([booking('yesterday', day(-1)), booking('today', new Date(Date.now() - 1000))]);
+
+    await svc.catchUp(agencyId);
+
+    expect(prisma.booking.findMany.mock.calls[0][0].where).toMatchObject({ agencyId, status: 'ACTIVE' });
+    expect(prisma.booking.updateMany).toHaveBeenCalledTimes(1);
+    expect(prisma.booking.updateMany.mock.calls[0][0].where.id).toBe('yesterday');
+    expect(prisma.task.create.mock.calls[0][0].data).toMatchObject({ agencyId, priority: 'URGENT' });
+  });
+
+  it('checks an agency at most once every ten minutes', async () => {
+    const { svc, prisma } = setup([]);
+    await svc.catchUp(agencyId);
+    await svc.catchUp(agencyId);
+    expect(prisma.booking.findMany).toHaveBeenCalledTimes(1);
+  });
+
+  it('reminds about papers once, and sends no second message', async () => {
+    const paper = {
+      type: 'INSURANCE', expiryDate: day(3),
+      car: { agencyId, brand: 'Kia', model: 'Picanto', licensePlate: '1-A-1', agency: { businessPhone: '+212600000000' } },
+    };
+    const first = setup([], [paper]);
+    await first.svc.catchUp(agencyId);
+    expect(first.prisma.task.create.mock.calls[0][0].data.title).toBe('Renew the insurance — 1-A-1');
+    expect(first.twilio.sendWhatsAppMessage).toHaveBeenCalledTimes(1);
+
+    const again = setup([], [paper], { id: 'done-last-week' });
+    await again.svc.catchUp(agencyId);
+    expect(again.prisma.task.create).not.toHaveBeenCalled();
+    expect(again.twilio.sendWhatsAppMessage).not.toHaveBeenCalled();
+  });
+
+  it('never stops a page from opening', async () => {
+    const { svc, prisma } = setup([]);
+    prisma.booking.findMany.mockRejectedValue(new Error('db down'));
+    await expect(svc.catchUp(agencyId)).resolves.toBeUndefined();
+  });
+});

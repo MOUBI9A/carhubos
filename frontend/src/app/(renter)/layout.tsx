@@ -10,8 +10,10 @@ import { LocaleSwitcher } from '@/components/LocaleSwitcher';
 import { Badge } from '@/components/ui/badge';
 import { Avatar } from '@/components/ui/Avatar';
 import { isDemoAccount } from '@/components/Sidebar';
+import { useTx } from '@/i18n/tx';
 
 export default function RenterLayout({ children }: { children: React.ReactNode }) {
+  const tx = useTx();
   const { role, isLoading, logout, user } = useAuth();
   const router = useRouter();
   const t = useTranslations('nav.renter');
@@ -73,7 +75,7 @@ export default function RenterLayout({ children }: { children: React.ReactNode }
         </div>
       </header>
       
-      <nav className="md:hidden flex gap-5 px-4 py-3 overflow-x-auto whitespace-nowrap border-b border-hairline text-sm" aria-label="Portal navigation"><Link href="/portal">{t('vault')}</Link><Link href="/portal/book">{t('book')}</Link><Link href="/portal/history">{t('history')}</Link><Link href="/portal/inspections" className="whitespace-nowrap">{tn('conditionReports')}</Link></nav>
+      <nav className="md:hidden flex gap-5 px-4 py-3 overflow-x-auto whitespace-nowrap border-b border-hairline text-sm" aria-label={tx("Portal navigation")}><Link href="/portal">{t('vault')}</Link><Link href="/portal/book">{t('book')}</Link><Link href="/portal/history">{t('history')}</Link><Link href="/portal/inspections" className="whitespace-nowrap">{tn('conditionReports')}</Link></nav>
       <main className="flex-1 max-w-7xl mx-auto w-full p-4 md:p-8">
         {children}
       </main>

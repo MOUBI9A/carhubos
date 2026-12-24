@@ -108,7 +108,7 @@ export default function NetworkBlacklist() {
     try {
       await api.patch(`/customers/${customerId}/unblacklist`);
       setBlacklist(prev => prev.filter(c => c.id !== customerId));
-      showToast('success', 'Access Restored', `${name} has been removed from the blacklist.`);
+      showToast('success', 'Access Restored', name);
     } catch (err: any) {
       showToast('danger', 'Failed', err?.response?.data?.message || 'Could not restore access.');
     } finally {
@@ -165,7 +165,7 @@ export default function NetworkBlacklist() {
         </Card>
         <Card className="bg-primary/5 border-primary/20">
           <p className="eyebrow text-primary">{tx("Protection")}</p>
-          <p className="mt-3 text-3xl font-semibold tracking-tight text-foreground">Active</p>
+          <p className="mt-3 text-3xl font-semibold tracking-tight text-foreground">{tx("Active")}</p>
           <p className="mt-1 text-xs text-text-muted">{tx("New bookings are blocked")}</p>
         </Card>
       </div>
@@ -262,7 +262,7 @@ export default function NetworkBlacklist() {
                   disabled={removingId === customer.id}
                 >
                   {removingId === customer.id ? <Loader2 className="w-3 h-3 animate-spin me-1" /> : <CheckCircle2 className="w-3 h-3 me-1" />}
-                  Restore
+                  {tx("Restore")}
                 </Button>
               </div>
             ))}

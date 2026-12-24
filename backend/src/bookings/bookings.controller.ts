@@ -1,5 +1,6 @@
 import { Controller, Get, Post, Body, Param, Query, UseGuards, Patch, Res } from '@nestjs/common';
 import { BookingsService } from './bookings.service';
+import { AutomationsService } from '../automations/automations.service';
 import { CreateBookingDto, UpdateBookingStatusDto } from './dto/bookings.dto';
 import { CaptureDepositDto, UpdateDepositDto } from './dto/deposit.dto';
 import { AuthGuard } from '../auth/auth.guard';
@@ -11,7 +12,10 @@ import type { Response } from 'express';
 @Controller('bookings')
 @UseGuards(AuthGuard, CapabilitiesGuard)
 export class BookingsController {
-  constructor(private readonly bookingsService: BookingsService) {}
+  constructor(
+    private readonly bookingsService: BookingsService,
+    private readonly automations: AutomationsService,
+  ) {}
 
   @Post()
   @RequireCapabilities('booking.create')
@@ -25,7 +29,7 @@ export class BookingsController {
 
   @Get()
   @RequireCapabilities('booking.view')
-  findAll(
+  async findAll(
     @CurrentUser() user: any,
     @Query('status') status?: string,
     @Query('from') from?: string,
@@ -33,6 +37,8 @@ export class BookingsController {
     @Query('page') page?: string,
     @Query('pageSize') pageSize?: string,
   ) {
+    // Late cars must show as late, even if the server slept through its timer.
+    await this.automations.catchUp(user.agencyId);
     // Every param is optional and additive — omitting all of them returns the
     // same flat array as before (see BookingsService.findAll's doc comment).
     return this.bookingsService.findAll(user.agencyId, {

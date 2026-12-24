@@ -35,18 +35,12 @@ import { useCustomerDetail } from './useCustomerDetail';
 import { VaultAccessPanel } from './VaultAccessPanel';
 import {
   CUSTOMER_STATUS_STYLES,
-  formatDocType,
   fullName,
 } from '../types';
-
-const BOOKING_CHIP: Record<string, string> = {
-  REQUESTED: 'text-text-muted bg-surface border-hairline',
-  APPROVED: 'text-info bg-info/10 border-info/20',
-  ACTIVE: 'text-primary bg-primary/10 border-primary/20',
-  OVERDUE: 'text-warning bg-warning/10 border-warning/20',
-  COMPLETED: 'text-success bg-success/10 border-success/20',
-  CANCELLED: 'text-danger bg-danger/10 border-danger/20',
-};
+import { StatusChip } from '../../bookings/BookingRow';
+import type { BookingStatus } from '../../bookings/types';
+import { PAPER, word } from '@/lib/words';
+import { useTx } from '@/i18n/tx';
 
 const inputCls =
   'w-full bg-surface border border-hairline rounded-2xl px-4 py-3.5 text-sm text-foreground outline-none focus:border-primary transition-all placeholder:text-text-faint';
@@ -60,6 +54,7 @@ function formatDate(iso: string): string {
 }
 
 export default function CustomerProfile({ params }: { params: Promise<{ id: string }> }) {
+  const tx = useTx();
   const t = useTranslations('ownerPages');
   const { id } = use(params);
   const router = useRouter();
@@ -274,7 +269,7 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
                 </span>
               )}
               <span className="text-xs text-text-muted flex items-center gap-1.5">
-                <Fingerprint className="w-3.5 h-3.5" /> {customer.identityType} · <span className="font-mono tabular">{customer.identityNumber}</span>
+                <Fingerprint className="w-3.5 h-3.5" /> {tx(word(PAPER, customer.identityType))} <span className="font-mono tabular">{customer.identityNumber}</span>
               </span>
               <span className="text-xs text-text-muted flex items-center gap-1.5">
                 <Globe className="w-3.5 h-3.5" /> {customer.nationality}
@@ -346,12 +341,7 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
                     <p className="text-sm font-mono tabular text-foreground hidden sm:block">
                       {booking.totalPrice.toLocaleString()} <span className="text-text-faint text-xs">MAD</span>
                     </p>
-                    <span className={cn(
-                      'text-xs font-medium px-2 py-0.5 rounded-md border',
-                      BOOKING_CHIP[booking.status] || BOOKING_CHIP.REQUESTED,
-                    )}>
-                      {booking.status}
-                    </span>
+                    <StatusChip status={booking.status as BookingStatus} />
                   </div>
                 </div>
               ))}
@@ -386,7 +376,7 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
                       <FileText className="w-4 h-4 text-text-muted shrink-0" />
                       <div className="min-w-0">
                         <p className="text-xs font-medium text-foreground truncate">
-                          {formatDocType(doc.type)}
+                          {tx(word(PAPER, doc.type))}
                         </p>
                         {doc.expiryDate && (
                           <p className="text-xs text-text-faint">
@@ -412,7 +402,7 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
           <VaultAccessPanel
             customerId={customer.id}
             customerName={fullName(customer)}
-            customerIdentity={`${customer.identityType} · ${customer.identityNumber}`}
+            customerIdentity={`${tx(word(PAPER, customer.identityType))} ${customer.identityNumber}`}
           />
 
           <Card>

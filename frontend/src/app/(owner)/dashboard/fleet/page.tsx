@@ -326,7 +326,7 @@ export default function CarsPage() {
                   <span>{tx("Previous")}</span>
                 </Button>
                 <span className="text-xs font-mono px-3 py-1 bg-surface-elevated border border-hairline rounded-lg">
-                  Page {page} / {totalPages}
+                  {tx("Page")} {page} / {totalPages}
                 </span>
                 <Button
                   variant="outline"
@@ -433,7 +433,7 @@ export default function CarsPage() {
           </div>
 
           <div className="space-y-1.5">
-            <p className="eyebrow px-1">{tx("Photo link")} <span className="text-text-faint normal-case tracking-normal">(optional)</span></p>
+            <p className="eyebrow px-1">{tx("Photo link")} <span className="text-text-faint normal-case tracking-normal">{tx("(optional)")}</span></p>
             <input
               value={form.imageUrl}
               onChange={setField('imageUrl')}
@@ -449,7 +449,7 @@ export default function CarsPage() {
               {tx("Cancel")}
             </Button>
             <Button type="submit" className="flex-1 py-4" isLoading={isSubmitting}>
-              {isSubmitting ? 'Registering...' : 'Register vehicle'}
+              {isSubmitting ? tx("Registering...") : tx("Register vehicle")}
             </Button>
           </div>
         </form>

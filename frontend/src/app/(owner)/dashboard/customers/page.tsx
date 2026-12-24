@@ -26,12 +26,14 @@ import { Avatar } from '@/components/ui/Avatar';
 import { AgencyImage } from '@/components/ui/AgencyImage';
 import { useToast } from '@/lib/contexts/ToastContext';
 import api from '@/lib/api';
+import { useTx } from '@/i18n/tx';
 import { useCustomers } from './useCustomers';
 import {
   CUSTOMER_STATUS_STYLES,
   fullName,
   type CustomerStatus,
 } from './types';
+import { PAPER, word } from '@/lib/words';
 
 const INITIAL_FORM = {
   firstName: '',
@@ -47,6 +49,7 @@ const inputCls =
   'w-full bg-surface border border-hairline rounded-2xl px-4 py-3.5 text-sm text-foreground outline-none focus:border-primary transition-all placeholder:text-text-faint';
 
 export default function CustomersPage() {
+  const tx = useTx();
   const t = useTranslations('ownerPages');
   const { showToast } = useToast();
   const { data: customers, isLoading, error, refetch } = useCustomers();
@@ -106,7 +109,7 @@ export default function CustomersPage() {
         ...(form.email.trim() ? { email: form.email.trim() } : {}),
       });
       closeAddModal();
-      showToast('success', 'Client Registered', `${form.firstName} ${form.lastName} added to your directory.`);
+      showToast('success', 'Client Registered', `${form.firstName} ${form.lastName}`);
       refetch();
     } catch (err: any) {
       const msg = err?.response?.data?.message || 'Failed to register client';
@@ -148,7 +151,7 @@ export default function CustomersPage() {
     a.click();
     a.remove();
     window.URL.revokeObjectURL(url);
-    showToast('success', 'Directory Exported', `${list.length} client record${list.length !== 1 ? 's' : ''} exported to CSV.`);
+    showToast('success', 'Directory Exported', `${list.length} ${tx(list.length === 1 ? 'client' : 'clients')}`);
   };
 
   // ── Error state ───────────────────────────────────────────────────
@@ -319,7 +322,7 @@ export default function CustomersPage() {
                             </span>
                           )}
                           <span className="hidden md:flex items-center gap-1 font-mono tabular text-text-faint">
-                            <Fingerprint className="w-3 h-3" /> {customer.identityType} · {customer.identityNumber}
+                            <Fingerprint className="w-3 h-3" /> {tx(word(PAPER, customer.identityType))} {customer.identityNumber}
                           </span>
                         </div>
                       </div>

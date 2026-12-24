@@ -6,6 +6,7 @@ import { Sidebar } from './Sidebar';
 import { SectionTabs } from './SectionTabs';
 import { BottomBar } from './BottomBar';
 import { BrandMark } from './BrandMark';
+import { NotificationBell } from './NotificationBell';
 import { openCommandPalette } from './CommandPalette';
 import { useTx } from '@/i18n/tx';
 import { ImpersonationBanner } from './ImpersonationBanner';
@@ -110,14 +111,17 @@ export function DashboardLayout({
             {user?.agencyName || tc('brand')}
           </span>
         </span>
-        <button
-          type="button"
-          onClick={openCommandPalette}
-          aria-label={tx('Search')}
-          className="-me-2 rounded-lg p-2.5 text-text-muted transition-colors hover:bg-surface-raised hover:text-foreground"
-        >
-          <Search className="h-5 w-5" />
-        </button>
+        <span className="-me-2 flex shrink-0 items-center">
+          <NotificationBell />
+          <button
+            type="button"
+            onClick={openCommandPalette}
+            aria-label={tx('Search')}
+            className="rounded-lg p-2.5 text-text-muted transition-colors hover:bg-surface-raised hover:text-foreground"
+          >
+            <Search className="h-5 w-5" />
+          </button>
+        </span>
       </header>
 
       <main className="relative min-h-screen overflow-x-clip px-4 pb-28 pt-4 lg:ms-64 lg:p-8">

@@ -173,10 +173,6 @@ export const MAINTENANCE_TYPES = [
   { value: 'GENERAL', label: 'General Service' },
 ] as const;
 
-export function formatDocType(type: string): string {
-  return type.replace(/_/g, ' ');
-}
-
 export function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString('en-GB', {
     day: 'numeric',

@@ -2,7 +2,7 @@ import type { ElementType } from 'react';
 import {
   Activity, AlertTriangle, Ban, Building2, CalendarDays, Car, ClipboardCheck, CreditCard, FileText, FolderOpen,
   Handshake, History, Home, LayoutDashboard, ListChecks, Plus, Settings, ShieldCheck, TrendingUp, UserCog, Users,
-  Wallet, Wrench,
+  Wallet, Wrench, Zap,
 } from 'lucide-react';
 
 /** One page of the app. `label` is a key of the short-text dictionary (i18n/tx.ts). */
@@ -68,6 +68,7 @@ export const NAV: Record<string, NavSection[]> = {
       pages: [
         page('Settings', '/dashboard/settings', Settings),
         page('Team', '/dashboard/staff', UserCog),
+        page('Automatic help', '/dashboard/automations', Zap),
         page('Files', '/dashboard/vault-files', FolderOpen),
         page('Plan and billing', '/dashboard/billing', CreditCard),
       ],

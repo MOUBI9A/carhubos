@@ -481,7 +481,7 @@ export default function WorkOrdersPage() {
                   onChange={(e) => setSelectedVehicleId(e.target.value)}
                   className="w-full bg-surface-elevated border border-hairline rounded-lg px-3 py-2 text-foreground"
                 >
-                  <option value="">Choose a diagnostic vehicle (optional)</option>
+                  <option value="">{tx("Choose a diagnostic vehicle (optional)")}</option>
                   {diagnosticVehicles.map((v: any) => (
                     <option key={v.id} value={v.id}>
                       {v.brand} {v.model} ({v.year ?? 'N/A'}) {v.vin ? `· ${v.vin}` : ''}
@@ -512,7 +512,7 @@ export default function WorkOrdersPage() {
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   className="w-full bg-surface-elevated border border-hairline rounded-lg px-3 py-2 text-foreground"
-                  placeholder="e.g. Replace Cylinder 1 Ignition Coil and perform intake leak test"
+                  placeholder={tx("e.g. Replace Cylinder 1 Ignition Coil and perform intake leak test")}
                 />
               </div>
 
@@ -606,7 +606,7 @@ export default function WorkOrdersPage() {
                   disabled={createMutation.isPending}
                   className="px-4 py-2 bg-action text-action-foreground hover:opacity-90 rounded-lg font-medium"
                 >
-                  {createMutation.isPending ? 'Saving…' : t('save')}
+                  {createMutation.isPending ? tx("Saving…") : t('save')}
                 </button>
               </div>
             </form>
@@ -644,7 +644,7 @@ export default function WorkOrdersPage() {
                   rows={2}
                   value={transitionNotes}
                   onChange={(e) => setTransitionNotes(e.target.value)}
-                  placeholder="Notes explaining this progression…"
+                  placeholder={tx("Notes explaining this progression…")}
                   className="w-full bg-surface-elevated border border-hairline rounded-lg px-3 py-2 text-foreground"
                 />
               </div>
@@ -662,7 +662,7 @@ export default function WorkOrdersPage() {
                   disabled={statusMutation.isPending}
                   className="px-4 py-2 bg-action text-action-foreground hover:opacity-90 rounded-lg font-medium"
                 >
-                  {statusMutation.isPending ? 'Updating…' : t('submitStatus')}
+                  {statusMutation.isPending ? tx("Updating…") : t('submitStatus')}
                 </button>
               </div>
             </div>
@@ -699,7 +699,7 @@ export default function WorkOrdersPage() {
                   required
                   value={verificationNotes}
                   onChange={(e) => setVerificationNotes(e.target.value)}
-                  placeholder="e.g. Cleared DTC P0301; road tested 12km on highway and city. No pending or historical codes. Idle RPM stable at 780."
+                  placeholder={tx("e.g. Cleared DTC P0301; road tested 12km on highway and city. No pending or historical codes. Idle RPM stable at 780.")}
                   className="w-full bg-surface-elevated border border-hairline rounded-lg px-3 py-2 text-foreground text-xs"
                 />
               </div>
@@ -718,7 +718,7 @@ export default function WorkOrdersPage() {
                   disabled={verifyMutation.isPending || !verificationNotes.trim()}
                   className="px-4 py-2 bg-action text-action-foreground hover:opacity-90 rounded-lg text-xs font-medium"
                 >
-                  {verifyMutation.isPending ? 'Verifying…' : t('confirmVerification')}
+                  {verifyMutation.isPending ? tx("Verifying…") : t('confirmVerification')}
                 </button>
               </div>
             </div>

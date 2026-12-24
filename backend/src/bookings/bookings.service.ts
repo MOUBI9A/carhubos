@@ -251,8 +251,8 @@ export class BookingsService {
     // 10. Fire this agency's BOOKING_CREATED automation rules (persisted user
     // rules; safe actions only, never throws — see AutomationEngine.runTrigger).
     await this.automationEngine?.runTrigger(agencyId, 'BOOKING_CREATED', {
-      subject: booking.id.slice(0, 8),
-      detail: `New booking ${booking.id} created.`,
+      subject: `${car.brand} ${car.model} (${car.licensePlate}), ${start.toISOString().slice(0, 10)}`,
+      detail: `${customer.firstName} ${customer.lastName}, ${customer.phone}`,
     });
 
     return booking;
@@ -419,9 +419,9 @@ export class BookingsService {
               amount: lateFeeAmount,
               type: 'INCOME',
               method: 'CASH',
-              status: 'VERIFIED',
+              // Owed, not received: the team confirms it when the client pays.
+              status: 'PENDING',
               reference: `Late fee — ${daysLate} day${daysLate === 1 ? '' : 's'} overdue @ ${booking.car.pricePerDay.toFixed(2)} MAD/day`.slice(0, 500),
-              verifiedById: actorId,
               date: new Date(),
               invoiceId: latestInvoice.id,
             },
@@ -484,6 +484,13 @@ export class BookingsService {
 
     // TRIGGER WEBHOOK
     await this.webhooks.trigger(agencyId, 'BOOKING_STATUS_UPDATED', updatedBooking);
+
+    if (status === 'COMPLETED') {
+      await this.automationEngine?.runTrigger(agencyId, 'BOOKING_COMPLETED', {
+        subject: `${booking.car.brand} ${booking.car.model} (${booking.car.licensePlate}), ${new Date().toISOString().slice(0, 10)}`,
+        detail: `${booking.customer.firstName} ${booking.customer.lastName}, ${booking.customer.phone}`,
+      });
+    }
 
     return updatedBooking;
   }

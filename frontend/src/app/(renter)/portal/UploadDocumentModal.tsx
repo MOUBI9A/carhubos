@@ -7,7 +7,9 @@ import { UploadCloud, FileText, AlertTriangle, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import api from '@/lib/api';
 import { VAULT_ALLOWED_MIME_TYPES, VAULT_MAX_FILE_SIZE_BYTES, validateVaultFile } from '@/lib/vault';
-import { RENTER_DOCUMENT_TYPES, scopeLabel } from './types';
+import { RENTER_DOCUMENT_TYPES } from './types';
+import { useTx } from '@/i18n/tx';
+import { PAPER, word } from '@/lib/words';
 
 const inputCls =
   'w-full bg-surface border border-hairline rounded-2xl px-4 py-3.5 text-sm font-medium text-foreground outline-none focus:border-primary transition-all placeholder:text-text-faint';
@@ -26,6 +28,7 @@ interface UploadDocumentModalProps {
  * table at all (see consent.service.ts / R42).
  */
 export function UploadDocumentModal({ isOpen, onClose, onUploaded }: UploadDocumentModalProps) {
+  const tx = useTx();
   const [type, setType] = useState<string>(RENTER_DOCUMENT_TYPES[0]);
   const [label, setLabel] = useState('');
   const [file, setFile] = useState<File | null>(null);
@@ -98,10 +101,10 @@ export function UploadDocumentModal({ isOpen, onClose, onUploaded }: UploadDocum
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={handleClose} title="Upload document" description="Add a file to your private vault">
+    <Modal isOpen={isOpen} onClose={handleClose} title={tx("Upload document")} description={tx("Add a file to your private vault")}>
       <form onSubmit={handleSubmit} className="space-y-6">
         <div className="space-y-1.5">
-          <p className="eyebrow px-1">Document type</p>
+          <p className="eyebrow px-1">{tx("Document type")}</p>
           <select
             value={type}
             onChange={(e) => setType(e.target.value)}
@@ -109,23 +112,23 @@ export function UploadDocumentModal({ isOpen, onClose, onUploaded }: UploadDocum
             className={cn(inputCls, 'appearance-none')}
           >
             {RENTER_DOCUMENT_TYPES.map((t) => (
-              <option key={t} value={t}>{scopeLabel(t)}</option>
+              <option key={t} value={t}>{tx(word(PAPER, t))}</option>
             ))}
           </select>
         </div>
         <div className="space-y-1.5">
-          <p className="eyebrow px-1">Label (optional)</p>
+          <p className="eyebrow px-1">{tx("Label (optional)")}</p>
           <input
             value={label}
             onChange={(e) => setLabel(e.target.value)}
             disabled={isUploading}
-            placeholder="e.g. Front side, issued 2024"
+            placeholder={tx("e.g. Front side, issued 2024")}
             className={inputCls}
           />
         </div>
 
         <div className="space-y-1.5">
-          <p className="eyebrow px-1">File</p>
+          <p className="eyebrow px-1">{tx("File")}</p>
           {file ? (
             <div className="flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-surface-raised px-4 py-3">
               <div className="flex items-center gap-3 min-w-0">
@@ -138,7 +141,7 @@ export function UploadDocumentModal({ isOpen, onClose, onUploaded }: UploadDocum
                 type="button"
                 disabled={isUploading}
                 onClick={() => setFile(null)}
-                aria-label="Remove attached file"
+                aria-label={tx("Remove attached file")}
                 className="shrink-0 w-7 h-7 rounded-lg flex items-center justify-center text-text-faint hover:text-danger hover:bg-danger/10 transition-colors disabled:opacity-50"
               >
                 <X className="w-4 h-4" />
@@ -168,9 +171,9 @@ export function UploadDocumentModal({ isOpen, onClose, onUploaded }: UploadDocum
                 onChange={(e) => handleFileSelected(e.target.files?.[0])}
               />
               <UploadCloud className="w-6 h-6 text-text-faint mx-auto mb-2" />
-              <p className="text-xs font-medium text-foreground">Drag & drop, or click to browse</p>
+              <p className="text-xs font-medium text-foreground">{tx("Drag & drop, or click to browse")}</p>
               <p className="mt-1 text-xs text-text-faint">
-                PDF, JPEG, PNG or WebP — up to {VAULT_MAX_FILE_SIZE_BYTES / (1024 * 1024)}MB
+                {tx("PDF, JPEG, PNG or WebP — up to")} {VAULT_MAX_FILE_SIZE_BYTES / (1024 * 1024)}MB
               </p>
             </div>
           )}
@@ -184,10 +187,10 @@ export function UploadDocumentModal({ isOpen, onClose, onUploaded }: UploadDocum
 
         <div className="flex gap-4">
           <Button type="button" variant="outline" className="flex-1" onClick={handleClose} disabled={isUploading}>
-            Cancel
+            {tx("Cancel")}
           </Button>
           <Button type="submit" className="flex-1" isLoading={isUploading}>
-            {isUploading ? 'Uploading...' : 'Upload'}
+            {isUploading ? tx("Uploading...") : tx("Upload")}
           </Button>
         </div>
       </form>

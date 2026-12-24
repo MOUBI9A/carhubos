@@ -27,6 +27,7 @@ import { cn } from '@/lib/utils';
 import { useToast } from '@/lib/contexts/ToastContext';
 import api from '@/lib/api';
 import { useTx } from '@/i18n/tx';
+import { ROLE, word } from '@/lib/words';
 
 interface AgencyMember {
   id: string;
@@ -249,7 +250,7 @@ export default function OwnerSettings() {
                   <Avatar name={member.name} size={40} />
                   <div className="min-w-0">
                     <p className="text-sm font-medium text-foreground truncate">{member.name}</p>
-                    <Badge variant="outline" className="mt-1 font-normal text-text-muted">{member.role}</Badge>
+                    <Badge variant="outline" className="mt-1 font-normal text-text-muted">{tx(word(ROLE, member.role))}</Badge>
                     <p className="text-xs text-text-faint mt-1 truncate">{member.email}</p>
                   </div>
                 </div>

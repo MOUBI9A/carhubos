@@ -3,6 +3,7 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
@@ -21,6 +22,8 @@ const MAX_OPEN_REQUESTS = 3;
  */
 @Injectable()
 export class PortalBookingsService {
+  private readonly logger = new Logger(PortalBookingsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly bookings: BookingsService,
@@ -39,7 +42,7 @@ export class PortalBookingsService {
 
     const car = await this.prisma.car.findFirst({
       where: { id: dto.carId, status: { not: 'OUT_OF_SERVICE' }, agency: { status: 'ACTIVE' } },
-      select: { id: true, agencyId: true },
+      select: { id: true, agencyId: true, brand: true, model: true },
     });
     if (!car) throw new NotFoundException('Car not found');
 
@@ -47,7 +50,7 @@ export class PortalBookingsService {
     // counter) can book online; the portal never invents an identity number.
     const customer = await this.prisma.customer.findFirst({
       where: { agencyId: car.agencyId, userId },
-      select: { id: true },
+      select: { id: true, firstName: true, lastName: true },
     });
     if (!customer) {
       throw new ConflictException({
@@ -89,10 +92,40 @@ export class PortalBookingsService {
       throw err;
     }
 
-    return this.prisma.booking.update({
+    const saved = await this.prisma.booking.update({
       where: { id: booking.id },
       data: { renterId: userId },
       select: { id: true, status: true, startDate: true, endDate: true, totalPrice: true },
     });
+    await this.tellTheTeam(car.agencyId, customer, car, saved);
+    return saved;
+  }
+
+  /** Puts "new request" in the bell of everyone who can answer it. The request stands even if this fails. */
+  private async tellTheTeam(
+    agencyId: string,
+    customer: { firstName: string; lastName: string },
+    car: { brand: string; model: string },
+    booking: { id: string; startDate: Date; endDate: Date },
+  ) {
+    try {
+      const team = await this.prisma.user.findMany({
+        where: { agencyId, role: { in: ['OWNER', 'MANAGER', 'AGENT'] } },
+        select: { id: true },
+      });
+      const day = (d: Date) => d.toISOString().slice(0, 10);
+      await this.prisma.notification.createMany({
+        data: team.map((member) => ({
+          userId: member.id,
+          type: 'BOOKING_REQUEST',
+          title: 'New booking request',
+          body: `${customer.firstName} ${customer.lastName}, ${car.brand} ${car.model}, ${day(booking.startDate)} → ${day(booking.endDate)}`,
+          relatedType: 'Booking',
+          relatedId: booking.id,
+        })),
+      });
+    } catch (err) {
+      this.logger.error(`Could not announce request ${booking.id}: ${(err as Error).message}`);
+    }
   }
 }

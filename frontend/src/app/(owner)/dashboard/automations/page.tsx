@@ -23,6 +23,8 @@ import {
 import { cn } from '@/lib/utils';
 import { useToast } from '@/lib/contexts/ToastContext';
 import api from '@/lib/api';
+import { useTx } from '@/i18n/tx';
+import { RULE_THEN, RULE_WHEN, word } from '@/lib/words';
 
 interface Automation {
   id: string;
@@ -42,25 +44,9 @@ const TYPE_ICON: Record<string, React.ElementType> = {
   FINANCE: DollarSign,
 };
 
-const TRIGGERS = [
-  'BOOKING_CREATED',
-  'BOOKING_COMPLETED',
-  'DOCUMENT_EXPIRING_7D',
-  'DOCUMENT_EXPIRING_30D',
-  'VEHICLE_RETURNED',
-  'RETURN_OVERDUE_2H',
-  'MILEAGE_THRESHOLD',
-  'HIGH_DEMAND_DETECTED',
-];
-
-const ACTIONS = [
-  'SEND_WHATSAPP_NUDGE',
-  'CREATE_MAINTENANCE_TASK',
-  'GENERATE_INVOICE',
-  'NOTIFY_OWNER',
-  'HARD_LOCK_ASSET',
-  'SEND_EMAIL',
-];
+// Only what the server really runs is offered here.
+const TRIGGERS = ['BOOKING_CREATED', 'BOOKING_COMPLETED', 'DOCUMENT_EXPIRING_7D', 'RETURN_OVERDUE_2H'];
+const ACTIONS = ['CREATE_MAINTENANCE_TASK', 'NOTIFY_OWNER'];
 
 // ── Built-in system rules (always-on cron jobs in the backend) ──────────────
 const SYSTEM_RULES: Automation[] = [
@@ -76,7 +62,7 @@ const SYSTEM_RULES: Automation[] = [
     id: 'sys-2',
     name: 'Late return alert',
     trigger: 'RETURN_OVERDUE_1H',
-    action: 'SEND_WHATSAPP_NUDGE + CREATE_URGENT_TASK',
+    action: 'CREATE_URGENT_TASK',
     isActive: true,
     type: 'CRM',
   },
@@ -84,7 +70,7 @@ const SYSTEM_RULES: Automation[] = [
     id: 'sys-3',
     name: 'Papers expire in 7 days',
     trigger: 'DOCUMENT_EXPIRING_7D',
-    action: 'CREATE_STAFF_TASK + NOTIFY_OWNER',
+    action: 'CREATE_MAINTENANCE_TASK',
     isActive: true,
     type: 'SYSTEM',
   },
@@ -99,6 +85,7 @@ function apiErrorMessage(err: unknown, fallback: string): string {
 }
 
 export default function AutomationHub() {
+  const tx = useTx();
   const t = useTranslations('ownerPages');
   const { showToast } = useToast();
   const [isAddRuleModalOpen, setIsAddRuleModalOpen] = useState(false);
@@ -153,9 +140,9 @@ export default function AutomationHub() {
     try {
       await api.patch(`/automations/${rule.id}`, { isActive: newStatus });
       setCustomRules(prev => prev.map(r => r.id === rule.id ? { ...r, isActive: newStatus } : r));
-      showToast('info', 'Status Updated', `Rule "${rule.name}" ${newStatus ? 'activated' : 'paused'}.`);
+      showToast('info', 'Status Updated', `${rule.name}: ${tx(newStatus ? 'on' : 'off')}`);
     } catch (err) {
-      showToast('danger', 'Update Failed', apiErrorMessage(err, `Could not update "${rule.name}".`));
+      showToast('danger', 'Update Failed', apiErrorMessage(err, 'Please try again.'));
     } finally {
       setTogglingId(null);
     }
@@ -211,16 +198,16 @@ export default function AutomationHub() {
                       </div>
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
-                          <h4 className="text-sm font-semibold text-foreground">{rule.name}</h4>
+                          <h4 className="text-sm font-semibold text-foreground">{tx(rule.name)}</h4>
                           <Badge variant="outline" className="gap-1.5">
                             <span className="w-1.5 h-1.5 rounded-full bg-success" aria-hidden />
                             {t('alwaysOn')}
                           </Badge>
                         </div>
                         <div className="mt-1 flex items-center gap-1.5 text-xs text-text-muted flex-wrap">
-                          <span>If {rule.trigger.replace(/_/g, ' ').toLowerCase()}</span>
+                          <span>{tx("When")} {tx(word(RULE_WHEN, rule.trigger))}</span>
                           <ChevronRight className="w-3 h-3 text-text-faint shrink-0" />
-                          <span className="font-medium text-foreground">{rule.action.replace(/_/g, ' ').toLowerCase()}</span>
+                          <span className="font-medium text-foreground">{tx(word(RULE_THEN, rule.action))}</span>
                         </div>
                       </div>
                     </div>
@@ -275,9 +262,9 @@ export default function AutomationHub() {
                             </Badge>
                           </div>
                           <div className="mt-1 flex items-center gap-1.5 text-xs text-text-muted flex-wrap">
-                            <span>If {rule.trigger.replace(/_/g, ' ').toLowerCase()}</span>
+                            <span>{tx("When")} {tx(word(RULE_WHEN, rule.trigger))}</span>
                             <ChevronRight className="w-3 h-3 text-text-faint shrink-0" />
-                            <span className={cn('font-medium', rule.isActive ? 'text-foreground' : 'text-text-muted')}>{rule.action.replace(/_/g, ' ').toLowerCase()}</span>
+                            <span className={cn('font-medium', rule.isActive ? 'text-foreground' : 'text-text-muted')}>{tx(word(RULE_THEN, rule.action))}</span>
                           </div>
                         </div>
                       </div>
@@ -361,13 +348,13 @@ export default function AutomationHub() {
             <div className="space-y-1.5 p-5 rounded-2xl border border-hairline bg-surface">
               <p className="eyebrow">{t('ifTrigger')}</p>
               <select name="trigger" className="w-full bg-background border border-hairline rounded-xl px-4 py-3 text-sm text-foreground outline-none appearance-none focus:border-primary transition-all">
-                {TRIGGERS.map(t => <option key={t} value={t}>{t.replace(/_/g, ' ').toLowerCase()}</option>)}
+                {TRIGGERS.map((code) => <option key={code} value={code}>{tx(word(RULE_WHEN, code))}</option>)}
               </select>
             </div>
             <div className="space-y-1.5 p-5 rounded-2xl border border-hairline bg-surface">
               <p className="eyebrow">{t('thenAction')}</p>
               <select name="action" className="w-full bg-background border border-hairline rounded-xl px-4 py-3 text-sm text-foreground outline-none appearance-none focus:border-primary transition-all">
-                {ACTIONS.map(a => <option key={a} value={a}>{a.replace(/_/g, ' ').toLowerCase()}</option>)}
+                {ACTIONS.map((code) => <option key={code} value={code}>{tx(word(RULE_THEN, code))}</option>)}
               </select>
             </div>
           </div>

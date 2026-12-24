@@ -249,7 +249,7 @@ export default function WaitlistRefusals() {
                       ) : (
                         <Zap className="w-3.5 h-3.5 me-1.5" />
                       )}
-                      Recover
+                      {tx("Recover")}
                     </Button>
                     <button
                       onClick={() => markLost(item.id)}
@@ -356,7 +356,7 @@ export default function WaitlistRefusals() {
           </div>
           <Button type="submit" className="w-full py-3.5" disabled={isSubmitting}>
             {isSubmitting ? <Loader2 className="w-4 h-4 me-2 animate-spin" /> : null}
-            {isSubmitting ? 'Logging...' : 'Log demand'}
+            {isSubmitting ? tx("Logging...") : tx("Log demand")}
           </Button>
         </form>
       </Modal>

@@ -29,3 +29,9 @@ vi.mock('next/navigation', () => ({
 
 // jsdom has no layout, so it does not implement scrolling.
 Element.prototype.scrollIntoView ??= () => {};
+
+// In tests a short text stays as it is written in the code, with or without a provider.
+vi.mock('@/i18n/tx', async (original) => {
+  const asWritten = (text: string) => text;
+  return { ...(await original<typeof import('@/i18n/tx')>()), useTx: () => asWritten };
+});

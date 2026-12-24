@@ -14,6 +14,7 @@ import {
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import api from '@/lib/api';
+import { useTx } from '@/i18n/tx';
 
 export interface PartItem {
   id: string;
@@ -46,6 +47,7 @@ export function PartsCatalogMatcher({
   onAddPart?: (part: PartItem) => void;
   disabled?: boolean;
 }) {
+  const tx = useTx();
   const [query, setQuery] = useState('');
   const [parts, setParts] = useState<PartItem[]>([]);
   const [loading, setLoading] = useState(false);
@@ -103,19 +105,19 @@ export function PartsCatalogMatcher({
       case 'OEM_DIRECT':
         return (
           <span className="px-2 py-0.5 rounded text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
-            OEM Direct
+            {tx("OEM Direct")}
           </span>
         );
       case 'AFTERMARKET_PREMIUM':
         return (
           <span className="px-2 py-0.5 rounded text-xs font-semibold bg-info/10 text-info border border-info/20">
-            Premium Aftermarket
+            {tx("Premium Aftermarket")}
           </span>
         );
       default:
         return (
           <span className="px-2 py-0.5 rounded text-xs font-semibold bg-surface-raised text-text-muted border border-hairline">
-            Standard
+            {tx("Standard")}
           </span>
         );
     }
@@ -124,11 +126,11 @@ export function PartsCatalogMatcher({
   const getAvailabilityBadge = (avail: string) => {
     switch (avail) {
       case 'IN_STOCK':
-        return <span className="text-success font-medium">In Stock</span>;
+        return <span className="text-success font-medium">{tx("In Stock")}</span>;
       case 'AVAILABLE_24H':
-        return <span className="text-warning font-medium">24h Delivery</span>;
+        return <span className="text-warning font-medium">{tx("24h Delivery")}</span>;
       default:
-        return <span className="text-text-muted">48h / Order</span>;
+        return <span className="text-text-muted">{tx("48h / Order")}</span>;
     }
   };
 
@@ -138,10 +140,10 @@ export function PartsCatalogMatcher({
         <div>
           <h3 className="font-semibold flex items-center gap-2">
             <Package className="h-4 w-4 text-metal" />
-            Parts Intelligence & Supplier Catalog
+            {tx("Parts Intelligence & Supplier Catalog")}
           </h3>
           <p className="mt-1 text-xs text-text-muted">
-            Verified OEM & aftermarket cross-references with Moroccan distributor pricing (MAD)
+            {tx("Verified OEM & aftermarket cross-references with Moroccan distributor pricing (MAD)")}
           </p>
         </div>
       </div>
@@ -149,7 +151,7 @@ export function PartsCatalogMatcher({
       {/* Quick DTC Recommendations */}
       {dtcCodes.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 p-3 rounded-xl bg-surface-raised border border-hairline text-xs">
-          <span className="text-text-muted font-medium">Quick match by DTC:</span>
+          <span className="text-text-muted font-medium">{tx("Quick match by DTC:")}</span>
           {dtcCodes.map((code) => (
             <button
               key={code}
@@ -157,7 +159,7 @@ export function PartsCatalogMatcher({
               onClick={() => searchByDtc(code)}
               className="px-2.5 py-1 rounded-lg bg-surface border border-hairline hover:border-metal transition-colors text-xs font-mono font-medium"
             >
-              Find parts for {code}
+              {tx("Find parts for")} {code}
             </button>
           ))}
         </div>
@@ -175,21 +177,21 @@ export function PartsCatalogMatcher({
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-metal" />
           <input
             type="text"
-            placeholder="Search part name, OEM number (e.g. 04E905110K), or brand (Bosch, NGK)..."
+            placeholder={tx("Search part name, OEM number (e.g. 04E905110K), or brand (Bosch, NGK)...")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             className="w-full pl-9 pr-4 py-2 text-sm rounded-xl bg-surface border border-hairline focus:outline-none focus:border-primary text-text-primary placeholder:text-text-muted"
           />
         </div>
         <Button type="submit" variant="outline" disabled={loading}>
-          {loading ? 'Searching...' : 'Search'}
+          {loading ? tx("Searching...") : tx("Search")}
         </Button>
       </form>
 
       {/* Results List */}
       {hasSearched && parts.length === 0 && !loading && (
         <p className="text-xs text-text-muted py-2">
-          No matching parts found for current query.
+          {tx("No matching parts found for current query.")}
         </p>
       )}
 
@@ -208,11 +210,11 @@ export function PartsCatalogMatcher({
                     {getTierBadge(part.tier)}
                   </div>
                   <div className="flex flex-wrap items-center gap-2 text-xs text-text-muted">
-                    <span>Brand: <strong className="text-text-primary">{part.brand}</strong></span>
+                    <span>{tx("Brand:")} <strong className="text-text-primary">{part.brand}</strong></span>
                     <span>·</span>
-                    <span className="font-mono" dir="ltr">SKU: {part.partNumber}</span>
+                    <span className="font-mono" dir="ltr">{tx("SKU:")} {part.partNumber}</span>
                     <span>·</span>
-                    <span className="font-mono text-metal" dir="ltr">OE: {part.oemReference}</span>
+                    <span className="font-mono text-metal" dir="ltr">{tx("OE:")} {part.oemReference}</span>
                   </div>
                   <div className="flex items-center gap-3 text-xs text-text-muted">
                     <span className="flex items-center gap-1">
@@ -228,7 +230,7 @@ export function PartsCatalogMatcher({
                     <div className="text-base font-bold text-text-primary">
                       {part.price} <span className="text-xs font-normal text-text-muted">MAD</span>
                     </div>
-                    <span className="text-xs text-text-muted">excl. VAT</span>
+                    <span className="text-xs text-text-muted">{tx("excl. VAT")}</span>
                   </div>
 
                   {onAddPart && (
@@ -240,11 +242,11 @@ export function PartsCatalogMatcher({
                     >
                       {isAdded ? (
                         <>
-                          <Check className="h-3.5 w-3.5" /> Added
+                          <Check className="h-3.5 w-3.5" /> {tx("Added")}
                         </>
                       ) : (
                         <>
-                          <Plus className="h-3.5 w-3.5" /> Add to Estimate
+                          <Plus className="h-3.5 w-3.5" /> {tx("Add to Estimate")}
                         </>
                       )}
                     </Button>

@@ -82,7 +82,7 @@ export default function AddAgencyPage() {
                 <Input id="ownerName" required placeholder="Sara Bennani" value={form.ownerName} onChange={set('ownerName')} className={inputClass} />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="adminEmail">Email</Label>
+                <Label htmlFor="adminEmail">{tx("Email")}</Label>
                 <Input id="adminEmail" required type="email" placeholder="sara@atlas-rent.ma" value={form.adminEmail} onChange={set('adminEmail')} className={inputClass} />
               </div>
             </div>

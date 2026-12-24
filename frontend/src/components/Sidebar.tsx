@@ -9,6 +9,7 @@ import { useAuth } from '@/lib/contexts/AuthContext';
 import { Avatar } from '@/components/ui/Avatar';
 import { BrandMark } from '@/components/BrandMark';
 import { LocaleSwitcher } from '@/components/LocaleSwitcher';
+import { NotificationBell } from '@/components/NotificationBell';
 import { ThemeSwitch } from '@/components/ThemeSwitch';
 import { openCommandPalette } from '@/components/CommandPalette';
 import { NAV, findNav } from '@/lib/nav';
@@ -48,6 +49,7 @@ export function Sidebar({ open = false, onClose }: { open?: boolean; onClose?: (
             </span>
           )}
         </div>
+        <NotificationBell className="-me-2 -mt-1.5 hidden lg:block" />
         <button
           onClick={onClose}
           aria-label={tc('closeMenu')}

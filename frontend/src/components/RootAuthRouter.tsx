@@ -3,12 +3,14 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/contexts/AuthContext';
+import { useTx } from '@/i18n/tx';
 
 /**
  * Only mounted when the server sees an auth cookie on `/`.
  * Public visitors never need to download/run this client-side role router.
  */
 export default function RootAuthRouter() {
+  const tx = useTx();
   const { role, isLoading } = useAuth();
   const router = useRouter();
 
@@ -45,7 +47,7 @@ export default function RootAuthRouter() {
       <div className="w-12 h-12 rounded-2xl bg-primary/20 border border-primary/20 flex items-center justify-center animate-pulse">
         <div className="w-2 h-2 rounded-full bg-primary animate-ping" />
       </div>
-      <span className="sr-only">Opening your workspace</span>
+      <span className="sr-only">{tx("Opening your workspace")}</span>
     </div>
   );
 }

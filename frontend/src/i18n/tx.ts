@@ -1493,18 +1493,124 @@ const TX: Record<string, [en: string, fr: string, ar: string]> = {
   "steps": ["steps", "étapes", "خطوات"],
   "| Est. Cost:": [", price:", ", prix :", "، السعر:"],
   "• Current Odometer:": [", kilometers:", ", kilomètres :", "، الكيلومترات:"],
+  "Automatic help": ["Automatic help", "Aide automatique", "المساعدة التلقائية"],
+  "Check the spelling, or search a name, a phone number or a plate.": ["Check the spelling, or search a name, a phone number or a plate.", "Vérifiez l'orthographe, ou cherchez un nom, un téléphone ou une plaque.", "تحقق من الكتابة، أو ابحث باسم أو رقم هاتف أو لوحة."],
+  "Delete": ["Delete", "Supprimer", "حذف"],
+  "Mark all as read": ["Mark all as read", "Tout marquer comme lu", "تحديد الكل كمقروء"],
+  "News": ["News", "Nouveautés", "الجديد"],
+  "Nothing new. Requests from clients appear here.": ["Nothing new. Requests from clients appear here.", "Rien de nouveau. Les demandes des clients arrivent ici.", "لا جديد. تظهر هنا طلبات العملاء."],
+  "Open": ["Open", "Ouvrir", "فتح"],
+  "Out of date": ["Out of date", "Périmé", "منتهية"],
+  "Papers are valid": ["Papers are valid", "Papiers en règle", "الأوراق صالحة"],
+  "Show only": ["Show only", "Afficher seulement", "عرض فقط"],
+  "What is left after repairs, for each 100 dirhams earned": ["What is left after repairs, for each 100 dirhams earned", "Ce qui reste après les réparations, pour 100 dirhams gagnés", "ما يبقى بعد الإصلاحات من كل 100 درهم"],
+  "client": ["client", "client", "عميل"],
+  "clients": ["clients", "clients", "عملاء"],
+  "new": ["new", "nouveau", "جديد"],
+  "off": ["off", "arrêté", "متوقف"],
+  "on": ["on", "activé", "مفعّل"],
+  "renew now": ["renew now", "à renouveler", "جددها الآن"],
+  "CarHub admin": ["CarHub admin", "Admin CarHub", "مدير CarHub"],
+  "Owner": ["Owner", "Propriétaire", "المالك"],
+  "Manager": ["Manager", "Responsable", "المسؤول"],
+  "Agent": ["Agent", "Agent", "موظف"],
+  "Free trial": ["Free trial", "Essai gratuit", "تجربة مجانية"],
+  "Stopped": ["Stopped", "Arrêté", "منتهٍ"],
+  "No plan": ["No plan", "Sans forfait", "بدون باقة"],
+  "Investor preview": ["Investor preview", "Version investisseurs", "نسخة المستثمرين"],
+  "Starter": ["Starter", "Starter", "Starter"],
+  "Pro": ["Pro", "Pro", "Pro"],
+  "Business": ["Business", "Business", "Business"],
+  "Enterprise": ["Enterprise", "Enterprise", "Enterprise"],
+  "ID card": ["ID card", "Carte d'identité", "البطاقة الوطنية"],
+  "ID card, front": ["ID card, front", "Carte d'identité, recto", "البطاقة الوطنية، الوجه"],
+  "ID card, back": ["ID card, back", "Carte d'identité, verso", "البطاقة الوطنية، الظهر"],
+  "Driving licence": ["Driving licence", "Permis de conduire", "رخصة السياقة"],
+  "Passport": ["Passport", "Passeport", "جواز السفر"],
+  "Road tax": ["Road tax", "Vignette", "الضريبة السنوية"],
+  "there is a new booking": ["there is a new booking", "il y a une nouvelle réservation", "هناك حجز جديد"],
+  "a car comes back": ["a car comes back", "une voiture revient", "ترجع سيارة"],
+  "a paper ends within 7 days": ["a paper ends within 7 days", "un papier expire dans moins de 7 jours", "تنتهي ورقة خلال 7 أيام"],
+  "a car is late": ["a car is late", "une voiture est en retard", "تتأخر سيارة"],
+  "a paper is out of date": ["a paper is out of date", "un papier est périmé", "تنتهي صلاحية ورقة"],
+  "add a task for the team": ["add a task for the team", "ajouter une tâche pour l'équipe", "إضافة مهمة للفريق"],
+  "tell the owner (bell)": ["tell the owner (bell)", "prévenir le propriétaire (cloche)", "إخبار المالك (الجرس)"],
+  "stop new bookings for this car": ["stop new bookings for this car", "bloquer les nouvelles réservations de cette voiture", "إيقاف الحجوزات الجديدة لهذه السيارة"],
+  "add an urgent task for the team": ["add an urgent task for the team", "ajouter une tâche urgente pour l'équipe", "إضافة مهمة عاجلة للفريق"],
+  "Booking changed": ["Booking changed", "Réservation modifiée", "تعديل حجز"],
+  "Late fee added": ["Late fee added", "Frais de retard ajoutés", "إضافة رسوم تأخير"],
+  "Car changed": ["Car changed", "Voiture modifiée", "تعديل سيارة"],
+  "Car deleted": ["Car deleted", "Voiture supprimée", "حذف سيارة"],
+  "Price changed": ["Price changed", "Prix modifié", "تغيير السعر"],
+  "Agency set up": ["Agency set up", "Agence configurée", "إعداد الوكالة"],
+  "CarHub opened the account": ["CarHub opened the account", "CarHub a ouvert le compte", "فتح CarHub الحساب"],
+  "Warning ignored by a manager": ["Warning ignored by a manager", "Alerte ignorée par un responsable", "تجاهل مسؤول التحذير"],
+  "Client unblocked": ["Client unblocked", "Client débloqué", "رفع حظر عميل"],
+  "Deposit taken": ["Deposit taken", "Caution prise", "أخذ الضمان"],
+  "Deposit held": ["Deposit held", "Caution gardée", "حجز الضمان"],
+  "Deposit used": ["Deposit used", "Caution utilisée", "استعمال الضمان"],
+  "Deposit given back": ["Deposit given back", "Caution rendue", "إرجاع الضمان"],
+  "Repair updated": ["Repair updated", "Réparation mise à jour", "تحديث إصلاح"],
+  "Repair checked": ["Repair checked", "Réparation vérifiée", "التحقق من إصلاح"],
+  "Invoice sent": ["Invoice sent", "Facture envoyée", "إرسال فاتورة"],
+  "Invoice paid": ["Invoice paid", "Facture payée", "دفع فاتورة"],
+  "Plan changed": ["Plan changed", "Forfait changé", "تغيير الباقة"],
+  "Account deleted": ["Account deleted", "Compte supprimé", "حذف حساب"],
+  "Person": ["Person", "Personne", "شخص"],
+  "New booking request": ["New booking request", "Nouvelle demande de réservation", "طلب حجز جديد"],
+  "A client shared documents with you": ["A client shared documents with you", "Un client a partagé ses documents avec vous", "شارك عميل وثائقه معكم"],
+  "A client stopped sharing documents": ["A client stopped sharing documents", "Un client ne partage plus ses documents", "أوقف عميل مشاركة وثائقه"],
+  "Add and change cars": ["Add and change cars", "Ajouter et modifier les voitures", "إضافة وتعديل السيارات"],
+  "See bookings": ["See bookings", "Voir les réservations", "رؤية الحجوزات"],
+  "Make bookings": ["Make bookings", "Faire des réservations", "إنشاء الحجوزات"],
+  "Accept and change bookings": ["Accept and change bookings", "Accepter et modifier les réservations", "قبول وتعديل الحجوزات"],
+  "Take cars back": ["Take cars back", "Reprendre les voitures", "استلام السيارات"],
+  "See clients": ["See clients", "Voir les clients", "رؤية العملاء"],
+  "Add and change clients": ["Add and change clients", "Ajouter et modifier les clients", "إضافة وتعديل العملاء"],
+  "See the money pages": ["See the money pages", "Voir les pages argent", "رؤية صفحات المال"],
+  "Write down payments": ["Write down payments", "Noter les paiements", "تسجيل الدفعات"],
+  "Confirm payments": ["Confirm payments", "Confirmer les paiements", "تأكيد الدفعات"],
+  "Add and change costs": ["Add and change costs", "Ajouter et modifier les dépenses", "إضافة وتعديل المصاريف"],
+  "Prepare contracts": ["Prepare contracts", "Préparer les contrats", "إعداد العقود"],
+  "Sign contracts": ["Sign contracts", "Signer les contrats", "توقيع العقود"],
+  "Handle deposits": ["Handle deposits", "Gérer les cautions", "تدبير الضمانات"],
+  "Report a client": ["Report a client", "Signaler un client", "الإبلاغ عن عميل"],
+  "Check cars": ["Check cars", "Contrôler les voitures", "فحص السيارات"],
+  "Download reports": ["Download reports", "Télécharger les rapports", "تنزيل التقارير"],
+  "Work with partner agencies": ["Work with partner agencies", "Travailler avec les agences partenaires", "العمل مع الوكالات الشريكة"],
+  "Manage the team": ["Manage the team", "Gérer l'équipe", "إدارة الفريق"],
+  "Change the settings": ["Change the settings", "Changer les réglages", "تغيير الإعدادات"],
+  "Contracts and deposits": ["Contracts and deposits", "Contrats et cautions", "العقود والضمانات"],
+  "Safety and car checks": ["Safety and car checks", "Sécurité et contrôles", "السلامة والفحص"],
+  "Reports and partners": ["Reports and partners", "Rapports et partenaires", "التقارير والشركاء"],
+  "Team and settings": ["Team and settings", "Équipe et réglages", "الفريق والإعدادات"],
+  "Small": ["Small", "Léger", "خفيف"],
+  "Front desk": ["Front desk", "Accueil", "الاستقبال"],
+  "Fleet manager": ["Fleet manager", "Responsable des voitures", "مسؤول السيارات"],
+  "Accountant": ["Accountant", "Comptable", "محاسب"],
+  "Late return alert": ["Late return alert", "Alerte voiture en retard", "تنبيه تأخر الإرجاع"],
+  "Papers expire in 7 days": ["Papers expire in 7 days", "Papiers à renouveler sous 7 jours", "أوراق تنتهي خلال 7 أيام"],
+  "Block cars with expired papers": ["Block cars with expired papers", "Bloquer les voitures aux papiers périmés", "إيقاف السيارات ذات الأوراق المنتهية"],
 };
 
 export type Tx = (text: string) => string;
 
+/** For code outside React components. Inside a component use `useTx()`. */
+export function translate(text: string, locale: string): string {
+  const entry = TX[text];
+  if (!entry) return text;
+  return locale === 'fr' ? entry[1] : locale === 'ar' ? entry[2] : entry[0];
+}
+
+let outputs: Set<string> | null = null;
+/** True when `text` is one of our own sentences, in any language (not a raw server message). */
+export function isOurText(text: string): boolean {
+  if (TX[text]) return true;
+  outputs ??= new Set(Object.values(TX).flat());
+  return outputs.has(text);
+}
+
 export function useTx(): Tx {
   const locale = useLocale();
-  return useCallback(
-    (text: string) => {
-      const entry = TX[text];
-      if (!entry) return text;
-      return locale === 'fr' ? entry[1] : locale === 'ar' ? entry[2] : entry[0];
-    },
-    [locale],
-  );
+  return useCallback((text: string) => translate(text, locale), [locale]);
 }

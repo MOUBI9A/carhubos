@@ -1,0 +1,109 @@
+/**
+ * Plain words for the codes the server stores. Every word is a key of the short-text
+ * dictionary (i18n/tx.ts), so call `tx(word(ROLE, member.role))`.
+ */
+export const ROLE: Record<string, string> = {
+  ROOT_ADMIN: 'CarHub admin',
+  OWNER: 'Owner',
+  MANAGER: 'Manager',
+  AGENT: 'Agent',
+  RENTER: 'Client',
+};
+
+export const SUBSCRIPTION: Record<string, string> = {
+  TRIAL: 'Free trial',
+  ACTIVE: 'Live',
+  PAST_DUE: 'Payment late',
+  SUSPENDED: 'Paused',
+  CANCELED: 'Stopped',
+  NONE: 'No plan',
+};
+
+export const PLAN: Record<string, string> = {
+  BETA: 'Investor preview',
+  STARTER: 'Starter',
+  PRO: 'Pro',
+  BUSINESS: 'Business',
+  ENTERPRISE: 'Enterprise',
+};
+
+export const PAPER: Record<string, string> = {
+  CIN: 'ID card',
+  CIN_FRONT: 'ID card, front',
+  CIN_BACK: 'ID card, back',
+  DRIVING_LICENSE: 'Driving licence',
+  PASSPORT: 'Passport',
+  INSURANCE: 'Insurance',
+  TECHNICAL_INSPECTION: 'Technical inspection',
+  VISITE_TECHNIQUE: 'Technical inspection',
+  VIGNETTE: 'Road tax',
+  CARTE_GRISE: 'Registration card',
+  OTHER: 'Other',
+};
+
+/** What a rule waits for, and what it does. Only what the server really runs is offered. */
+export const RULE_WHEN: Record<string, string> = {
+  BOOKING_CREATED: 'there is a new booking',
+  BOOKING_COMPLETED: 'a car comes back',
+  DOCUMENT_EXPIRING_7D: 'a paper ends within 7 days',
+  RETURN_OVERDUE_2H: 'a car is late',
+  RETURN_OVERDUE_1H: 'a car is late',
+  DOCUMENT_EXPIRED: 'a paper is out of date',
+};
+
+export const RULE_THEN: Record<string, string> = {
+  CREATE_MAINTENANCE_TASK: 'add a task for the team',
+  NOTIFY_OWNER: 'tell the owner (bell)',
+  HARD_LOCK_ASSET: 'stop new bookings for this car',
+  CREATE_URGENT_TASK: 'add an urgent task for the team',
+};
+
+/** What happened, for the activity history. */
+export const EVENT: Record<string, string> = {
+  CREATE_BOOKING: 'New booking',
+  UPDATE_BOOKING_STATUS: 'Booking changed',
+  LATE_FEE_CHARGE: 'Late fee added',
+  CREATE_CAR: 'Car added',
+  UPDATE_CAR: 'Car changed',
+  DELETE_CAR: 'Car deleted',
+  CHANGE_PRICE: 'Price changed',
+  BLACKLIST_CUSTOMER: 'Client blocked',
+  CREATE_BLACKLIST_ENTRY: 'Client blocked',
+  UNBLACKLIST_CUSTOMER: 'Client unblocked',
+  LIFT_BLACKLIST_ENTRY: 'Client unblocked',
+  TRUST_OVERRIDE: 'Warning ignored by a manager',
+  CAPTURE_DEPOSIT: 'Deposit taken',
+  HOLD_DEPOSIT: 'Deposit held',
+  CLAIM_DEPOSIT: 'Deposit used',
+  RETURN_DEPOSIT: 'Deposit given back',
+  CREATE_WORK_ORDER: 'Repair added',
+  UPDATE_WORK_ORDER_STATUS: 'Repair updated',
+  VERIFY_WORK_ORDER: 'Repair checked',
+  ONBOARDING_COMPLETED: 'Agency set up',
+  TENANT_PROVISION: 'Agency added',
+  SUBSCRIPTION_UPDATE: 'Plan changed',
+  PLATFORM_INVOICE_ISSUE: 'Invoice sent',
+  PLATFORM_INVOICE_PAID: 'Invoice paid',
+  IMPERSONATE_START: 'CarHub opened the account',
+  USER_ACCOUNT_DELETED: 'Account deleted',
+};
+
+export const THING: Record<string, string> = {
+  BOOKING: 'Booking',
+  CAR: 'Car',
+  CUSTOMER: 'Client',
+  BLACKLIST_ENTRY: 'Blacklist',
+  AGENCY: 'Agency',
+  USER: 'Person',
+  WORK_ORDER: 'Repair',
+  PLATFORM_INVOICE: 'Invoice',
+  SUBSCRIPTION: 'Plan',
+};
+
+/** The word for `code`, or the code itself made readable: "PAST_DUE" → "Past due". */
+export function word(words: Record<string, string>, code: string | null | undefined): string {
+  if (!code) return '—';
+  if (/[a-z]/.test(code)) return words[code] ?? code; // already words, e.g. "Front desk"
+  const text = code.replace(/_/g, ' ').toLowerCase();
+  return words[code] ?? text.charAt(0).toUpperCase() + text.slice(1);
+}

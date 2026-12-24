@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils';
 import { Modal } from '@/components/ui/Modal';
 import { useToast } from '@/lib/contexts/ToastContext';
 import api from '@/lib/api';
-import { useTx } from '@/i18n/tx';
+import { useTx, type Tx } from '@/i18n/tx';
 
 type DocStatus = 'VALID' | 'EXPIRING_SOON' | 'EXPIRED';
 
@@ -46,17 +46,16 @@ function daysUntil(iso: string): number {
   return Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000);
 }
 
-function expiryLabel(doc: VaultDocument): string {
-  if (doc.status === 'EXPIRED') return 'Expired';
+function expiryLabel(doc: VaultDocument, tx: Tx): string {
   const days = daysUntil(doc.expiryDate);
-  if (days <= 0) return 'Expired';
-  return `${days} day${days === 1 ? '' : 's'}`;
+  if (doc.status === 'EXPIRED' || days <= 0) return tx('Out of date');
+  return `${days} ${tx(days === 1 ? 'day' : 'days')}`;
 }
 
 const STATUS_STYLES: Record<DocStatus, { icon: string; text: string; label: string }> = {
-  VALID: { icon: 'bg-success/10 text-success border-success/20', text: 'text-success', label: 'valid' },
-  EXPIRING_SOON: { icon: 'bg-warning/10 text-warning border-warning/20', text: 'text-warning', label: 'expiring soon' },
-  EXPIRED: { icon: 'bg-danger/10 text-danger border-danger/20', text: 'text-danger', label: 'expired' },
+  VALID: { icon: 'bg-success/10 text-success border-success/20', text: 'text-success', label: 'OK' },
+  EXPIRING_SOON: { icon: 'bg-warning/10 text-warning border-warning/20', text: 'text-warning', label: 'ends soon' },
+  EXPIRED: { icon: 'bg-danger/10 text-danger border-danger/20', text: 'text-danger', label: 'renew now' },
 };
 
 export default function GuardianVault() {
@@ -199,11 +198,11 @@ export default function GuardianVault() {
         ) : filteredDocs.length === 0 ? (
           <EmptyState
             icon={ShieldCheck}
-            title={documents.length === 0 ? t('allDocuments') : 'No matches'}
+            title={documents.length === 0 ? t('allDocuments') : tx("No matches")}
             description={
               documents.length === 0
-                ? 'Upload your first compliance document to start tracking expiries.'
-                : 'Try a different search or filter.'
+                ? tx("Upload your first compliance document to start tracking expiries.")
+                : tx("Try a different search or filter.")
             }
           />
         ) : (
@@ -229,7 +228,7 @@ export default function GuardianVault() {
                     </div>
                     <div>
                       <p className="text-sm font-medium text-foreground">{tx(TYPE_LABELS[doc.type] ?? doc.type)}</p>
-                      <p className="mt-0.5 text-xs text-text-faint">{doc.fileUrl ? doc.fileUrl.split('/').pop() : 'No file attached'}</p>
+                      <p className="mt-0.5 text-xs text-text-faint">{doc.fileUrl ? doc.fileUrl.split('/').pop() : tx("No file attached")}</p>
                     </div>
                   </div>
                 </td>
@@ -241,8 +240,8 @@ export default function GuardianVault() {
                 </td>
                 <td className="px-6 py-4">
                    <div className="flex flex-col">
-                      <span className={cn("text-xs font-medium", style.text)}>{expiryLabel(doc)}</span>
-                      <span className="eyebrow mt-0.5">{style.label}</span>
+                      <span className={cn("text-xs font-medium", style.text)}>{expiryLabel(doc, tx)}</span>
+                      <span className="eyebrow mt-0.5">{tx(style.label)}</span>
                    </div>
                 </td>
                 <td className="px-6 py-4 text-end">
@@ -302,7 +301,7 @@ export default function GuardianVault() {
                  <select name="type" required defaultValue="" className="w-full bg-surface border border-hairline rounded-xl px-4 py-3 text-sm text-foreground outline-none focus:border-primary transition-colors">
                     <option value="" disabled>{t('selectTypeEllipsis')}</option>
                     {DOC_TYPES.map((dt) => (
-                      <option key={dt.value} value={dt.value}>{dt.label}</option>
+                      <option key={dt.value} value={dt.value}>{tx(dt.label)}</option>
                     ))}
                  </select>
               </div>
@@ -331,7 +330,7 @@ export default function GuardianVault() {
            <div className="document relative aspect-[3/4] rounded-2xl flex items-center justify-center">
               <FileText className="w-16 h-16 opacity-10" />
               <p className="absolute text-xs font-medium opacity-50">
-                {selectedDoc?.fileUrl ? 'Document preview' : 'No file attached'}
+                {selectedDoc?.fileUrl ? tx("Document preview") : tx("No file attached")}
               </p>
            </div>
            <div className="flex gap-3">

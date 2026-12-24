@@ -10,6 +10,6 @@ import { NotificationsModule } from '../notifications/notifications.module';
   providers: [AutomationsService, AutomationEngine],
   // Exported so request-path services (e.g. bookings for BOOKING_CREATED) can
   // inject the engine later — it depends only on Prisma, so no circular risk.
-  exports: [AutomationEngine],
+  exports: [AutomationEngine, AutomationsService],
 })
 export class AutomationsModule {}

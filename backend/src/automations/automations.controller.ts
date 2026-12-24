@@ -23,11 +23,6 @@ import { RequireCapabilities } from '../common/decorators/require-capabilities.d
  * Gated on `settings.manage` (OWNER-only) — automation rules are agency-wide
  * config, same class as webhooks; reusing the existing capability keeps it off
  * MANAGER/AGENT and works on the live/seeded DB with no re-seed.
- *
- * NOTE: these rows are persisted but NOT yet executed — the cron handlers in
- * automations.service.ts are still hardcoded and do not consult AutomationRule.
- * Wiring rule execution is a tracked follow-up; until then a stored rule is a
- * definition, so any UI must not imply it fires.
  */
 @Controller('automations')
 @UseGuards(AuthGuard, CapabilitiesGuard)

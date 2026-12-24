@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { Camera, Film, ExternalLink } from "lucide-react";
 import api from "@/lib/api";
 import { guardianError, niceLabel, type GuardianEvidence } from "./types";
+import { useTx } from '@/i18n/tx';
 
 export function EvidencePreview({
   evidence,
@@ -14,6 +15,7 @@ export function EvidencePreview({
   reportId: string;
   side: "staff" | "customer";
 }) {
+  const tx = useTx();
   const [url, setUrl] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -57,7 +59,7 @@ export function EvidencePreview({
             href={url}
             target="_blank"
             rel="noopener noreferrer"
-            title="Open full-size evidence"
+            title={tx("Open full-size evidence")}
           >
             {/* Time-limited signed URL to a private, access-checked asset. */}
             <img
@@ -66,7 +68,7 @@ export function EvidencePreview({
               className="rounded-lg w-full max-h-60 object-contain bg-black/10"
             />
             <span className="text-xs text-primary inline-flex items-center gap-1 mt-1">
-              View full size <ExternalLink size={12} />
+              {tx("View full size")} <ExternalLink size={12} />
             </span>
           </a>
         )
@@ -77,7 +79,7 @@ export function EvidencePreview({
           disabled={loading}
           className="rounded-lg w-full p-4 bg-surface text-sm text-foreground hover:bg-surface-raised border border-border"
         >
-          {loading ? "Loading evidence…" : "View photo or video"}
+          {loading ? tx("Loading evidence…") : tx("View photo or video")}
         </button>
       )}
       {error && (
@@ -86,7 +88,7 @@ export function EvidencePreview({
         </p>
       )}
       <p className="text-xs text-text-faint font-mono truncate">
-        Original SHA-256: {evidence.sha256?.slice(0, 16)}…
+        {tx("Original SHA-256:")} {evidence.sha256?.slice(0, 16)}…
       </p>
     </div>
   );

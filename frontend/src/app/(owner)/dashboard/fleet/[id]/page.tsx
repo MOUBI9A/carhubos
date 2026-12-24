@@ -51,11 +51,11 @@ import {
   complianceHealth,
   daysUntil,
   formatDate,
-  formatDocType,
   type CarDocument,
   type CarStatus,
 } from '../types';
 import { useTx } from '@/i18n/tx';
+import { PAPER, word } from '@/lib/words';
 
 type TabId = 'overview' | 'guardian' | 'maintenance' | 'analytics';
 
@@ -219,7 +219,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
       });
       setRenewingDoc(null);
       setAttachedFile(null);
-      showToast('success', 'Document Renewed', `${formatDocType(renewingDoc.type)} compliance window extended.`);
+      showToast('success', 'Document Renewed', tx(word(PAPER, renewingDoc.type)));
       refetch();
     } catch (err: any) {
       const msg = err?.response?.data?.message || 'Failed to renew document';
@@ -368,7 +368,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
               src={car.imageUrl}
               alt={`${car.brand} ${car.model}`}
               plate={car.licensePlate}
-              price={`${car.pricePerDay.toLocaleString()} MAD/day`}
+              price={`${car.pricePerDay.toLocaleString()} ${tx('MAD/day')}`}
               rounded="rounded-none"
               className="h-full"
             />
@@ -517,7 +517,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                 </div>
                 <p className="mt-6 text-center text-xs text-text-muted">
                   {car.documents.length === 0
-                    ? 'No documents registered yet.'
+                    ? tx("No documents registered yet.")
                     : `${car.documents.filter((d) => d.status === 'VALID').length}/${car.documents.length} ${tx('papers valid')}`}
                 </p>
               </Card>
@@ -601,7 +601,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                               className="w-8 h-8 p-0"
                               disabled={viewingDocId === doc.id}
                               onClick={() => handleViewDocument(doc)}
-                              aria-label={`View ${formatDocType(doc.type)} file`}
+                              aria-label={`${tx('Open')} ${tx(word(PAPER, doc.type))}`}
                             >
                               {viewingDocId === doc.id ? (
                                 <Loader2 className="w-3.5 h-3.5 animate-spin text-text-muted" />
@@ -616,7 +616,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                           </Button>
                         </div>
                       </div>
-                      <h3 className="font-semibold tracking-tight text-foreground">{formatDocType(doc.type)}</h3>
+                      <h3 className="font-semibold tracking-tight text-foreground">{tx(word(PAPER, doc.type))}</h3>
                       <p className="mt-1 text-xs text-text-faint">
                         {tx("Ends on")} <span className="font-mono tabular">{formatDate(doc.expiryDate)}</span>{doc.isMandatory ? ' · Mandatory' : ''}
                       </p>
@@ -663,7 +663,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                         <th className="px-6 py-3 eyebrow">{tx("Date")}</th>
                         <th className="px-6 py-3 eyebrow">{tx("Repair")}</th>
                         <th className="px-6 py-3 eyebrow">{tx("Garage")}</th>
-                        <th className="px-6 py-3 eyebrow">Cost</th>
+                        <th className="px-6 py-3 eyebrow">{tx("Cost")}</th>
                         <th className="px-6 py-3 eyebrow text-end">{tx("Status")}</th>
                       </tr>
                     </thead>
@@ -728,10 +728,10 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                 {kmToService !== null ? (
                   <>
                     <p className={cn('text-xl font-semibold tracking-tight', kmToService <= 0 ? 'text-danger' : 'text-foreground')}>
-                      {kmToService <= 0 ? 'Overdue' : <><span className="font-mono tabular">{kmToService.toLocaleString()}</span> km</>}
+                      {kmToService <= 0 ? tx("Overdue") : <><span className="font-mono tabular">{kmToService.toLocaleString()}</span> km</>}
                     </p>
                     <p className="eyebrow">
-                      {kmToService <= 0 ? 'Service immediately' : 'Until service'}
+                      {kmToService <= 0 ? tx("Service immediately") : tx("Until service")}
                     </p>
                   </>
                 ) : (
@@ -843,7 +843,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
           </div>
           <div className="space-y-1.5">
             <p className="eyebrow px-1">{tx("Description *")}</p>
-            <input name="description" required placeholder="e.g. Full synthetic oil change + filter" className={inputCls} />
+            <input name="description" required placeholder={tx("e.g. Full synthetic oil change + filter")} className={inputCls} />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
@@ -867,7 +867,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
               {tx("Cancel")}
             </Button>
             <Button type="submit" className="flex-1" isLoading={isMutating}>
-              {isMutating ? 'Syncing...' : 'Sync mechanical data'}
+              {isMutating ? tx("Syncing...") : tx("Sync mechanical data")}
             </Button>
           </div>
         </form>
@@ -917,7 +917,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
             <p className="eyebrow px-1">{tx("Type of paper")}</p>
             <select name="type" className={cn(inputCls, 'appearance-none')}>
               {DOC_TYPES.map((t) => (
-                <option key={t} value={t}>{formatDocType(t)}</option>
+                <option key={t} value={t}>{tx(word(PAPER, t))}</option>
               ))}
             </select>
           </div>
@@ -942,7 +942,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
               {tx("Cancel")}
             </Button>
             <Button type="submit" className="flex-1" isLoading={isMutating}>
-              {isMutating ? 'Registering...' : 'Activate tracking'}
+              {isMutating ? tx("Registering...") : tx("Activate tracking")}
             </Button>
           </div>
         </form>
@@ -953,7 +953,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
         isOpen={renewingDoc !== null}
         onClose={closeRenewModal}
         title={tx("Renew the paper")}
-        description={renewingDoc ? `Extend ${formatDocType(renewingDoc.type)} compliance window` : ''}
+        description={renewingDoc ? tx(word(PAPER, renewingDoc.type)) : ''}
       >
         {renewingDoc && (
           <form onSubmit={handleRenewDocument} className="space-y-6">
@@ -976,7 +976,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                 {tx("Cancel")}
               </Button>
               <Button type="submit" className="flex-1" isLoading={isMutating}>
-                {isMutating ? 'Renewing...' : 'Confirm renewal'}
+                {isMutating ? tx("Renewing...") : tx("Confirm renewal")}
               </Button>
             </div>
           </form>
@@ -994,9 +994,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
         <div className="space-y-6">
           <div className="p-4 bg-danger/10 border border-danger/20 rounded-2xl">
             <p className="text-xs text-text-muted leading-relaxed">
-              You are about to permanently remove <strong className="font-medium text-foreground">{car.brand} {car.model} (<span className="font-mono tabular">{car.licensePlate}</span>)</strong> from
-              your fleet. Vehicles with booking history cannot be deleted — set them to <strong className="font-medium text-foreground">out of service</strong> instead
-              to preserve financial records.
+              {tx("You are about to permanently remove")} <strong className="font-medium text-foreground">{car.brand} {car.model} (<span className="font-mono tabular">{car.licensePlate}</span>)</strong> {tx("from your fleet. Vehicles with booking history cannot be deleted — set them to")} <strong className="font-medium text-foreground">{tx("out of service")}</strong> {tx("instead to preserve financial records.")}
             </p>
           </div>
           <div className="flex gap-4">
@@ -1005,7 +1003,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
             </Button>
             <Button type="button" variant="danger" className="flex-1" onClick={handleDelete} isLoading={isMutating}>
               <Trash2 className="w-4 h-4 me-2" />
-              {isMutating ? 'Removing...' : 'Delete forever'}
+              {isMutating ? tx("Removing...") : tx("Delete forever")}
             </Button>
           </div>
         </div>

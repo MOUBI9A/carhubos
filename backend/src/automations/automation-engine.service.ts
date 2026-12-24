@@ -7,19 +7,24 @@ export interface AutomationContext {
   subject?: string;
   /** Body for a generated task. */
   detail?: string;
+  /**
+   * A check that runs again and again (papers, late cars) must not repeat itself:
+   * within this many days the same task or message is written once, even if the
+   * team already finished it.
+   */
+  onceInDays?: number;
 }
 
+const DAY_MS = 86_400_000;
+
 /**
- * Actions the engine will auto-dispatch TODAY. Everything else in the
- * AUTOMATION_ACTIONS vocabulary is recognised but deliberately not executed:
- * SEND_WHATSAPP_NUDGE / SEND_EMAIL drive live external sends, and
- * NOTIFY_OWNER / GENERATE_INVOICE / HARD_LOCK_ASSET drive notifications with no
- * backing model or mutate financial/asset state. Firing those from user-authored
- * rules needs its own safety review (recipients, rate limits, idempotency on
- * money) that this first execution increment does not cover — so a rule that
- * references them is logged as "deferred", never silently dropped and never run.
+ * Actions the engine runs: a task for the team, or a message in the owner's own
+ * bell. Both stay inside CarHub. SEND_WHATSAPP_NUDGE / SEND_EMAIL (live external
+ * sends) and GENERATE_INVOICE / HARD_LOCK_ASSET (money and car state) need their
+ * own safety review, so a rule that references them is logged as "deferred",
+ * never silently dropped and never run.
  */
-const AUTO_DISPATCHED_ACTIONS = new Set<string>(['CREATE_MAINTENANCE_TASK']);
+const AUTO_DISPATCHED_ACTIONS = new Set<string>(['CREATE_MAINTENANCE_TASK', 'NOTIFY_OWNER']);
 
 /**
  * Executes user-defined AutomationRule rows when a trigger fires. Mirrors
@@ -105,6 +110,9 @@ export class AutomationEngine {
       case 'CREATE_MAINTENANCE_TASK':
         await this.createTaskOnce(agencyId, rule, context);
         return;
+      case 'NOTIFY_OWNER':
+        await this.notifyOwnerOnce(agencyId, rule, context);
+        return;
       default:
         // Unreachable while AUTO_DISPATCHED_ACTIONS gates entry — guards a future
         // edit that adds an action to the set without a handler.
@@ -122,12 +130,17 @@ export class AutomationEngine {
     rule: { name: string },
     context: AutomationContext,
   ): Promise<void> {
-    const title = `Automation: ${rule.name}${
-      context.subject ? ` — ${context.subject}` : ''
-    }`;
+    const title = this.titleFor(rule, context);
 
     const existing = await this.prisma.task.findFirst({
-      where: { agencyId, title, status: { in: ['PENDING', 'IN_PROGRESS'] } },
+      where: {
+        agencyId,
+        title,
+        OR: [
+          { status: { in: ['PENDING', 'IN_PROGRESS'] } },
+          ...(context.onceInDays ? [{ createdAt: { gte: since(context.onceInDays) } }] : []),
+        ],
+      },
       select: { id: true },
     });
     if (existing) {
@@ -137,12 +150,49 @@ export class AutomationEngine {
     await this.prisma.task.create({
       data: {
         title,
-        description:
-          context.detail ?? `Auto-created by automation rule "${rule.name}".`,
+        description: context.detail ?? null,
         priority: 'MEDIUM',
         status: 'PENDING',
         agencyId,
       },
     });
   }
+
+  /** A message in the bell of each owner of the agency, written once. */
+  private async notifyOwnerOnce(
+    agencyId: string,
+    rule: { name: string },
+    context: AutomationContext,
+  ): Promise<void> {
+    const title = this.titleFor(rule, context);
+    const owners = await this.prisma.user.findMany({
+      where: { agencyId, role: 'OWNER' },
+      select: { id: true },
+    });
+    for (const owner of owners) {
+      const existing = await this.prisma.notification.findFirst({
+        where: {
+          userId: owner.id,
+          title,
+          OR: [
+            { read: false },
+            ...(context.onceInDays ? [{ createdAt: { gte: since(context.onceInDays) } }] : []),
+          ],
+        },
+        select: { id: true },
+      });
+      if (existing) continue;
+      await this.prisma.notification.create({
+        data: { userId: owner.id, type: 'AUTOMATION', title, body: context.detail ?? null },
+      });
+    }
+  }
+
+  private titleFor(rule: { name: string }, context: AutomationContext): string {
+    return `${rule.name}${context.subject ? ` — ${context.subject}` : ''}`;
+  }
+}
+
+function since(days: number): Date {
+  return new Date(Date.now() - days * DAY_MS);
 }

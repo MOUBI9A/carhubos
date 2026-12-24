@@ -10,6 +10,7 @@ import {
   uploadToVault,
   type UploadedVaultFile,
 } from '@/lib/vault';
+import { useTx } from '@/i18n/tx';
 
 export interface AttachedVaultFile {
   id: string;
@@ -34,6 +35,7 @@ export function VaultFileAttachment({
   disabled,
   helperText,
 }: VaultFileAttachmentProps) {
+  const tx = useTx();
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -91,7 +93,7 @@ export function VaultFileAttachment({
             type="button"
             disabled={disabled}
             onClick={() => onChange(null)}
-            aria-label="Remove attached file"
+            aria-label={tx("Remove attached file")}
             className="shrink-0 w-7 h-7 rounded-lg flex items-center justify-center text-text-faint hover:text-danger hover:bg-danger/10 transition-colors disabled:opacity-50"
           >
             <X className="w-4 h-4" />
@@ -129,14 +131,14 @@ export function VaultFileAttachment({
         {isUploading ? (
           <>
             <Loader2 className="w-6 h-6 text-primary mx-auto mb-2 animate-spin" />
-            <p className="text-xs font-medium text-foreground">Uploading…</p>
+            <p className="text-xs font-medium text-foreground">{tx("Uploading…")}</p>
           </>
         ) : (
           <>
             <UploadCloud className="w-6 h-6 text-text-faint mx-auto mb-2" />
-            <p className="text-xs font-medium text-foreground">Drag & drop a file, or click to browse</p>
+            <p className="text-xs font-medium text-foreground">{tx("Drag & drop a file, or click to browse")}</p>
             <p className="mt-1 text-xs text-text-faint">
-              PDF, JPEG, PNG or WebP — up to {VAULT_MAX_FILE_SIZE_BYTES / (1024 * 1024)}MB (optional)
+              {tx("PDF, JPEG, PNG or WebP — up to")} {VAULT_MAX_FILE_SIZE_BYTES / (1024 * 1024)}{tx("MB (optional)")}
             </p>
           </>
         )}

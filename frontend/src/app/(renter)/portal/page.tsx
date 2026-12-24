@@ -43,14 +43,16 @@ import {
   CONSENT_STATUS_KEYS,
   RISK_LEVEL_STYLES,
   RISK_LEVEL_KEYS,
-  scopeLabel,
   formatRelativeToNow,
   type ConsentGrant,
   type PortalNotification,
   type RenterDocument,
 } from './types';
+import { useTx } from '@/i18n/tx';
+import { PAPER, word } from '@/lib/words';
 
 export default function RenterPortal() {
+  const tx = useTx();
   const t = useTranslations('renterPortal');
   const { date } = useFormat();
   const { showToast } = useToast();
@@ -105,7 +107,7 @@ export default function RenterPortal() {
       showToast(
         'success',
         t('accessApprovedTitle'),
-        `${grant.agencyName ?? t('unknownAgency')} ${t('canNowView')} ${grant.scope.map(scopeLabel).join(', ')} ${t('for7Days')}`,
+        `${grant.agencyName ?? t('unknownAgency')} ${t('canNowView')} ${grant.scope.map((s) => tx(word(PAPER, s))).join(', ')} ${t('for7Days')}`,
       );
       await refetchConsent();
     } catch (err: any) {
@@ -472,9 +474,9 @@ export default function RenterPortal() {
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-semibold text-foreground truncate">
-                        {doc.label ?? scopeLabel(doc.type)}
+                        {doc.label ?? tx(word(PAPER, doc.type))}
                       </p>
-                      <p className="eyebrow truncate mt-0.5">{scopeLabel(doc.type)}</p>
+                      <p className="eyebrow truncate mt-0.5">{tx(word(PAPER, doc.type))}</p>
                     </div>
                     {doc.storagePath && (
                       <Button
@@ -483,7 +485,7 @@ export default function RenterPortal() {
                         className="w-8 h-8 p-0 shrink-0"
                         disabled={viewingDocId === doc.id}
                         onClick={() => handleViewDocument(doc)}
-                        aria-label={`View ${doc.label ?? scopeLabel(doc.type)} file`}
+                        aria-label={`${tx('Open')} ${doc.label ?? tx(word(PAPER, doc.type))}`}
                       >
                         {viewingDocId === doc.id ? (
                           <Loader2 className="w-3.5 h-3.5 animate-spin text-text-muted" />
@@ -537,14 +539,14 @@ export default function RenterPortal() {
               <EmptyState
                 icon={ShieldCheck}
                 title={t('noConsent')}
-                description="When an agency requests access to your documents, it will show up here for your approval — and only your approval."
+                description={tx("When an agency requests access to your documents, it will show up here for your approval — and only your approval.")}
               />
             ) : (
               <div className="space-y-6">
                 {pendingGrants.length > 0 && (
                   <div className="space-y-3">
                     <p className="eyebrow text-warning flex items-center gap-2">
-                      <Clock className="w-3.5 h-3.5" /> Needs your review
+                      <Clock className="w-3.5 h-3.5" /> {tx("Needs your review")}
                     </p>
                     {pendingGrants.map((g) => (
                       <ConsentGrantCard
@@ -659,6 +661,7 @@ function ConsentGrantCard({
   onApprove?: () => void;
   onRevoke: () => void;
 }) {
+  const tx = useTx();
   const t = useTranslations('renterPortal');
   const { date } = useFormat();
   const style = CONSENT_STATUS_STYLES[grant.status];
@@ -681,7 +684,7 @@ function ConsentGrantCard({
                   key={s}
                   className="eyebrow rounded-md border border-hairline bg-surface px-2 py-1"
                 >
-                  {scopeLabel(s)}
+                  {tx(word(PAPER, s))}
                 </span>
               ))}
             </div>

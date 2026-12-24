@@ -162,7 +162,7 @@ export function GuardianWorkspace({
       <div aria-live="polite" className="space-y-2">
         {busy && (
           <p role="status" className="text-sm text-text-muted">
-            Working…
+            {tx("Working…")}
           </p>
         )}
         {error && (
@@ -185,12 +185,12 @@ export function GuardianWorkspace({
       <fieldset disabled={busy} className="space-y-6 min-w-0">
         {!customer && (
           <section className={panel}>
-            <h2 className="font-display text-xl">Find a booking</h2>
+            <h2 className="font-display text-xl">{tx("Find a booking")}</h2>
             {bookingOptions.length > 0 && (
               <label className="block text-sm">
-                Choose a recent reservation
+                {tx("Choose a recent reservation")}
                 <select
-                  aria-label="Choose recent booking"
+                  aria-label={tx("Choose recent booking")}
                   className={field + " mt-2"}
                   value={
                     bookingOptions.some((b) => b.id === bookingId)
@@ -200,7 +200,7 @@ export function GuardianWorkspace({
                   onChange={(e) => setBookingId(e.target.value)}
                 >
                   <option value="">
-                    Select a booking, or paste its ID below
+                    {tx("Select a booking, or paste its ID below")}
                   </option>
                   {bookingOptions.map((b) => (
                     <option key={b.id} value={b.id}>
@@ -233,22 +233,21 @@ export function GuardianWorkspace({
               }}
             >
               <label className="flex-1 text-sm">
-                Booking ID
+                {tx("Booking ID")}
                 <input
                   required
                   value={bookingId}
                   onChange={(e) => setBookingId(e.target.value)}
                   className={field + " mt-2"}
-                  placeholder="Paste the booking ID"
+                  placeholder={tx("Paste the booking ID")}
                 />
               </label>
               <Button className="sm:self-end" type="submit">
-                Look up booking <ArrowRight size={16} />
+                {tx("Look up booking")} <ArrowRight size={16} />
               </Button>
             </form>
             <p className="text-xs text-text-muted">
-              Use the booking ID from your reservations. Access is limited to
-              your agency.
+              {tx("Use the booking ID from your reservations. Access is limited to your agency.")}
             </p>
           </section>
         )}
@@ -257,19 +256,19 @@ export function GuardianWorkspace({
             variant="outline"
             onClick={() => void run(() => refresh(report?.id))}
           >
-            <RefreshCw size={15} /> Refresh reports
+            <RefreshCw size={15} /> {tx("Refresh reports")}
           </Button>
         )}
         {loaded && (
           <section className={panel}>
             <h2 className="font-display text-xl">
-              {customer ? "Your inspections" : "Booking inspections"}
+              {customer ? tx("Your inspections") : tx("Booking inspections")}
             </h2>
             {reports.length === 0 && (
               <p className="text-text-muted text-sm">
                 {customer
-                  ? "No published inspections are available for your bookings."
-                  : "No inspection created for this booking yet."}
+                  ? tx("No published inspections are available for your bookings.")
+                  : tx("No inspection created for this booking yet.")}
               </p>
             )}
             <div className="grid sm:grid-cols-2 gap-3">
@@ -286,7 +285,7 @@ export function GuardianWorkspace({
                   }
                 >
                   <span className="text-sm font-semibold">
-                    {r.phase === "OUT" ? "Departure" : "Return"} ·{" "}
+                    {r.phase === "OUT" ? tx("Departure") : tx("Return")} ·{" "}
                     {niceLabel(r.status)}
                   </span>
                   {r.car && (
@@ -295,8 +294,7 @@ export function GuardianWorkspace({
                     </span>
                   )}
                   <span className="block text-xs text-text-muted mt-2">
-                    Revision {r.revision} · {r.mileage.toLocaleString()} km ·
-                    Fuel {r.fuelLevel}/8
+                    {tx("Revision")} {r.revision} · {r.mileage.toLocaleString()} {tx("km · Fuel")} {r.fuelLevel}/8
                   </span>
                 </button>
               ))}
@@ -326,12 +324,11 @@ export function GuardianWorkspace({
               <div className="flex flex-wrap justify-between items-start gap-3">
                 <div>
                   <p className="eyebrow text-primary">
-                    {niceLabel(report.mode)} inspection · Revision{" "}
+                    {niceLabel(report.mode)} {tx("inspection · Revision")}{" "}
                     {report.revision}
                   </p>
                   <h2 className="font-display text-2xl mt-2">
-                    {report.phase === "OUT" ? "Departure" : "Return"} condition
-                    record
+                    {report.phase === "OUT" ? tx("Departure") : tx("Return")} {tx("condition record")}
                   </h2>
                 </div>
                 <span className="rounded-full border border-primary/30 px-3 py-1 text-xs">
@@ -340,40 +337,40 @@ export function GuardianWorkspace({
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
                 <div>
-                  <p className="text-text-muted">Mileage</p>
+                  <p className="text-text-muted">{tx("Mileage")}</p>
                   <p className="font-mono mt-1">
                     {report.mileage.toLocaleString()} km
                   </p>
                 </div>
                 <div>
-                  <p className="text-text-muted">Fuel</p>
+                  <p className="text-text-muted">{tx("Fuel")}</p>
                   <p className="font-mono mt-1">{report.fuelLevel}/8</p>
                 </div>
                 <div>
-                  <p className="text-text-muted">Agency approval</p>
+                  <p className="text-text-muted">{tx("Agency approval")}</p>
                   <p className="mt-1">
                     {report.agencyApprovedRevision
                       ? "Revision " + report.agencyApprovedRevision
-                      : "Pending"}
+                      : tx("Pending")}
                   </p>
                 </div>
                 <div>
-                  <p className="text-text-muted">Customer approval</p>
+                  <p className="text-text-muted">{tx("Customer approval")}</p>
                   <p className="mt-1">
                     {report.customerApprovedRevision
                       ? "Revision " + report.customerApprovedRevision
-                      : "Pending"}
+                      : tx("Pending")}
                   </p>
                 </div>
               </div>
               <p className="text-xs text-text-faint break-all">
-                Booking {report.bookingId} · Report {report.id}
+                {tx("Booking")} {report.bookingId} {tx("· Report")} {report.id}
               </p>
               <Button
                 variant="outline"
                 onClick={() => void run(() => refresh(report.id))}
               >
-                <RefreshCw size={15} /> Refresh this report
+                <RefreshCw size={15} /> {tx("Refresh this report")}
               </Button>
               <ReportActions
                 key={`${report.id}-${report.revision}-${report.status}`}
@@ -382,11 +379,11 @@ export function GuardianWorkspace({
               />
             </section>
             <section className={panel}>
-              <h2 className="font-display text-xl">Evidence locker</h2>
+              <h2 className="font-display text-xl">{tx("Evidence locker")}</h2>
               <p className="text-sm text-text-muted">
                 {customer
-                  ? "Open each photo or video to review the originals."
-                  : "Overview, odometer and fuel photos are required. Full mode also requires a walkaround MP4. Close-ups support individual findings."}
+                  ? tx("Open each photo or video to review the originals.")
+                  : tx("Overview, odometer and fuel photos are required. Full mode also requires a walkaround MP4. Close-ups support individual findings.")}
               </p>
               {((!customer && report.status === "DRAFT") ||
                 canAdd ||
@@ -437,12 +434,12 @@ export function GuardianWorkspace({
                 ))}
               </div>
               {!report.evidence.length && (
-                <p className="text-sm text-text-muted">No evidence uploaded.</p>
+                <p className="text-sm text-text-muted">{tx("No evidence uploaded.")}</p>
               )}
             </section>
             <section className={panel}>
               <h2 className="font-display text-xl">
-                Findings & customer proposals
+                {tx("Findings & customer proposals")}
               </h2>
               {canAdd && (
                 <FindingForm
@@ -462,7 +459,7 @@ export function GuardianWorkspace({
                 />
               )}
               {!report.findings.length && (
-                <p className="text-sm text-text-muted">No findings recorded.</p>
+                <p className="text-sm text-text-muted">{tx("No findings recorded.")}</p>
               )}
               {report.findings.map((f) => (
                 <article
@@ -481,7 +478,7 @@ export function GuardianWorkspace({
                     {f.description}
                   </p>
                   {f.agencyNote && (
-                    <p className="text-sm">Agency reason: {f.agencyNote}</p>
+                    <p className="text-sm">{tx("Agency reason:")} {f.agencyNote}</p>
                   )}
                   <div className="grid sm:grid-cols-2 gap-3">
                     {f.photo && (
@@ -502,7 +499,7 @@ export function GuardianWorkspace({
                   {f.video && (
                     <>
                       <p className="text-xs text-text-muted">
-                        Walkaround reference: {f.videoOffsetSec ?? 0} seconds
+                        {tx("Walkaround reference:")} {f.videoOffsetSec ?? 0} {tx("seconds")}
                       </p>
                       <EvidencePreview
                         evidence={f.video}
@@ -548,18 +545,16 @@ export function GuardianWorkspace({
                     )}
                   {f.repairedAt && (
                     <p className="text-xs text-text-muted">
-                      Repair recorded {new Date(f.repairedAt).toLocaleString()}
+                      {tx("Repair recorded")} {new Date(f.repairedAt).toLocaleString()}
                     </p>
                   )}
                 </article>
               ))}
             </section>
             <section className={panel}>
-              <h2 className="font-display text-xl">Mutual review</h2>
+              <h2 className="font-display text-xl">{tx("Mutual review")}</h2>
               <p className="text-sm text-text-muted">
-                Approval applies to revision {report.revision}. New findings
-                invalidate previous approvals. Review all evidence before
-                continuing.
+                {tx("Approval applies to revision")} {report.revision}{tx(". New findings invalidate previous approvals. Review all evidence before continuing.")}
               </p>
               {!customer &&
                 ["DRAFT", "CORRECTIONS_PENDING"].includes(report.status) && (
@@ -574,12 +569,12 @@ export function GuardianWorkspace({
                       )
                     }
                   >
-                    Publish & approve revision {report.revision}
+                    {tx("Publish & approve revision")} {report.revision}
                   </Button>
                 )}
               {!customer && report.status === "DISPUTED" && (
                 <ReasonForm
-                  label="Resolution / next review steps"
+                  label={tx("Resolution / next review steps")}
                   button="Reopen for corrections"
                   submit={(note) =>
                     run(() =>
@@ -608,7 +603,7 @@ export function GuardianWorkspace({
                     }
                   />
                   <ReasonForm
-                    label="Dispute reason"
+                    label={tx("Dispute reason")}
                     button="Dispute report"
                     submit={(note) =>
                       run(() =>
@@ -624,28 +619,25 @@ export function GuardianWorkspace({
               )}
               {report.status === "MUTUALLY_APPROVED" && (
                 <p className="text-primary">
-                  Both parties approved revision {report.revision}. The
-                  condition baseline is sealed.
+                  {tx("Both parties approved revision")} {report.revision}{tx(". The condition baseline is sealed.")}
                 </p>
               )}
               {["CORRECTIONS_PENDING", "DISPUTED"].includes(report.status) && (
                 <p className="text-sm text-text-muted">
-                  Corrections or a dispute are pending. Approval is unavailable
-                  until the agency republishes.
+                  {tx("Corrections or a dispute are pending. Approval is unavailable until the agency republishes.")}
                 </p>
               )}
             </section>
             {!customer && (
               <section className={panel}>
                 <h2 className="font-display text-xl">
-                  Accepted active defects · vehicle history
+                  {tx("Accepted active defects · vehicle history")}
                 </h2>
                 <p className="text-sm text-text-muted">
-                  Unrepaired findings from mutually approved reports across this
-                  vehicle’s bookings.
+                  {tx("Unrepaired findings from mutually approved reports across this vehicle’s bookings.")}
                 </p>
                 {!active.length && (
-                  <p className="text-sm">No active accepted defects.</p>
+                  <p className="text-sm">{tx("No active accepted defects.")}</p>
                 )}
                 {active.map((f) => (
                   <div
@@ -660,14 +652,14 @@ export function GuardianWorkspace({
                       variant="outline"
                       onClick={() => void run(() => refresh(f.report.id))}
                     >
-                      Open report to review / repair
+                      {tx("Open report to review / repair")}
                     </Button>
                   </div>
                 ))}
               </section>
             )}
             <section className={panel}>
-              <h2 className="font-display text-xl">Review history</h2>
+              <h2 className="font-display text-xl">{tx("Review history")}</h2>
               <ol className="space-y-3">
                 {report.events.map((event) => (
                   <li
@@ -675,8 +667,7 @@ export function GuardianWorkspace({
                     className="border-s-2 border-primary/30 ps-4 text-sm"
                   >
                     <p>
-                      {niceLabel(event.action)} · {niceLabel(event.actorRole)} ·
-                      Revision {event.revision}
+                      {niceLabel(event.action)} · {niceLabel(event.actorRole)} {tx("· Revision")} {event.revision}
                     </p>
                     <p className="text-xs text-text-muted mt-1">
                       {new Date(event.createdAt).toLocaleString()}
@@ -706,6 +697,7 @@ function CreateReport({
   existing: GuardianReport[];
   onCreate: (data: unknown) => Promise<void>;
 }) {
+  const tx = useTx();
   return (
     <form
       className="border-t border-hairline pt-4 space-y-4"
@@ -721,10 +713,10 @@ function CreateReport({
         });
       }}
     >
-      <h3 className="font-semibold">Create condition record</h3>
+      <h3 className="font-semibold">{tx("Create condition record")}</h3>
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <label className="text-sm">
-          Phase
+          {tx("Phase")}
           <select name="phase" className={field}>
             {["OUT", "IN"].map((p) => (
               <option
@@ -732,20 +724,20 @@ function CreateReport({
                 disabled={existing.some((r) => r.phase === p)}
                 value={p}
               >
-                {p === "OUT" ? "Departure (OUT)" : "Return (IN)"}
+                {p === "OUT" ? tx("Departure (OUT)") : tx("Return (IN)")}
               </option>
             ))}
           </select>
         </label>
         <label className="text-sm">
-          Capture mode
+          {tx("Capture mode")}
           <select name="mode" className={field}>
-            <option value="FULL">Full · with video</option>
-            <option value="QUICK">Quick · photos only</option>
+            <option value="FULL">{tx("Full · with video")}</option>
+            <option value="QUICK">{tx("Quick · photos only")}</option>
           </select>
         </label>
         <label className="text-sm">
-          Mileage (km)
+          {tx("Mileage (km)")}
           <input
             name="mileage"
             type="number"
@@ -757,7 +749,7 @@ function CreateReport({
           />
         </label>
         <label className="text-sm">
-          Fuel (eighths)
+          {tx("Fuel (eighths)")}
           <input
             name="fuel"
             type="number"
@@ -769,7 +761,7 @@ function CreateReport({
           />
         </label>
       </div>
-      <Button disabled={existing.length >= 2}>Create inspection</Button>
+      <Button disabled={existing.length >= 2}>{tx("Create inspection")}</Button>
     </form>
   );
 }
@@ -780,6 +772,7 @@ function UploadEvidence({
   kinds: EvidenceKind[];
   upload: (kind: EvidenceKind, file: File) => Promise<void>;
 }) {
+  const tx = useTx();
   const [kind, setKind] = useState<EvidenceKind>(kinds[0]);
   const selected = kinds.includes(kind) ? kind : kinds[0];
   const [file, setFile] = useState<File | null>(null);
@@ -800,7 +793,7 @@ function UploadEvidence({
     >
       <div className="grid sm:grid-cols-2 gap-3">
         <label className="text-sm">
-          Evidence type
+          {tx("Evidence type")}
           <select
             className={field}
             value={selected}
@@ -815,7 +808,7 @@ function UploadEvidence({
           </select>
         </label>
         <label className="text-sm">
-          Capture or choose file
+          {tx("Capture or choose file")}
           <input
             key={selected}
             type="file"
@@ -831,8 +824,7 @@ function UploadEvidence({
         </label>
       </div>
       <p className="text-xs text-text-muted">
-        On mobile, choose the camera when your device offers it. Video must be
-        MP4; convert other formats before uploading.
+        {tx("On mobile, choose the camera when your device offers it. Video must be MP4; convert other formats before uploading.")}
       </p>
       {error && (
         <p role="alert" className="text-danger text-sm">
@@ -840,7 +832,7 @@ function UploadEvidence({
         </p>
       )}
       <Button variant="outline">
-        <Camera size={16} /> Upload evidence
+        <Camera size={16} /> {tx("Upload evidence")}
       </Button>
     </form>
   );
@@ -854,6 +846,7 @@ function FindingForm({
   customer: boolean;
   submit: (data: unknown) => Promise<void>;
 }) {
+  const tx = useTx();
   return (
     <form
       className="space-y-3 border border-dashed border-border p-4 rounded-xl"
@@ -875,11 +868,11 @@ function FindingForm({
       }}
     >
       <h3 className="font-semibold text-sm">
-        {customer ? "Add a missing finding" : "Add a damage item"}
+        {customer ? tx("Add a missing finding") : tx("Add a damage item")}
       </h3>
       <div className="grid sm:grid-cols-2 gap-3">
         <label className="text-sm">
-          Vehicle zone
+          {tx("Vehicle zone")}
           <select name="zone" className={field}>
             {CAR_ZONES.map((z) => (
               <option key={z} value={z}>
@@ -889,21 +882,21 @@ function FindingForm({
           </select>
         </label>
         <label className="text-sm">
-          Damage type
+          {tx("Damage type")}
           <input
             name="kind"
             required
             minLength={2}
             maxLength={60}
-            placeholder="e.g. Scratch"
+            placeholder={tx("e.g. Scratch")}
             className={field}
           />
         </label>
         <label className="text-sm">
-          Linked close-up photo
+          {tx("Linked close-up photo")}
           <select name="photoId" required className={field} defaultValue="">
             <option value="" disabled>
-              Choose your uploaded damage photo
+              {tx("Choose your uploaded damage photo")}
             </option>
             {report.evidence
               .filter(
@@ -920,9 +913,9 @@ function FindingForm({
           </select>
         </label>
         <label className="text-sm">
-          Walkaround video (optional)
+          {tx("Walkaround video (optional)")}
           <select name="videoId" className={field}>
-            <option value="">No video reference</option>
+            <option value="">{tx("No video reference")}</option>
             {report.evidence
               .filter((e) => e.kind === "VIDEO")
               .map((e) => (
@@ -933,7 +926,7 @@ function FindingForm({
           </select>
         </label>
         <label className="text-sm">
-          Video timestamp (seconds)
+          {tx("Video timestamp (seconds)")}
           <input
             name="offset"
             type="number"
@@ -944,12 +937,12 @@ function FindingForm({
           />
         </label>
         <label className="text-sm">
-          Description
+          {tx("Description")}
           <textarea name="description" maxLength={1000} className={field} />
         </label>
       </div>
       <Button variant="outline">
-        {customer ? "Propose finding" : "Add finding"}
+        {customer ? tx("Propose finding") : tx("Add finding")}
       </Button>
     </form>
   );
@@ -959,11 +952,12 @@ function DecisionForm({
 }: {
   submit: (decision: string, note?: string) => Promise<void>;
 }) {
+  const tx = useTx();
   const [note, setNote] = useState("");
   return (
     <div className="space-y-3">
       <label className="block text-sm">
-        Agency review reason
+        {tx("Agency review reason")}
         <textarea
           value={note}
           maxLength={2000}
@@ -977,7 +971,7 @@ function DecisionForm({
           size="sm"
           onClick={() => void submit("ACCEPT", note)}
         >
-          Accept proposal
+          {tx("Accept proposal")}
         </Button>
         <Button
           type="button"
@@ -986,7 +980,7 @@ function DecisionForm({
           disabled={!note.trim()}
           onClick={() => void submit("DISPUTE", note)}
         >
-          Dispute proposal
+          {tx("Dispute proposal")}
         </Button>
       </div>
     </div>
@@ -1030,6 +1024,7 @@ function ApprovalForm({
   revision: number;
   submit: () => Promise<void>;
 }) {
+  const tx = useTx();
   const [checked, setChecked] = useState(false);
   return (
     <div className="space-y-3">
@@ -1040,11 +1035,10 @@ function ApprovalForm({
           onChange={(e) => setChecked(e.target.checked)}
           className="mt-1"
         />
-        I reviewed the evidence and findings for revision {revision} and agree
-        with this condition record.
+        {tx("I reviewed the evidence and findings for revision")} {revision} {tx("and agree with this condition record.")}
       </label>
       <Button disabled={!checked} onClick={() => void submit()}>
-        Approve revision {revision}
+        {tx("Approve revision")} {revision}
       </Button>
     </div>
   );
@@ -1056,6 +1050,7 @@ function RepairForm({
   report: GuardianReport;
   submit: (id: string) => Promise<void>;
 }) {
+  const tx = useTx();
   return (
     <form
       className="flex flex-col sm:flex-row gap-3"
@@ -1065,10 +1060,10 @@ function RepairForm({
       }}
     >
       <label className="text-sm flex-1">
-        Repair evidence photo
+        {tx("Repair evidence photo")}
         <select name="photo" required defaultValue="" className={field}>
           <option value="" disabled>
-            Upload a REPAIR photo, then select it
+            {tx("Upload a REPAIR photo, then select it")}
           </option>
           {report.evidence
             .filter(
@@ -1084,7 +1079,7 @@ function RepairForm({
         </select>
       </label>
       <Button className="sm:self-end" variant="outline">
-        Record repair
+        {tx("Record repair")}
       </Button>
     </form>
   );

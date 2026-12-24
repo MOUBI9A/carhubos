@@ -9,12 +9,14 @@ import { SkeletonRows } from '@/components/ui/Skeleton';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/lib/contexts/ToastContext';
 import api from '@/lib/api';
+import { useTx } from '@/i18n/tx';
+import { PAPER, word } from '@/lib/words';
 
 const CONSENT_SCOPE_OPTIONS = [
-  { value: 'CIN_FRONT', label: 'National ID — Front' },
-  { value: 'CIN_BACK', label: 'National ID — Back' },
-  { value: 'DRIVING_LICENSE', label: 'Driving License' },
-  { value: 'PASSPORT', label: 'Passport' },
+  { value: 'CIN_FRONT' },
+  { value: 'CIN_BACK' },
+  { value: 'DRIVING_LICENSE' },
+  { value: 'PASSPORT' },
 ] as const;
 
 interface ConsentedDocument {
@@ -44,10 +46,6 @@ function formatExpiry(iso: string): string {
   if (diffMs <= 0) return 'Expired';
   const days = Math.ceil(diffMs / (24 * 60 * 60 * 1000));
   return days <= 1 ? 'Expires today' : `Expires in ${days} days`;
-}
-
-function scopeLabel(type: string): string {
-  return CONSENT_SCOPE_OPTIONS.find((o) => o.value === type)?.label ?? type;
 }
 
 function storageKey(customerId: string): string {
@@ -88,6 +86,7 @@ export function VaultAccessPanel({
   customerName: string;
   customerIdentity: string;
 }) {
+  const tx = useTx();
   const { showToast } = useToast();
   const [renterUserId, setRenterUserId] = useState<string | null>(null);
   const [qrInput, setQrInput] = useState('');
@@ -196,17 +195,17 @@ export function VaultAccessPanel({
   const requestForm = (
     <form onSubmit={handleRequestAccess} className="space-y-4">
       <div className="space-y-1.5">
-        <p className="eyebrow px-1">Renter&apos;s Trust Vault code</p>
+        <p className="eyebrow px-1">{tx("Renter's Trust Vault code")}</p>
         <input
           value={qrInput}
           onChange={(e) => setQrInput(e.target.value)}
           disabled={isRequesting}
-          placeholder="Scan or paste the code"
+          placeholder={tx("Scan or paste the code")}
           className="w-full bg-surface border border-hairline rounded-xl px-3.5 py-2.5 text-sm text-foreground outline-none focus:border-primary transition-all placeholder:text-text-faint"
         />
       </div>
       <div className="space-y-1.5">
-        <p className="eyebrow px-1">Documents to request</p>
+        <p className="eyebrow px-1">{tx("Documents to request")}</p>
         <div className="grid grid-cols-2 gap-2">
           {CONSENT_SCOPE_OPTIONS.map((opt) => (
             <label
@@ -225,7 +224,7 @@ export function VaultAccessPanel({
                 disabled={isRequesting}
                 className="accent-primary"
               />
-              {opt.label}
+              {tx(word(PAPER, opt.value))}
             </label>
           ))}
         </div>
@@ -237,7 +236,7 @@ export function VaultAccessPanel({
         </div>
       )}
       <Button type="submit" size="sm" className="w-full" isLoading={isRequesting}>
-        {isRequesting ? 'Sending...' : 'Request access'}
+        {isRequesting ? tx("Sending...") : tx("Request access")}
       </Button>
     </form>
   );
@@ -246,11 +245,11 @@ export function VaultAccessPanel({
     <Card>
       <CardHeader className="p-0 mb-5 items-start">
         <div>
-          <CardTitle>Digital vault access</CardTitle>
-          <CardDescription className="mt-1">Consent-gated documents from the renter&apos;s own portal</CardDescription>
+          <CardTitle>{tx("Digital vault access")}</CardTitle>
+          <CardDescription className="mt-1">{tx("Consent-gated documents from the renter's own portal")}</CardDescription>
         </div>
         {renterUserId && (
-          <Button variant="ghost" size="sm" onClick={handleUnlink} aria-label="Unlink renter">
+          <Button variant="ghost" size="sm" onClick={handleUnlink} aria-label={tx("Unlink renter")}>
             <Link2Off className="w-3.5 h-3.5" />
           </Button>
         )}
@@ -259,9 +258,8 @@ export function VaultAccessPanel({
       <div className="flex items-start gap-2.5 p-3 mb-4 rounded-xl bg-warning/10 border border-warning/20">
         <AlertTriangle className="w-4 h-4 text-warning shrink-0 mt-0.5" />
         <p className="text-xs text-warning leading-relaxed">
-          CarHub cannot verify a Trust Vault code belongs to this client — confirm the renter's identity matches{' '}
-          <strong className="font-semibold">{customerName}</strong> ({customerIdentity}) in person before relying on
-          any documents shown below.
+          {tx("CarHub cannot verify a Trust Vault code belongs to this client — confirm the renter's identity matches")}{' '}
+          <strong className="font-semibold">{customerName}</strong> ({customerIdentity}{tx(") in person before relying on any documents shown below.")}
         </p>
       </div>
 
@@ -273,11 +271,11 @@ export function VaultAccessPanel({
         <div className="space-y-4">
           <EmptyState
             icon={Lock}
-            title="No active consent"
-            description="Either the renter hasn't approved this request yet, or it expired. They approve access from their own portal."
+            title={tx("No active consent")}
+            description={tx("Either the renter hasn't approved this request yet, or it expired. They approve access from their own portal.")}
             action={
               <Button variant="outline" size="sm" onClick={() => checkAccess(renterUserId)}>
-                <RefreshCw className="w-3.5 h-3.5 me-1.5" /> Refresh
+                <RefreshCw className="w-3.5 h-3.5 me-1.5" /> {tx("Refresh")}
               </Button>
             }
           />
@@ -285,7 +283,7 @@ export function VaultAccessPanel({
             requestForm
           ) : (
             <Button variant="ghost" size="sm" className="w-full" onClick={() => setShowRequestForm(true)}>
-              Request a different scope
+              {tx("Request a different scope")}
             </Button>
           )}
         </div>
@@ -293,7 +291,7 @@ export function VaultAccessPanel({
         <div className="text-center py-6">
           <p className="text-sm text-danger">{access.message}</p>
           <Button variant="outline" size="sm" className="mt-4" onClick={() => checkAccess(renterUserId)}>
-            Retry
+            {tx("Retry")}
           </Button>
         </div>
       ) : access.kind === 'granted' ? (
@@ -304,7 +302,7 @@ export function VaultAccessPanel({
           {access.data.documents.length === 0 ? (
             <div className="flex items-start gap-3 py-1 text-text-faint">
               <FileText className="w-5 h-5 shrink-0" />
-              <p className="text-xs font-medium">No documents in the consented scope yet.</p>
+              <p className="text-xs font-medium">{tx("No documents in the consented scope yet.")}</p>
             </div>
           ) : (
             access.data.documents.map((doc) => (
@@ -314,9 +312,9 @@ export function VaultAccessPanel({
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-semibold text-foreground truncate">
-                    {doc.label ?? scopeLabel(doc.type)}
+                    {doc.label ?? tx(word(PAPER, doc.type))}
                   </p>
-                  <p className="eyebrow truncate mt-0.5">{scopeLabel(doc.type)}</p>
+                  <p className="eyebrow truncate mt-0.5">{tx(word(PAPER, doc.type))}</p>
                 </div>
                 {doc.storagePath && (
                   <Button
@@ -325,7 +323,7 @@ export function VaultAccessPanel({
                     className="w-8 h-8 p-0 shrink-0"
                     disabled={viewingDocId === doc.id}
                     onClick={() => handleViewDocument(doc)}
-                    aria-label={`View ${doc.label ?? scopeLabel(doc.type)} file`}
+                    aria-label={`${tx('Open')} ${doc.label ?? tx(word(PAPER, doc.type))}`}
                   >
                     {viewingDocId === doc.id ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin text-text-muted" />

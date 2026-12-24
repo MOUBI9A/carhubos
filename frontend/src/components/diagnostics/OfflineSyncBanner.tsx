@@ -2,12 +2,14 @@
 
 import React, { useState, useEffect } from 'react';
 import { GarageOfflineBuffer } from './offlineBuffer';
+import { useTx } from '@/i18n/tx';
 
 export function OfflineSyncBanner({
   onSyncTriggered,
 }: {
   onSyncTriggered?: () => Promise<void> | void;
 }) {
+  const tx = useTx();
   const [isOnline, setIsOnline] = useState<boolean>(true);
   const [pendingCount, setPendingCount] = useState<number>(0);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
@@ -60,7 +62,7 @@ export function OfflineSyncBanner({
     return (
       <div className="flex items-center gap-2 px-3 py-1 text-xs font-mono text-success bg-success/40 border border-success/60 rounded-full w-fit">
         <span className="w-2 h-2 rounded-full bg-success animate-pulse" />
-        <span>Garage Cloud: Live Connected</span>
+        <span>{tx("Garage Cloud: Live Connected")}</span>
       </div>
     );
   }
@@ -83,7 +85,7 @@ export function OfflineSyncBanner({
         />
         <div>
           <span className="font-semibold ">
-            {!isOnline ? 'Offline Garage Network Buffer' : 'Cloud Sync Pending'}
+            {!isOnline ? tx("Offline Garage Network Buffer") : tx("Cloud Sync Pending")}
           </span>
           <span className="ml-2 text-xs opacity-85">
             {!isOnline
@@ -99,7 +101,7 @@ export function OfflineSyncBanner({
           disabled={isSyncing}
           className="px-3 py-1 text-xs font-medium bg-info hover:bg-info text-white rounded transition disabled:opacity-50"
         >
-          {isSyncing ? 'Synchronizing...' : 'Sync Now'}
+          {isSyncing ? tx("Synchronizing...") : tx("Sync Now")}
         </button>
       )}
     </div>

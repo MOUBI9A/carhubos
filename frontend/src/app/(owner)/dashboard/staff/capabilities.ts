@@ -30,27 +30,27 @@ export type AgencyCapability = (typeof AGENCY_CAPABILITIES)[number];
 
 /** Human labels for each capability, used by the checkbox grid. */
 export const CAPABILITY_LABELS: Record<AgencyCapability, string> = {
-  'fleet.view': 'View Fleet',
-  'fleet.manage': 'Manage Fleet',
-  'booking.view': 'View Bookings',
-  'booking.create': 'Create Bookings',
-  'booking.manage': 'Manage Bookings',
-  'booking.return': 'Process Returns',
-  'customer.view': 'View Customers',
-  'customer.manage': 'Manage Customers',
-  'finance.view': 'View Finance',
-  'payment.record': 'Record Payments',
-  'payment.verify': 'Verify Payments',
-  'expense.manage': 'Manage Expenses',
-  'contract.manage': 'Manage Contracts',
-  'contract.sign': 'Sign Contracts',
-  'deposit.manage': 'Manage Deposits',
-  'trust.report': 'File Trust Reports',
-  'inspection.perform': 'Perform Inspections',
-  'reports.view': 'View Reports',
-  'hub.manage': 'Manage B2B Hub',
-  'staff.manage': 'Manage Staff',
-  'settings.manage': 'Manage Settings',
+  'fleet.view': 'See the cars',
+  'fleet.manage': 'Add and change cars',
+  'booking.view': 'See bookings',
+  'booking.create': 'Make bookings',
+  'booking.manage': 'Accept and change bookings',
+  'booking.return': 'Take cars back',
+  'customer.view': 'See clients',
+  'customer.manage': 'Add and change clients',
+  'finance.view': 'See the money pages',
+  'payment.record': 'Write down payments',
+  'payment.verify': 'Confirm payments',
+  'expense.manage': 'Add and change costs',
+  'contract.manage': 'Prepare contracts',
+  'contract.sign': 'Sign contracts',
+  'deposit.manage': 'Handle deposits',
+  'trust.report': 'Report a client',
+  'inspection.perform': 'Check cars',
+  'reports.view': 'Download reports',
+  'hub.manage': 'Work with partner agencies',
+  'staff.manage': 'Manage the team',
+  'settings.manage': 'Change the settings',
 };
 
 export interface CapabilityGroup {
@@ -60,23 +60,23 @@ export interface CapabilityGroup {
 
 /** Grouped for display in the capability checkbox grid. */
 export const CAPABILITY_GROUPS: CapabilityGroup[] = [
-  { title: 'Fleet', capabilities: ['fleet.view', 'fleet.manage'] },
+  { title: 'Cars', capabilities: ['fleet.view', 'fleet.manage'] },
   {
     title: 'Bookings',
     capabilities: ['booking.view', 'booking.create', 'booking.manage', 'booking.return'],
   },
-  { title: 'Customers', capabilities: ['customer.view', 'customer.manage'] },
+  { title: 'Clients', capabilities: ['customer.view', 'customer.manage'] },
   {
-    title: 'Finance',
+    title: 'Money',
     capabilities: ['finance.view', 'payment.record', 'payment.verify', 'expense.manage'],
   },
   {
-    title: 'Contracts & Deposits',
+    title: 'Contracts and deposits',
     capabilities: ['contract.manage', 'contract.sign', 'deposit.manage'],
   },
-  { title: 'Trust & Inspections', capabilities: ['trust.report', 'inspection.perform'] },
-  { title: 'Reports & Hub', capabilities: ['reports.view', 'hub.manage'] },
-  { title: 'Staff & Settings', capabilities: ['staff.manage', 'settings.manage'] },
+  { title: 'Safety and car checks', capabilities: ['trust.report', 'inspection.perform'] },
+  { title: 'Reports and partners', capabilities: ['reports.view', 'hub.manage'] },
+  { title: 'Team and settings', capabilities: ['staff.manage', 'settings.manage'] },
 ];
 
 // ── Presets ──────────────────────────────────────────────────────────────

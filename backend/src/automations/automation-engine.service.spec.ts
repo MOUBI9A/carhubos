@@ -4,8 +4,8 @@ import { AutomationEngine } from './automation-engine.service';
  * Coverage for the automation execution engine (N4 rule-execution increment).
  *
  * The load-bearing guarantees: rules are loaded tenant-scoped
- * ({ agencyId, trigger, isActive }); only the safe CREATE_MAINTENANCE_TASK is
- * auto-dispatched while risky external/financial actions are deferred with no
+ * ({ agencyId, trigger, isActive }); only the safe in-app actions (a task, a
+ * message to the owner) are auto-dispatched while risky external/financial actions are deferred with no
  * side effect; the task write is de-duplicated; and a failing rule is swallowed
  * so it can never break the flow that fired the trigger. Mocked Prisma is enough.
  */
@@ -52,7 +52,7 @@ describe('AutomationEngine.runTrigger', () => {
     expect(result).toEqual({ matched: 1, dispatched: 1, deferred: 0 });
     const data = taskCreate.mock.calls[0][0].data;
     expect(data.agencyId).toBe(AGENCY_A);
-    expect(data.title).toBe('Automation: Post-booking checklist — 1234-A-56');
+    expect(data.title).toBe('Post-booking checklist — 1234-A-56');
     expect(data.status).toBe('PENDING');
   });
 
@@ -114,5 +114,44 @@ describe('AutomationEngine.runTrigger', () => {
     await expect(
       engine.runTrigger(AGENCY_A, 'BOOKING_CREATED'),
     ).resolves.toEqual({ matched: 0, dispatched: 0, deferred: 0 });
+  });
+
+  it('NOTIFY_OWNER writes one message per owner, only inside this agency, and does not repeat it', async () => {
+    const { prisma } = makePrisma([{ name: 'New booking', action: 'NOTIFY_OWNER' }]);
+    const userFindMany = jest.fn().mockResolvedValue([{ id: 'o1' }, { id: 'o2' }]);
+    const notifFindFirst = jest
+      .fn()
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: 'already-there' });
+    const notifCreate = jest.fn().mockResolvedValue({ id: 'n' });
+    const engine = new AutomationEngine({
+      ...prisma,
+      user: { findMany: userFindMany },
+      notification: { findFirst: notifFindFirst, create: notifCreate },
+    } as any);
+
+    const result = await engine.runTrigger(AGENCY_A, 'BOOKING_CREATED', { subject: 'Kia Picanto' });
+
+    expect(result).toEqual({ matched: 1, dispatched: 1, deferred: 0 });
+    expect(userFindMany.mock.calls[0][0].where).toEqual({ agencyId: AGENCY_A, role: 'OWNER' });
+    expect(notifCreate).toHaveBeenCalledTimes(1);
+    expect(notifCreate.mock.calls[0][0].data).toMatchObject({
+      userId: 'o1',
+      type: 'AUTOMATION',
+      title: 'New booking — Kia Picanto',
+    });
+  });
+
+  it('a repeated check does not write again a task the team already finished', async () => {
+    const { prisma, taskFindFirst } = makePrisma([
+      { name: 'Renew papers', action: 'CREATE_MAINTENANCE_TASK' },
+    ]);
+    const engine = new AutomationEngine(prisma as any);
+
+    await engine.runTrigger(AGENCY_A, 'DOCUMENT_EXPIRING_7D', { subject: '1-A-1', onceInDays: 30 });
+
+    const or = taskFindFirst.mock.calls[0][0].where.OR;
+    expect(or).toHaveLength(2);
+    expect(or[1].createdAt.gte.getTime()).toBeLessThan(Date.now() - 29 * 86_400_000);
   });
 });

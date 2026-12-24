@@ -59,7 +59,7 @@ export default function HubPage() {
       availableCars.map((c) => ({
         id: c.id,
         label: `${c.brand} ${c.model} (${c.year})`,
-        sublabel: `${c.licensePlate} • ${c.pricePerDay.toLocaleString()} MAD/day`,
+        sublabel: `${c.licensePlate} • ${c.pricePerDay.toLocaleString()} ${tx('MAD/day')}`,
       })),
     [availableCars],
   );
@@ -288,7 +288,7 @@ export default function HubPage() {
                       src={listing.car.imageUrl}
                       alt={`${listing.car.brand} ${listing.car.model}`}
                       plate={listing.car.licensePlate}
-                      price={`${listing.dailyRateB2B.toLocaleString()} MAD/day`}
+                      price={`${listing.dailyRateB2B.toLocaleString()} ${tx('MAD/day')}`}
                       rounded="rounded-none"
                     />
                     <div className="p-5 space-y-4">
@@ -346,11 +346,11 @@ export default function HubPage() {
                 options={carOptions}
                 value={selectedCarId}
                 onChange={setSelectedCarId}
-                placeholder={isFleetLoading ? 'Loading vehicles…' : 'Select vehicle...'}
+                placeholder={isFleetLoading ? tx("Loading vehicles…") : tx("Select vehicle...")}
                 emptyText={
                   isFleetLoading
-                    ? 'Loading vehicles…'
-                    : 'No available vehicles — everything is rented, in maintenance, or out of service'
+                    ? tx("Loading vehicles…")
+                    : tx("No available vehicles — everything is rented, in maintenance, or out of service")
                 }
                 icon={<Car className="w-4 h-4" />}
               />

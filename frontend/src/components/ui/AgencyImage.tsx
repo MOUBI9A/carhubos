@@ -1,3 +1,5 @@
+"use client";
+
 import React from 'react';
 import { Car, Image as ImageIcon, MapPin, KeyRound } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -13,12 +15,9 @@ const SLOT_GLYPH: Record<Slot, React.ElementType> = {
 };
 
 /**
- * The single imagery swap-slot (Phase 12). Real agency/renter uploads win via
- * `src` (warm-graded so mixed sources cohere); otherwise a warm graphite
- * placeholder with a faint on-brand glyph is shown — never a blank grey box.
- * Every photographic surface in the product goes through this so real photos can
- * be dropped in later without touching layout. `overlay` renders chrome on top
- * (e.g. a plate/price scrim on car cards).
+ * Every picture in the product goes through here. A real photo wins; without one (or
+ * when it cannot load) a calm tile with an icon stands in, never a broken image.
+ * `overlay` renders chrome on top (e.g. a plate/price scrim on car cards).
  */
 export function AgencyImage({
   src,
@@ -41,16 +40,19 @@ export function AgencyImage({
   fill?: boolean;
 }) {
   const Glyph = SLOT_GLYPH[slot];
+  const [broken, setBroken] = React.useState<string | null>(null);
   return (
     <div
       className={cn('relative overflow-hidden bg-surface-raised', fill && 'h-full w-full', rounded, className)}
       style={fill ? undefined : { aspectRatio: ratio }}
     >
-      {src ? (
+      {src && broken !== src ? (
         <>
           <img
             src={src}
             alt={alt}
+            loading="lazy"
+            onError={() => setBroken(src)}
             className="w-full h-full object-cover"
             style={{ filter: 'saturate(0.92) contrast(1.03) brightness(0.97)' }}
           />
@@ -59,15 +61,7 @@ export function AgencyImage({
         </>
       ) : (
         <div className="absolute inset-0 flex items-center justify-center">
-          {/* Warm mesh placeholder */}
-          <div
-            className="absolute inset-0"
-            style={{
-              backgroundImage:
-                'radial-gradient(120% 90% at 20% 0%, hsl(40 30% 22% / 0.5), transparent 55%), radial-gradient(120% 90% at 100% 100%, hsl(266 30% 22% / 0.35), transparent 55%)',
-            }}
-          />
-          <Glyph className="relative w-8 h-8 text-cream/20" strokeWidth={1.25} />
+          <Glyph className="h-7 w-7 max-h-[45%] text-text-faint" strokeWidth={1.5} aria-hidden />
         </div>
       )}
       {overlay}
