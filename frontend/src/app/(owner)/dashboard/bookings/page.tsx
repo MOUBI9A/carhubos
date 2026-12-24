@@ -118,10 +118,10 @@ export default function BookingsPage() {
       rank.set(b.carId, Math.min(rank.get(b.carId) ?? Infinity, from));
     });
     const all = [...(data?.cars ?? [])].sort((a, b) => (rank.get(a.id) ?? 9e15) - (rank.get(b.id) ?? 9e15));
-    if (!words) return all;
+    if (!words && status === 'ALL') return all;
     const withMatch = new Set(shown.map((b) => b.carId));
-    return all.filter((c) => withMatch.has(c.id) || `${c.brand} ${c.model} ${c.licensePlate}`.toLowerCase().includes(words));
-  }, [data?.cars, inWindow, shown, words]);
+    return all.filter((c) => withMatch.has(c.id) || (!!words && status === 'ALL' && `${c.brand} ${c.model} ${c.licensePlate}`.toLowerCase().includes(words)));
+  }, [data?.cars, inWindow, shown, words, status]);
 
   const listByDay = useMemo(() => {
     const groups = new Map<string, Booking[]>();

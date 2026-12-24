@@ -1699,6 +1699,12 @@ const TX: Record<string, [en: string, fr: string, ar: string]> = {
   "Show the password": ["Show the password", "Afficher le mot de passe", "إظهار كلمة السر"],
   "New here?": ["New here?", "Nouveau ici ?", "جديد هنا؟"],
   "Create your agency for free": ["Create your agency for free", "Créez votre agence gratuitement", "أنشئ وكالتك مجانًا"],
+  "Small car": ["Small car", "Petite voiture", "سيارة صغيرة"],
+  "Family car": ["Family car", "Voiture familiale", "سيارة عائلية"],
+  "Big car (SUV)": ["Big car (SUV)", "Grande voiture (SUV)", "سيارة كبيرة (SUV)"],
+  "Luxury car": ["Luxury car", "Voiture de luxe", "سيارة فاخرة"],
+  "Rental agency": ["Rental agency", "Agence", "الوكالة"],
+  "car is free on these days": ["car is free on these days", "voiture est libre ces jours-là", "سيارة متاحة في هذه الأيام"],
 };
 
 export type Tx = (text: string) => string;

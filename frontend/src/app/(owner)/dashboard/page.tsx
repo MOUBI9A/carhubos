@@ -261,10 +261,12 @@ export default function HomePage() {
             <p className="mt-2 text-4xl font-semibold tracking-tight text-foreground">
               {format.number(Math.round(data.revenue.mtd))} <span className="text-lg font-normal text-text-muted">MAD</span>
             </p>
-            <p className={cn('mt-2 text-sm font-medium', data.revenue.growth >= 0 ? 'text-success' : 'text-danger')}>
-              {data.revenue.growth >= 0 ? '+' : '−'}{Math.abs(data.revenue.growth)}%{' '}
-              <span className="font-normal text-text-muted">{tx('than the same days last month')}</span>
-            </p>
+            {data.revenue.mtd > 0 && data.revenue.growth !== 0 && (
+              <p className={cn('mt-2 text-sm font-medium', data.revenue.growth > 0 ? 'text-success' : 'text-danger')}>
+                {data.revenue.growth > 0 ? '+' : '−'}{Math.abs(data.revenue.growth)}%{' '}
+                <span className="font-normal text-text-muted">{tx('than the same days last month')}</span>
+              </p>
+            )}
           </Card>
 
           <FleetNow data={data} />

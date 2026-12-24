@@ -131,7 +131,7 @@ export default function AuditLogs() {
                 <TableRow className="hover:bg-transparent border-hairline">
                   <TableHead className="eyebrow text-start ps-6 pe-2 h-11">{tx("Who")}</TableHead>
                   <TableHead className="eyebrow text-start px-2 h-11">{tx("What")}</TableHead>
-                  <TableHead className="eyebrow text-start px-2 h-11">{tx("Agency")}</TableHead>
+                  <TableHead className="eyebrow text-start px-2 h-11">{tx("Rental agency")}</TableHead>
                   <TableHead className="eyebrow text-start px-2 h-11">{tx("Type")}</TableHead>
                   <TableHead className="eyebrow text-start px-2 h-11 pe-6">{tx("When")}</TableHead>
                 </TableRow>

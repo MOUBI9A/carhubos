@@ -28,11 +28,12 @@ export const lastDay = (b: Pick<Booking, 'endDate'>) => b.endDate.slice(0, 10);
 
 type Rental = Pick<Booking, 'startDate' | 'endDate'> & { status?: Booking['status'] };
 
-/** The day the car is free again. A late car is still out today, whatever was planned. */
+/** The day the car is free again. A car that is out stays out today, until someone presses "The car is back". */
 function freeFrom(b: Rental): string {
   const planned = lastDay(b);
   const tomorrow = addDays(todayIso(), 1);
-  return b.status === 'OVERDUE' && planned < tomorrow ? tomorrow : planned;
+  const out = b.status === 'OVERDUE' || b.status === 'ACTIVE';
+  return out && planned < tomorrow ? tomorrow : planned;
 }
 
 /** Does this booking keep the car on `day`? The day it comes back does not count. */

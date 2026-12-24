@@ -435,13 +435,10 @@ export default function AccidentsPage() {
             <Card className="sticky top-24 animate-in fade-in slide-in-from-right-4 duration-500">
               <CardHeader className="items-start">
                 <div>
-                  <CardTitle className="text-xl font-mono tabular text-sm md:text-base break-all">
-                    {selectedAccident.id}
+                  <CardTitle className="text-lg">
+                    {selectedAccident.car.brand} {selectedAccident.car.model}
                   </CardTitle>
-                  <CardDescription className="text-primary normal-case tracking-normal font-medium text-xs">
-                    {selectedAccident.car.brand} {selectedAccident.car.model} ·{' '}
-                    {selectedAccident.car.licensePlate}
-                  </CardDescription>
+                  <CardDescription><bdi>{selectedAccident.car.licensePlate}</bdi></CardDescription>
                 </div>
               </CardHeader>
 

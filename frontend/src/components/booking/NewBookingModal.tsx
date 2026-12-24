@@ -308,7 +308,7 @@ export function NewBookingModal({
         <Step n={3} title={tx('Which car?')} done={!!car}>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-text-muted">
-              {offers ? `${offers.length} ${tx('cars are free on these days')}` : tx('Looking for free cars…')}
+              {offers ? `${offers.length} ${tx(offers.length === 1 ? 'car is free on these days' : 'cars are free on these days')}` : tx('Looking for free cars…')}
             </p>
             <label className="relative w-full sm:w-60">
               <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-faint" />

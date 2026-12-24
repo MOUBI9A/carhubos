@@ -84,7 +84,7 @@ export default function AgencyManagement() {
             <table className="w-full text-start border-collapse min-w-[720px]">
               <thead>
                 <tr className="border-b border-hairline bg-surface-raised">
-                  <th className="px-6 py-3 eyebrow text-start">{tx("Agency")}</th>
+                  <th className="px-6 py-3 eyebrow text-start">{tx("Rental agency")}</th>
                   <th className="px-6 py-3 eyebrow text-start">{tx("Plan")}</th>
                   <th className="px-6 py-3 eyebrow text-start">{tx("Cars · Team")}</th>
                   <th className="px-6 py-3 eyebrow text-start">{tx("Status")}</th>

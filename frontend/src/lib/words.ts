@@ -42,6 +42,13 @@ export const PAPER: Record<string, string> = {
   OTHER: 'Other',
 };
 
+export const CAR_KIND: Record<string, string> = {
+  ECONOMY: 'Small car',
+  COMPACT: 'Family car',
+  SUV: 'Big car (SUV)',
+  LUXURY: 'Luxury car',
+};
+
 /** What a rule waits for, and what it does. Only what the server really runs is offered. */
 export const RULE_WHEN: Record<string, string> = {
   BOOKING_CREATED: 'there is a new booking',

@@ -233,7 +233,6 @@ export default function Inspections() {
             <label className="space-y-1.5 block"><span className="eyebrow px-1">{t('fuel')}</span><input name="fuelLevel" type="number" min="0" max="8" defaultValue="8" required className="w-full bg-surface-raised border border-hairline rounded-xl px-4 py-3 text-sm text-foreground outline-none focus:border-primary transition-colors" /></label>
             <label className="space-y-1.5 block"><span className="eyebrow px-1">{t('mileage')}</span><input name="mileage" type="number" min="0" defaultValue="0" required className="w-full bg-surface-raised border border-hairline rounded-xl px-4 py-3 text-sm text-foreground outline-none focus:border-primary transition-colors" /></label>
           </div>
-          <p className="text-xs font-medium text-text-muted">{t('enabled')}</p>
           <Button type="submit" className="w-full">{t('launch')}</Button>
         </form>
       </Modal>

@@ -42,6 +42,7 @@ import { useCarDetail } from './useCarDetail';
 import { VaultFileAttachment, type AttachedVaultFile } from './VaultFileAttachment';
 import {
   CAR_STATUSES,
+  CAR_STATUS_LABEL,
   STATUS_STYLES,
   HEALTH_STYLES,
   DOC_STATUS_HEALTH,
@@ -58,6 +59,8 @@ import { useTx } from '@/i18n/tx';
 import { PAPER, word } from '@/lib/words';
 import { Can } from '@/components/Can';
 import { useAuth } from '@/lib/contexts/AuthContext';
+import { StatusChip } from '../../bookings/BookingRow';
+import type { BookingStatus } from '../../bookings/types';
 
 type TabId = 'overview' | 'guardian' | 'maintenance' | 'analytics';
 
@@ -80,7 +83,6 @@ const BOOKING_STATUS_STYLES: Record<string, string> = {
 const inputCls =
   'w-full bg-surface border border-hairline rounded-2xl px-4 py-3.5 text-sm font-medium text-foreground outline-none focus:border-primary transition-all placeholder:text-text-faint';
 
-const STATUS_WORD: Record<string, string> = { AVAILABLE: 'available', RENTED: 'rented', MAINTENANCE: 'in repair', OUT_OF_SERVICE: 'out of service' };
 const BOOKING_WORD: Record<string, string> = { REQUESTED: 'Requested', APPROVED: 'Approved', ACTIVE: 'Active', OVERDUE: 'Overdue', COMPLETED: 'Completed', CANCELLED: 'Cancelled' };
 const REPAIR_WORD: Record<string, string> = { VIDANGE: 'Oil and service', TIRES: 'Tires', BRAKES: 'Brakes', REPAIR: 'Repair', GENERAL: 'General check' };
 const REPAIR_STATE: Record<string, string> = { COMPLETED: 'Finished', IN_GARAGE: 'In the garage', PENDING: 'Planned', SCHEDULED: 'Planned' };
@@ -115,7 +117,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
     try {
       await api.patch(`/cars/${car.id}`, { status: newStatus });
       setIsStatusModalOpen(false);
-      showToast('info', tx('Status changed'), tx(STATUS_WORD[newStatus] ?? newStatus));
+      showToast('info', tx('Status changed'), tx(CAR_STATUS_LABEL[newStatus as keyof typeof CAR_STATUS_LABEL] ?? newStatus));
       refetch();
     } catch (err: any) {
       const msg = err?.response?.data?.message || 'Failed to update status';
@@ -388,7 +390,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                   statusStyle.text, statusStyle.bg, statusStyle.border,
                 )}>
                   <span className={cn('w-1.5 h-1.5 rounded-full', statusStyle.dot)} />
-                  {tx(STATUS_WORD[car.status] ?? car.status)}
+                  {tx(CAR_STATUS_LABEL[car.status] ?? car.status)}
                 </span>
                 {score === 100 && <TrustSeal size={30} label={tx("All papers valid")} />}
               </div>
@@ -481,12 +483,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                         <p className="hidden text-xs text-foreground sm:block">
                           <span className="font-mono tabular font-medium">{booking.totalPrice.toLocaleString()}</span> <span className="text-xs text-text-faint">MAD</span>
                         </p>
-                        <span className={cn(
-                          'rounded-md border px-2 py-0.5 text-xs font-medium',
-                          BOOKING_STATUS_STYLES[booking.status] || BOOKING_STATUS_STYLES.REQUESTED,
-                        )}>
-                          {tx(BOOKING_WORD[booking.status] ?? booking.status)}
-                        </span>
+                        <StatusChip status={booking.status as BookingStatus} />
                       </div>
                     </div>
                     );
@@ -900,7 +897,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                 )}
               >
                 <p className={cn('text-xs font-semibold ', isActive ? style.text : 'text-text-faint')}>
-                  {tx(STATUS_WORD[status] ?? status)}
+                  {tx(CAR_STATUS_LABEL[status as keyof typeof CAR_STATUS_LABEL] ?? status)}
                 </p>
               </button>
             );

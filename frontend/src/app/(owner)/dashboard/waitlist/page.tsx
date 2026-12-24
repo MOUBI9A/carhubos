@@ -24,6 +24,7 @@ import { useToast } from '@/lib/contexts/ToastContext';
 import api from '@/lib/api';
 import { useTx } from '@/i18n/tx';
 import { Can } from '@/components/Can';
+import { CAR_KIND, word } from '@/lib/words';
 
 interface RefusalLog {
   id: string;
@@ -221,7 +222,7 @@ export default function WaitlistRefusals() {
                         <span className="flex items-center gap-1">
                           <Phone className="w-3 h-3" /> {item.customerPhone}
                         </span>
-                        <span className="text-text-faint">{item.requestedCarType}</span>
+                        <span className="text-text-faint">{tx(word(CAR_KIND, item.requestedCarType))}</span>
                       </div>
                     </div>
                   </div>
@@ -281,7 +282,7 @@ export default function WaitlistRefusals() {
                     <Avatar name={item.customerName} size={32} />
                     <div className="flex-1 min-w-0">
                       <p className="truncate text-sm font-medium text-foreground">{item.customerName}</p>
-                      <p className="text-xs text-text-muted">{item.requestedCarType}</p>
+                      <p className="text-xs text-text-muted">{tx(word(CAR_KIND, item.requestedCarType))}</p>
                     </div>
                     <p className="text-sm font-mono tabular text-text-muted">
                       {item.potentialRevenue.toLocaleString()} MAD
@@ -330,10 +331,10 @@ export default function WaitlistRefusals() {
                 name="carType"
                 className="w-full bg-surface border border-hairline rounded-2xl px-4 py-3.5 text-sm text-foreground outline-none appearance-none focus:border-primary transition-all"
               >
-                <option>ECONOMY</option>
-                <option>COMPACT</option>
-                <option>SUV</option>
-                <option>LUXURY</option>
+                <option value="ECONOMY">{tx(word(CAR_KIND, "ECONOMY"))}</option>
+                <option value="COMPACT">{tx(word(CAR_KIND, "COMPACT"))}</option>
+                <option value="SUV">{tx(word(CAR_KIND, "SUV"))}</option>
+                <option value="LUXURY">{tx(word(CAR_KIND, "LUXURY"))}</option>
               </select>
             </div>
             <div className="space-y-1.5">

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { addDays, todayIso } from '@/components/booking/availability';
 import { keepsCar, mondayOf, monthGrid, placeBar, shiftMonth } from './calendar';
 
 const b = (startDate: string, endDate: string) => ({ startDate: `${startDate}T00:00:00Z`, endDate: `${endDate}T00:00:00Z` });
@@ -24,5 +25,20 @@ describe('booking calendar', () => {
   it('frees the car on the day it comes back', () => {
     const r = b('2026-12-24', '2026-12-26');
     expect(['2026-12-23', '2026-12-24', '2026-12-25', '2026-12-26'].map((d) => keepsCar(r, d))).toEqual([false, true, true, false]);
+  });
+});
+
+describe('a car that is out', () => {
+  const today = todayIso();
+  const rental = (status: 'ACTIVE' | 'OVERDUE' | 'APPROVED', back: string) => ({
+    startDate: `${addDays(today, -4)}T10:00:00.000Z`,
+    endDate: `${back}T10:00:00.000Z`,
+    status,
+  });
+
+  it('stays in the calendar today, on its last day and when it is late', () => {
+    expect(placeBar(rental('ACTIVE', today), today, 14)).toMatchObject({ start: 0, span: 1 });
+    expect(placeBar(rental('OVERDUE', addDays(today, -1)), today, 14)).toMatchObject({ start: 0, span: 1 });
+    expect(placeBar(rental('APPROVED', today), today, 14)).toBeNull();
   });
 });
