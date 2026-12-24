@@ -61,6 +61,7 @@ const ACTIVITY_TEXT: Record<string, string> = {
   'Car Updated': 'Car updated',
   'Price Updated': 'Price updated',
   'Car Removed': 'Car removed',
+  'ONBOARDING COMPLETED': 'Agency opened',
 };
 
 export default function OwnerDashboard() {
@@ -303,10 +304,10 @@ export default function OwnerDashboard() {
                 
               </div>
               <h2 className="font-display text-xl md:text-2xl font-semibold text-foreground tracking-tight">
-                Welcome to {user?.agencyName || 'Your Agency Workspace'}
+                {tx("Welcome")}{user?.agencyName ? `, ${user.agencyName}` : ''}
               </h2>
               <p className="text-xs md:text-sm text-text-muted max-w-xl leading-relaxed">
-                Your onboarding is complete and {data.fleet.total} vehicle{data.fleet.total > 1 ? 's are' : ' is'} loaded in your fleet ready for rental. Start by booking your first car, adding customers, or inviting front-desk agents.
+                {tx("Your agency is ready. Make your first booking, add a client, or invite your team.")}
               </p>
             </div>
 
@@ -620,11 +621,12 @@ export default function OwnerDashboard() {
                   />
                   <div className="p-6 space-y-5">
                      <div className="min-w-0">
-                        <p className="eyebrow">{tx("Best earning car")}</p>
+                        <p className="eyebrow">{data.starAsset.totalRevenue > 0 ? tx("Best earning car") : tx("Your car")}</p>
                         <h3 className="mt-1 truncate text-xl font-semibold tracking-tight text-foreground">
                           {data.starAsset.brand} {data.starAsset.model}
                         </h3>
                      </div>
+                     {data.starAsset.totalRevenue > 0 && (
                      <div className="space-y-2">
                         <div className="flex justify-between text-xs">
                            <span className="text-text-muted">{tx("Margin after repairs")}</span>
@@ -639,12 +641,11 @@ export default function OwnerDashboard() {
                              style={{ width: `${Math.min(Math.max(data.starAsset.roi, 0), 100)}%` }}
                            />
                         </div>
-                        {data.starAsset.totalRevenue > 0 && (
-                          <p className="text-xs text-text-muted">
-                            {tx("Total earned")} · <span className="font-mono tabular">{data.starAsset.totalRevenue.toLocaleString()} MAD</span>
-                          </p>
-                        )}
+                        <p className="text-xs text-text-muted">
+                          {tx("Total earned")} · <span className="font-mono tabular">{data.starAsset.totalRevenue.toLocaleString()} MAD</span>
+                        </p>
                      </div>
+                     )}
                      <Button
                        className="w-full" variant="outline" size="sm"
                        onClick={() => router.push(`/dashboard/fleet/${data.starAsset!.id}`)}

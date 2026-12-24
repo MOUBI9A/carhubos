@@ -2,7 +2,6 @@
 
 import React, { Suspense, useEffect, useState, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import Link from 'next/link';
 import { motion } from 'framer-motion';
 import {
   MailCheck,
@@ -13,13 +12,14 @@ import {
   RefreshCw,
   LogOut,
   Clock,
-  Sparkles,
 } from 'lucide-react';
 import api from '@/lib/api';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { useToast } from '@/lib/contexts/ToastContext';
 import { Button } from '@/components/ui/Button';
 import { LocaleSwitcher } from '@/components/LocaleSwitcher';
+import { BrandMark } from '@/components/BrandMark';
+import { useTx } from '@/i18n/tx';
 
 function VerifyEmailContent() {
   const router = useRouter();
@@ -27,11 +27,11 @@ function VerifyEmailContent() {
   const token = searchParams.get('token');
   const { user, refreshUser, logout } = useAuth();
   const { showToast } = useToast();
+  const tx = useTx();
 
   const [status, setStatus] = useState<
     'IDLE' | 'VERIFYING' | 'SUCCESS' | 'ALREADY_VERIFIED' | 'EXPIRED' | 'INVALID'
   >('IDLE');
-  const [errorMessage, setErrorMessage] = useState('');
   const [emailInput, setEmailInput] = useState(user?.email || '');
   const [cooldown, setCooldown] = useState(0);
   const [isResending, setIsResending] = useState(false);
@@ -66,7 +66,7 @@ function VerifyEmailContent() {
 
         if (data.verified || data.alreadyVerified) {
           setStatus(data.alreadyVerified ? 'ALREADY_VERIFIED' : 'SUCCESS');
-          showToast('success', 'Email Verified', 'Your account has been successfully verified.');
+          showToast('success', tx("Email confirmed"), tx("You can now set up your agency."));
           await refreshUser();
           setTimeout(() => {
             if (data.nextStep === 'ONBOARDING' || user?.role === 'OWNER') {
@@ -79,22 +79,42 @@ function VerifyEmailContent() {
       } catch (err: any) {
         const errData = err?.response?.data;
         const code = errData?.code;
-        const msg = errData?.message || 'Verification failed.';
 
         if (code === 'ALREADY_VERIFIED') {
           setStatus('ALREADY_VERIFIED');
           refreshUser();
         } else if (code === 'TOKEN_EXPIRED') {
           setStatus('EXPIRED');
-          setErrorMessage('This verification link has expired (links expire after 24 hours).');
         } else {
           setStatus('INVALID');
-          setErrorMessage(msg || 'This verification link is invalid or has already been used.');
         }
       }
     };
 
     verifyToken();
+  }, [token]);
+
+  // Confirmed on the phone or in another tab: go on from here.
+  const continueIfConfirmed = async (quiet: boolean) => {
+    const fresh = await refreshUser();
+    if (fresh?.isVerified) {
+      router.push(
+        fresh.role === 'OWNER' && fresh.onboardingStatus !== 'COMPLETED'
+          ? '/onboarding'
+          : '/dashboard',
+      );
+    } else if (!quiet) {
+      showToast('info', tx("Not confirmed yet"), tx("Open the email and click the button first."));
+    }
+  };
+
+  useEffect(() => {
+    if (token) return;
+    const onReturn = () => {
+      if (document.visibilityState === 'visible') continueIfConfirmed(true);
+    };
+    document.addEventListener('visibilitychange', onReturn);
+    return () => document.removeEventListener('visibilitychange', onReturn);
   }, [token]);
 
   // Handle resend verification link
@@ -104,7 +124,7 @@ function VerifyEmailContent() {
 
     const targetEmail = emailInput.trim() || user?.email;
     if (!targetEmail) {
-      showToast('danger', 'Email Required', 'Please enter your account email to resend.');
+      showToast('danger', tx("Email missing"), tx("Write the email of your account."));
       return;
     }
 
@@ -118,25 +138,21 @@ function VerifyEmailContent() {
 
       if (data.alreadyVerified) {
         setStatus('ALREADY_VERIFIED');
-        showToast('info', 'Already Verified', 'Your email is already verified.');
+        showToast('info', tx("Already confirmed"), tx("You can continue."));
         await refreshUser();
         return;
       }
 
       setCooldown(data.coolDownSeconds || 60);
       setResendSuccess(true);
-      showToast(
-        'success',
-        'Verification Email Sent',
-        'Check your inbox and spam folder for the link.',
-      );
+      showToast('success', tx("Email sent"), tx("Look in your inbox, and in spam too."));
     } catch (err: any) {
       const errData = err?.response?.data;
       if (errData?.code === 'COOLDOWN_ACTIVE' && errData?.retryAfterSeconds) {
         setCooldown(errData.retryAfterSeconds);
-        showToast('warning', 'Cooldown Active', `Please wait ${errData.retryAfterSeconds}s.`);
+        showToast('warning', tx("Please wait a moment"), `${errData.retryAfterSeconds}s`);
       } else {
-        showToast('danger', 'Error', errData?.message || 'Could not send verification email.');
+        showToast('danger', tx("The email was not sent"), tx("Please try again in a few minutes."));
       }
     } finally {
       setIsResending(false);
@@ -145,6 +161,10 @@ function VerifyEmailContent() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4 relative">
+      <div className="absolute top-6 start-6 flex items-center gap-2 text-foreground">
+        <BrandMark className="w-7 h-7 text-primary" />
+        <span className="font-display text-lg font-semibold tracking-tight">CarHub</span>
+      </div>
       <div className="absolute top-6 end-6">
         <LocaleSwitcher variant="pills" />
       </div>
@@ -164,10 +184,10 @@ function VerifyEmailContent() {
               <RefreshCw className="w-8 h-8 text-primary animate-spin" />
             </div>
             <h1 className="font-display text-2xl font-semibold text-foreground tracking-tight">
-              Verifying your email…
+              {tx("Checking your link…")}
             </h1>
             <p className="text-sm text-text-muted mt-2 max-w-sm mx-auto">
-              Please wait while we confirm your security credentials.
+              {tx("Please wait a moment.")}
             </p>
           </div>
         )}
@@ -178,15 +198,11 @@ function VerifyEmailContent() {
             <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 mx-auto flex items-center justify-center mb-6">
               <CheckCircle2 className="w-8 h-8 text-emerald-400" />
             </div>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 mb-3">
-              <Sparkles className="w-3.5 h-3.5" />
-              Verified & Secured
-            </span>
             <h1 className="font-display text-2xl md:text-3xl font-semibold text-foreground tracking-tight">
-              Email Verified Successfully!
+              {tx("Your email is confirmed")}
             </h1>
             <p className="text-sm text-text-muted mt-3 max-w-md mx-auto leading-relaxed">
-              Your identity is verified. Setting up your dedicated workspace now…
+              {tx("Next: tell us about your agency. It takes about 3 minutes.")}
             </p>
             <div className="mt-8">
               <Button
@@ -194,8 +210,8 @@ function VerifyEmailContent() {
                 className="w-full justify-center py-3.5 rounded-xl font-medium"
                 onClick={() => router.push(user?.role === 'OWNER' ? '/onboarding' : '/dashboard')}
               >
-                <span>Continue to Onboarding</span>
-                <ArrowRight className="w-4 h-4 ms-2" />
+                <span>{tx("Continue")}</span>
+                <ArrowRight className="w-4 h-4 ms-2 rtl:rotate-180" />
               </Button>
             </div>
           </div>
@@ -208,10 +224,10 @@ function VerifyEmailContent() {
               <CheckCircle2 className="w-8 h-8 text-primary" />
             </div>
             <h1 className="font-display text-2xl font-semibold text-foreground tracking-tight">
-              Email Already Verified
+              {tx("Your email is already confirmed")}
             </h1>
             <p className="text-sm text-text-muted mt-3 max-w-md mx-auto leading-relaxed">
-              Your account has already been verified. You can proceed directly to your setup.
+              {tx("You can continue.")}
             </p>
             <div className="mt-8 flex flex-col gap-3">
               <Button
@@ -219,15 +235,8 @@ function VerifyEmailContent() {
                 className="w-full justify-center py-3.5 rounded-xl font-medium"
                 onClick={() => router.push(user?.role === 'OWNER' ? '/onboarding' : '/dashboard')}
               >
-                <span>Continue to Setup</span>
-                <ArrowRight className="w-4 h-4 ms-2" />
-              </Button>
-              <Button
-                variant="outline"
-                className="w-full justify-center py-3.5 rounded-xl"
-                onClick={() => router.push('/dashboard')}
-              >
-                Go to Dashboard
+                <span>{tx("Continue")}</span>
+                <ArrowRight className="w-4 h-4 ms-2 rtl:rotate-180" />
               </Button>
             </div>
           </div>
@@ -240,29 +249,31 @@ function VerifyEmailContent() {
               <MailWarning className="w-8 h-8 text-amber-400" />
             </div>
             <h1 className="font-display text-2xl font-semibold text-foreground tracking-tight">
-              {status === 'EXPIRED' ? 'Verification Link Expired' : 'Invalid Verification Link'}
+              {status === 'EXPIRED' ? tx("This link is too old") : tx("This link does not work")}
             </h1>
             <p className="text-sm text-text-muted mt-3 max-w-md mx-auto leading-relaxed">
-              {errorMessage}
+              {status === 'EXPIRED'
+                ? tx("A link works for 24 hours. Ask for a new one below.")
+                : tx("Maybe you already used it, or a newer email was sent. Ask for a new link below.")}
             </p>
 
             <div className="mt-8 p-5 rounded-2xl bg-surface-raised border border-hairline text-start">
-              <label className="text-xs font-semibold text-text-muted uppercase tracking-wider block mb-2">
-                Send a fresh verification link
+              <label className="text-xs font-semibold text-text-muted block mb-2">
+                {tx("Your email")}
               </label>
-              <div className="flex gap-2">
+              <div className="flex flex-col sm:flex-row gap-2">
                 <input
                   type="email"
                   value={emailInput}
                   onChange={(e) => setEmailInput(e.target.value)}
-                  placeholder="your.email@agency.com"
+                  placeholder="nom@agence.ma"
                   className="flex-1 bg-surface border border-hairline rounded-xl px-4 py-2.5 text-sm text-foreground placeholder:text-text-faint outline-none focus:border-primary"
                 />
                 <Button
                   variant="primary"
                   onClick={handleResend}
                   disabled={cooldown > 0 || isResending}
-                  className="rounded-xl px-5 py-2.5 font-medium whitespace-nowrap"
+                  className="rounded-xl px-5 py-2.5 font-medium whitespace-nowrap justify-center"
                 >
                   {isResending ? (
                     <RefreshCw className="w-4 h-4 animate-spin" />
@@ -271,13 +282,13 @@ function VerifyEmailContent() {
                       <Clock className="w-3.5 h-3.5" /> {cooldown}s
                     </span>
                   ) : (
-                    'Resend Link'
+                    tx("Send a new link")
                   )}
                 </Button>
               </div>
               {resendSuccess && (
                 <p className="text-xs text-emerald-400 mt-2.5 flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5" /> Fresh link sent! Please check your inbox.
+                  <CheckCircle2 className="w-3.5 h-3.5" /> {tx("Email sent")}. {tx("Look in your inbox, and in spam too.")}
                 </p>
               )}
             </div>
@@ -289,7 +300,7 @@ function VerifyEmailContent() {
                 className="inline-flex items-center gap-1.5 text-xs text-text-faint hover:text-foreground transition-colors"
               >
                 <LogOut className="w-3.5 h-3.5" />
-                Sign in with another account
+                {tx("Use another account")}
               </button>
             </div>
           </div>
@@ -302,37 +313,27 @@ function VerifyEmailContent() {
               <div className="w-16 h-16 rounded-2xl bg-primary/10 border border-primary/20 mx-auto flex items-center justify-center mb-5">
                 <MailCheck className="w-8 h-8 text-primary" />
               </div>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-surface-raised text-text-muted border border-hairline mb-3">
-                <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
-                Action Required
-              </span>
               <h1 className="font-display text-2xl md:text-3xl font-semibold text-foreground tracking-tight">
-                Verify Your Email
+                {tx("Confirm your email")}
               </h1>
               <p className="text-sm text-text-muted mt-3 leading-relaxed max-w-sm mx-auto">
-                We sent a secure verification link to:
+                {tx("We sent an email to:")}
               </p>
               <div className="inline-block mt-2 px-3.5 py-1.5 rounded-lg bg-surface-raised border border-hairline text-sm font-semibold text-foreground">
-                {user?.email || emailInput || 'your registered email'}
+                {user?.email || emailInput || tx("your email address")}
               </div>
             </div>
 
             <div className="space-y-4">
-              <div className="p-4 rounded-2xl bg-surface-raised/70 border border-hairline text-xs text-text-muted leading-relaxed space-y-2">
-                <p>
-                  <strong>Why verify?</strong> To protect agency fleet and cross-tenant trust
-                  reputation, all agency workspaces must confirm identity before activation.
-                </p>
-                <p>
-                  Please click the link in your email to unlock agency onboarding and dashboard
-                  tools. The link is valid for 24 hours.
-                </p>
+              <div className="p-4 rounded-2xl bg-surface-raised/70 border border-hairline text-sm text-text-muted leading-relaxed space-y-2">
+                <p>{tx("Open the email and click the button. Then you can set up your agency.")}</p>
+                <p>{tx("No email after 1 minute? Look in spam, or send it again. The link works for 24 hours.")}</p>
               </div>
 
               {resendSuccess && (
                 <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-400 flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
-                  <span>Fresh verification email sent. Check spam if not found within 1 minute.</span>
+                  <span>{tx("Email sent")}. {tx("Look in your inbox, and in spam too.")}</span>
                 </div>
               )}
 
@@ -347,11 +348,11 @@ function VerifyEmailContent() {
                     <RefreshCw className="w-4 h-4 animate-spin ms-2" />
                   ) : cooldown > 0 ? (
                     <span className="flex items-center gap-2">
-                      <Clock className="w-4 h-4" /> Resend available in {cooldown}s
+                      <Clock className="w-4 h-4" /> {tx("Send again in")} {cooldown}s
                     </span>
                   ) : (
                     <span className="flex items-center gap-2">
-                      <RefreshCw className="w-4 h-4" /> Resend Verification Email
+                      <RefreshCw className="w-4 h-4" /> {tx("Send the email again")}
                     </span>
                   )}
                 </Button>
@@ -360,10 +361,10 @@ function VerifyEmailContent() {
               <div className="flex items-center justify-between pt-4 border-t border-hairline">
                 <button
                   type="button"
-                  onClick={() => refreshUser()}
+                  onClick={() => continueIfConfirmed(false)}
                   className="text-xs text-text-muted hover:text-foreground transition-colors underline underline-offset-4"
                 >
-                  I've verified in another tab
+                  {tx("I already confirmed")}
                 </button>
                 <button
                   type="button"
@@ -371,7 +372,7 @@ function VerifyEmailContent() {
                   className="inline-flex items-center gap-1.5 text-xs text-text-faint hover:text-foreground transition-colors"
                 >
                   <LogOut className="w-3.5 h-3.5" />
-                  Sign out
+                  {tx("Sign out")}
                 </button>
               </div>
             </div>

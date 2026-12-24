@@ -27,6 +27,9 @@ import { useAuth } from '@/lib/contexts/AuthContext';
 import { useToast } from '@/lib/contexts/ToastContext';
 import { Button } from '@/components/ui/Button';
 import { LocaleSwitcher } from '@/components/LocaleSwitcher';
+import { BrandMark } from '@/components/BrandMark';
+import { useTx } from '@/i18n/tx';
+import { FUEL_WORD, GEARBOX_WORD, parseCarList } from '@/lib/car-list';
 
 const MOROCCAN_CITIES = [
   'Casablanca',
@@ -59,6 +62,7 @@ export default function OnboardingPage() {
   const router = useRouter();
   const { user, refreshUser, logout } = useAuth();
   const { showToast } = useToast();
+  const tx = useTx();
 
   const [currentStep, setCurrentStep] = useState(1);
   const [isLoadingState, setIsLoadingState] = useState(true);
@@ -89,8 +93,8 @@ export default function OnboardingPage() {
   const [carYear, setCarYear] = useState(new Date().getFullYear());
   const [carPlate, setCarPlate] = useState('');
   const [carPrice, setCarPrice] = useState(300);
-  const [carFuel, setCarFuel] = useState('Diesel');
-  const [carGearbox, setCarGearbox] = useState('Manual');
+  const [carFuel, setCarFuel] = useState('DIESEL');
+  const [carGearbox, setCarGearbox] = useState('MANUAL');
   const [isAddingCar, setIsAddingCar] = useState(false);
 
   // Step 4: Completion State
@@ -145,7 +149,7 @@ export default function OnboardingPage() {
   }, [router]);
 
   // Persist step to backend
-  const saveStepData = async (stepToSave: number) => {
+  const saveStepData = async (stepToSave: number): Promise<boolean> => {
     try {
       const payload: any = { step: stepToSave };
       if (stepToSave === 1) {
@@ -167,8 +171,10 @@ export default function OnboardingPage() {
         };
       }
       await api.patch('/onboarding/step', payload);
-    } catch (err: any) {
-      console.warn('Failed to autosave onboarding step:', err);
+      return true;
+    } catch {
+      showToast('danger', tx("Not saved"), tx("Please check your internet and try again."));
+      return false;
     }
   };
 
@@ -176,14 +182,14 @@ export default function OnboardingPage() {
     // Validate Step 1
     if (currentStep === 1) {
       if (!agencyName.trim()) {
-        showToast('danger', 'Agency Name Required', 'Please provide your agency or trade name.');
+        showToast('danger', tx("Agency name missing"), tx("Write the name of your agency."));
         return;
       }
       if (!businessPhone.trim()) {
-        showToast('danger', 'Phone Required', 'Please enter a contact phone number.');
+        showToast('danger', tx("Phone missing"), tx("Write a phone number for your agency."));
         return;
       }
-      await saveStepData(1);
+      if (!(await saveStepData(1))) return;
       setCurrentStep(2);
       return;
     }
@@ -191,10 +197,10 @@ export default function OnboardingPage() {
     // Validate Step 2
     if (currentStep === 2) {
       if (!defaultDeposit || defaultDeposit < 0) {
-        showToast('danger', 'Invalid Deposit', 'Please specify a valid default deposit amount.');
+        showToast('danger', tx("Check the deposit"), tx("Write an amount in dirhams, for example 5000."));
         return;
       }
-      await saveStepData(2);
+      if (!(await saveStepData(2))) return;
       setCurrentStep(3);
       return;
     }
@@ -202,14 +208,10 @@ export default function OnboardingPage() {
     // Validate Step 3
     if (currentStep === 3) {
       if (carsList.length < 1) {
-        showToast(
-          'danger',
-          'Vehicle Required',
-          'Please add at least 1 vehicle to your fleet before proceeding.',
-        );
+        showToast('danger', tx("Add a car first"), tx("You need at least one car to continue."));
         return;
       }
-      await saveStepData(3);
+      if (!(await saveStepData(3))) return;
       setCurrentStep(4);
       return;
     }
@@ -220,14 +222,13 @@ export default function OnboardingPage() {
       try {
         const { data } = await api.post('/onboarding/complete');
         setIsCompleteSuccess(true);
-        showToast('success', 'Setup Complete', 'Your agency workspace is now live!');
+        showToast('success', tx("Your agency is ready"), tx("Opening your dashboard…"));
         await refreshUser();
         setTimeout(() => {
           router.push(data.dashboardUrl || '/dashboard');
         }, 1500);
-      } catch (err: any) {
-        const msg = err?.response?.data?.message || 'Could not complete onboarding.';
-        showToast('danger', 'Error', msg);
+      } catch {
+        showToast('danger', tx("Something went wrong"), tx("Your agency could not be opened. Please try again."));
       } finally {
         setIsSubmitting(false);
       }
@@ -244,7 +245,7 @@ export default function OnboardingPage() {
   const handleAddCar = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!carBrand.trim() || !carModel.trim() || !carPlate.trim()) {
-      showToast('danger', 'Missing Info', 'Please fill brand, model, and license plate.');
+      showToast('danger', tx("Something is missing"), tx("Fill in the brand, the model and the plate."));
       return;
     }
 
@@ -264,10 +265,15 @@ export default function OnboardingPage() {
       setCarsList((prev) => [data, ...prev]);
       setShowAddCarModal(false);
       setCarPlate('');
-      showToast('success', 'Car Added', `${carBrand} ${carModel} added to your fleet.`);
+      showToast('success', tx("Car added"), `${carBrand} ${carModel}`);
     } catch (err: any) {
-      const msg = err?.response?.data?.message || 'Failed to add vehicle.';
-      showToast('danger', 'Error', Array.isArray(msg) ? msg[0] : msg);
+      showToast(
+        'danger',
+        tx("The car was not added"),
+        err?.response?.status === 409
+          ? tx("This plate is already in your fleet.")
+          : tx("Check the details and try again."),
+      );
     } finally {
       setIsAddingCar(false);
     }
@@ -276,40 +282,46 @@ export default function OnboardingPage() {
   // Bulk CSV Import
   const handleCsvImport = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!csvText.trim()) {
-      showToast('danger', 'Empty CSV', 'Please paste CSV rows to import.');
+    const { cars, badLines } = parseCarList(csvText);
+    if (badLines.length > 0 || cars.length === 0) {
+      showToast(
+        'danger',
+        tx("Check the list"),
+        badLines.length > 0
+          ? `${tx("Line with a problem:")} ${badLines.join(', ')}`
+          : tx("Write one car per line."),
+      );
       return;
     }
 
     setIsAddingCar(true);
     try {
-      const { data } = await api.post('/onboarding/cars/bulk-csv', {
-        csvContent: csvText,
-      });
-
-      if (data.cars && Array.isArray(data.cars)) {
+      const { data } = await api.post('/onboarding/cars/bulk-csv', { cars });
+      if (Array.isArray(data.cars)) {
         setCarsList((prev) => [...data.cars, ...prev]);
       }
       setShowCsvImport(false);
       setCsvText('');
-      showToast(
-        'success',
-        'Fleet Imported',
-        `Successfully imported ${data.importedCount} vehicle(s).`,
-      );
+      showToast('success', tx("Cars added"), `${data.importedCount} ${tx("cars")}`);
     } catch (err: any) {
-      const msg = err?.response?.data?.message || 'Failed to parse CSV.';
-      showToast('danger', 'Import Error', msg);
+      const msg = err?.response?.data?.message;
+      showToast(
+        'danger',
+        tx("The cars were not added"),
+        typeof msg === 'string' && msg.includes('already exists')
+          ? tx("One of these plates is already in your fleet.")
+          : tx("Check the details and try again."),
+      );
     } finally {
       setIsAddingCar(false);
     }
   };
 
   const STEPS = [
-    { num: 1, title: 'Agency Profile', icon: Building2 },
-    { num: 2, title: 'Rental Policies', icon: Coins },
-    { num: 3, title: 'Fleet Setup', icon: Car },
-    { num: 4, title: 'Review & Launch', icon: Sparkles },
+    { num: 1, title: tx("Your agency"), icon: Building2 },
+    { num: 2, title: tx("Money"), icon: Coins },
+    { num: 3, title: tx("Your cars"), icon: Car },
+    { num: 4, title: tx("Check and start"), icon: Sparkles },
   ];
 
   if (isLoadingState) {
@@ -323,14 +335,14 @@ export default function OnboardingPage() {
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col justify-between">
       {/* Top Header */}
-      <header className="border-b border-hairline bg-surface/70 backdrop-blur-md sticky top-0 z-20 px-6 py-4 flex items-center justify-between">
+      <header className="border-b border-hairline bg-surface/70 backdrop-blur-md sticky top-0 z-20 px-4 sm:px-6 py-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center font-display font-bold text-primary">
-            F
+          <div className="w-9 h-9 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
+            <BrandMark className="w-6 h-6" />
           </div>
           <div>
             <h1 className="font-display text-sm font-semibold tracking-tight">CarHub</h1>
-            <p className="text-xs text-text-muted">Agency Workspace Onboarding</p>
+            <p className="hidden sm:block text-xs text-text-muted">{tx("Set up your agency")}</p>
           </div>
         </div>
 
@@ -338,9 +350,9 @@ export default function OnboardingPage() {
           <LocaleSwitcher variant="pills" />
           <button
             onClick={() => logout()}
-            className="text-xs text-text-faint hover:text-foreground transition-colors"
+            className="text-xs text-text-faint hover:text-foreground transition-colors whitespace-nowrap"
           >
-            Sign out
+            {tx("Sign out")}
           </button>
         </div>
       </header>
@@ -409,45 +421,45 @@ export default function OnboardingPage() {
           {currentStep === 1 && (
             <div className="space-y-6">
               <div>
-                <span className="eyebrow text-primary">Stage 1 of 4</span>
+                <span className="eyebrow text-primary">{tx("Step")} 1/4</span>
                 <h2 className="font-display text-2xl font-semibold text-foreground mt-1 tracking-tight">
-                  Agency Profile & Contact
+                  {tx("Your agency")}
                 </h2>
                 <p className="text-sm text-text-muted mt-1 leading-relaxed">
-                  Provide your agency's operating identity and public contact details.
+                  {tx("The name and contact details of your agency.")}
                 </p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="md:col-span-2">
                   <label className="text-xs font-medium text-text-muted block mb-1.5">
-                    Agency Trade Name <span className="text-danger">*</span>
+                    {tx("Agency name")} <span className="text-danger">*</span>
                   </label>
                   <input
                     type="text"
                     value={agencyName}
                     onChange={(e) => setAgencyName(e.target.value)}
-                    placeholder="e.g. Atlas Luxury Cars Casablanca"
+                    placeholder={`${tx("e.g.")} Atlas Luxury Cars Casablanca`}
                     className="w-full bg-surface-raised border border-hairline rounded-xl px-4 py-3 text-sm text-foreground placeholder:text-text-faint outline-none focus:border-primary"
                   />
                 </div>
 
                 <div>
                   <label className="text-xs font-medium text-text-muted block mb-1.5">
-                    Tax ID / ICE / RC
+                    {tx("Company number (ICE or RC)")}
                   </label>
                   <input
                     type="text"
                     value={taxId}
                     onChange={(e) => setTaxId(e.target.value)}
-                    placeholder="e.g. 001234567000089"
+                    placeholder={`${tx("e.g.")} 001234567000089`}
                     className="w-full bg-surface-raised border border-hairline rounded-xl px-4 py-3 text-sm text-foreground placeholder:text-text-faint outline-none focus:border-primary"
                   />
                 </div>
 
                 <div>
                   <label className="text-xs font-medium text-text-muted block mb-1.5">
-                    Operating City <span className="text-danger">*</span>
+                    {tx("City")} <span className="text-danger">*</span>
                   </label>
                   <select
                     value={city}
@@ -464,39 +476,40 @@ export default function OnboardingPage() {
 
                 <div>
                   <label className="text-xs font-medium text-text-muted block mb-1.5">
-                    Business Phone <span className="text-danger">*</span>
+                    {tx("Phone")} <span className="text-danger">*</span>
                   </label>
                   <input
-                    type="text"
+                    type="tel"
+                    dir="ltr"
                     value={businessPhone}
                     onChange={(e) => setBusinessPhone(e.target.value)}
-                    placeholder="e.g. +212 522 987654"
+                    placeholder={`${tx("e.g.")} +212 522 987654`}
                     className="w-full bg-surface-raised border border-hairline rounded-xl px-4 py-3 text-sm text-foreground placeholder:text-text-faint outline-none focus:border-primary"
                   />
                 </div>
 
                 <div>
                   <label className="text-xs font-medium text-text-muted block mb-1.5">
-                    Contact Email
+                    {tx("Email for clients")}
                   </label>
                   <input
                     type="email"
                     value={contactEmail}
                     onChange={(e) => setContactEmail(e.target.value)}
-                    placeholder="e.g. contact@atlascars.ma"
+                    placeholder={`${tx("e.g.")} contact@atlascars.ma`}
                     className="w-full bg-surface-raised border border-hairline rounded-xl px-4 py-3 text-sm text-foreground placeholder:text-text-faint outline-none focus:border-primary"
                   />
                 </div>
 
                 <div className="md:col-span-2">
                   <label className="text-xs font-medium text-text-muted block mb-1.5">
-                    Physical Address / Branch
+                    {tx("Address")}
                   </label>
                   <input
                     type="text"
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
-                    placeholder="e.g. 42 Boulevard d'Anfa, Maarif"
+                    placeholder={`${tx("e.g.")} 42 Boulevard d'Anfa, Maarif`}
                     className="w-full bg-surface-raised border border-hairline rounded-xl px-4 py-3 text-sm text-foreground placeholder:text-text-faint outline-none focus:border-primary"
                   />
                 </div>
@@ -508,34 +521,34 @@ export default function OnboardingPage() {
           {currentStep === 2 && (
             <div className="space-y-6">
               <div>
-                <span className="eyebrow text-primary">Stage 2 of 4</span>
+                <span className="eyebrow text-primary">{tx("Step")} 2/4</span>
                 <h2 className="font-display text-2xl font-semibold text-foreground mt-1 tracking-tight">
-                  Rental & Business Policies
+                  {tx("Money")}
                 </h2>
                 <p className="text-sm text-text-muted mt-1 leading-relaxed">
-                  Configure default operational financial settings and security deposit baseline.
+                  {tx("Your currency and the usual deposit.")}
                 </p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="text-xs font-medium text-text-muted block mb-1.5">
-                    Operational Currency
+                    {tx("Currency")}
                   </label>
                   <input
                     type="text"
                     disabled
-                    value={`${currency} (Moroccan Dirham)`}
+                    value={`${currency} (${tx("Moroccan dirham")})`}
                     className="w-full bg-surface-raised/50 border border-hairline rounded-xl px-4 py-3 text-sm text-text-muted outline-none cursor-not-allowed"
                   />
                   <p className="text-[11px] text-text-faint mt-1">
-                    Moroccan tax compliance requires all invoices and contracts in MAD.
+                    {tx("Contracts and invoices are in dirhams.")}
                   </p>
                 </div>
 
                 <div>
                   <label className="text-xs font-medium text-text-muted block mb-1.5">
-                    Default Security Deposit (MAD) <span className="text-danger">*</span>
+                    {tx("Usual deposit (MAD)")} <span className="text-danger">*</span>
                   </label>
                   <input
                     type="number"
@@ -546,22 +559,22 @@ export default function OnboardingPage() {
                     className="w-full bg-surface-raised border border-hairline rounded-xl px-4 py-3 text-sm text-foreground outline-none focus:border-primary"
                   />
                   <p className="text-[11px] text-text-faint mt-1">
-                    Standard caution amount pre-filled when drafting new contracts.
+                    {tx("The amount you usually ask clients to leave. You choose the real amount in each booking.")}
                   </p>
                 </div>
 
                 <div>
-                  <label className="text-xs font-medium text-text-muted block mb-1.5">Country</label>
+                  <label className="text-xs font-medium text-text-muted block mb-1.5">{tx("Country")}</label>
                   <input
                     type="text"
                     disabled
-                    value={country}
+                    value={country === 'Morocco' ? tx("Morocco") : country}
                     className="w-full bg-surface-raised/50 border border-hairline rounded-xl px-4 py-3 text-sm text-text-muted cursor-not-allowed"
                   />
                 </div>
 
                 <div>
-                  <label className="text-xs font-medium text-text-muted block mb-1.5">Timezone</label>
+                  <label className="text-xs font-medium text-text-muted block mb-1.5">{tx("Time zone")}</label>
                   <input
                     type="text"
                     disabled
@@ -574,15 +587,10 @@ export default function OnboardingPage() {
               <div className="p-4 rounded-2xl bg-surface-raised/60 border border-hairline text-xs text-text-muted space-y-2">
                 <div className="flex items-center gap-2 font-medium text-foreground">
                   <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                  Pre-configured Legal Standards
+                  {tx("Already done for you")}
                 </div>
-                <p>
-                  • VAT is automatically configured at Moroccan legal rate of <strong>20% inclusive</strong>.
-                </p>
-                <p>
-                  • Trust Network Guardian verification will automatically inspect customer records before
-                  keys are handed over.
-                </p>
+                <p>• {tx("Your prices include 20% VAT.")}</p>
+                <p>• {tx("A client on the blacklist cannot get a new booking.")}</p>
               </div>
             </div>
           )}
@@ -592,31 +600,32 @@ export default function OnboardingPage() {
             <div className="space-y-6">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
-                  <span className="eyebrow text-primary">Stage 3 of 4</span>
+                  <span className="eyebrow text-primary">{tx("Step")} 3/4</span>
                   <h2 className="font-display text-2xl font-semibold text-foreground mt-1 tracking-tight">
-                    Fleet Setup
+                    {tx("Your cars")}
                   </h2>
                   <p className="text-sm text-text-muted mt-1 leading-relaxed">
-                    Register at least 1 vehicle to make your workspace functional from day one.
+                    {tx("Add at least one car. You can add the others later.")}
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <Button
                     variant="outline"
-                    className="text-xs py-2 px-3 rounded-xl"
+                    className="text-xs py-2 px-3 rounded-xl whitespace-nowrap"
                     onClick={() => setShowCsvImport(!showCsvImport)}
                   >
                     <FileSpreadsheet className="w-3.5 h-3.5 me-1.5" />
-                    CSV Import
+                    {tx("Paste a list")}
                   </Button>
                   <Button
                     variant="primary"
-                    className="text-xs py-2 px-3 rounded-xl"
+                    data-add-car
+                    className="text-xs py-2 px-3 rounded-xl whitespace-nowrap"
                     onClick={() => setShowAddCarModal(true)}
                   >
                     <Plus className="w-3.5 h-3.5 me-1.5" />
-                    Add Vehicle
+                    {tx("Add car")}
                   </Button>
                 </div>
               </div>
@@ -626,17 +635,15 @@ export default function OnboardingPage() {
                 <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/25 flex items-start gap-3">
                   <AlertCircle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
                   <div className="text-xs text-amber-300 leading-relaxed">
-                    <strong>At least 1 vehicle is required</strong> before completing onboarding. Add
-                    your first vehicle using the button above or paste a quick CSV list.
+                    {tx("No car yet. Click “Add car” to add your first one.")}
                   </div>
                 </div>
               ) : (
                 <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-between">
                   <span className="text-xs font-medium text-emerald-400 flex items-center gap-1.5">
                     <CheckCircle2 className="w-4 h-4" />
-                    {carsList.length} vehicle{carsList.length > 1 ? 's' : ''} registered and ready for bookings
+                    {tx("Cars added")}: {carsList.length}
                   </span>
-                  <span className="text-xs text-text-faint">Fleet requirement met ✓</span>
                 </div>
               )}
 
@@ -645,25 +652,26 @@ export default function OnboardingPage() {
                 <div className="p-5 rounded-2xl bg-surface-raised border border-hairline space-y-3">
                   <div className="flex items-center justify-between">
                     <h3 className="text-xs font-semibold uppercase tracking-wider text-text-muted">
-                      Paste CSV Fleet Records
+                      {tx("One car per line")}
                     </h3>
                     <button
                       type="button"
                       onClick={() =>
                         setCsvText(
-                          'Dacia,Logan,2024,12345-A-6,300,Diesel,Manual\nRenault,Clio 5,2023,67890-B-1,350,Essence,Automatic\nHyundai,i10,2023,11223-D-7,250,Essence,Manual',
+                          'Dacia, Logan, 2024, 12345-A-6, 300, Diesel, Manual\nRenault, Clio 5, 2023, 67890-B-1, 350, Petrol, Automatic\nHyundai, i10, 2023, 11223-D-7, 250, Petrol, Manual',
                         )
                       }
                       className="text-xs text-primary hover:underline"
                     >
-                      Fill sample template
+                      {tx("Show an example")}
                     </button>
                   </div>
                   <textarea
+                    dir="ltr"
                     rows={4}
                     value={csvText}
                     onChange={(e) => setCsvText(e.target.value)}
-                    placeholder="Brand,Model,Year,LicensePlate,PricePerDay,FuelType,Gearbox&#10;Dacia,Logan,2024,12345-A-6,300,Diesel,Manual"
+                    placeholder={`${tx("Brand, model, year, plate, price per day, fuel, gearbox")}\nDacia, Logan, 2024, 12345-A-6, 300, Diesel, Manual`}
                     className="w-full bg-surface border border-hairline rounded-xl p-3 text-xs font-mono text-foreground placeholder:text-text-faint outline-none focus:border-primary"
                   />
                   <div className="flex justify-end gap-2">
@@ -672,7 +680,7 @@ export default function OnboardingPage() {
                       className="text-xs py-1.5 px-3 rounded-lg"
                       onClick={() => setShowCsvImport(false)}
                     >
-                      Cancel
+                      {tx("Cancel")}
                     </Button>
                     <Button
                       variant="primary"
@@ -680,7 +688,7 @@ export default function OnboardingPage() {
                       disabled={isAddingCar}
                       onClick={handleCsvImport}
                     >
-                      {isAddingCar ? 'Importing…' : 'Import Rows'}
+                      {isAddingCar ? tx("Saving…") : tx("Add these cars")}
                     </Button>
                   </div>
                 </div>
@@ -690,42 +698,42 @@ export default function OnboardingPage() {
               {showAddCarModal && (
                 <div className="p-5 rounded-2xl bg-surface-raised border border-primary/30 space-y-4">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-semibold text-foreground">Add New Vehicle</h3>
+                    <h3 className="text-sm font-semibold text-foreground">{tx("New car")}</h3>
                     <button
                       onClick={() => setShowAddCarModal(false)}
                       className="text-xs text-text-faint hover:text-foreground"
                     >
-                      Close
+                      {tx("Close")}
                     </button>
                   </div>
 
                   <form onSubmit={handleAddCar} className="grid grid-cols-2 md:grid-cols-4 gap-3">
                     <div>
-                      <label className="text-[11px] text-text-muted block mb-1">Brand</label>
+                      <label className="text-[11px] text-text-muted block mb-1">{tx("Brand")}</label>
                       <input
                         type="text"
                         required
                         value={carBrand}
                         onChange={(e) => setCarBrand(e.target.value)}
-                        placeholder="e.g. Dacia"
+                        placeholder={`${tx("e.g.")} Dacia`}
                         className="w-full bg-surface border border-hairline rounded-lg px-3 py-2 text-xs text-foreground outline-none focus:border-primary"
                       />
                     </div>
 
                     <div>
-                      <label className="text-[11px] text-text-muted block mb-1">Model</label>
+                      <label className="text-[11px] text-text-muted block mb-1">{tx("Model")}</label>
                       <input
                         type="text"
                         required
                         value={carModel}
                         onChange={(e) => setCarModel(e.target.value)}
-                        placeholder="e.g. Logan"
+                        placeholder={`${tx("e.g.")} Logan`}
                         className="w-full bg-surface border border-hairline rounded-lg px-3 py-2 text-xs text-foreground outline-none focus:border-primary"
                       />
                     </div>
 
                     <div>
-                      <label className="text-[11px] text-text-muted block mb-1">Year</label>
+                      <label className="text-[11px] text-text-muted block mb-1">{tx("Year")}</label>
                       <input
                         type="number"
                         min="2000"
@@ -738,21 +746,21 @@ export default function OnboardingPage() {
 
                     <div>
                       <label className="text-[11px] text-text-muted block mb-1">
-                        License Plate <span className="text-danger">*</span>
+                        {tx("Plate")} <span className="text-danger">*</span>
                       </label>
                       <input
                         type="text"
                         required
                         value={carPlate}
                         onChange={(e) => setCarPlate(e.target.value)}
-                        placeholder="e.g. 54321-A-6"
+                        placeholder={`${tx("e.g.")} 54321-A-6`}
                         className="w-full bg-surface border border-hairline rounded-lg px-3 py-2 text-xs text-foreground outline-none focus:border-primary"
                       />
                     </div>
 
                     <div>
                       <label className="text-[11px] text-text-muted block mb-1">
-                        Price / Day (MAD)
+                        {tx("Price per day (MAD)")}
                       </label>
                       <input
                         type="number"
@@ -764,28 +772,28 @@ export default function OnboardingPage() {
                     </div>
 
                     <div>
-                      <label className="text-[11px] text-text-muted block mb-1">Fuel Type</label>
+                      <label className="text-[11px] text-text-muted block mb-1">{tx("Fuel")}</label>
                       <select
                         value={carFuel}
                         onChange={(e) => setCarFuel(e.target.value)}
                         className="w-full bg-surface border border-hairline rounded-lg px-3 py-2 text-xs text-foreground outline-none focus:border-primary"
                       >
-                        <option value="Diesel">Diesel</option>
-                        <option value="Essence">Essence</option>
-                        <option value="Hybrid">Hybrid</option>
-                        <option value="Electric">Electric</option>
+                        {Object.entries(FUEL_WORD).map(([code, word]) => (
+                          <option key={code} value={code}>{tx(word)}</option>
+                        ))}
                       </select>
                     </div>
 
                     <div>
-                      <label className="text-[11px] text-text-muted block mb-1">Transmission</label>
+                      <label className="text-[11px] text-text-muted block mb-1">{tx("Gearbox")}</label>
                       <select
                         value={carGearbox}
                         onChange={(e) => setCarGearbox(e.target.value)}
                         className="w-full bg-surface border border-hairline rounded-lg px-3 py-2 text-xs text-foreground outline-none focus:border-primary"
                       >
-                        <option value="Manual">Manual</option>
-                        <option value="Automatic">Automatic</option>
+                        {Object.entries(GEARBOX_WORD).map(([code, word]) => (
+                          <option key={code} value={code}>{tx(word)}</option>
+                        ))}
                       </select>
                     </div>
 
@@ -796,7 +804,7 @@ export default function OnboardingPage() {
                         disabled={isAddingCar}
                         className="w-full text-xs py-2 rounded-lg justify-center"
                       >
-                        {isAddingCar ? 'Saving…' : 'Save Vehicle'}
+                        {isAddingCar ? tx("Saving…") : tx("Save car")}
                       </Button>
                     </div>
                   </form>
@@ -819,23 +827,23 @@ export default function OnboardingPage() {
                           {car.brand} {car.model}{' '}
                           <span className="text-xs text-text-muted font-normal">({car.year})</span>
                         </div>
-                        <div className="text-xs text-text-muted flex items-center gap-2 mt-0.5">
-                          <span className="font-mono bg-surface px-1.5 py-0.5 rounded border border-hairline">
+                        <div className="text-xs text-text-muted flex flex-wrap items-center gap-x-2 gap-y-1 mt-0.5">
+                          <span dir="ltr" className="whitespace-nowrap font-mono bg-surface px-1.5 py-0.5 rounded border border-hairline">
                             {car.licensePlate}
                           </span>
                           <span>•</span>
-                          <span>{car.fuelType || 'Diesel'}</span>
+                          <span>{tx(FUEL_WORD[car.fuelType || 'DIESEL'] ?? car.fuelType ?? '')}</span>
                           <span>•</span>
-                          <span>{car.gearbox || 'Manual'}</span>
+                          <span>{tx(GEARBOX_WORD[car.gearbox || 'MANUAL'] ?? car.gearbox ?? '')}</span>
                         </div>
                       </div>
                     </div>
 
-                    <div className="text-end">
+                    <div className="text-end whitespace-nowrap ps-3">
                       <span className="text-sm font-semibold text-foreground">
                         {car.pricePerDay} MAD
                       </span>
-                      <span className="text-[11px] text-text-muted block">/ day</span>
+                      <span className="text-[11px] text-text-muted block">{tx("per day")}</span>
                     </div>
                   </div>
                 ))}
@@ -847,13 +855,12 @@ export default function OnboardingPage() {
           {currentStep === 4 && (
             <div className="space-y-6">
               <div>
-                <span className="eyebrow text-primary">Stage 4 of 4</span>
+                <span className="eyebrow text-primary">{tx("Step")} 4/4</span>
                 <h2 className="font-display text-2xl font-semibold text-foreground mt-1 tracking-tight">
-                  Review & Launch Workspace
+                  {tx("Check and start")}
                 </h2>
                 <p className="text-sm text-text-muted mt-1 leading-relaxed">
-                  Verify your setup parameters. Once confirmed, your agency dashboard will be
-                  unlocked.
+                  {tx("Is everything right? You can change it later too.")}
                 </p>
               </div>
 
@@ -862,26 +869,26 @@ export default function OnboardingPage() {
                 <div className="p-4 rounded-2xl bg-surface-raised border border-hairline space-y-3">
                   <div className="flex items-center gap-2 text-xs font-semibold text-text-muted uppercase tracking-wider">
                     <Building2 className="w-4 h-4 text-primary" />
-                    Agency Entity
+                    {tx("Your agency")}
                   </div>
                   <div className="space-y-1.5 text-xs">
                     <div className="flex justify-between">
-                      <span className="text-text-muted">Agency Name:</span>
+                      <span className="text-text-muted">{tx("Agency name")}</span>
                       <span className="font-medium text-foreground">{agencyName}</span>
                     </div>
                     {taxId && (
                       <div className="flex justify-between">
-                        <span className="text-text-muted">Tax ID / ICE:</span>
+                        <span className="text-text-muted">{tx("Company number (ICE or RC)")}</span>
                         <span className="font-medium text-foreground">{taxId}</span>
                       </div>
                     )}
                     <div className="flex justify-between">
-                      <span className="text-text-muted">City / Region:</span>
-                      <span className="font-medium text-foreground">{city}, Morocco</span>
+                      <span className="text-text-muted">{tx("City")}</span>
+                      <span className="font-medium text-foreground">{city}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-text-muted">Phone:</span>
-                      <span className="font-medium text-foreground">{businessPhone}</span>
+                      <span className="text-text-muted">{tx("Phone")}</span>
+                      <span dir="ltr" className="font-medium text-foreground">{businessPhone}</span>
                     </div>
                   </div>
                 </div>
@@ -890,23 +897,23 @@ export default function OnboardingPage() {
                 <div className="p-4 rounded-2xl bg-surface-raised border border-hairline space-y-3">
                   <div className="flex items-center gap-2 text-xs font-semibold text-text-muted uppercase tracking-wider">
                     <Coins className="w-4 h-4 text-primary" />
-                    Financial & Policies
+                    {tx("Money")}
                   </div>
                   <div className="space-y-1.5 text-xs">
                     <div className="flex justify-between">
-                      <span className="text-text-muted">Billing Currency:</span>
+                      <span className="text-text-muted">{tx("Currency")}</span>
                       <span className="font-medium text-foreground">MAD</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-text-muted">Default Deposit:</span>
+                      <span className="text-text-muted">{tx("Usual deposit")}</span>
                       <span className="font-medium text-foreground">{defaultDeposit} MAD</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-text-muted">VAT Standard:</span>
-                      <span className="font-medium text-foreground">20% Inclusive</span>
+                      <span className="text-text-muted">{tx("VAT")}</span>
+                      <span className="font-medium text-foreground">{tx("20%, already in the price")}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-text-muted">Timezone:</span>
+                      <span className="text-text-muted">{tx("Time zone")}</span>
                       <span className="font-medium text-foreground">Africa/Casablanca</span>
                     </div>
                   </div>
@@ -917,14 +924,14 @@ export default function OnboardingPage() {
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2 text-xs font-semibold text-text-muted uppercase tracking-wider">
                       <Car className="w-4 h-4 text-primary" />
-                      Fleet Ready ({carsList.length} Vehicles)
+                      {tx("Your cars")} ({carsList.length})
                     </div>
                     <button
                       type="button"
                       onClick={() => setCurrentStep(3)}
                       className="text-xs text-primary hover:underline"
                     >
-                      Edit Fleet
+                      {tx("Change")}
                     </button>
                   </div>
 
@@ -938,7 +945,7 @@ export default function OnboardingPage() {
                           {c.brand} {c.model}
                         </div>
                         <div className="text-text-muted flex justify-between mt-1">
-                          <span className="font-mono">{c.licensePlate}</span>
+                          <span dir="ltr" className="font-mono">{c.licensePlate}</span>
                           <span className="font-semibold text-foreground">{c.pricePerDay} MAD</span>
                         </div>
                       </div>
@@ -951,8 +958,7 @@ export default function OnboardingPage() {
               <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 flex items-center gap-3">
                 <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
                 <div className="text-xs text-emerald-300 leading-relaxed">
-                  All onboarding requirements satisfied. Clicking <strong>Complete Setup</strong> will
-                  activate your agency dashboard and unlock all rental operations.
+                  {tx("Everything is ready. Click “Open my agency” to start.")}
                 </div>
               </div>
             </div>
@@ -967,8 +973,8 @@ export default function OnboardingPage() {
                 onClick={handleBack}
                 disabled={isSubmitting}
               >
-                <ArrowLeft className="w-4 h-4 me-1.5" />
-                Back
+                <ArrowLeft className="w-4 h-4 me-1.5 rtl:rotate-180" />
+                {tx("Back")}
               </Button>
             ) : (
               <div />
@@ -976,19 +982,20 @@ export default function OnboardingPage() {
 
             <Button
               variant="primary"
+              data-next
               className="py-2.5 px-6 rounded-xl font-medium"
               onClick={handleNext}
               disabled={isSubmitting || (currentStep === 3 && carsList.length === 0)}
             >
               {isSubmitting ? (
-                'Finalizing Setup…'
+                tx("Opening…")
               ) : currentStep === 4 ? (
                 <span className="flex items-center gap-1.5">
-                  <Sparkles className="w-4 h-4" /> Complete Setup & Launch
+                  <Sparkles className="w-4 h-4" /> {tx("Open my agency")}
                 </span>
               ) : (
                 <span className="flex items-center gap-1.5">
-                  Continue <ArrowRight className="w-4 h-4 ms-1" />
+                  {tx("Continue")} <ArrowRight className="w-4 h-4 ms-1 rtl:rotate-180" />
                 </span>
               )}
             </Button>
@@ -998,7 +1005,7 @@ export default function OnboardingPage() {
 
       {/* Footer */}
       <footer className="py-4 text-center text-xs text-text-faint border-t border-hairline">
-        CarHub • Software for car rental agencies in Morocco
+        CarHub • {tx("Software for car rental agencies in Morocco")}
       </footer>
     </div>
   );

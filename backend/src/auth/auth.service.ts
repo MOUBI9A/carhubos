@@ -5,12 +5,14 @@ import {
   BadRequestException,
   NotFoundException,
   ForbiddenException,
+  ServiceUnavailableException,
   Optional,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { UsersService } from '../users/users.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
+import type { EmailLocale } from '../email/verification-email';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import * as bcrypt from 'bcryptjs';
 import * as crypto from 'crypto';
@@ -36,7 +38,7 @@ export class AuthService {
     return crypto.createHash('sha256').update(rawToken).digest('hex');
   }
 
-  async register(registerDto: RegisterDto) {
+  async register(registerDto: RegisterDto, locale: EmailLocale = 'fr') {
     const existingUser = await this.usersService.findOneByEmail(
       registerDto.email,
     );
@@ -153,13 +155,16 @@ export class AuthService {
     });
 
     // Send transactional verification email (non-blocking outside transaction)
+    let emailSent = false;
     if (this.emailService) {
       try {
-        await this.emailService.sendVerificationEmail(
+        const sent = await this.emailService.sendVerificationEmail(
           registerDto.email,
           registerDto.name,
           rawVerificationToken,
+          locale,
         );
+        emailSent = sent?.success !== false;
       } catch (err: any) {
         // Log without leaking token
         // In dev or test this is handled; in prod error is logged
@@ -168,6 +173,7 @@ export class AuthService {
 
     return {
       ...result,
+      emailSent,
       requiresVerification: true,
       message: 'Account created. Please verify your email to continue setup.',
     };
@@ -201,12 +207,12 @@ export class AuthService {
 
     // Check if already used
     if (tokenRecord.usedAt) {
+      // A used link only says "already confirmed". It must never sign anyone in
+      // again, or an old email would stay a key to the account.
       if (tokenRecord.user.isVerified) {
-        const session = await this.issueSessionForUser(tokenRecord.user.id);
         return {
           message: 'Email is already verified.',
           alreadyVerified: true,
-          ...session,
         };
       }
       throw new BadRequestException({
@@ -257,7 +263,11 @@ export class AuthService {
   /**
    * Resend verification email with abuse protection and rate-limiting cooldown.
    */
-  async resendVerification(dto: ResendVerificationDto, currentUserId?: string) {
+  async resendVerification(
+    dto: ResendVerificationDto,
+    currentUserId?: string,
+    locale: EmailLocale = 'fr',
+  ) {
     let user: any = null;
 
     if (currentUserId) {
@@ -324,11 +334,19 @@ export class AuthService {
     });
 
     if (this.emailService) {
-      await this.emailService.sendVerificationEmail(
+      const sent = await this.emailService.sendVerificationEmail(
         user.email,
         user.name,
         rawVerificationToken,
+        locale,
       );
+      // Never tell someone to look for an email that did not leave.
+      if (sent?.success === false) {
+        throw new ServiceUnavailableException({
+          code: 'EMAIL_NOT_SENT',
+          message: 'The email could not be sent. Please try again in a few minutes.',
+        });
+      }
     }
 
     return {

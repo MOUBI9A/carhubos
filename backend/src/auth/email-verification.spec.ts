@@ -196,6 +196,9 @@ describe('Email Verification & Gating (P0-2)', () => {
 
       const res: any = await authService.verifyEmail(rawToken);
       expect(res.alreadyVerified).toBe(true);
+      // An old email must not be a key to the account.
+      expect(res.access_token).toBeUndefined();
+      expect(res.user).toBeUndefined();
     });
 
     it('rejects already used token if user was not verified with ALREADY_USED', async () => {

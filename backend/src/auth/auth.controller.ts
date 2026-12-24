@@ -7,6 +7,7 @@ import { AuthGuard } from './auth.guard';
 import { AllowUnverified } from '../common/decorators/allow-unverified.decorator';
 import { AllowIncompleteOnboarding } from '../common/decorators/allow-incomplete-onboarding.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { toEmailLocale } from '../email/verification-email';
 
 const configuredAuthThrottle = Number(process.env.AUTH_THROTTLE_LIMIT ?? 5);
 const AUTH_THROTTLE_LIMIT =
@@ -24,9 +25,13 @@ export class AuthController {
   @Post('register')
   async register(
     @Body() registerDto: RegisterDto,
+    @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const data = await this.authService.register(registerDto);
+    const data = await this.authService.register(
+      registerDto,
+      toEmailLocale(req.cookies?.NEXT_LOCALE),
+    );
 
     // Set HttpOnly cookie for the session
     res.cookie('infinity_token', data.access_token, {
@@ -66,7 +71,8 @@ export class AuthController {
   ) {
     const data = await this.authService.verifyEmail(dto.token);
 
-    if (data.access_token) {
+    // Only a fresh confirmation signs in; a used link does not.
+    if ('access_token' in data) {
       res.cookie('infinity_token', data.access_token, {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
@@ -92,7 +98,11 @@ export class AuthController {
       userId = anyReq.user.id;
     }
 
-    return this.authService.resendVerification(dto, userId);
+    return this.authService.resendVerification(
+      dto,
+      userId,
+      toEmailLocale(req.cookies?.NEXT_LOCALE),
+    );
   }
 
   @UseGuards(AuthGuard)

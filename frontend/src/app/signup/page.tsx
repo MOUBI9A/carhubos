@@ -8,6 +8,7 @@ import { useToast } from '@/lib/contexts/ToastContext';
 import { Button } from '@/components/ui/Button';
 import { AgencyImage } from '@/components/ui/AgencyImage';
 import { LocaleSwitcher } from '@/components/LocaleSwitcher';
+import { useTx } from '@/i18n/tx';
 import api from '@/lib/api';
 import { Building2, User, Mail, Lock, ArrowRight, ShieldCheck } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -18,6 +19,7 @@ const INPUT_CLASS =
 export default function SignupPage() {
   const { login } = useAuth();
   const { showToast } = useToast();
+  const tx = useTx();
   const t = useTranslations('auth');
   const [agencyName, setAgencyName] = useState('');
   const [name, setName] = useState('');
@@ -33,13 +35,16 @@ export default function SignupPage() {
     }
     setIsLoading(true);
     try {
-      await api.post('/auth/register', { agencyName, name, email, password });
+      const { data } = await api.post('/auth/register', { agencyName, name, email, password });
       await login(email, password);
       showToast(
         'success',
         t('agencyCreatedTitle'),
         t('agencyCreatedBody', { name: name.split(' ')[0] || 'there' }),
       );
+      if (data?.emailSent === false) {
+        showToast('danger', tx("The email was not sent"), tx("Click “Send the email again” in a minute."));
+      }
     } catch (error: any) {
       const status = error?.response?.status;
       const raw =
