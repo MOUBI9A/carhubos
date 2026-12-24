@@ -13,6 +13,7 @@ import {
   Building2,
   FileWarning,
 } from 'lucide-react';
+import ProductTour from './_components/ProductTour';
 import SolutionsSection from './_components/SolutionsSection';
 import PricingSection from './_components/PricingSection';
 import ContactSection from './_components/ContactSection';
@@ -47,13 +48,6 @@ export default function LandingPage() {
     },
   ];
 
-  const stats = [
-    { value: t('statMad'), label: t('statMadLabel') },
-    { value: t('statRoi'), label: t('statRoiLabel') },
-    { value: t('statInvoice'), label: t('statInvoiceLabel') },
-    { value: t('statHmac'), label: t('statHmacLabel') },
-  ];
-
   return (
     <div className="flex flex-col overflow-x-hidden">
       {/* Hero Section */}
@@ -72,7 +66,7 @@ export default function LandingPage() {
               <Link href="/signup">
                 <Button variant="premium" size="lg">{t('ctaStart')}</Button>
               </Link>
-              <Link href="#solutions">
+              <Link href="#product">
                 <Button variant="outline" size="lg">{t('ctaHow')}</Button>
               </Link>
             </div>
@@ -119,20 +113,9 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <SolutionsSection />
+      <ProductTour />
 
-      <section className="relative py-24 border-t border-hairline">
-        <div className="mx-auto max-w-6xl px-6">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 md:gap-12">
-            {stats.map((stat, i) => (
-              <div key={i}>
-                <p className="font-mono tabular text-2xl md:text-3xl text-foreground mb-3 leading-tight">{stat.value}</p>
-                <p className="eyebrow">{stat.label}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      <SolutionsSection />
 
       <PricingSection />
 

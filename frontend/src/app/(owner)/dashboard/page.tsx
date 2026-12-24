@@ -222,7 +222,7 @@ export default function OwnerDashboard() {
           {Array.from({ length: 4 }).map((_, i) => <SkeletonCard key={i} />)}
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          <div className="lg:col-span-8 space-y-8">
+          <div className="lg:col-span-8 space-y-10">
             <Skeleton className="h-96 rounded-2xl" />
             <div className="glass rounded-2xl p-6">
               <SkeletonRows rows={4} />
@@ -438,7 +438,7 @@ export default function OwnerDashboard() {
       <AutomotiveOperationalPulse />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        <div className="lg:col-span-8 space-y-8">
+        <div className="lg:col-span-8 space-y-10">
           {/* ═══════ Daily intensity chart ═══════ */}
           <figure className="m-0">
           <Card className="h-96 flex flex-col justify-between">
@@ -547,6 +547,56 @@ export default function OwnerDashboard() {
               </div>
             )}
           </div>
+           {/* Operations overview */}
+           <Card>
+              <CardHeader className="p-0 mb-6">
+                <CardTitle>{tx("Fleet right now")}</CardTitle>
+              </CardHeader>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="p-3 bg-surface border border-hairline rounded-xl text-center cursor-pointer hover:bg-surface-raised transition-colors" onClick={() => router.push('/dashboard/fleet')}>
+                  <p className="text-lg font-semibold font-mono tabular text-success">{data.fleet.available}</p>
+                  <p className="eyebrow">{tx("Available")}</p>
+                </div>
+                <div className="p-3 bg-surface border border-hairline rounded-xl text-center cursor-pointer hover:bg-surface-raised transition-colors" onClick={() => router.push('/dashboard/bookings')}>
+                  <p className="text-lg font-semibold font-mono tabular text-foreground">{data.fleet.rented}</p>
+                  <p className="eyebrow">{tx("Rented")}</p>
+                </div>
+                <div className="p-3 bg-surface border border-hairline rounded-xl text-center cursor-pointer hover:bg-surface-raised transition-colors" onClick={() => router.push('/dashboard/fleet')}>
+                  <p className="text-lg font-semibold font-mono tabular text-warning">{data.fleet.maintenance}</p>
+                  <p className="eyebrow">{tx("In repair")}</p>
+                </div>
+                <div className="p-3 bg-surface border border-hairline rounded-xl text-center cursor-pointer hover:bg-surface-raised transition-colors" onClick={() => router.push('/dashboard/fleet')}>
+                  <p className="text-lg font-semibold font-mono tabular text-danger">{data.fleet.outOfService}</p>
+                  <p className="eyebrow">{tx("Out of service")}</p>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3 mt-3 pt-3 border-t border-hairline">
+                <div
+                  className="p-3 bg-surface border border-hairline rounded-xl flex items-center gap-3 cursor-pointer hover:bg-surface-raised transition-colors group"
+                  onClick={() => router.push('/dashboard/bookings')}
+                >
+                  <div className="w-8 h-8 rounded-lg bg-surface-raised border border-hairline flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
+                    <Activity className="w-4 h-4 text-text-muted" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-lg font-semibold font-mono tabular text-foreground leading-none">{data.activeRentals}</p>
+                    <p className="eyebrow mt-1">{tx("Active rentals")}</p>
+                  </div>
+                </div>
+                <div
+                  className="p-3 bg-surface border border-hairline rounded-xl flex items-center gap-3 cursor-pointer hover:bg-surface-raised transition-colors group"
+                  onClick={() => router.push('/dashboard/customers')}
+                >
+                  <div className="w-8 h-8 rounded-lg bg-surface-raised border border-hairline flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
+                    <Users className="w-4 h-4 text-text-muted" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-lg font-semibold font-mono tabular text-foreground leading-none">{data.totalCustomers}</p>
+                    <p className="eyebrow mt-1">{tx("Clients")}</p>
+                  </div>
+                </div>
+              </div>
+           </Card>
         </div>
 
         {/* ═══════ Right Sidebar ═══════ */}
@@ -623,7 +673,7 @@ export default function OwnerDashboard() {
                      <p className="text-sm text-text-muted">{tx("No recent activity")}</p>
                    </div>
                  ) : (
-                   data.liveActivity.map((activity, i) => {
+                   data.liveActivity.slice(0, 5).map((activity, i) => {
                      const colorMap: Record<string, string> = {
                        'New Booking': 'bg-success',
                        'Car Added': 'bg-info',
@@ -660,56 +710,6 @@ export default function OwnerDashboard() {
               </div>
            </Card>
 
-           {/* Operations overview */}
-           <Card>
-              <CardHeader className="p-0 mb-6">
-                <CardTitle>{tx("Fleet right now")}</CardTitle>
-              </CardHeader>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="p-3 bg-surface border border-hairline rounded-xl text-center cursor-pointer hover:bg-surface-raised transition-colors" onClick={() => router.push('/dashboard/fleet')}>
-                  <p className="text-lg font-semibold font-mono tabular text-success">{data.fleet.available}</p>
-                  <p className="eyebrow">{tx("Available")}</p>
-                </div>
-                <div className="p-3 bg-surface border border-hairline rounded-xl text-center cursor-pointer hover:bg-surface-raised transition-colors" onClick={() => router.push('/dashboard/bookings')}>
-                  <p className="text-lg font-semibold font-mono tabular text-foreground">{data.fleet.rented}</p>
-                  <p className="eyebrow">{tx("Rented")}</p>
-                </div>
-                <div className="p-3 bg-surface border border-hairline rounded-xl text-center cursor-pointer hover:bg-surface-raised transition-colors" onClick={() => router.push('/dashboard/fleet')}>
-                  <p className="text-lg font-semibold font-mono tabular text-warning">{data.fleet.maintenance}</p>
-                  <p className="eyebrow">{tx("In repair")}</p>
-                </div>
-                <div className="p-3 bg-surface border border-hairline rounded-xl text-center cursor-pointer hover:bg-surface-raised transition-colors" onClick={() => router.push('/dashboard/fleet')}>
-                  <p className="text-lg font-semibold font-mono tabular text-danger">{data.fleet.outOfService}</p>
-                  <p className="eyebrow">{tx("Out of service")}</p>
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-3 mt-3 pt-3 border-t border-hairline">
-                <div
-                  className="p-3 bg-surface border border-hairline rounded-xl flex items-center gap-3 cursor-pointer hover:bg-surface-raised transition-colors group"
-                  onClick={() => router.push('/dashboard/bookings')}
-                >
-                  <div className="w-8 h-8 rounded-lg bg-surface-raised border border-hairline flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-                    <Activity className="w-4 h-4 text-text-muted" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-lg font-semibold font-mono tabular text-foreground leading-none">{data.activeRentals}</p>
-                    <p className="eyebrow mt-1">{tx("Active rentals")}</p>
-                  </div>
-                </div>
-                <div
-                  className="p-3 bg-surface border border-hairline rounded-xl flex items-center gap-3 cursor-pointer hover:bg-surface-raised transition-colors group"
-                  onClick={() => router.push('/dashboard/customers')}
-                >
-                  <div className="w-8 h-8 rounded-lg bg-surface-raised border border-hairline flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-                    <Users className="w-4 h-4 text-text-muted" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-lg font-semibold font-mono tabular text-foreground leading-none">{data.totalCustomers}</p>
-                    <p className="eyebrow mt-1">{tx("Clients")}</p>
-                  </div>
-                </div>
-              </div>
-           </Card>
         </div>
       </div>
 

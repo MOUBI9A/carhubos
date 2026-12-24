@@ -39,6 +39,16 @@ export class HubService {
     });
   }
 
+  /** The caller's own active offers, whatever the car is doing today. */
+  async myListings(agencyId: string) {
+    return this.prisma.hubListing.findMany({
+      where: { agencyId, status: 'ACTIVE' },
+      include: { car: true, agency: { select: { name: true, city: true, businessPhone: true } } },
+      orderBy: { createdAt: 'desc' },
+      take: HUB_DISCOVER_CAP,
+    });
+  }
+
   /**
    * Search for cars available from other agencies
    */
@@ -52,7 +62,7 @@ export class HubService {
       include: {
         car: true,
         agency: {
-          select: { name: true, city: true },
+          select: { name: true, city: true, businessPhone: true },
         },
       },
       orderBy: { createdAt: 'desc' },

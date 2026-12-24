@@ -115,11 +115,10 @@ export default function Inspections() {
         <div className="min-h-64 flex items-center justify-center text-text-muted">{t('loading')}</div>
       ) : (
         <>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <Metric value={inspections.length} label={t('totalLogs')} />
             <Metric value={Math.max(inspections.length - damageTotal, 0)} label={t('cleanStatus')} tone="success" />
             <Metric value={damageTotal} label={t('damageAlerts')} tone="danger" />
-            <Metric value="—" label={t('avgLeadTime')} tone="primary" />
           </div>
 
           <div className="grid grid-cols-1 gap-6">

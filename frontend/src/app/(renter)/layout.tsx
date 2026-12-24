@@ -9,11 +9,13 @@ import { LogOut, User, Car, History, Shield } from 'lucide-react';
 import { LocaleSwitcher } from '@/components/LocaleSwitcher';
 import { Badge } from '@/components/ui/badge';
 import { Avatar } from '@/components/ui/Avatar';
+import { isDemoAccount } from '@/components/Sidebar';
 
 export default function RenterLayout({ children }: { children: React.ReactNode }) {
   const { role, isLoading, logout, user } = useAuth();
   const router = useRouter();
   const t = useTranslations('nav.renter');
+  const tn = useTranslations('nav');
   const tc = useTranslations('common');
 
   const HOME_BY_ROLE: Record<string, string> = {
@@ -48,13 +50,14 @@ export default function RenterLayout({ children }: { children: React.ReactNode }
               {tc('brand')}
             </h1>
             <Badge variant="outline" className="text-[10px]">{tc('portal')}</Badge>
+            {isDemoAccount(user?.email) && <Badge variant="outline" className="hidden sm:inline-flex text-[10px] text-warning border-warning/30">{tn('demoData')}</Badge>}
           </Link>
 
           <nav className="hidden md:flex items-center gap-8">
-            <Link href="/portal/inspections" className="text-sm font-bold text-text-muted hover:text-foreground">Guardian Vision</Link>
-            <Link href="/portal" className="text-sm font-bold text-text-muted hover:text-foreground transition-colors">{t('vault')}</Link>
-            <Link href="/portal/book" className="text-sm font-bold text-text-muted hover:text-foreground transition-colors">{t('book')}</Link>
-            <Link href="/portal/history" className="text-sm font-bold text-text-muted hover:text-foreground transition-colors">{t('history')}</Link>
+            <Link href="/portal" className="text-sm font-medium text-text-muted hover:text-foreground transition-colors">{t('vault')}</Link>
+            <Link href="/portal/book" className="text-sm font-medium text-text-muted hover:text-foreground transition-colors">{t('book')}</Link>
+            <Link href="/portal/history" className="text-sm font-medium text-text-muted hover:text-foreground transition-colors">{t('history')}</Link>
+            <Link href="/portal/inspections" className="text-sm font-medium text-text-muted hover:text-foreground transition-colors">{tn('conditionReports')}</Link>
           </nav>
 
           <div className="flex items-center gap-4">
@@ -70,7 +73,7 @@ export default function RenterLayout({ children }: { children: React.ReactNode }
         </div>
       </header>
       
-      <nav className="md:hidden flex gap-5 px-4 py-3 overflow-x-auto border-b border-hairline text-sm" aria-label="Portal navigation"><Link href="/portal">{t('vault')}</Link><Link href="/portal/book">{t('book')}</Link><Link href="/portal/history">{t('history')}</Link><Link href="/portal/inspections" className="whitespace-nowrap">Guardian Vision</Link></nav>
+      <nav className="md:hidden flex gap-5 px-4 py-3 overflow-x-auto border-b border-hairline text-sm" aria-label="Portal navigation"><Link href="/portal">{t('vault')}</Link><Link href="/portal/book">{t('book')}</Link><Link href="/portal/history">{t('history')}</Link><Link href="/portal/inspections" className="whitespace-nowrap">{tn('conditionReports')}</Link></nav>
       <main className="flex-1 max-w-7xl mx-auto w-full p-4 md:p-8">
         {children}
       </main>

@@ -41,6 +41,24 @@ const ADVICE: Record<string, { text: string; button: string; href: string }> = {
   OPTIMIZE_PRICING: { text: 'Your fleet is well used. Check your prices before the busy season.', button: 'See the fleet', href: '/dashboard/fleet' },
 };
 
+const PAPER_WORD: Record<string, string> = {
+  INSURANCE: 'Insurance',
+  'TECHNICAL INSPECTION': 'Technical inspection',
+  VIGNETTE: 'Tax sticker',
+  'CARTE GRISE': 'Registration card',
+};
+
+/** The server sends short English sentences; say them in the reader's words. */
+function attentionText(msg: string, tx: (text: string) => string): string {
+  let m = msg.match(/^([A-Z ]+) expir(ed|ing soon) on (.+)$/);
+  if (m) return `${m[3]}: ${tx(PAPER_WORD[m[1]] ?? m[1])} – ${tx(m[2] === 'ed' ? 'expired' : 'ends soon')}`;
+  m = msg.match(/^(.+) overdue for service at (.+)$/);
+  if (m) return `${m[1]}: ${tx('service is due')} (${m[2]})`;
+  m = msg.match(/^Unpaid invoice (.+ MAD) from (.+)$/);
+  if (m) return `${m[2]}: ${m[1]} ${tx('to pay')}`;
+  return msg;
+}
+
 export default function BusinessOverview() {
   const t = useTranslations('ownerPages');
   const tx = useTx();
@@ -108,6 +126,10 @@ export default function BusinessOverview() {
   }
 
   if (!data) return null;
+
+  // A young agency has no numbers for the first months: start at the first real one.
+  const firstMonth = data.monthlyData.findIndex((m) => m.revenue > 0 || m.expenses > 0);
+  const months = data.monthlyData.slice(Math.min(Math.max(firstMonth, 0), data.monthlyData.length - 6));
 
   // Calculate chart max for bar scaling
   const chartMax = Math.max(
@@ -230,7 +252,7 @@ export default function BusinessOverview() {
                  <CardHeader className="p-0 flex-row items-start justify-between">
                     <div>
                        <CardTitle className="text-lg">{tx("Revenue and costs")}</CardTitle>
-                       <CardDescription>{tx("Last 12 months")}</CardDescription>
+                       <CardDescription>{months.length} {tx('months')}</CardDescription>
                     </div>
                     <div className="flex gap-4" aria-hidden="true">
                        <div className="flex items-center gap-2">
@@ -256,7 +278,7 @@ export default function BusinessOverview() {
                    ])}
                  />
                  <div className="flex-1 min-h-0 flex items-stretch gap-2 pt-10" aria-hidden="true">
-                    {data.monthlyData.map((m, i) => (
+                    {months.map((m, i) => (
                       <div key={i} className="flex-1 h-full relative group/bar flex items-end justify-center gap-[3px]">
                          {/* Tooltip — `group-active` as well as `group-hover` so touch
                              users (who have no hover) can read the figures too.
@@ -269,19 +291,19 @@ export default function BusinessOverview() {
                          </div>
                          {/* Expense bar (background) */}
                          <div
-                           className="order-2 w-2/5 max-w-4 bg-text-faint/40 rounded-t transition-all"
+                           className="order-2 w-2/5 max-w-7 bg-text-faint/40 rounded-t transition-all"
                            style={{ height: `${chartMax > 0 ? (m.expenses / chartMax) * 100 : 0}%` }}
                          />
                          {/* Revenue bar (foreground) — violet series with soft area fill */}
                          <div
-                           className="order-1 w-2/5 max-w-4 bg-primary/85 group-hover/bar:bg-primary transition-all rounded-t"
+                           className="order-1 w-2/5 max-w-7 bg-primary/85 group-hover/bar:bg-primary transition-all rounded-t"
                            style={{ height: `${chartMax > 0 ? (m.revenue / chartMax) * 100 : 0}%` }}
                          />
                       </div>
                     ))}
                  </div>
                  <div className="flex items-center gap-2 pt-3 border-t border-hairline" aria-hidden="true">
-                    {data.monthlyData.map((m) => (
+                    {months.map((m) => (
                       <span key={m.month} className="flex-1 text-center text-[10px] text-text-faint">{m.month}</span>
                     ))}
                  </div>
@@ -340,7 +362,7 @@ export default function BusinessOverview() {
                                    ex.severity === 'danger' ? 'bg-danger' :
                                    ex.severity === 'warning' ? 'bg-warning' : 'bg-info'
                                  )} />
-                                 <span className="text-xs font-medium text-text-muted group-hover:text-foreground transition-colors">{ex.msg}</span>
+                                 <span className="text-xs font-medium text-text-muted group-hover:text-foreground transition-colors">{attentionText(ex.msg, tx)}</span>
                               </div>
                               <ChevronRight className="w-3 h-3 text-text-faint group-hover:text-foreground shrink-0" />
                            </div>

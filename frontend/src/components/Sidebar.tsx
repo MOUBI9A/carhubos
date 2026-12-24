@@ -210,7 +210,7 @@ export function Sidebar({ open = false, onClose }: { open?: boolean; onClose?: (
         </button>
       </div>
 
-      <nav className="flex-1 px-3 pb-4 space-y-4 overflow-y-auto">
+      <nav className="flex-1 px-3 pb-4 space-y-3 overflow-y-auto">
         {navGroups.map((group, index) => (
           <div key={group.title ?? index}>
             {group.title && <p className="px-3 pb-1 text-[11px] font-medium text-text-faint">{group.title}</p>}
@@ -224,7 +224,7 @@ export function Sidebar({ open = false, onClose }: { open?: boolean; onClose?: (
                     onClick={onClose}
                     aria-current={isActive ? 'page' : undefined}
                     className={cn(
-                      "flex items-center gap-3 px-3 py-2 rounded-lg transition-colors duration-200 group",
+                      "flex items-center gap-3 px-3 py-1.5 rounded-lg transition-colors duration-200 group",
                       isActive
                         ? "bg-primary text-primary-foreground"
                         : "text-text-muted hover:bg-surface-raised hover:text-foreground"
@@ -243,24 +243,23 @@ export function Sidebar({ open = false, onClose }: { open?: boolean; onClose?: (
         ))}
       </nav>
 
-      <div className="p-4 border-t border-hairline">
-        <div className="mb-3 px-1">
-          <LocaleSwitcher className="w-full justify-start text-xs" />
-        </div>
-        <div className="glass-card p-3 mb-2 flex items-center gap-3">
+      <div className="p-3 border-t border-hairline">
+        <LocaleSwitcher className="mb-2 w-full justify-start text-xs" />
+        <div className="glass-card p-2.5 flex items-center gap-2.5">
           <Avatar name={user?.name} />
           <div className="flex-1 min-w-0">
             <p className="text-xs font-medium text-foreground truncate">{user?.name}</p>
-            <p className="eyebrow truncate">{role.replace('_', ' ')}</p>
+            <p className="text-[11px] text-text-faint truncate">{t(`roles.${role}`)}</p>
           </div>
+          <button
+            onClick={logout}
+            aria-label={tc('logout')}
+            title={tc('logout')}
+            className="p-2 rounded-lg text-text-faint hover:text-danger hover:bg-danger/10 transition-colors"
+          >
+            <LogOut className="w-4 h-4 rtl:rotate-180" />
+          </button>
         </div>
-        <button
-          onClick={logout}
-          className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-danger hover:bg-danger/10 transition-colors"
-        >
-          <LogOut className="w-4 h-4" />
-          <span className="font-medium text-sm">{tc('logout')}</span>
-        </button>
       </div>
     </aside>
   );

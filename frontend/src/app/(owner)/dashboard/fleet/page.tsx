@@ -298,20 +298,19 @@ export default function FleetGuardian() {
                       src={car.imageUrl}
                       alt={`${car.brand} ${car.model}`}
                       plate={car.licensePlate}
-                      price={`${car.pricePerDay.toLocaleString()} MAD/day`}
+                      price={`${car.pricePerDay.toLocaleString()} MAD / ${tx('day')}`}
                       rounded="rounded-none"
                     />
                     <div className="space-y-4 p-5">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
+                      <div>
                           <h3 className="truncate font-semibold tracking-tight text-foreground">
                             {car.brand} {car.model}
                           </h3>
-                          <p className="mt-0.5 text-xs text-text-muted">
+                        <div className="mt-1.5 flex items-center justify-between gap-2">
+                          <p className="text-xs text-text-muted">
                             <span className="font-mono tabular">{car.year}</span> ·{' '}
                             <span className="font-mono tabular">{car.mileage.toLocaleString()}</span> km
                           </p>
-                        </div>
                         <Badge
                           variant={car.status === 'AVAILABLE' ? 'outline' : car.status === 'OUT_OF_SERVICE' ? 'destructive' : 'secondary'}
                           className="shrink-0"
@@ -319,6 +318,7 @@ export default function FleetGuardian() {
                           <span className={cn('me-1 w-1.5 h-1.5 rounded-full', statusStyle.dot)} />
                           {tx(STATUS_WORD[car.status])}
                         </Badge>
+                        </div>
                       </div>
 
                       {/* compliance meter */}
@@ -340,7 +340,7 @@ export default function FleetGuardian() {
                       <div className="flex items-center justify-between border-t border-hairline pt-3">
                         <span className={cn('flex items-center gap-1 text-xs font-mono tabular', car.currentRoi >= 0 ? 'text-success' : 'text-danger')}>
                           <TrendingUp className="w-3.5 h-3.5" />
-                          {Math.round(car.currentRoi)}% {tx('margin')}
+                          {car.currentRoi === 0 ? tx('No rentals yet') : `${Math.round(car.currentRoi)}% ${tx('margin')}`}
                         </span>
                         <span className="text-xs text-primary opacity-0 transition-opacity group-hover:opacity-100">
                           {tx("Open →")}
@@ -357,9 +357,7 @@ export default function FleetGuardian() {
           {filtered.length > PAGE_SIZE && (
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-hairline pt-6">
               <p className="text-xs text-text-muted">
-                {tx("Showing")} <span className="font-semibold text-foreground">{(page - 1) * PAGE_SIZE + 1}</span> à{' '}
-                <span className="font-semibold text-foreground">{Math.min(page * PAGE_SIZE, filtered.length)}</span> sur{' '}
-                <span className="font-semibold text-foreground">{filtered.length}</span> véhicules
+                <span className="font-semibold text-foreground">{(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, filtered.length)}</span> / {filtered.length} {tx('cars')}
               </p>
               <div className="flex items-center gap-2">
                 <Button

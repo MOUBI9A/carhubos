@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { ShieldCheck, Camera, ArrowRight, RefreshCw } from "lucide-react";
 import api from "@/lib/api";
+import { useTx } from "@/i18n/tx";
 import { Button } from "@/components/ui/Button";
 import { EvidencePreview } from "./EvidencePreview";
 import { ReportActions } from "./ReportActions";
@@ -38,6 +39,7 @@ export function GuardianWorkspace({
 }) {
   const side = customer ? "customer" : "staff";
   const base = "/guardian/" + side;
+  const tx = useTx();
   const [bookingId, setBookingId] = useState("");
   const [bookingOptions, setBookingOptions] = useState<BookingOption[]>([]);
   const [lookupId, setLookupId] = useState("");
@@ -148,18 +150,13 @@ export function GuardianWorkspace({
           <ShieldCheck size={30} aria-hidden="true" />
         </span>
         <div>
-          <p className="eyebrow text-text-muted">Fider · Condition & trust</p>
-          <h1 className="font-display text-3xl md:text-4xl mt-2">
-            Guardian Vision
-          </h1>
+          <h1 className="text-2xl md:text-3xl font-semibold tracking-tight">{tx("Condition reports")}</h1>
           <p className="text-text-muted mt-3 max-w-xl">
             {customer
-              ? "Review your vehicle together. Add anything missing before approving the same report revision."
-              : "A shared vehicle condition record. Capture the evidence, resolve findings, and request customer approval."}
+              ? tx("Look at the car together. Add what is missing, then accept the report.")
+              : tx("Photos of the car before and after each rental. The client checks them and accepts.")}
           </p>
-          <p className="text-xs text-text-faint mt-3">
-            Pilot · Human review · Photos up to 8 MB · MP4 video up to 32 MB
-          </p>
+          <p className="text-xs text-text-faint mt-3">{tx("Photos up to 8 MB, video up to 32 MB")}</p>
         </div>
       </header>
       <div aria-live="polite" className="space-y-2">

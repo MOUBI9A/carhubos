@@ -232,20 +232,20 @@ export function AutomotiveOperationalPulse() {
                 {tx("Service due in the next 30 days")}
               </p>
               <p className="text-text-muted mt-0.5">
-                {predictive.totalVehicles} fleet vehicles tracked &bull; {predictive.criticalCount} critical &bull; {predictive.attentionCount} need attention
+                {predictive.totalVehicles} {tx('cars checked')} &bull; {predictive.criticalCount} {tx('to service now')} &bull; {predictive.attentionCount} {tx('soon')}
               </p>
             </div>
           </div>
           <div className="flex items-center gap-4">
-            <div className="text-right">
+            <div className="text-end">
               <span className="text-[10px] text-text-muted uppercase tracking-wider block">{tx("Estimated budget")}</span>
               <span className="font-mono font-bold text-sm text-text-primary">
-                {predictive.projected30DayCostMad.toLocaleString('fr-MA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} MAD
+                {Math.round(predictive.projected30DayCostMad).toLocaleString()} MAD
               </span>
             </div>
-            <Link href="/dashboard/diagnostics">
+            <Link href="/dashboard/work-orders">
               <Button variant="ghost" size="sm" className="text-xs">
-                Inspect Schedule &rarr;
+                {tx("See repairs")}
               </Button>
             </Link>
           </div>

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/badge';
 import { Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useTx } from '@/i18n/tx';
 import api from '@/lib/api';
 
 interface PublicPlan {
@@ -23,22 +24,30 @@ interface PublicPlan {
 }
 
 const FEATURE_LABELS: Record<string, string> = {
-  trust_network: 'Trust Network access',
-  hub: 'B2B Hub listings',
-  ai_vision: 'AI-vision inspections',
-  reports: 'Report Factory & exports',
-  api_access: 'API & webhooks',
-  priority_support: 'Priority support',
+  trust_network: 'Client score and blacklist',
+  hub: 'Share cars with partner agencies',
+  ai_vision: 'Photo damage check (coming soon)',
+  reports: 'Reports to download',
+  api_access: 'Connect your own tools',
+  priority_support: 'Fast help',
 };
 
-function limitLine(plan: PublicPlan): string[] {
-  const cars = plan.maxCars === null ? 'Unlimited vehicles' : `Up to ${plan.maxCars} vehicles`;
-  const staff = plan.maxStaff === null ? 'Unlimited staff seats' : `${plan.maxStaff} staff seats`;
-  const bkg = plan.maxBookingsPerMonth === null ? 'Unlimited bookings' : `${plan.maxBookingsPerMonth} bookings / month`;
-  return [cars, staff, bkg];
+const PLAN_TEXT: Record<string, string> = {
+  STARTER: 'For a small agency that is starting.',
+  PRO: 'For an agency that is growing.',
+  BUSINESS: 'For a large fleet or several branches.',
+};
+
+function limitLine(plan: PublicPlan, tx: (text: string) => string): string[] {
+  return [
+    plan.maxCars === null ? tx('As many cars as you want') : `${plan.maxCars} ${tx('cars')}`,
+    plan.maxStaff === null ? tx('As many team members as you want') : `${plan.maxStaff} ${tx('team members')}`,
+    plan.maxBookingsPerMonth === null ? tx('As many bookings as you want') : `${plan.maxBookingsPerMonth} ${tx('bookings per month')}`,
+  ];
 }
 
 export default function PricingSection() {
+  const tx = useTx();
   const [plans, setPlans] = useState<PublicPlan[]>([]);
   const [loaded, setLoaded] = useState(false);
 
@@ -60,14 +69,13 @@ export default function PricingSection() {
       <div className="mx-auto max-w-6xl px-6">
         <div className="text-center max-w-2xl mx-auto mb-14 md:mb-16">
           <div className="flex justify-center mb-5">
-            <Badge variant="trust">Free during the beta</Badge>
+            <Badge variant="trust">{tx('Free during the beta')}</Badge>
           </div>
           <h2 className="display text-4xl md:text-5xl lg:text-6xl text-foreground mb-5">
-            Simple, honest pricing.
+            {tx('Simple prices')}
           </h2>
           <p className="text-lg text-text-muted leading-relaxed">
-            Every plan is <span className="text-foreground font-medium">free while we&apos;re in beta</span> — pick the
-            tier that fits your fleet and pay nothing until we launch. Prices below are what you&apos;ll pay after.
+            {tx('Everything is free during the beta. These are the prices for later.')}
           </p>
         </div>
 
@@ -86,7 +94,7 @@ export default function PricingSection() {
               >
                 {isFeatured && (
                   <span className="absolute -top-3 start-1/2 -translate-x-1/2">
-                    <Badge variant="trust">Most popular</Badge>
+                    <Badge variant="trust">{tx('Our choice')}</Badge>
                   </span>
                 )}
                 <p className="eyebrow mb-4">{plan.name}</p>
@@ -99,28 +107,28 @@ export default function PricingSection() {
                   >
                     {new Intl.NumberFormat('en-US').format(plan.priceMonthly)}
                   </span>
-                  <span className="text-xs text-text-faint mb-1.5">{plan.currency}/mo</span>
+                  <span className="text-xs text-text-faint mb-1.5">{plan.currency} / {tx('month')}</span>
                 </div>
                 <p className="text-sm text-text-muted leading-relaxed min-h-[2.5rem] mb-6">
-                  {plan.description}
+                  {tx(PLAN_TEXT[plan.key] ?? plan.description ?? '')}
                 </p>
 
                 <div className="border-t border-hairline pt-6 space-y-2.5 flex-1">
-                  {limitLine(plan).map((l) => (
+                  {limitLine(plan, tx).map((l) => (
                     <div key={l} className="flex items-center gap-2.5 text-sm text-text-muted">
                       <Check className="h-4 w-4 text-primary shrink-0" /> {l}
                     </div>
                   ))}
                   {plan.features.map((f) => (
                     <div key={f} className="flex items-center gap-2.5 text-sm text-text-muted">
-                      <Check className="h-4 w-4 text-primary shrink-0" /> {FEATURE_LABELS[f] ?? f}
+                      <Check className="h-4 w-4 text-primary shrink-0" /> {tx(FEATURE_LABELS[f] ?? f)}
                     </div>
                   ))}
                 </div>
 
                 <Link href="/signup" className="mt-8">
                   <Button variant={isFeatured ? 'premium' : 'outline'} className="w-full">
-                    Start free
+                    {tx('Start free')}
                   </Button>
                 </Link>
               </div>
@@ -129,7 +137,7 @@ export default function PricingSection() {
         </div>
 
         <p className="text-center text-sm text-text-faint mt-10">
-          Prices in MAD, VAT included · No card required during beta
+          {tx('Prices in dirhams, VAT included. No bank card needed now.')}
         </p>
       </div>
     </section>

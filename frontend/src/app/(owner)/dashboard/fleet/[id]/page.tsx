@@ -151,7 +151,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
         ...(garageName ? { garageName } : {}),
       });
       setIsMaintenanceModalOpen(false);
-      showToast('success', 'Mechanical Log Updated', 'Maintenance record synchronized — ROI recalculated.');
+      showToast('success', tx('Repair added'), tx('The margin of this car is up to date.'));
       refetch();
     } catch (err: any) {
       const msg = err?.response?.data?.message || 'Failed to log maintenance';
@@ -185,7 +185,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
       });
       setIsDocModalOpen(false);
       setAttachedFile(null);
-      showToast('success', 'Document Registered', `${formatDocType(type)} is now tracked by Guardian.`);
+      showToast('success', tx('Paper added'), tx('You get a reminder before it ends.'));
       refetch();
     } catch (err: any) {
       const msg = err?.response?.data?.message || 'Failed to register document';
@@ -255,7 +255,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
     setIsMutating(true);
     try {
       await api.delete(`/cars/${car.id}`);
-      showToast('success', 'Asset Decommissioned', `${car.brand} ${car.model} removed from the fleet.`);
+      showToast('success', tx('Car removed'), `${car.brand} ${car.model}`);
       router.push('/dashboard/fleet');
     } catch (err: any) {
       const msg = err?.response?.data?.message || 'Failed to delete vehicle';
@@ -395,7 +395,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
               <div>
                 <p className="eyebrow">{tx("Margin after repairs")}</p>
                 <p className={cn('mt-1 text-2xl font-semibold tracking-tight font-mono tabular', car.currentRoi >= 0 ? 'text-success' : 'text-danger')}>
-                  {car.currentRoi >= 0 ? '+' : ''}{car.currentRoi.toFixed(1)}%
+                  {Math.round(car.currentRoi)}%
                 </p>
               </div>
               <div>
@@ -786,23 +786,21 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                     'text-[11px] font-semibold uppercase tracking-[0.08em] mb-2',
                     car.currentRoi >= 50 ? 'text-success' : car.currentRoi >= 0 ? 'text-text-muted' : 'text-danger',
                   )}>
-                    {car.currentRoi >= 50 ? 'Alpha performance' : car.currentRoi >= 0 ? 'Stable asset' : 'Underperforming'}
+                    {car.currentRoi >= 50 ? tx('Very good') : car.currentRoi >= 0 ? tx('Good') : tx('Low')}
                   </p>
                   <p className="text-xs text-text-muted leading-relaxed">
-                    {car.currentRoi >= 50 ? (
-                      <>This vehicle is a <span className="font-medium text-foreground">star asset</span> — it returns <span className="font-mono tabular text-foreground">{car.currentRoi.toFixed(0)}%</span> over its maintenance base with strong turnaround.</>
-                    ) : car.currentRoi >= 0 ? (
-                      <>This vehicle is profitable at <span className="font-mono tabular text-foreground">{car.currentRoi.toFixed(1)}%</span> ROI. Increase utilization or optimize rates to reach star-asset tier.</>
-                    ) : (
-                      <>This vehicle is running at a <span className="font-medium text-danger">negative ROI</span>. Review maintenance costs and pricing before the next rental cycle.</>
-                    )}
+                    {car.currentRoi >= 50
+                      ? tx('Most of what this car earns stays with you.')
+                      : car.currentRoi >= 0
+                        ? tx('This car earns more than it costs. More rental days will help.')
+                        : tx('Repairs cost more than this car earns. Check the price and the repairs.')}
                   </p>
                 </div>
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="eyebrow">{tx("Margin")}</span>
                     <span className={cn('text-xs font-medium font-mono tabular', car.currentRoi >= 0 ? 'text-success' : 'text-danger')}>
-                      {car.currentRoi >= 0 ? '+' : ''}{car.currentRoi.toFixed(1)}%
+                      {Math.round(car.currentRoi)}%
                     </span>
                   </div>
                   <div className="h-2 w-full rounded-full overflow-hidden border border-hairline bg-surface-raised">

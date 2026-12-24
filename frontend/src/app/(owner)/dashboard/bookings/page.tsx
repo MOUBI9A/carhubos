@@ -41,7 +41,7 @@ import {
 import { useTx } from '@/i18n/tx';
 
 const DAYS_TO_SHOW = 14;
-const DAY_WIDTH_REM = 12; // w-48
+const DAY_WIDTH_REM = 8; // w-32
 
 /** Dot + Badge chrome for deposit status — colored signal comes from the dot, Badge stays neutral. */
 const DEPOSIT_DOT: Record<string, string> = {
@@ -504,7 +504,7 @@ export default function BookingsScheduler() {
                     <div
                       key={i}
                       className={cn(
-                        'w-48 border-r border-hairline flex flex-col items-center justify-center shrink-0',
+                        'w-32 border-e border-hairline flex flex-col items-center justify-center shrink-0',
                         day.toDateString() === new Date(nowTs).toDateString() && 'bg-primary/10',
                       )}
                     >
@@ -526,7 +526,7 @@ export default function BookingsScheduler() {
                   {data!.cars.map((car) => (
                     <div key={car.id} className="h-20 border-b border-hairline inline-flex shrink-0 relative">
                       {days.map((_, i) => (
-                        <div key={i} className="w-48 border-r border-hairline/30 shrink-0" />
+                        <div key={i} className="w-32 border-e border-hairline/30 shrink-0" />
                       ))}
 
                       {visibleBookings
