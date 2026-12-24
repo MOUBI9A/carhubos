@@ -90,8 +90,8 @@ describe('FinancialBrain Page', () => {
     renderWithProviders(<FinancialBrain />);
     await screen.findByText('Office rent');
 
-    fireEvent.click(screen.getByText('Add expense'));
-    expect(screen.getByText('Record an expense')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Add cost'));
+    expect(screen.getByText('Add a cost')).toBeInTheDocument();
 
     const amountInput = screen.getByPlaceholderText('0.00');
     fireEvent.change(amountInput, { target: { value: '1500' } });

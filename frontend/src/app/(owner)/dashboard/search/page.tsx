@@ -97,7 +97,7 @@ export default function SearchPage() {
       const res = await api.get(`/search?q=${encodeURIComponent(q.trim())}`);
       setResults(res.data);
     } catch (err: any) {
-      showToast('danger', 'Search Failed', 'Could not connect to search engine.');
+      showToast('danger', 'Search Failed', 'Please try again.');
       setResults(null);
     } finally {
       setIsSearching(false);

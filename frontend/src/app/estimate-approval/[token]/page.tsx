@@ -407,8 +407,8 @@ export default function EstimateApprovalPage() {
 
         {/* Footer */}
         <div className="text-center text-[11px] text-zinc-600 pt-4">
-          <p>Fider / CarHub OS · Plateforme d'Exploitation Automobile & Gestion d'Atelier</p>
-          <p className="mt-1">Transaction chiffrée de bout en bout · Conforme au droit de la consommation</p>
+          <p>Fider · Logiciel de location et d’atelier</p>
+          <p className="mt-1">Connexion sécurisée</p>
         </div>
 
       </div>

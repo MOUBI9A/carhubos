@@ -49,8 +49,8 @@ export default function RenterLayout({ children }: { children: React.ReactNode }
             <h1 className="text-xl font-semibold tracking-tight text-foreground">
               {tc('brand')}
             </h1>
-            <Badge variant="outline" className="text-[10px]">{tc('portal')}</Badge>
-            {isDemoAccount(user?.email) && <Badge variant="outline" className="hidden sm:inline-flex text-[10px] text-warning border-warning/30">{tn('demoData')}</Badge>}
+            <Badge variant="outline" className="hidden sm:inline-flex text-[10px]">{tc('portal')}</Badge>
+            {isDemoAccount(user?.email) && <Badge variant="outline" className="inline-flex text-[10px] text-warning border-warning/30">{tn('demoData')}</Badge>}
           </Link>
 
           <nav className="hidden md:flex items-center gap-8">
@@ -60,10 +60,10 @@ export default function RenterLayout({ children }: { children: React.ReactNode }
             <Link href="/portal/inspections" className="text-sm font-medium text-text-muted hover:text-foreground transition-colors">{tn('conditionReports')}</Link>
           </nav>
 
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2 px-3 py-1.5 glass-card rounded-full">
+          <div className="flex items-center gap-2 sm:gap-4">
+            <div className="flex items-center gap-2 sm:px-3 sm:py-1.5 sm:glass-card rounded-full">
                <Avatar name={user?.name} size={24} />
-               <span className="text-xs font-medium text-foreground">{user?.name}</span>
+               <span className="hidden sm:inline text-xs font-medium text-foreground">{user?.name}</span>
             </div>
             <button onClick={logout} className="p-2 text-text-faint hover:text-danger transition-colors">
               <LogOut className="w-5 h-5" />
@@ -73,7 +73,7 @@ export default function RenterLayout({ children }: { children: React.ReactNode }
         </div>
       </header>
       
-      <nav className="md:hidden flex gap-5 px-4 py-3 overflow-x-auto border-b border-hairline text-sm" aria-label="Portal navigation"><Link href="/portal">{t('vault')}</Link><Link href="/portal/book">{t('book')}</Link><Link href="/portal/history">{t('history')}</Link><Link href="/portal/inspections" className="whitespace-nowrap">{tn('conditionReports')}</Link></nav>
+      <nav className="md:hidden flex gap-5 px-4 py-3 overflow-x-auto whitespace-nowrap border-b border-hairline text-sm" aria-label="Portal navigation"><Link href="/portal">{t('vault')}</Link><Link href="/portal/book">{t('book')}</Link><Link href="/portal/history">{t('history')}</Link><Link href="/portal/inspections" className="whitespace-nowrap">{tn('conditionReports')}</Link></nav>
       <main className="flex-1 max-w-7xl mx-auto w-full p-4 md:p-8">
         {children}
       </main>

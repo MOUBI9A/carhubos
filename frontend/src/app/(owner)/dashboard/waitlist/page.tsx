@@ -83,7 +83,7 @@ export default function WaitlistRefusals() {
         status: 'WAITING',
       });
       setIsRefusalModalOpen(false);
-      showToast('success', 'Demand Logged', 'Refusal instance has been recorded for fleet optimization.');
+      showToast('success', tx('Client added'), tx('The client is on your waiting list.'));
       fetchRefusals();
     } catch (err: any) {
       showToast('danger', 'Failed', err?.response?.data?.message || 'Could not log refusal.');
@@ -97,7 +97,7 @@ export default function WaitlistRefusals() {
     try {
       await api.patch(`/refusal-logs/${id}/status`, { status: 'RECOVERED' });
       setRefusals(prev => prev.map(r => r.id === id ? { ...r, status: 'RECOVERED' } : r));
-      showToast('success', 'Revenue Recovered', 'Waitlist entry successfully converted to active booking.');
+      showToast('success', tx('Won back'), tx('Well done.'));
     } catch (err: any) {
       showToast('danger', 'Failed', err?.response?.data?.message || 'Could not update status.');
     } finally {
@@ -110,7 +110,7 @@ export default function WaitlistRefusals() {
     try {
       await api.patch(`/refusal-logs/${id}/status`, { status: 'LOST' });
       setRefusals(prev => prev.filter(r => r.id !== id));
-      showToast('info', 'Record Cleared', 'Demand log marked as lost and removed from queue.');
+      showToast('info', tx('Mark as lost'), tx('Removed from the list.'));
     } catch (err: any) {
       showToast('danger', 'Failed', err?.response?.data?.message || 'Could not update status.');
     } finally {
@@ -188,7 +188,7 @@ export default function WaitlistRefusals() {
         <div>
           <h2 className="text-base font-semibold text-foreground">{tx("Waiting now")}</h2>
           <p className="mt-0.5 text-sm text-text-muted">
-            {waitingRefusals.length} active signal{waitingRefusals.length !== 1 ? 's' : ''} awaiting recovery
+            {waitingRefusals.length} {tx('to call back')}
           </p>
         </div>
 

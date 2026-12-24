@@ -109,7 +109,12 @@
       "MANAGER": "Responsable",
       "AGENT": "Agent",
       "RENTER": "Client"
-    }
+    },
+    "legalTitle": "Aide",
+    "privacy": "Confidentialité",
+    "terms": "Conditions",
+    "support": "Assistance",
+    "accountDeletion": "Supprimer mon compte"
   },
   "auth": {
     "loginTitle": "Connexion à votre agence",

@@ -6,7 +6,7 @@ import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { ShieldCheck, FileText, Upload, Eye, Download, Search, History } from 'lucide-react';
+import { ShieldCheck, FileText, Upload, Eye, Download, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Modal } from '@/components/ui/Modal';
 import { useToast } from '@/lib/contexts/ToastContext';
@@ -132,7 +132,7 @@ export default function GuardianVault() {
     setIsSubmitting(true);
     try {
       await api.post('/documents', { carId, type, expiryDate });
-      showToast('success', 'Document recorded', 'The compliance record was added to the vault.');
+      showToast('success', tx('Paper added'), tx('You get a reminder before it ends.'));
       setIsUploadModalOpen(false);
       await load();
     } catch (err: any) {
@@ -150,13 +150,6 @@ export default function GuardianVault() {
           <p className="mt-1.5 text-sm text-text-muted">{t('fleetComplianceDocuments')}</p>
         </div>
         <div className="flex gap-3">
-          <Button
-            variant="outline"
-            onClick={() => showToast('info', 'Not available yet', 'A document change history isn’t built yet.')}
-          >
-            <History className="w-4 h-4 me-2" />
-            {t('archive')}
-          </Button>
           <Button onClick={() => setIsUploadModalOpen(true)}>
             <Upload className="w-4 h-4 me-2" />
             {t('newUpload')}

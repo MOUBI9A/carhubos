@@ -107,7 +107,7 @@ export default function HubPage() {
       {
         onSuccess: () => {
           closeListingModal();
-          showToast('success', 'Listed on hub', 'Your vehicle is now visible to the B2B network.');
+          showToast('success', tx('Your car is offered'), tx('Other agencies can see it now.'));
         },
         onError: (err: any) => {
           const msg = err?.response?.data?.message || 'Failed to list vehicle on the hub';

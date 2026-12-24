@@ -329,7 +329,7 @@ export default function OnboardingPage() {
             F
           </div>
           <div>
-            <h1 className="font-display text-sm font-semibold tracking-tight">Fider OS</h1>
+            <h1 className="font-display text-sm font-semibold tracking-tight">Fider</h1>
             <p className="text-xs text-text-muted">Agency Workspace Onboarding</p>
           </div>
         </div>
@@ -998,7 +998,7 @@ export default function OnboardingPage() {
 
       {/* Footer */}
       <footer className="py-4 text-center text-xs text-text-faint border-t border-hairline">
-        Fider OS • Moroccan Car-Rental ERP Platform
+        Fider • Software for car rental agencies in Morocco
       </footer>
     </div>
   );

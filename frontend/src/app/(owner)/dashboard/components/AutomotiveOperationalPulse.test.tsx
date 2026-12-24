@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render as renderBare, screen } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+import type { ReactElement } from "react";
+import api from "@/lib/api";
 import { AutomotiveOperationalPulse } from "./AutomotiveOperationalPulse";
+
+vi.mock("@/lib/api", () => ({ default: { get: vi.fn() } }));
+const render = (ui: ReactElement) =>
+  renderBare(<NextIntlClientProvider locale="en" messages={{}}>{ui}</NextIntlClientProvider>);
 
 const metrics = {
   waitingVehicles: 1,
@@ -14,20 +21,16 @@ const metrics = {
 };
 
 function mockPulse(predictive: unknown) {
-  const fetchMock = vi.fn().mockImplementation(async (url: string) => ({
-    ok: true,
-    json: async () =>
-      url.includes("/work-orders/metrics/summary") ? metrics : predictive,
+  vi.mocked(api.get).mockImplementation(async (url) => ({
+    data: String(url).includes("/work-orders/metrics/summary") ? metrics : predictive,
   }));
-  vi.stubGlobal("fetch", fetchMock);
-  return fetchMock;
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => vi.clearAllMocks());
 
 describe("AutomotiveOperationalPulse production API response", () => {
   it("renders maintenance cost and accurate counters from the real backend response", async () => {
-    const fetchMock = mockPulse({
+    mockPulse({
       totalVehicles: 13,
       healthyCount: 6,
       attentionCount: 5,
@@ -39,19 +42,12 @@ describe("AutomotiveOperationalPulse production API response", () => {
 
     render(<AutomotiveOperationalPulse />);
 
-    expect(await screen.findByText("Estimated 30-Day Budget")).toBeVisible();
-    expect(screen.getByText(/13 fleet vehicles tracked/)).toBeVisible();
-    expect(screen.getByText(/2 critical/)).toBeVisible();
-    expect(screen.getByText(/5 need attention/)).toBeVisible();
-    const cost = (12345.5).toLocaleString('fr-MA', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
-    expect(screen.getByText(`${cost} MAD`)).toBeVisible();
-    expect(fetchMock).toHaveBeenCalledWith(
-      "/api/maintenance/predictive-overview",
-      { credentials: "include" },
-    );
+    expect(await screen.findByText("Estimated budget")).toBeVisible();
+    expect(screen.getByText(/13 cars checked/)).toBeVisible();
+    expect(screen.getByText(/2 to service now/)).toBeVisible();
+    expect(screen.getByText(/5 soon/)).toBeVisible();
+    expect(screen.getByText(`${(12346).toLocaleString()} MAD`)).toBeVisible();
+    expect(api.get).toHaveBeenCalledWith("/maintenance/predictive-overview");
   });
 
   it("does not crash when a server responds with an obsolete or incomplete contract", async () => {
@@ -65,9 +61,9 @@ describe("AutomotiveOperationalPulse production API response", () => {
     });
 
     render(<AutomotiveOperationalPulse />);
-    expect(await screen.findByText("Automotive Workshop & Fleet Pulse")).toBeVisible();
-    expect(screen.getByText("Waiting in Bay")).toBeVisible();
-    expect(screen.queryByText("Estimated 30-Day Budget")).not.toBeInTheDocument();
+    expect(await screen.findByText("Workshop")).toBeVisible();
+    expect(screen.getByText("Planned")).toBeVisible();
+    expect(screen.queryByText("Estimated budget")).not.toBeInTheDocument();
   });
 
   it("shows a legitimate zero budget without throwing or hiding the forecast", async () => {
@@ -78,7 +74,7 @@ describe("AutomotiveOperationalPulse production API response", () => {
       projected30DayCostMad: 0,
     });
     render(<AutomotiveOperationalPulse />);
-    expect(await screen.findByText("Estimated 30-Day Budget")).toBeVisible();
-    expect(screen.getByText(/0,00 MAD/)).toBeVisible();
+    expect(await screen.findByText("Estimated budget")).toBeVisible();
+    expect(screen.getByText(/^0 MAD$/)).toBeVisible();
   });
 });

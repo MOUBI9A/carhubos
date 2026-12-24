@@ -1,10 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render as renderBare, screen, waitFor } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+import type { ReactElement } from "react";
 import api from "@/lib/api";
 import { GuardianWorkspace } from "./GuardianWorkspace";
 import type { GuardianReport } from "./types";
 
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
+const render = (ui: ReactElement) =>
+  renderBare(<NextIntlClientProvider locale="en" messages={{}}>{ui}</NextIntlClientProvider>);
 let report: GuardianReport;
 beforeEach(() => {
   vi.clearAllMocks();

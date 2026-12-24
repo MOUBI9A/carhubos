@@ -78,6 +78,12 @@ const BOOKING_STATUS_STYLES: Record<string, string> = {
 const inputCls =
   'w-full bg-surface border border-hairline rounded-2xl px-4 py-3.5 text-sm font-medium text-foreground outline-none focus:border-primary transition-all placeholder:text-text-faint';
 
+const STATUS_WORD: Record<string, string> = { AVAILABLE: 'available', RENTED: 'rented', MAINTENANCE: 'in repair', OUT_OF_SERVICE: 'out of service' };
+const BOOKING_WORD: Record<string, string> = { REQUESTED: 'Requested', APPROVED: 'Approved', ACTIVE: 'Active', OVERDUE: 'Overdue', COMPLETED: 'Completed', CANCELLED: 'Cancelled' };
+const REPAIR_WORD: Record<string, string> = { VIDANGE: 'Oil and service', TIRES: 'Tires', BRAKES: 'Brakes', REPAIR: 'Repair', GENERAL: 'General check' };
+const REPAIR_STATE: Record<string, string> = { COMPLETED: 'Finished', IN_GARAGE: 'In the garage', PENDING: 'Planned', SCHEDULED: 'Planned' };
+const SPEC_WORD: Record<string, string> = { PETROL: 'Petrol', DIESEL: 'Diesel', HYBRID: 'Hybrid', ELECTRIC: 'Electric', AUTOMATIC: 'Automatic', MANUAL: 'Manual' };
+
 export default function CarProfile({ params }: { params: Promise<{ id: string }> }) {
   const t = useTranslations('ownerPages');
   const tx = useTx();
@@ -106,7 +112,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
     try {
       await api.patch(`/cars/${car.id}`, { status: newStatus });
       setIsStatusModalOpen(false);
-      showToast('info', 'Asset Status Modified', `Vehicle marked as ${newStatus.replace(/_/g, ' ')} in the fleet ledger.`);
+      showToast('info', tx('Status changed'), tx(STATUS_WORD[newStatus] ?? newStatus));
       refetch();
     } catch (err: any) {
       const msg = err?.response?.data?.message || 'Failed to update status';
@@ -379,7 +385,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                   statusStyle.text, statusStyle.bg, statusStyle.border,
                 )}>
                   <span className={cn('w-1.5 h-1.5 rounded-full', statusStyle.dot)} />
-                  {car.status.replace(/_/g, ' ').toLowerCase()}
+                  {tx(STATUS_WORD[car.status] ?? car.status)}
                 </span>
                 {score === 100 && <TrustSeal size={30} label={tx("All papers valid")} />}
               </div>
@@ -441,7 +447,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
             <div className="lg:col-span-2 space-y-6">
               <CardHeader className="px-0">
                 <CardTitle>{tx("Rental history")}</CardTitle>
-                <CardDescription>{car.bookings.length} recent session{car.bookings.length !== 1 ? 's' : ''}</CardDescription>
+                <CardDescription>{car.bookings.length} {tx('last rentals')}</CardDescription>
               </CardHeader>
               {car.bookings.length === 0 ? (
                 <EmptyState
@@ -476,7 +482,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                           'rounded-md border px-2 py-0.5 text-xs font-medium',
                           BOOKING_STATUS_STYLES[booking.status] || BOOKING_STATUS_STYLES.REQUESTED,
                         )}>
-                          {booking.status.toLowerCase()}
+                          {tx(BOOKING_WORD[booking.status] ?? booking.status)}
                         </span>
                       </div>
                     </div>
@@ -512,15 +518,15 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                 <p className="mt-6 text-center text-xs text-text-muted">
                   {car.documents.length === 0
                     ? 'No documents registered yet.'
-                    : `${car.documents.filter((d) => d.status === 'VALID').length}/${car.documents.length} documents fully valid.`}
+                    : `${car.documents.filter((d) => d.status === 'VALID').length}/${car.documents.length} ${tx('papers valid')}`}
                 </p>
               </Card>
               <Card>
                 <CardTitle className="mb-5">{tx("About this car")}</CardTitle>
                 <div className="space-y-4">
                   {[
-                    { icon: Fuel, label: 'Fuel', value: car.fuelType },
-                    { icon: Cog, label: 'Gearbox', value: car.gearbox },
+                    { icon: Fuel, label: 'Fuel', value: tx(SPEC_WORD[car.fuelType] ?? car.fuelType) },
+                    { icon: Cog, label: 'Gearbox', value: tx(SPEC_WORD[car.gearbox] ?? car.gearbox) },
                     { icon: Gauge, label: 'Mileage', value: `${car.mileage.toLocaleString()} km` },
                     { icon: DollarSign, label: 'Price per day', value: `${car.pricePerDay.toLocaleString()} MAD` },
                   ].map((spec) => (
@@ -669,7 +675,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                           </td>
                           <td className="px-6 py-4">
                             <p className="text-sm font-medium text-foreground">
-                              {record.type.replace(/_/g, ' ').toLowerCase()}
+                              {tx(REPAIR_WORD[record.type] ?? record.type.replace(/_/g, ' ').toLowerCase())}
                             </p>
                             <p className="text-xs text-text-faint">
                               {record.description}
@@ -691,7 +697,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                                   ? 'text-warning bg-warning/10 border-warning/20'
                                   : 'text-text-faint bg-surface-raised border-hairline',
                             )}>
-                              {record.status.replace(/_/g, ' ').toLowerCase()}
+                              {tx(REPAIR_STATE[record.status] ?? record.status.replace(/_/g, ' ').toLowerCase())}
                             </span>
                           </td>
                         </tr>
@@ -810,7 +816,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                     />
                   </div>
                   <p className="text-xs text-text-faint">
-                    Based on {car.bookings.length} recent session{car.bookings.length !== 1 ? 's' : ''} and {car.maintenance.length} maintenance record{car.maintenance.length !== 1 ? 's' : ''}
+                    {car.bookings.length} {tx('last rentals')} · {car.maintenance.length} {tx('repairs')}
                   </p>
                 </div>
               </div>
@@ -891,7 +897,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                 )}
               >
                 <p className={cn('text-[11px] font-semibold uppercase tracking-[0.08em]', isActive ? style.text : 'text-text-faint')}>
-                  {status.replace(/_/g, ' ')}
+                  {tx(STATUS_WORD[status] ?? status)}
                 </p>
               </button>
             );

@@ -18,6 +18,7 @@ import { AlertTriangle, History, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useTranslations } from 'next-intl';
 import api from '@/lib/api';
+import { useTx } from '@/i18n/tx';
 
 interface PlatformAuditLog {
   id: string;
@@ -57,6 +58,7 @@ const PAGE_SIZE = 25;
 
 export default function AuditLogs() {
   const t = useTranslations('adminPages');
+  const tx = useTx();
   const [logs, setLogs] = useState<PlatformAuditLog[]>([]);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
@@ -92,7 +94,7 @@ export default function AuditLogs() {
       <header className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-semibold tracking-tight text-foreground">{t('auditLogs')}</h1>
-          <p className="text-sm text-text-muted mt-1">Platform forensic trace and history</p>
+          <p className="text-sm text-text-muted mt-1">{tx('Who changed what, and when')}</p>
         </div>
         <Button variant="outline" onClick={() => load(1, false)} disabled={isLoading}>
           <RefreshCw className={cn('w-4 h-4 me-2', isLoading && 'animate-spin')} />
@@ -127,11 +129,11 @@ export default function AuditLogs() {
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent border-hairline">
-                  <TableHead className="eyebrow text-start ps-6 pe-2 h-11">Actor</TableHead>
-                  <TableHead className="eyebrow text-start px-2 h-11">Action</TableHead>
+                  <TableHead className="eyebrow text-start ps-6 pe-2 h-11">Who</TableHead>
+                  <TableHead className="eyebrow text-start px-2 h-11">What</TableHead>
                   <TableHead className="eyebrow text-start px-2 h-11">Agency</TableHead>
                   <TableHead className="eyebrow text-start px-2 h-11">Type</TableHead>
-                  <TableHead className="eyebrow text-start px-2 h-11 pe-6">Time</TableHead>
+                  <TableHead className="eyebrow text-start px-2 h-11 pe-6">When</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

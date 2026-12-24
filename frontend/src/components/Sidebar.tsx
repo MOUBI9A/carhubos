@@ -185,8 +185,8 @@ export function Sidebar({ open = false, onClose }: { open?: boolean; onClose?: (
     <aside
       className={cn(
         // Logical start edge + RTL-aware off-canvas slide (Phase 7)
-        "w-64 h-screen glass border-e border-hairline flex flex-col fixed start-0 top-0 z-50 transform transition-transform duration-300 lg:translate-x-0",
-        open ? "translate-x-0" : "-translate-x-full rtl:translate-x-full",
+        "w-64 h-screen glass border-e border-hairline flex flex-col fixed start-0 top-0 z-50 transform transition-transform duration-300",
+        !open && "max-lg:-translate-x-full max-lg:rtl:translate-x-full",
       )}
     >
       <div className="px-6 pt-6 pb-4 flex items-start justify-between">

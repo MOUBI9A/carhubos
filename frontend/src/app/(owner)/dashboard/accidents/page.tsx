@@ -250,7 +250,7 @@ export default function AccidentsPage() {
         onSuccess: (res) => {
           closeReportModal();
           setSelectedId(res.data.id);
-          showToast('success', 'Incident filed', 'The dossier was saved to your agency.');
+          showToast('success', tx('Accident saved'), tx('You can follow it here.'));
         },
         onError: (err) => {
           showToast(
@@ -305,7 +305,7 @@ export default function AccidentsPage() {
               ? 'Loading incident dossiers…'
               : error
                 ? 'Could not load incidents'
-                : `${activeCount} open incident${activeCount !== 1 ? 's' : ''} · ${(accidents ?? []).length} total`}
+                : `${activeCount} ${tx('open')} · ${(accidents ?? []).length} ${tx('total')}`}
           </p>
         </div>
         <Button onClick={() => setIsReportModalOpen(true)}>
@@ -442,19 +442,6 @@ export default function AccidentsPage() {
                     {selectedAccident.car.licensePlate}
                   </CardDescription>
                 </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() =>
-                    showToast(
-                      'info',
-                      'Not available yet',
-                      'Incident dossier export isn’t built yet.',
-                    )
-                  }
-                >
-                  {tx("Download PDF")}
-                </Button>
               </CardHeader>
 
               <p className="text-sm text-text-muted leading-relaxed mb-6 border-s-2 border-primary/30 ps-4 py-1">

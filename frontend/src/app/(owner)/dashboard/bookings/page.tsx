@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -82,6 +82,8 @@ const inputCls =
 export default function BookingsScheduler() {
   const t = useTranslations('ownerPages');
   const tx = useTx();
+  const locale = useLocale();
+  const dateLocale = locale === 'ar' ? 'ar-MA' : locale === 'fr' ? 'fr-FR' : 'en-US';
   const { showToast } = useToast();
 
   const [windowStart, setWindowStart] = useState(() => startOfDay(new Date()));
@@ -163,7 +165,7 @@ export default function BookingsScheduler() {
   // ── Mutations ─────────────────────────────────────────────────────
   const downloadContract = async (bookingId: string) => {
     setIsDownloading(true);
-    showToast('pulse', 'Generating PDF', 'Constructing forensic contract document...');
+    showToast('pulse', tx('Preparing the contract…'), tx('This takes a few seconds.'));
     try {
       const response = await api.get(`/bookings/${bookingId}/contract`, {
         responseType: 'blob',
@@ -176,9 +178,9 @@ export default function BookingsScheduler() {
       a.click();
       a.remove();
       window.URL.revokeObjectURL(url);
-      showToast('success', 'Contract Ready', 'The signed PDF has been downloaded.');
+      showToast('success', tx('Contract ready'), tx('The PDF is in your downloads.'));
     } catch {
-      showToast('danger', 'Generation Failed', 'The PDF engine could not render this contract.');
+      showToast('danger', tx('The contract was not created'), tx('Please try again.'));
     } finally {
       setIsDownloading(false);
     }
@@ -273,7 +275,7 @@ export default function BookingsScheduler() {
         rating: reviewRating,
         comment: reviewComment || undefined,
       });
-      showToast('success', 'Review Filed', 'Network reputation updated for this renter.');
+      showToast('success', tx('Review saved'), tx('The score of this client is up to date.'));
       setReviewBooking(null);
     } catch (err: any) {
       const msg = err?.response?.data?.message || 'Could not file review';
@@ -311,7 +313,7 @@ export default function BookingsScheduler() {
           : {}),
       });
       closeCreateModal();
-      showToast('success', 'Booking Confirmed', 'The reservation has been placed on the schedule.');
+      showToast('success', tx('Booking saved'), tx('You find it in the calendar.'));
       refetch();
     } catch (err: any) {
       const msg = err?.response?.data?.message || 'Failed to create booking';
@@ -369,7 +371,7 @@ export default function BookingsScheduler() {
               className="px-3 text-xs font-medium text-foreground hover:text-primary transition-colors"
               title={tx("Today")}
             >
-              {windowStart.toLocaleDateString('en-US', { day: 'numeric', month: 'short' })} — {days[DAYS_TO_SHOW - 1].toLocaleDateString('en-US', { day: 'numeric', month: 'short' })}
+              {windowStart.toLocaleDateString(dateLocale, { day: 'numeric', month: 'short' })} — {days[DAYS_TO_SHOW - 1].toLocaleDateString(dateLocale, { day: 'numeric', month: 'short' })}
             </button>
             <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => shiftWindow(7)}>
               <ChevronRight className="w-4 h-4" />
@@ -509,12 +511,12 @@ export default function BookingsScheduler() {
                       )}
                     >
                       <span className="eyebrow">
-                        {day.toLocaleDateString('en-US', { weekday: 'short' })}
+                        {day.toLocaleDateString(dateLocale, { weekday: 'short' })}
                       </span>
                       <span className="text-sm font-semibold text-foreground">
                         {day.getDate()}
                         <span className="text-text-faint text-xs ms-1 font-normal">
-                          {day.toLocaleDateString('en-US', { month: 'short' })}
+                          {day.toLocaleDateString(dateLocale, { month: 'short' })}
                         </span>
                       </span>
                     </div>
@@ -549,7 +551,7 @@ export default function BookingsScheduler() {
                                 geo.clippedRight ? 'rounded-r-none border-r-2 border-r-foreground/40' : 'rounded-r-xl',
                               )}
                               style={{
-                                left: `${geo.leftRem}rem`,
+                                insetInlineStart: `${geo.leftRem}rem`,
                                 width: `${geo.widthRem}rem`,
                                 marginLeft: '0.25rem',
                               }}
@@ -578,7 +580,7 @@ export default function BookingsScheduler() {
                   {showTodayLine && (
                     <div
                       className="absolute top-0 bottom-0 w-0.5 bg-primary/60 z-[5] pointer-events-none"
-                      style={{ left: `${nowOffsetDays * DAY_WIDTH_REM}rem` }}
+                      style={{ insetInlineStart: `${nowOffsetDays * DAY_WIDTH_REM}rem` }}
                     >
                       <div className="w-2 h-2 rounded-full bg-primary absolute -top-1 -left-[3px]" />
                     </div>
@@ -633,7 +635,6 @@ export default function BookingsScheduler() {
               <CarPhoto
                 src={selectedBooking.car.imageUrl}
                 alt={`${selectedBooking.car.brand} ${selectedBooking.car.model}`}
-                plate={selectedBooking.car.licensePlate}
                 className="w-20 shrink-0"
                 rounded="rounded-lg"
               />

@@ -340,7 +340,7 @@ export default function WorkOrdersPage() {
                       {order.orderNumber}
                       {order.dtcCleared && (
                         <span className="ms-2 inline-flex items-center text-[10px] text-emerald-400 gap-0.5">
-                          <CheckCircle2 className="w-3 h-3" /> DTC Cleared
+                          <CheckCircle2 className="w-3 h-3" /> {tx('Fault codes cleared')}
                         </span>
                       )}
                     </td>
@@ -679,7 +679,7 @@ export default function WorkOrdersPage() {
               <h2 className="text-lg font-bold text-foreground">{t('postRepairVerify')}</h2>
             </div>
             <p className="text-xs text-text-muted">
-              Confirm physical repair completion, road test telemetry, and that diagnostic trouble codes have been cleared and verified.
+              {tx('Confirm that the repair is done, the car was tested on the road and the fault codes are cleared.')}
             </p>
             <div className="space-y-4 text-sm">
               <label className="flex items-center gap-2 cursor-pointer bg-surface/50 p-3 rounded-lg border border-hairline">

@@ -54,7 +54,7 @@ export default function AgencyManagement() {
         <div>
           <h1 className="text-3xl font-semibold tracking-tight text-foreground">{t('agencyManagement')}</h1>
           <p className="text-sm text-text-muted mt-1">
-            Tenants, subscriptions &amp; support
+            Agencies, their plan and their team
           </p>
         </div>
         <Button onClick={() => router.push('/admin/provision')}>
@@ -83,7 +83,7 @@ export default function AgencyManagement() {
                 <tr className="border-b border-hairline bg-surface-raised">
                   <th className="px-6 py-3 eyebrow text-start">Agency</th>
                   <th className="px-6 py-3 eyebrow text-start">Plan</th>
-                  <th className="px-6 py-3 eyebrow text-start">Fleet · Seats</th>
+                  <th className="px-6 py-3 eyebrow text-start">Cars · Team</th>
                   <th className="px-6 py-3 eyebrow text-start">Status</th>
                   <th className="px-6 py-3 eyebrow text-end">Control</th>
                 </tr>
@@ -121,7 +121,7 @@ export default function AgencyManagement() {
                           isLoading={busyId === agency.id}
                           onClick={() => impersonate(agency)}
                         >
-                          <LogIn className="w-3.5 h-3.5 me-1" /> Impersonate
+                          <LogIn className="w-3.5 h-3.5 me-1" /> Open as owner
                         </Button>
                         <Button variant="outline" size="sm" className="text-xs h-auto py-1.5" onClick={() => setManaged(agency)}>
                           <SlidersHorizontal className="w-3.5 h-3.5 me-1" /> Manage

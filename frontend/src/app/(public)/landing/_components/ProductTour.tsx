@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Image from 'next/image';
+import { useLocale } from 'next-intl';
 import { useTx } from '@/i18n/tx';
 import { cn } from '@/lib/utils';
 
@@ -31,6 +32,8 @@ const SCREENS = [
 
 export default function ProductTour() {
   const tx = useTx();
+  const locale = useLocale();
+  const lang = locale === 'fr' || locale === 'ar' ? locale : 'en';
   return (
     <section id="product" className="relative scroll-mt-24 border-t border-hairline py-24 md:py-32">
       <div className="mx-auto max-w-6xl px-6">
@@ -51,7 +54,7 @@ export default function ProductTour() {
               <div className={cn('lg:col-span-8', i % 2 === 1 && 'lg:order-1')}>
                 <div className="overflow-hidden rounded-2xl border border-hairline bg-surface shadow-soft">
                   <Image
-                    src={s.src}
+                    src={s.src.replace('/tour/', `/tour/${lang}/`)}
                     alt={tx(s.title)}
                     width={1440}
                     height={900}

@@ -109,7 +109,12 @@
       "MANAGER": "Manager",
       "AGENT": "Agent",
       "RENTER": "Client"
-    }
+    },
+    "legalTitle": "Help",
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "support": "Support",
+    "accountDeletion": "Delete my account"
   },
   "auth": {
     "loginTitle": "Sign in to your agency",

@@ -120,11 +120,11 @@ export function Modal({
       >
         <div className="p-8 pb-0 flex items-start justify-between">
           <div>
-            <h2 id={titleId} className="text-2xl font-black tracking-tighter text-white uppercase">
+            <h2 id={titleId} className="text-xl font-semibold tracking-tight text-foreground">
               {title}
             </h2>
             {description && (
-              <p id={descId} className="text-white/40 text-xs font-bold uppercase tracking-widest mt-1">
+              <p id={descId} className="mt-1 text-sm text-text-muted">
                 {description}
               </p>
             )}

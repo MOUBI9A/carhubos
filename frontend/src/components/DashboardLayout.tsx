@@ -110,7 +110,7 @@ export function DashboardLayout({
         </span>
       </header>
 
-      <main className="lg:ms-64 p-4 lg:p-8 min-h-screen">
+      <main className="lg:ms-64 p-4 lg:p-8 min-h-screen relative overflow-x-clip">
         {children}
       </main>
     </div>

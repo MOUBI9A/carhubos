@@ -247,7 +247,7 @@ export default function BusinessOverview() {
 
            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
               {/* Capital flow chart — violet revenue series, neutral expenses */}
-              <figure className="m-0 lg:col-span-8">
+              <figure className="lg:col-span-8">
               <Card className="h-[450px] flex flex-col justify-between">
                  <CardHeader className="p-0 flex-row items-start justify-between">
                     <div>
@@ -304,7 +304,7 @@ export default function BusinessOverview() {
                  </div>
                  <div className="flex items-center gap-2 pt-3 border-t border-hairline" aria-hidden="true">
                     {months.map((m) => (
-                      <span key={m.month} className="flex-1 text-center text-[10px] text-text-faint">{m.month}</span>
+                      <span key={m.month} className="flex-1 text-center text-[10px] text-text-faint">{tx(m.month.charAt(0) + m.month.slice(1).toLowerCase())}</span>
                     ))}
                  </div>
               </Card>

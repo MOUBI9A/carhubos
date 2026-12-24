@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { RiskAssessment, RiskStatus } from '../useCustomerRisk';
+import { useTx } from '@/i18n/tx';
 
 const STATUS_META: Record<
   RiskStatus,
@@ -68,6 +69,7 @@ export function RiskAssessmentPanel({
   overrideReason: string;
   onOverrideChange: (v: string) => void;
 }) {
+  const tx = useTx();
   if (isLoading) {
     return (
       <div className="glass rounded-3xl p-5 border border-hairline flex items-center gap-3 animate-pulse">
@@ -76,14 +78,14 @@ export function RiskAssessmentPanel({
           <div className="h-2.5 w-32 bg-surface-raised rounded" />
           <div className="h-2 w-24 bg-surface-raised rounded" />
         </div>
-        <span className="ms-auto eyebrow">Querying Trust Network…</span>
+        <span className="ms-auto eyebrow">{tx('Checking this client…')}</span>
       </div>
     );
   }
   if (isError || !assessment) {
     return (
       <div className="glass rounded-3xl p-4 border border-hairline eyebrow">
-        Trust Network unavailable
+        {tx('The check is not available now')}
       </div>
     );
   }
@@ -104,8 +106,8 @@ export function RiskAssessmentPanel({
           <Icon className="w-5 h-5" />
         </div>
         <div className="min-w-0">
-          <p className="eyebrow">Trust Network</p>
-          <h3 className="text-sm font-semibold text-foreground tracking-tight">Client risk assessment</h3>
+          <p className="eyebrow">{tx('Client check')}</p>
+          <h3 className="text-sm font-semibold text-foreground tracking-tight">{tx('What other agencies say')}</h3>
         </div>
         <span className={cn('ms-auto inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-lg border', m.bg, m.text, m.border)}>
           <span className={cn('w-1.5 h-1.5 rounded-full', m.dot)} />
@@ -147,7 +149,7 @@ export function RiskAssessmentPanel({
       {/* Score hero OR new-profile empty state */}
       {assessment.status === 'NEW' ? (
         <div className="rounded-2xl bg-surface-raised border border-hairline p-5 text-center">
-          <p className="text-xs font-semibold text-foreground">No network history</p>
+          <p className="text-xs font-semibold text-foreground">{tx('No rentals known yet')}</p>
           <p className="text-[11px] text-text-faint mt-1.5 max-w-[34ch] mx-auto leading-relaxed">{assessment.recommendation}</p>
         </div>
       ) : (
@@ -168,15 +170,15 @@ export function RiskAssessmentPanel({
 
       {/* Metrics */}
       <div className="grid grid-cols-3 gap-2.5">
-        <Metric icon={MessageSquare} label="Reviews" value={String(assessment.reviewCount)} />
-        <Metric icon={Users} label="Agencies" value={String(assessment.agencyCount)} />
-        <Metric icon={Clock} label="Flags" value={String(assessment.activeFlagCount)} danger={assessment.activeFlagCount > 0} />
+        <Metric icon={MessageSquare} label={tx('Reviews')} value={String(assessment.reviewCount)} />
+        <Metric icon={Users} label={tx('Agencies')} value={String(assessment.agencyCount)} />
+        <Metric icon={Clock} label={tx('Problems')} value={String(assessment.activeFlagCount)} danger={assessment.activeFlagCount > 0} />
       </div>
 
       {/* Tags */}
       {assessment.tags.length > 0 && (
         <div>
-          <p className="eyebrow mb-2">Network tags</p>
+          <p className="eyebrow mb-2">{tx('What they noticed')}</p>
           <div className="flex flex-wrap gap-1.5">
             {assessment.tags.map((t) => (
               <span
@@ -198,7 +200,7 @@ export function RiskAssessmentPanel({
       {/* History strip */}
       {assessment.history.length > 0 && (
         <div>
-          <p className="eyebrow mb-2">Recent network rentals</p>
+          <p className="eyebrow mb-2">{tx('Last rentals')}</p>
           <div className="flex gap-1" role="img" aria-label="Rental history">
             {assessment.history.map((h, i) => (
               <span
@@ -235,17 +237,17 @@ export function RiskAssessmentPanel({
       {assessment.blocked && (
         <div className="rounded-2xl bg-surface border border-dashed border-danger/35 p-3.5">
           <label className="eyebrow text-danger mb-2 block">
-            Manager override required
+            {tx('A manager must decide')}
           </label>
           <input
             type="text"
             value={overrideReason}
             onChange={(e) => onOverrideChange(e.target.value)}
-            placeholder="Reason — written to the Audit Trail…"
+            placeholder={tx('Write the reason…')}
             className="w-full bg-surface-raised border border-hairline rounded-xl px-3 py-2.5 text-xs font-medium text-foreground outline-none focus:border-danger transition-colors placeholder:text-text-faint"
           />
           <p className="text-[11px] text-text-faint mt-2 leading-relaxed">
-            Booking is hard-locked server-side. Providing a reason unlocks it and records who bypassed the flag.
+            {tx('This booking is blocked. With a reason it can go on, and the name of the manager is saved.')}
           </p>
         </div>
       )}

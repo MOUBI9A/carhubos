@@ -47,6 +47,13 @@ import { RiskAssessmentPanel } from './components/RiskAssessmentPanel';
 import { AutomotiveOperationalPulse } from './components/AutomotiveOperationalPulse';
 import { useTx } from '@/i18n/tx';
 
+const PAPER_WORD: Record<string, string> = {
+  INSURANCE: 'Insurance',
+  'TECHNICAL INSPECTION': 'Technical inspection',
+  VIGNETTE: 'Tax sticker',
+  'CARTE GRISE': 'Registration card',
+};
+
 const ACTIVITY_TEXT: Record<string, string> = {
   'New Booking': 'New booking created',
   'Booking Status Changed': 'Booking updated',
@@ -134,7 +141,7 @@ export default function OwnerDashboard() {
       setSelectedCustomerId(created.id);
       setIsRegisterOpen(false);
       setWalkIn({ firstName: '', lastName: '', phone: '', identityNumber: '' });
-      showToast('success', 'Customer Registered', `${created.label} added to your directory and selected.`);
+      showToast('success', tx('Client added'), created.label);
     } catch (err: any) {
       const msg = err?.response?.data?.message || 'Failed to register customer';
       showToast('danger','Registration Failed', Array.isArray(msg) ? msg.join(' ') : String(msg));
@@ -152,7 +159,7 @@ export default function OwnerDashboard() {
     }) => api.post('/bookings', payload),
     onSuccess: () => {
       closeBookingModal();
-      showToast('success', 'Booking Confirmed', 'A new rental session has been instantiated.');
+      showToast('success', tx('Booking saved'), tx('You find it in the calendar.'));
       queryClient.invalidateQueries({ queryKey: commandCentreKeys.all });
     },
     onError: (err: any) => {
@@ -397,7 +404,7 @@ export default function OwnerDashboard() {
             if (data.guardianBlocks.length > 0) {
               openGuardianModal(data.guardianBlocks[0]);
             } else {
-              showToast('success', 'All Clear', 'No guardian blocks detected. Fleet is fully compliant.');
+              showToast('success', tx('All car papers are valid'), tx('Nothing urgent'));
             }
           }}
         >
@@ -440,7 +447,7 @@ export default function OwnerDashboard() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         <div className="lg:col-span-8 space-y-10">
           {/* ═══════ Daily intensity chart ═══════ */}
-          <figure className="m-0">
+          <figure>
           <Card className="h-96 flex flex-col justify-between">
             <CardHeader className="p-0">
                <div>
@@ -469,9 +476,9 @@ export default function OwnerDashboard() {
                 String(d.bookings),
               ])}
             />
-            <div className="flex-1 min-h-0 flex items-stretch gap-2 pb-4 pt-10" aria-hidden="true">
+            <div className="flex-1 min-h-0 flex items-stretch gap-1 sm:gap-2 pb-4 pt-10" aria-hidden="true">
                {data.dailyIntensity.map((day, i) => (
-                 <div key={i} className="group/bar relative flex-1 h-full flex flex-col items-center justify-end">
+                 <div key={i} className="group/bar relative flex-1 min-w-0 h-full flex flex-col items-center justify-end">
                     {/* Tooltip */}
                     <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 bg-surface-raised text-foreground border border-hairline text-[10px] px-3 py-2 rounded-lg opacity-0 group-hover/bar:opacity-100 group-active/bar:opacity-100 transition-all pointer-events-none z-10 scale-95 group-hover/bar:scale-100 group-active/bar:scale-100 whitespace-nowrap shadow-lg">
                        <p className="font-mono tabular text-primary">{format.number(day.revenue)} MAD</p>
@@ -480,7 +487,7 @@ export default function OwnerDashboard() {
                     {/* Booking count dot */}
                     {day.bookings > 0 && (
                       <div className="relative z-20 mb-1.5">
-                        <div className="min-w-5 h-5 px-1 rounded-full bg-surface-raised border border-hairline flex items-center justify-center text-[10px] font-mono tabular text-text-muted">
+                        <div className="min-w-4 h-4 px-0.5 sm:min-w-5 sm:h-5 sm:px-1 rounded-full bg-surface-raised border border-hairline flex items-center justify-center text-[10px] font-mono tabular text-text-muted">
                           {day.bookings}
                         </div>
                       </div>
@@ -533,12 +540,12 @@ export default function OwnerDashboard() {
                         </div>
                         <div>
                            <h4 className="font-semibold text-sm text-foreground">{block.car}</h4>
-                           <p className="text-[11px] text-text-muted">{block.type} · <span className="font-mono tabular">{block.plate}</span></p>
+                           <p className="text-[11px] text-text-muted">{tx(PAPER_WORD[block.type] ?? block.type)} · <span className="font-mono tabular whitespace-nowrap">{block.plate}</span></p>
                         </div>
                      </div>
-                     <div className="text-end">
-                        <p className={cn("text-[11px] font-medium", block.severity === 'danger' ? 'text-danger' : 'text-warning')}>
-                          {block.risk}
+                     <div className="shrink-0 ps-3 text-end">
+                        <p className={cn("whitespace-nowrap text-[11px] font-medium", block.severity === 'danger' ? 'text-danger' : 'text-warning')}>
+                          {/^\d+ DAYS LEFT$/.test(block.risk) ? `${parseInt(block.risk, 10)} ${tx('days left')}` : tx(block.risk === 'EXPIRED' ? 'expired' : block.risk)}
                         </p>
                         <span className="text-[11px] text-text-faint group-hover:text-primary transition-colors">{tx("Fix →")}</span>
                      </div>
@@ -692,7 +699,7 @@ export default function OwnerDashboard() {
                          if (entity === 'BOOKING') router.push('/dashboard/bookings');
                          else if (entity === 'CAR') router.push('/dashboard/fleet');
                          else if (entity === 'CUSTOMER') router.push('/dashboard/customers');
-                         else showToast('info', activity.action, `By ${activity.user} • ${activity.time} ago`);
+                         else showToast('info', tx(ACTIVITY_TEXT[activity.action] ?? activity.action), `${activity.user} · ${activity.time}`);
                        }}>
                           <div className="relative shrink-0">
                              <Avatar name={activity.user} size={36} />
@@ -702,7 +709,7 @@ export default function OwnerDashboard() {
                              <p className="text-sm font-medium text-foreground truncate group-hover:text-primary transition-colors">{activity.user}</p>
                              <p className="text-xs text-text-muted">{tx(ACTIVITY_TEXT[activity.action] ?? activity.action)}</p>
                           </div>
-                          <span className="text-[11px] font-mono tabular text-text-faint shrink-0">{activity.time}</span>
+                          <span className="text-[11px] font-mono tabular text-text-faint shrink-0">{activity.time === 'Just now' ? tx('Just now') : activity.time}</span>
                        </div>
                      );
                    })
@@ -875,13 +882,10 @@ export default function OwnerDashboard() {
                    "text-xs font-semibold mb-1",
                    selectedBlock.severity === 'danger' ? 'text-danger' : 'text-warning'
                  )}>
-                   {selectedBlock.severity === 'danger' ? 'Critical block detected' : 'Warning · action required'}
+                   {selectedBlock.car} · {selectedBlock.plate}
                  </p>
                  <p className="text-xs text-text-muted leading-relaxed">
-                   <strong>{selectedBlock.type}</strong> for <strong>{selectedBlock.car}</strong> (<span className="font-mono tabular">{selectedBlock.plate}</span>) has status: <strong>{selectedBlock.risk}</strong>.
-                   {selectedBlock.severity === 'danger'
-                     ? ' The system has hard-locked this asset from bookings.'
-                     : ' The document will expire soon — renew to avoid a booking lock.'}
+                   {tx(PAPER_WORD[selectedBlock.type] ?? selectedBlock.type)}: {selectedBlock.severity === 'danger' ? tx('This paper has ended. The car cannot be booked until you renew it.') : tx('This paper ends soon. Renew it, or the car can no longer be booked.')}
                  </p>
               </div>
               <div className="space-y-3">
@@ -890,7 +894,7 @@ export default function OwnerDashboard() {
                    className="w-full justify-between"
                    onClick={() => {
                      setIsGuardianModalOpen(false);
-                     router.push('/dashboard/fleet');
+                     router.push(`/dashboard/fleet/${selectedBlock.carId}`);
                    }}
                  >
                    {tx("View car details")}
@@ -899,9 +903,19 @@ export default function OwnerDashboard() {
                  <Button
                    variant="outline"
                    className="w-full justify-between"
-                   onClick={() => {
-                     setIsGuardianModalOpen(false);
-                     showToast('success', 'Task Created', `Priority renewal task for ${selectedBlock.car} assigned.`);
+                   onClick={async () => {
+                     const paper = tx(PAPER_WORD[selectedBlock.type] ?? selectedBlock.type);
+                     try {
+                       await api.post('/tasks', {
+                         title: `${tx('Renew')}: ${paper} – ${selectedBlock.car}`,
+                         description: selectedBlock.plate,
+                         priority: selectedBlock.severity === 'danger' ? 'URGENT' : 'HIGH',
+                       });
+                       setIsGuardianModalOpen(false);
+                       showToast('success', tx('Task added'), selectedBlock.car);
+                     } catch {
+                       showToast('danger', tx('The task was not saved'), tx('Please try again.'));
+                     }
                    }}
                  >
                    <span className="flex items-center gap-2">

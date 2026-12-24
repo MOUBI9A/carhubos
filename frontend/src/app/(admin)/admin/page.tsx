@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useFormat } from '@/lib/useFormat';
 import { useTranslations } from 'next-intl';
+import { useTx } from '@/i18n/tx';
 import { useAdminOverview, useFounderMetrics, type FounderMetrics } from './useAdminOverview';
 
 /* Data viz stays violet — a single sequential ramp, no rainbow. */
@@ -101,6 +102,7 @@ function FounderMetricsBand() {
 export default function AdminPulse() {
   const t = useTranslations('adminPages');
   const router = useRouter();
+  const tx = useTx();
   const { data, isLoading, error, refetch } = useAdminOverview();
 
   if (isLoading) {
@@ -214,12 +216,12 @@ export default function AdminPulse() {
                 <Avatar name={agency.name || 'A'} size={40} />
                 <div>
                   <h4 className="font-semibold text-sm text-foreground group-hover:text-primary transition-colors">{agency.name}</h4>
-                  <p className="eyebrow mt-0.5">{agency.tier} • <span className="font-mono tabular">{agency.fleetSize}</span> cars</p>
+                  <p className="eyebrow mt-0.5">{agency.tier} • <span className="font-mono tabular">{agency.fleetSize}</span> {tx('cars')}</p>
                 </div>
               </div>
               <div className="text-end">
-                <p className="text-xs font-semibold text-foreground"><span className="font-mono tabular">{agency.totalBookings}</span> bookings</p>
-                <p className={`text-[11px] font-medium ${agency.status === 'ACTIVE' ? 'text-success' : 'text-danger'}`}>{agency.status}</p>
+                <p className="text-xs font-semibold text-foreground"><span className="font-mono tabular">{agency.totalBookings}</span> {tx('bookings')}</p>
+                <p className={`text-[11px] font-medium ${agency.status === 'ACTIVE' ? 'text-success' : 'text-danger'}`}>{tx(agency.status === 'ACTIVE' ? 'Live' : 'Paused')}</p>
               </div>
             </div>
           ))}

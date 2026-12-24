@@ -95,7 +95,7 @@ export default function NetworkBlacklist() {
     try {
       await api.patch(`/customers/${customerId}/blacklist`, { reason });
       setIsReportModalOpen(false);
-      showToast('success', 'Actor Flagged', 'Customer has been added to the blacklist network.');
+      showToast('success', tx('Client blocked'), tx('New bookings are blocked'));
       fetchBlacklist();
     } catch (err: any) {
       const msg = err?.response?.data?.message || 'Failed to blacklist customer';
@@ -182,7 +182,7 @@ export default function NetworkBlacklist() {
           />
         </div>
         <span className="eyebrow shrink-0">
-          {filtered.length} record{filtered.length !== 1 ? 's' : ''}
+          {filtered.length}
         </span>
       </div>
 
@@ -277,8 +277,7 @@ export default function NetworkBlacklist() {
           <div>
             <CardTitle className="text-primary">{tx("How it works")}</CardTitle>
             <p className="text-sm text-text-muted leading-relaxed mt-2">
-              Blacklisted customers are automatically blocked during the booking creation flow.
-              The Guardian system checks identity status in real-time. Future upgrade: cross-agency network sync.
+              {t('blacklistChecksIdentity')}
             </p>
           </div>
         </div>

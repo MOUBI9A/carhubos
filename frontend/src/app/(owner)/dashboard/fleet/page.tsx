@@ -147,7 +147,7 @@ export default function FleetGuardian() {
         gearbox: form.gearbox,
       });
       closeAddModal();
-      showToast('success', 'Asset Registered', `${form.brand} ${form.model} added to your fleet.`);
+      showToast('success', tx('Car added'), `${form.brand} ${form.model}`);
       refetch();
     } catch (err: any) {
       const msg = err?.response?.data?.message || 'Failed to register vehicle';

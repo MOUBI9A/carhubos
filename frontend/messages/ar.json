@@ -109,7 +109,12 @@
       "MANAGER": "المدير",
       "AGENT": "الوكيل",
       "RENTER": "العميل"
-    }
+    },
+    "legalTitle": "المساعدة",
+    "privacy": "الخصوصية",
+    "terms": "الشروط",
+    "support": "الدعم",
+    "accountDeletion": "حذف حسابي"
   },
   "auth": {
     "loginTitle": "تسجيل الدخول إلى وكالتك",

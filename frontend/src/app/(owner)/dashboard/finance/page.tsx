@@ -91,6 +91,7 @@ const METHOD_WORD: Record<string, string> = {
   BANK_TRANSFER: 'Bank transfer',
   TRANSFER: 'Bank transfer',
   CHECK: 'Cheque',
+  CHEQUE: 'Cheque',
   STRIPE: 'Card online',
   ONLINE: 'Card online',
 };
