@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import { Clock, Scan, Plus } from 'lucide-react';
+import { Clock, Plus } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/badge';
@@ -45,7 +45,7 @@ export default function AgentOperations() {
       .then(([taskResponse, carResponse]) => {
         if (!active) return;
         setTasks(taskResponse.data.filter((task) => task.priority === 'URGENT' || task.priority === 'HIGH').slice(0, 5));
-        setCars(carResponse.data.slice(0, 6));
+        setCars(carResponse.data);
       })
       .catch(() => showToast('danger', 'Load Failed', t('loadFailed')))
       .finally(() => {
@@ -56,14 +56,14 @@ export default function AgentOperations() {
 
   const statusLabel = (status: string) => {
     if (status === 'MAINTENANCE' || status === 'OUT_OF_SERVICE') return t('inRepair');
-    if (status === 'RENTED') return t('cleaning');
+    if (status === 'RENTED') return t('rented');
     return t('available');
   };
 
   // Presentation-only rollup of the vehicles shown below.
-  const cleaningCount = cars.filter((car) => car.status === 'RENTED').length;
+  const rentedCount = cars.filter((car) => car.status === 'RENTED').length;
   const repairCount = cars.filter((car) => car.status === 'MAINTENANCE' || car.status === 'OUT_OF_SERVICE').length;
-  const availableCount = cars.length - cleaningCount - repairCount;
+  const availableCount = cars.length - rentedCount - repairCount;
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
@@ -73,10 +73,6 @@ export default function AgentOperations() {
           <p className="mt-1 text-sm text-text-muted">{t('subtitle')}</p>
         </div>
         <div className="flex gap-3">
-          <Button variant="outline" disabled title={t('notReady')}>
-            <Scan className="w-4 h-4 me-2" />
-            {t('scanQr')}
-          </Button>
           <Button onClick={() => router.push('/agent/inspections')}>
             <Plus className="w-4 h-4 me-2" />
             {t('newInspection')}
@@ -106,10 +102,10 @@ export default function AgentOperations() {
             </Card>
             <Card padding="sm">
               <div className="flex items-center justify-between gap-2">
-                <p className="eyebrow truncate">{t('cleaning')}</p>
+                <p className="eyebrow truncate">{t('rented')}</p>
                 <span className="w-1.5 h-1.5 rounded-full bg-warning shrink-0" />
               </div>
-              <p className="mt-2 text-2xl font-semibold tracking-tight text-foreground font-mono tabular">{cleaningCount}</p>
+              <p className="mt-2 text-2xl font-semibold tracking-tight text-foreground font-mono tabular">{rentedCount}</p>
             </Card>
             <Card padding="sm">
               <div className="flex items-center justify-between gap-2">
@@ -150,7 +146,7 @@ export default function AgentOperations() {
                         variant={task.priority === 'URGENT' ? 'destructive' : 'secondary'}
                         className="ms-4 shrink-0"
                       >
-                        {task.priority}
+                        {t(task.priority === 'URGENT' ? 'urgent' : 'high')}
                       </Badge>
                     </Card>
                   );
@@ -172,7 +168,7 @@ export default function AgentOperations() {
                 </div>
               </CardHeader>
               <div className="grid grid-cols-1 gap-4">
-                {cars.map((car) => {
+                {cars.slice(0, 8).map((car) => {
                   const label = statusLabel(car.status);
                   const color = car.status === 'AVAILABLE' ? 'text-success' : car.status === 'RENTED' ? 'text-warning' : 'text-danger';
                   return (

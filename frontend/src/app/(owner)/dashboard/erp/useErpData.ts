@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import api from '@/lib/api';
 
 export interface ErpData {
-  gmv: { value: number; changePercent: number };
+  gmv: { value: number; changePercent: number | null };
   efficiency: { score: number };
   fleetHealth: { percent: number; changePercent: number };
   utilization: { percent: number };
@@ -82,7 +82,7 @@ export function useErpData() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `titan-erp-pnl-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.download = `results-by-month-${new Date().toISOString().slice(0, 10)}.csv`;
     link.click();
     URL.revokeObjectURL(url);
   }, [data]);

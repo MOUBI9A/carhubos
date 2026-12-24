@@ -86,6 +86,7 @@ export interface PortalBookingCar {
   id: string;
   brand: string;
   model: string;
+  imageUrl?: string | null;
   year: number;
   licensePlate: string;
 }

@@ -22,6 +22,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useToast } from '@/lib/contexts/ToastContext';
 import api from '@/lib/api';
+import { useTx } from '@/i18n/tx';
 
 interface RefusalLog {
   id: string;
@@ -37,12 +38,13 @@ interface RefusalLog {
 
 const STATUS_META: Record<RefusalLog['status'], { label: string; dot: string }> = {
   WAITING: { label: 'Waiting', dot: 'bg-warning' },
-  RECOVERED: { label: 'Recovered', dot: 'bg-success' },
+  RECOVERED: { label: 'Won back', dot: 'bg-success' },
   LOST: { label: 'Lost', dot: 'bg-danger' },
 };
 
 export default function WaitlistRefusals() {
   const t = useTranslations('ownerPages');
+  const tx = useTx();
   const { showToast } = useToast();
   const [isRefusalModalOpen, setIsRefusalModalOpen] = useState(false);
   const [refusals, setRefusals] = useState<RefusalLog[]>([]);
@@ -134,16 +136,16 @@ export default function WaitlistRefusals() {
       <header className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-foreground">{t('waitlist')}</h1>
-          <p className="mt-1.5 text-sm text-text-muted">Demand capture and revenue recovery</p>
+          <p className="mt-1.5 text-sm text-text-muted">{tx("Clients who asked for a car when none was free")}</p>
         </div>
         <div className="flex items-center gap-3">
           <Button variant="outline" onClick={fetchRefusals}>
             <RefreshCw className="w-4 h-4 me-2" />
-            Refresh
+            {tx("Refresh")}
           </Button>
           <Button onClick={() => setIsRefusalModalOpen(true)}>
             <Plus className="w-4 h-4 me-2" />
-            Log refusal
+            {tx("Add a client")}
           </Button>
         </div>
       </header>
@@ -154,7 +156,7 @@ export default function WaitlistRefusals() {
           <p className="text-2xl font-semibold text-foreground font-mono tabular">{waitingRefusals.length}</p>
           <p className="eyebrow mt-1 flex items-center gap-1.5">
             <span className="w-1.5 h-1.5 rounded-full bg-warning" />
-            Open signals
+            {tx("Clients waiting")}
           </p>
         </div>
         <div className="rounded-2xl bg-surface border border-hairline p-4">
@@ -163,7 +165,7 @@ export default function WaitlistRefusals() {
           </p>
           <p className="eyebrow mt-1 flex items-center gap-1.5">
             <span className="w-1.5 h-1.5 rounded-full bg-danger" />
-            MAD at risk
+            {tx("MAD you could still earn")}
           </p>
         </div>
         <div className="rounded-2xl bg-surface border border-hairline p-4">
@@ -171,7 +173,7 @@ export default function WaitlistRefusals() {
             <p className="text-2xl font-semibold text-foreground font-mono tabular">{recoveryRate}%</p>
             <Zap className="w-4 h-4 text-success" />
           </div>
-          <p className="eyebrow mt-1">Recovery rate</p>
+          <p className="eyebrow mt-1">{tx("Won back")}</p>
           <div className="h-1 w-full bg-surface-raised rounded-full overflow-hidden mt-3">
             <div
               className="h-full bg-success rounded-full transition-all duration-700"
@@ -184,7 +186,7 @@ export default function WaitlistRefusals() {
       {/* Queue */}
       <div className="space-y-4">
         <div>
-          <h2 className="text-base font-semibold text-foreground">Demand queue</h2>
+          <h2 className="text-base font-semibold text-foreground">{tx("Waiting now")}</h2>
           <p className="mt-0.5 text-sm text-text-muted">
             {waitingRefusals.length} active signal{waitingRefusals.length !== 1 ? 's' : ''} awaiting recovery
           </p>
@@ -193,15 +195,15 @@ export default function WaitlistRefusals() {
         {waitingRefusals.length === 0 ? (
           <EmptyState
             icon={CheckCircle2}
-            title="No pending demand"
-            description="All waitlist entries have been resolved."
+            title={tx("Nobody is waiting")}
+            description={tx("Every request has been answered.")}
           />
         ) : (
           <Card padding="none" className="overflow-hidden">
             <div className="hidden sm:flex items-center gap-5 px-5 py-3 border-b border-hairline">
-              <p className="eyebrow flex-1">Customer</p>
-              <p className="eyebrow w-28 text-end">Value</p>
-              <p className="eyebrow w-24 text-end">Status</p>
+              <p className="eyebrow flex-1">{tx("Client")}</p>
+              <p className="eyebrow w-28 text-end">{tx("Value")}</p>
+              <p className="eyebrow w-24 text-end">{tx("Status")}</p>
               <span className="w-[120px] shrink-0" aria-hidden />
             </div>
             <div className="divide-y divide-hairline">
@@ -232,7 +234,7 @@ export default function WaitlistRefusals() {
                   <span className="flex sm:w-24 justify-end shrink-0">
                     <Badge variant="outline">
                       <span className={cn('me-1 w-1.5 h-1.5 rounded-full', STATUS_META[item.status].dot)} />
-                      {STATUS_META[item.status].label}
+                      {tx(STATUS_META[item.status].label)}
                     </Badge>
                   </span>
 
@@ -252,7 +254,7 @@ export default function WaitlistRefusals() {
                     <button
                       onClick={() => markLost(item.id)}
                       disabled={updatingId === item.id}
-                      aria-label="Mark as lost"
+                      aria-label={tx("Mark as lost")}
                       className="p-2 text-text-faint hover:text-danger hover:bg-danger/10 rounded-lg transition-all disabled:opacity-50"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -269,7 +271,7 @@ export default function WaitlistRefusals() {
           <div className="space-y-3 pt-2">
             <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
               <span className="w-1.5 h-1.5 rounded-full bg-success" />
-              Recovered
+              {tx("Won back")}
             </h2>
             <Card padding="none" className="overflow-hidden">
               <div className="divide-y divide-hairline">
@@ -295,21 +297,21 @@ export default function WaitlistRefusals() {
       <Modal
         isOpen={isRefusalModalOpen}
         onClose={() => setIsRefusalModalOpen(false)}
-        title="Log rental refusal"
-        description="Quantify demand for fleet optimization"
+        title={tx("Add a waiting client")}
+        description={tx("So you can call when a car is free")}
       >
         <form onSubmit={handleAddRefusal} className="space-y-6">
           <div className="space-y-1.5">
-            <p className="eyebrow px-1">Customer name</p>
+            <p className="eyebrow px-1">{tx("Client name")}</p>
             <input
               name="name"
               required
               className="w-full bg-surface border border-hairline rounded-2xl px-4 py-3.5 text-sm text-foreground outline-none focus:border-primary transition-all placeholder:text-text-faint"
-              placeholder="Enter full name..."
+              placeholder={tx("Full name")}
             />
           </div>
           <div className="space-y-1.5">
-            <p className="eyebrow px-1">Contact number</p>
+            <p className="eyebrow px-1">{tx("Phone")}</p>
             <div className="relative">
               <Phone className="absolute start-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-faint" />
               <input
@@ -322,7 +324,7 @@ export default function WaitlistRefusals() {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">Desired tier</p>
+              <p className="eyebrow px-1">{tx("Type of car")}</p>
               <select
                 name="carType"
                 className="w-full bg-surface border border-hairline rounded-2xl px-4 py-3.5 text-sm text-foreground outline-none appearance-none focus:border-primary transition-all"
@@ -334,7 +336,7 @@ export default function WaitlistRefusals() {
               </select>
             </div>
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">Opportunity value (MAD)</p>
+              <p className="eyebrow px-1">{tx("Value of the rental (MAD)")}</p>
               <div className="relative">
                 <DollarSign className="absolute start-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-faint" />
                 <input
@@ -349,7 +351,7 @@ export default function WaitlistRefusals() {
           <div className="flex items-center gap-3.5 rounded-2xl border border-hairline bg-surface p-4">
             <MessageSquare className="w-4 h-4 text-text-muted shrink-0" />
             <p className="text-xs leading-relaxed text-text-muted">
-              Demand signal will be logged and tracked for fleet optimization analytics.
+              {tx("The client is added to your waiting list.")}
             </p>
           </div>
           <Button type="submit" className="w-full py-3.5" disabled={isSubmitting}>

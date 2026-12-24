@@ -16,7 +16,7 @@ export interface CommandCentreData {
   }>;
   starAsset: {
     id: string; brand: string; model: string; plate: string;
-    roi: number; status: string; totalRevenue: number;
+    roi: number; status: string; totalRevenue: number; imageUrl?: string | null;
   } | null;
   liveActivity: Array<{
     id: string; user: string; role: string; action: string;

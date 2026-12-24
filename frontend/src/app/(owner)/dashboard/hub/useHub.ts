@@ -27,11 +27,12 @@ export interface HubListing {
   carId: string;
   car: HubListingCar;
   agencyId: string;
-  agency: { name: string; city: string };
+  agency: { name: string; city: string; businessPhone?: string | null };
 }
 
 export const hubKeys = {
   discover: ['hub', 'discover'] as const,
+  mine: ['hub', 'mine'] as const,
 };
 
 async function fetchDiscover(): Promise<HubListing[]> {
@@ -62,6 +63,15 @@ export function useHubDiscover() {
   };
 }
 
+/** This agency's own offers (`GET /hub/mine`). */
+export function useMyHubListings(enabled: boolean) {
+  return useQuery({
+    queryKey: hubKeys.mine,
+    queryFn: async () => (await api.get<HubListing[]>('/hub/mine')).data,
+    enabled,
+  });
+}
+
 /**
  * List one of this agency's own cars on the hub (`POST /hub/list`,
  * capability `hub.manage`). The backend independently guards against
@@ -74,7 +84,7 @@ export function useListOnHub() {
     mutationFn: (payload: { carId: string; b2bRate: number }) =>
       api.post('/hub/list', payload),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: hubKeys.discover });
+      void qc.invalidateQueries({ queryKey: ['hub'] });
     },
   });
 }

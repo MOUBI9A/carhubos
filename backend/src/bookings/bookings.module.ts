@@ -10,5 +10,7 @@ import { AutomationsModule } from '../automations/automations.module';
   imports: [AutomationsModule],
   providers: [BookingsService],
   controllers: [BookingsController],
+  // The renter portal sends online requests through the same create() rules.
+  exports: [BookingsService],
 })
 export class BookingsModule {}

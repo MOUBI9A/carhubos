@@ -39,6 +39,7 @@ import {
   type AccidentSeverity,
   type AccidentStatus,
 } from './useAccidents';
+import { useTx } from '@/i18n/tx';
 
 /** Progress steps mirror backend `ACCIDENT_STATUSES` order (not invented). */
 const STATUS_STEPS: {
@@ -47,11 +48,11 @@ const STATUS_STEPS: {
   icon: React.ComponentType<{ className?: string }>;
 }[] = [
   { key: 'REPORTED', label: 'Reported', icon: FileText },
-  { key: 'INVESTIGATING', label: 'Investigation', icon: ShieldAlert },
+  { key: 'INVESTIGATING', label: 'Being checked', icon: ShieldAlert },
   { key: 'REPAIR_QUOTE', label: 'Repair quote', icon: Hammer },
   { key: 'IN_REPAIR', label: 'In repair', icon: Wrench },
-  { key: 'CLAIM_FILED', label: 'Claim filed', icon: CreditCard },
-  { key: 'RESOLVED', label: 'Resolved', icon: CheckCircle2 },
+  { key: 'CLAIM_FILED', label: 'Sent to insurance', icon: CreditCard },
+  { key: 'RESOLVED', label: 'Closed', icon: CheckCircle2 },
 ];
 
 const SEVERITY_LABEL: Record<AccidentSeverity, string> = {
@@ -63,11 +64,11 @@ const SEVERITY_LABEL: Record<AccidentSeverity, string> = {
 
 const STATUS_LABEL: Record<AccidentStatus, string> = {
   REPORTED: 'Reported',
-  INVESTIGATING: 'Investigation',
+  INVESTIGATING: 'Being checked',
   REPAIR_QUOTE: 'Repair quote',
   IN_REPAIR: 'In repair',
-  CLAIM_FILED: 'Claim filed',
-  RESOLVED: 'Resolved',
+  CLAIM_FILED: 'Sent to insurance',
+  RESOLVED: 'Closed',
 };
 
 function statusIndex(status: string): number {
@@ -127,6 +128,7 @@ function apiErrorMessage(err: unknown, fallback: string): string {
 
 export default function AccidentsPage() {
   const t = useTranslations('ownerPages');
+  const tx = useTx();
   const locale = useLocale();
   const { showToast } = useToast();
 
@@ -271,7 +273,7 @@ export default function AccidentsPage() {
           showToast(
             'success',
             'Status updated',
-            `Dossier is now “${formatStatus(next)}”.`,
+            tx(formatStatus(next)),
           );
         },
         onError: (err) => {
@@ -308,7 +310,7 @@ export default function AccidentsPage() {
         </div>
         <Button onClick={() => setIsReportModalOpen(true)}>
           <Plus className="w-4 h-4 me-2" />
-          Report new incident
+          {tx("Add an accident")}
         </Button>
       </header>
 
@@ -320,7 +322,7 @@ export default function AccidentsPage() {
               <Search className="absolute start-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-faint pointer-events-none" />
               <input
                 className="w-full bg-surface border border-hairline rounded-2xl ps-11 pe-4 py-3 text-sm text-foreground outline-none focus:border-primary transition-all placeholder:text-text-faint"
-                placeholder="Search dossiers..."
+                placeholder={tx("Search…")}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
@@ -336,35 +338,35 @@ export default function AccidentsPage() {
           ) : error ? (
             <EmptyState
               icon={RefreshCw}
-              title="Couldn’t load incidents"
+              title={tx("Accidents could not be loaded")}
               description={typeof error === 'string' ? error : 'Something went wrong talking to the API.'}
               action={
                 <Button variant="outline" size="sm" onClick={() => void refetch()}>
                   <RefreshCw className="w-3.5 h-3.5 me-2" />
-                  Retry
+                  {tx("Try again")}
                 </Button>
               }
             />
           ) : (accidents ?? []).length === 0 ? (
             <EmptyState
               icon={ShieldAlert}
-              title="No incidents on file"
-              description="When something happens to a vehicle, file a dossier here. Nothing has been reported for this agency yet."
+              title={tx("No accidents")}
+              description={tx("If something happens to a car, add it here.")}
               action={
                 <Button size="sm" onClick={() => setIsReportModalOpen(true)}>
                   <Plus className="w-3.5 h-3.5 me-2" />
-                  Report first incident
+                  {tx("Add an accident")}
                 </Button>
               }
             />
           ) : filtered.length === 0 ? (
             <EmptyState
               icon={SearchX}
-              title="No matching dossiers"
-              description="Nothing matches that search. Try plate, model, status, or a word from the description."
+              title={tx("Nothing found")}
+              description={tx("Try the plate, the model or another word.")}
               action={
                 <Button variant="outline" size="sm" onClick={() => setQuery('')}>
-                  Clear search
+                  {tx("Clear search")}
                 </Button>
               }
             />
@@ -405,7 +407,7 @@ export default function AccidentsPage() {
                             getSeverityDot(accident.severity),
                           )}
                         />
-                        {formatSeverity(accident.severity)}
+                        {tx(formatSeverity(accident.severity))}
                       </Badge>
                     </div>
                     <div className="flex items-center gap-3 text-xs text-text-muted">
@@ -416,7 +418,7 @@ export default function AccidentsPage() {
                   </div>
                   <div className="text-end flex flex-col items-end gap-1.5 shrink-0">
                     <p className="text-xs font-medium text-primary">
-                      {formatStatus(accident.status)}
+                      {tx(formatStatus(accident.status))}
                     </p>
                     <ChevronRight className="w-4 h-4 text-text-faint group-hover:translate-x-0.5 group-hover:text-primary transition-all" />
                   </div>
@@ -451,7 +453,7 @@ export default function AccidentsPage() {
                     )
                   }
                 >
-                  Export PDF
+                  {tx("Download PDF")}
                 </Button>
               </CardHeader>
 
@@ -461,26 +463,26 @@ export default function AccidentsPage() {
 
               <div className="grid grid-cols-2 gap-3 mb-8 text-xs">
                 <div className="rounded-2xl border border-hairline bg-surface-raised/40 p-3">
-                  <p className="eyebrow mb-1">Occurred</p>
+                  <p className="eyebrow mb-1">{tx("Date")}</p>
                   <p className="font-medium text-foreground">
                     {formatDate(selectedAccident.occurredAt, locale)}
                   </p>
                 </div>
                 <div className="rounded-2xl border border-hairline bg-surface-raised/40 p-3">
-                  <p className="eyebrow mb-1">Severity</p>
+                  <p className="eyebrow mb-1">{tx("How bad")}</p>
                   <p className="font-medium text-foreground">
-                    {formatSeverity(selectedAccident.severity)}
+                    {tx(formatSeverity(selectedAccident.severity))}
                   </p>
                 </div>
                 {selectedAccident.location ? (
                   <div className="rounded-2xl border border-hairline bg-surface-raised/40 p-3 col-span-2">
-                    <p className="eyebrow mb-1">Location</p>
+                    <p className="eyebrow mb-1">{tx("Place")}</p>
                     <p className="font-medium text-foreground">{selectedAccident.location}</p>
                   </div>
                 ) : null}
                 {selectedAccident.estimatedCost != null ? (
                   <div className="rounded-2xl border border-hairline bg-surface-raised/40 p-3 col-span-2">
-                    <p className="eyebrow mb-1">Estimated cost</p>
+                    <p className="eyebrow mb-1">{tx("Estimated cost")}</p>
                     <p className="font-mono tabular font-medium text-foreground">
                       {Number(selectedAccident.estimatedCost).toFixed(2)} MAD
                     </p>
@@ -488,13 +490,13 @@ export default function AccidentsPage() {
                 ) : null}
                 {selectedAccident.thirdParty ? (
                   <div className="rounded-2xl border border-warning/20 bg-warning/10 p-3 col-span-2">
-                    <p className="text-xs font-medium text-warning">Third party involved</p>
+                    <p className="text-xs font-medium text-warning">{tx("Other people involved")}</p>
                   </div>
                 ) : null}
               </div>
 
               <div className="space-y-6">
-                <p className="eyebrow">Claim progress</p>
+                <p className="eyebrow">{tx("Progress")}</p>
 
                 <div className="relative">
                   <div className="absolute start-[19px] top-0 bottom-0 w-px bg-hairline" />
@@ -535,10 +537,10 @@ export default function AccidentsPage() {
                                 isActive ? 'text-foreground' : 'text-text-faint',
                               )}
                             >
-                              {step.label}
+                              {tx(step.label)}
                             </p>
                             {isCurrent && selectedAccident.status !== 'RESOLVED' && (
-                              <p className="text-xs text-primary mt-0.5">Current stage</p>
+                              <p className="text-xs text-primary mt-0.5">{tx("Now")}</p>
                             )}
                           </div>
                         </div>
@@ -550,7 +552,7 @@ export default function AccidentsPage() {
 
               <div className="mt-10 space-y-3">
                 <div className="space-y-1.5">
-                  <p className="eyebrow px-1">Update claim status</p>
+                  <p className="eyebrow px-1">{tx("Change the stage")}</p>
                   <select
                     className="w-full bg-surface border border-hairline rounded-2xl px-4 py-3 text-sm text-foreground outline-none focus:border-primary transition-all"
                     value={selectedAccident.status}
@@ -561,7 +563,7 @@ export default function AccidentsPage() {
                   >
                     {ACCIDENT_STATUSES.map((s) => (
                       <option key={s} value={s}>
-                        {formatStatus(s)}
+                        {tx(formatStatus(s))}
                       </option>
                     ))}
                   </select>
@@ -576,7 +578,7 @@ export default function AccidentsPage() {
                   isLoading={updateMutation.isPending}
                   onClick={handleMarkResolved}
                 >
-                  Mark as resolved
+                  {tx("Close this case")}
                 </Button>
               </div>
             </Card>
@@ -592,9 +594,9 @@ export default function AccidentsPage() {
                 rounded="rounded-2xl"
                 className="w-20 mb-6"
               />
-              <h3 className="font-medium text-foreground">Select an incident</h3>
+              <h3 className="font-medium text-foreground">{tx("Choose an accident")}</h3>
               <p className="text-sm text-text-muted mt-1.5 max-w-xs">
-                Dossier information will appear here once you choose a record.
+                {tx("The details will show here.")}
               </p>
             </Card>
           )}
@@ -605,12 +607,12 @@ export default function AccidentsPage() {
       <Modal
         isOpen={isReportModalOpen}
         onClose={closeReportModal}
-        title="Report an incident"
-        description="File a real dossier against one of your vehicles"
+        title={tx("Add an accident")}
+        description={tx("Write down what happened to the car")}
       >
         <form className="space-y-6" onSubmit={handleReportIncident}>
           <div className="space-y-1.5">
-            <p className="eyebrow px-1">Vehicle involved</p>
+            <p className="eyebrow px-1">{tx("Car")}</p>
             <Combobox
               options={carOptions}
               value={carId}
@@ -627,7 +629,7 @@ export default function AccidentsPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">When</p>
+              <p className="eyebrow px-1">{tx("Date")}</p>
               <input
                 type="datetime-local"
                 required
@@ -637,7 +639,7 @@ export default function AccidentsPage() {
               />
             </div>
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">Severity</p>
+              <p className="eyebrow px-1">{tx("How bad")}</p>
               <select
                 required
                 value={severity}
@@ -646,7 +648,7 @@ export default function AccidentsPage() {
               >
                 {ACCIDENT_SEVERITIES.map((s) => (
                   <option key={s} value={s}>
-                    {formatSeverity(s)}
+                    {tx(formatSeverity(s))}
                   </option>
                 ))}
               </select>
@@ -654,28 +656,28 @@ export default function AccidentsPage() {
           </div>
 
           <div className="space-y-1.5">
-            <p className="eyebrow px-1">Incident narration</p>
+            <p className="eyebrow px-1">{tx("What happened")}</p>
             <textarea
               required
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               className="w-full bg-surface border border-hairline rounded-2xl px-4 py-3.5 text-sm text-foreground outline-none focus:border-primary transition-all min-h-[120px] placeholder:text-text-faint"
-              placeholder="Describe the sequence of events..."
+              placeholder={tx("Tell it in a few words…")}
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">Location (optional)</p>
+              <p className="eyebrow px-1">{tx("Place (optional)")}</p>
               <input
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
                 className="w-full bg-surface border border-hairline rounded-2xl px-4 py-3.5 text-sm text-foreground outline-none focus:border-primary transition-all placeholder:text-text-faint"
-                placeholder="City, road, lot…"
+                placeholder={tx("City or road")}
               />
             </div>
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">Est. cost MAD (optional)</p>
+              <p className="eyebrow px-1">{tx("Estimated cost in MAD (optional)")}</p>
               <input
                 type="number"
                 min={0}
@@ -695,13 +697,13 @@ export default function AccidentsPage() {
               onChange={(e) => setThirdParty(e.target.checked)}
               className="rounded border-hairline"
             />
-            <span className="text-sm text-foreground">Third party involved</span>
+            <span className="text-sm text-foreground">{tx("Other people involved")}</span>
           </label>
 
           <div className="p-4 bg-surface-raised border border-hairline rounded-2xl flex items-start gap-3">
             <ShieldAlert className="w-5 h-5 text-text-muted shrink-0 mt-0.5" />
             <div>
-              <p className="text-xs font-semibold text-foreground mb-1">What this saves</p>
+              <p className="text-xs font-semibold text-foreground mb-1">{tx("What is saved")}</p>
               <p className="text-xs text-text-muted leading-relaxed">
                 Creates a real accident dossier on the server (vehicle, date, severity,
                 description). Photo/constat upload and insurance notify are not wired yet.
@@ -717,7 +719,7 @@ export default function AccidentsPage() {
               onClick={closeReportModal}
               disabled={createMutation.isPending}
             >
-              Cancel
+              {tx("Cancel")}
             </Button>
             <Button
               type="submit"
@@ -725,7 +727,7 @@ export default function AccidentsPage() {
               className="flex-1"
               isLoading={createMutation.isPending}
             >
-              Submit report
+              {tx("Save")}
             </Button>
           </div>
         </form>

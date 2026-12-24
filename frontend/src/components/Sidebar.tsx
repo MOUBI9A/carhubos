@@ -12,7 +12,6 @@ import {
   Settings, 
   LogOut, 
   ShieldCheck, 
-  TrendingUp,
   History,
   AlertTriangle,
   Calendar,
@@ -27,6 +26,9 @@ import {
   CreditCard,
   FolderOpen,
   Wrench,
+  Wallet,
+  Building2,
+  ClipboardCheck,
 } from 'lucide-react';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { Avatar } from '@/components/ui/Avatar';
@@ -39,6 +41,14 @@ interface NavItem {
   icon: React.ElementType;
 }
 
+interface NavGroup {
+  title?: string;
+  items: NavItem[];
+}
+
+/** Accounts of the built-in demo company. Their numbers are samples, so we say so. */
+export const isDemoAccount = (email?: string | null) => !!email?.toLowerCase().endsWith('@carhub.os');
+
 export function Sidebar({ open = false, onClose }: { open?: boolean; onClose?: () => void }) {
   const { role, logout, user } = useAuth();
   const pathname = usePathname();
@@ -47,67 +57,129 @@ export function Sidebar({ open = false, onClose }: { open?: boolean; onClose?: (
 
   if (!role) return null;
 
-  const roleConfigs: Record<string, NavItem[]> = {
+  const guardian = (href: string): NavItem => ({ label: t('conditionReports'), href, icon: ClipboardCheck });
+
+  const roleConfigs: Record<string, NavGroup[]> = {
     ROOT_ADMIN: [
-      { label: t('admin.globalPulse'), href: '/admin', icon: LayoutDashboard },
-      { label: t('admin.infraPulse'), href: '/admin/pulse', icon: Activity },
-      { label: t('admin.provision'), href: '/admin/provision', icon: Plus },
-      { label: t('admin.agencies'), href: '/admin/agencies', icon: ShieldCheck },
-      { label: t('admin.auditLogs'), href: '/admin/logs', icon: FileText },
-      { label: t('admin.settings'), href: '/admin/settings', icon: Settings },
+      {
+        items: [
+          { label: t('admin.globalPulse'), href: '/admin', icon: LayoutDashboard },
+          { label: t('admin.agencies'), href: '/admin/agencies', icon: Building2 },
+          { label: t('admin.provision'), href: '/admin/provision', icon: Plus },
+          { label: t('admin.auditLogs'), href: '/admin/logs', icon: FileText },
+        ],
+      },
     ],
     OWNER: [
-      { label: 'Guardian Vision', href: '/dashboard/guardian', icon: ShieldCheck },
-      { label: t('owner.erp'), href: '/dashboard/erp', icon: BarChart3 },
-      { label: t('owner.command'), href: '/dashboard', icon: LayoutDashboard },
-      { label: t('owner.reports'), href: '/dashboard/reports', icon: FileText },
-      { label: t('owner.fleet'), href: '/dashboard/fleet', icon: Car },
-      { label: t('owner.bookings'), href: '/dashboard/bookings', icon: Calendar },
-      { label: t('owner.customers'), href: '/dashboard/customers', icon: Users },
-      { label: t('owner.vault'), href: '/dashboard/vault', icon: ShieldCheck },
-      { label: t('owner.vaultFiles'), href: '/dashboard/vault-files', icon: FolderOpen },
-      { label: t('owner.hub'), href: '/dashboard/hub', icon: Globe },
-      { label: t('owner.accidents'), href: '/dashboard/accidents', icon: AlertTriangle },
-      { label: t('owner.finance'), href: '/dashboard/finance', icon: TrendingUp },
-      { label: t('owner.waitlist'), href: '/dashboard/waitlist', icon: History },
-      { label: t('owner.blacklist'), href: '/dashboard/blacklist', icon: Ban },
-      { label: t('owner.search'), href: '/dashboard/search', icon: Search },
-      { label: t('owner.staff'), href: '/dashboard/staff', icon: UserCog },
-      { label: t('owner.billing'), href: '/dashboard/billing', icon: CreditCard },
-      { label: t('diagnostics'), href: '/dashboard/diagnostics', icon: Activity },
-      { label: t('workOrders'), href: '/dashboard/work-orders', icon: Wrench },
-      { label: t('owner.settings'), href: '/dashboard/settings', icon: Settings },
+      {
+        title: t('groups.daily'),
+        items: [
+          { label: t('owner.command'), href: '/dashboard', icon: LayoutDashboard },
+          { label: t('owner.bookings'), href: '/dashboard/bookings', icon: Calendar },
+          { label: t('owner.fleet'), href: '/dashboard/fleet', icon: Car },
+          { label: t('owner.customers'), href: '/dashboard/customers', icon: Users },
+          guardian('/dashboard/guardian'),
+        ],
+      },
+      {
+        title: t('groups.money'),
+        items: [
+          { label: t('owner.finance'), href: '/dashboard/finance', icon: Wallet },
+          { label: t('owner.erp'), href: '/dashboard/erp', icon: BarChart3 },
+          { label: t('owner.reports'), href: '/dashboard/reports', icon: FileText },
+        ],
+      },
+      {
+        title: t('groups.safety'),
+        items: [
+          { label: t('owner.vault'), href: '/dashboard/vault', icon: ShieldCheck },
+          { label: t('owner.accidents'), href: '/dashboard/accidents', icon: AlertTriangle },
+          { label: t('owner.blacklist'), href: '/dashboard/blacklist', icon: Ban },
+        ],
+      },
+      {
+        title: t('groups.growth'),
+        items: [
+          { label: t('owner.hub'), href: '/dashboard/hub', icon: Globe },
+          { label: t('owner.waitlist'), href: '/dashboard/waitlist', icon: History },
+        ],
+      },
+      {
+        title: t('groups.workshop'),
+        items: [
+          { label: t('workOrders'), href: '/dashboard/work-orders', icon: Wrench },
+          { label: t('diagnostics'), href: '/dashboard/diagnostics', icon: Activity },
+        ],
+      },
+      {
+        title: t('groups.agency'),
+        items: [
+          { label: t('owner.staff'), href: '/dashboard/staff', icon: UserCog },
+          { label: t('owner.vaultFiles'), href: '/dashboard/vault-files', icon: FolderOpen },
+          { label: t('owner.billing'), href: '/dashboard/billing', icon: CreditCard },
+          { label: t('owner.settings'), href: '/dashboard/settings', icon: Settings },
+          { label: t('owner.search'), href: '/dashboard/search', icon: Search },
+        ],
+      },
     ],
     MANAGER: [
-      { label: 'Guardian Vision', href: '/dashboard/guardian', icon: ShieldCheck },
-      { label: t('manager.command'), href: '/dashboard', icon: LayoutDashboard },
-      { label: t('manager.fleet'), href: '/dashboard/fleet', icon: Car },
-      { label: t('manager.bookings'), href: '/dashboard/bookings', icon: Calendar },
-      { label: t('manager.customers'), href: '/dashboard/customers', icon: Users },
-      { label: t('diagnostics'), href: '/dashboard/diagnostics', icon: Activity },
-      { label: t('workOrders'), href: '/dashboard/work-orders', icon: Wrench },
-      { label: t('manager.waitlist'), href: '/dashboard/waitlist', icon: History },
-      { label: t('manager.blacklist'), href: '/dashboard/blacklist', icon: Ban },
-      { label: t('manager.search'), href: '/dashboard/search', icon: Search },
+      {
+        title: t('groups.daily'),
+        items: [
+          { label: t('manager.command'), href: '/dashboard', icon: LayoutDashboard },
+          { label: t('manager.bookings'), href: '/dashboard/bookings', icon: Calendar },
+          { label: t('manager.fleet'), href: '/dashboard/fleet', icon: Car },
+          { label: t('manager.customers'), href: '/dashboard/customers', icon: Users },
+          guardian('/dashboard/guardian'),
+        ],
+      },
+      {
+        title: t('groups.workshop'),
+        items: [
+          { label: t('workOrders'), href: '/dashboard/work-orders', icon: Wrench },
+          { label: t('diagnostics'), href: '/dashboard/diagnostics', icon: Activity },
+        ],
+      },
+      {
+        title: t('groups.safety'),
+        items: [
+          { label: t('manager.waitlist'), href: '/dashboard/waitlist', icon: History },
+          { label: t('manager.blacklist'), href: '/dashboard/blacklist', icon: Ban },
+          { label: t('manager.search'), href: '/dashboard/search', icon: Search },
+        ],
+      },
     ],
     AGENT: [
-      { label: 'Guardian Vision', href: '/agent/guardian', icon: ShieldCheck },
-      { label: t('agent.operations'), href: '/agent', icon: LayoutDashboard },
-      { label: t('agent.tasks'), href: '/agent/tasks', icon: FileText },
-      { label: t('agent.inspections'), href: '/agent/inspections', icon: ShieldCheck },
-      { label: t('diagnostics'), href: '/agent/diagnostics', icon: Activity },
-      // Default AGENT lacks work_order.manage. Never link to the owner-only
-      // Work Orders page; its role gate redirects agents back to /agent.
+      {
+        items: [
+          { label: t('agent.operations'), href: '/agent', icon: LayoutDashboard },
+          { label: t('agent.tasks'), href: '/agent/tasks', icon: FileText },
+          { label: t('agent.inspections'), href: '/agent/inspections', icon: ShieldCheck },
+          guardian('/agent/guardian'),
+          { label: t('diagnostics'), href: '/agent/diagnostics', icon: Activity },
+          // Default AGENT lacks work_order.manage. Never link to the owner-only
+          // Work Orders page; its role gate redirects agents back to /agent.
+        ],
+      },
     ],
     RENTER: [
-      { label: 'Guardian Vision', href: '/portal/inspections', icon: ShieldCheck },
-      { label: t('renter.vault'), href: '/portal', icon: ShieldCheck },
-      { label: t('renter.book'), href: '/portal/book', icon: Car },
-      { label: t('renter.history'), href: '/portal/history', icon: History },
+      {
+        items: [
+          { label: t('renter.vault'), href: '/portal', icon: ShieldCheck },
+          { label: t('renter.book'), href: '/portal/book', icon: Car },
+          { label: t('renter.history'), href: '/portal/history', icon: History },
+          guardian('/portal/inspections'),
+        ],
+      },
     ],
   };
 
-  const navItems = roleConfigs[role] || [];
+  const navGroups = roleConfigs[role] || [];
+  // The most specific link wins: /dashboard/fleet/123 highlights Fleet, not Dashboard.
+  const activeHref = navGroups
+    .flatMap((g) => g.items)
+    .filter((i) => pathname === i.href || (i.href.split('/').length > 2 && pathname.startsWith(`${i.href}/`)))
+    .sort((x, y) => y.href.length - x.href.length)[0]?.href;
 
   return (
     <aside
@@ -117,14 +189,17 @@ export function Sidebar({ open = false, onClose }: { open?: boolean; onClose?: (
         open ? "translate-x-0" : "-translate-x-full rtl:translate-x-full",
       )}
     >
-      <div className="p-8 flex items-start justify-between">
-        <div>
+      <div className="px-6 pt-6 pb-4 flex items-start justify-between">
+        <div className="min-w-0">
           <h1 className="font-display text-xl font-semibold tracking-tight text-foreground">
-            {tc('brand')}<span className="text-text-faint">OS</span>
+            {tc('brand')}
           </h1>
-          <p className="eyebrow mt-1">
-            {t('edition')}
-          </p>
+          <p className="mt-0.5 truncate text-xs text-text-muted">{user?.agencyName || t('edition')}</p>
+          {isDemoAccount(user?.email) && (
+            <span className="mt-2 inline-flex rounded-full border border-warning/30 bg-warning/10 px-2 py-0.5 text-[10px] font-medium text-warning">
+              {t('demoData')}
+            </span>
+          )}
         </div>
         <button
           onClick={onClose}
@@ -135,36 +210,44 @@ export function Sidebar({ open = false, onClose }: { open?: boolean; onClose?: (
         </button>
       </div>
 
-      <nav className="flex-1 px-4 space-y-1 overflow-y-auto">
-        {navItems.map((item) => {
-          const isActive = pathname === item.href;
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={onClose}
-              className={cn(
-                "flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 group",
-                isActive
-                  ? "bg-primary text-primary-foreground"
-                  : "text-text-muted hover:bg-surface-raised hover:text-foreground"
-              )}
-            >
-              <item.icon className={cn(
-                "w-5 h-5 transition-transform group-hover:scale-110",
-                isActive ? "text-primary-foreground" : "text-text-faint"
-              )} />
-              <span className="font-medium text-sm tracking-tight">{item.label}</span>
-            </Link>
-          );
-        })}
+      <nav className="flex-1 px-3 pb-4 space-y-4 overflow-y-auto">
+        {navGroups.map((group, index) => (
+          <div key={group.title ?? index}>
+            {group.title && <p className="px-3 pb-1 text-[11px] font-medium text-text-faint">{group.title}</p>}
+            <div className="space-y-0.5">
+              {group.items.map((item) => {
+                const isActive = activeHref === item.href;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={onClose}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={cn(
+                      "flex items-center gap-3 px-3 py-2 rounded-lg transition-colors duration-200 group",
+                      isActive
+                        ? "bg-primary text-primary-foreground"
+                        : "text-text-muted hover:bg-surface-raised hover:text-foreground"
+                    )}
+                  >
+                    <item.icon className={cn(
+                      "w-4 h-4 shrink-0",
+                      isActive ? "text-primary-foreground" : "text-text-faint"
+                    )} />
+                    <span className="font-medium text-sm tracking-tight">{item.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        ))}
       </nav>
 
       <div className="p-4 border-t border-hairline">
         <div className="mb-3 px-1">
           <LocaleSwitcher className="w-full justify-start text-xs" />
         </div>
-        <div className="glass-card p-4 mb-4 flex items-center gap-3">
+        <div className="glass-card p-3 mb-2 flex items-center gap-3">
           <Avatar name={user?.name} />
           <div className="flex-1 min-w-0">
             <p className="text-xs font-medium text-foreground truncate">{user?.name}</p>
@@ -173,9 +256,9 @@ export function Sidebar({ open = false, onClose }: { open?: boolean; onClose?: (
         </div>
         <button
           onClick={logout}
-          className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-danger hover:bg-danger/10 transition-colors"
+          className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-danger hover:bg-danger/10 transition-colors"
         >
-          <LogOut className="w-5 h-5" />
+          <LogOut className="w-4 h-4" />
           <span className="font-medium text-sm">{tc('logout')}</span>
         </button>
       </div>

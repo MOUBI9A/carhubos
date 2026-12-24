@@ -1,125 +1,155 @@
-'use client';
+"use client";
 
+import React, { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import React from 'react';
-import { motion } from 'framer-motion';
-import {
-  TrendingUp,
-  Users,
-  ShieldCheck,
-  Activity,
-  FileText,
-  PieChart,
-} from 'lucide-react';
-import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
-import { Badge } from '@/components/ui/badge';
-import { EmptyState } from '@/components/ui/EmptyState';
+import { Car, Download, Loader2, ShieldCheck, TrendingUp, Users } from 'lucide-react';
+import { Card } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
+import { useToast } from '@/lib/contexts/ToastContext';
+import { downloadCsv } from '@/lib/csv';
+import { useTx } from '@/i18n/tx';
+import api from '@/lib/api';
 
-const REPORTS = [
+type Cell = string | number | null | undefined;
+
+interface Report {
+  id: string;
+  title: string;
+  description: string;
+  icon: React.ElementType;
+  build: (tx: (text: string) => string) => Promise<Cell[][]>;
+}
+
+const day = (iso?: string | null) => (iso ? iso.slice(0, 10) : '');
+
+/** Every report is built from the live numbers of the signed-in agency. */
+const REPORTS: Report[] = [
   {
-    id: 'pl-statement',
-    title: 'P&L statement',
-    description: 'A clear view of revenue, COGS and operating expenses.',
+    id: 'results-by-month',
+    title: 'Results by month',
+    description: 'Revenue, costs and profit for the last 12 months.',
     icon: TrendingUp,
+    build: async (tx) => {
+      const { data } = await api.get<{ monthlyData: Array<{ month: string; revenue: number; expenses: number }> }>(
+        '/analytics/erp-dashboard',
+      );
+      return [
+        [tx('Month'), `${tx('Revenue')} (MAD)`, `${tx('Costs')} (MAD)`, `${tx('Profit')} (MAD)`],
+        ...data.monthlyData.map((m) => [
+          m.month,
+          m.revenue.toFixed(2),
+          m.expenses.toFixed(2),
+          (m.revenue - m.expenses).toFixed(2),
+        ]),
+      ];
+    },
   },
   {
-    id: 'fleet-depreciation',
-    title: 'Fleet depreciation',
-    description: 'Asset value tracking and tax-ready depreciation.',
-    icon: Activity,
+    id: 'fleet-list',
+    title: 'Fleet list',
+    description: 'Every car with price, mileage, status and margin.',
+    icon: Car,
+    build: async (tx) => {
+      const { data } = await api.get<
+        Array<{
+          brand: string; model: string; year?: number; licensePlate: string; status: string;
+          pricePerDay?: number; mileage?: number; currentRoi?: number;
+        }>
+      >('/cars');
+      return [
+        [tx('Car'), tx('Year'), tx('Plate'), tx('Status'), `${tx('Price per day')} (MAD)`, tx('Mileage (km)'), `${tx('margin')} (%)`],
+        ...data.map((c) => [
+          `${c.brand} ${c.model}`, c.year, c.licensePlate, c.status, c.pricePerDay, c.mileage,
+          c.currentRoi === undefined ? '' : Math.round(Number(c.currentRoi)),
+        ]),
+      ];
+    },
   },
   {
-    id: 'staff-efficiency',
-    title: 'Staff efficiency',
-    description: 'Productivity metrics and KPI summaries per team member.',
+    id: 'client-list',
+    title: 'Client list',
+    description: 'Contact details and number of rentals per client.',
     icon: Users,
+    build: async (tx) => {
+      const { data } = await api.get<
+        Array<{ firstName: string; lastName: string; phone?: string; email?: string | null; _count?: { bookings: number } }>
+      >('/customers');
+      return [
+        [tx('Client'), tx('Phone'), 'Email', tx('Bookings')],
+        ...data.map((c) => [`${c.firstName} ${c.lastName}`, c.phone, c.email, c._count?.bookings ?? 0]),
+      ];
+    },
   },
   {
-    id: 'compliance-audit',
-    title: 'Compliance audit',
-    description: 'Regulatory check for fleet documents and legal liability.',
+    id: 'car-papers',
+    title: 'Car papers',
+    description: 'Insurance, inspection and tax sticker dates for every car.',
     icon: ShieldCheck,
+    build: async (tx) => {
+      const { data } = await api.get<
+        Array<{ type: string; status: string; expiryDate: string; car: { brand: string; model: string; licensePlate: string } }>
+      >('/documents');
+      return [
+        [tx('Car'), tx('Plate'), tx('Paper'), tx('Status'), tx('Valid until')],
+        ...data.map((d) => [
+          `${d.car.brand} ${d.car.model}`,
+          d.car.licensePlate,
+          d.type.replace(/_/g, ' ').toLowerCase(),
+          d.status.replace(/_/g, ' ').toLowerCase(),
+          day(d.expiryDate),
+        ]),
+      ];
+    },
   },
 ];
 
-/**
- * Report generation has no backend at all yet (no endpoint assembles a P&L
- * statement, depreciation schedule, staff KPI summary, or compliance audit,
- * and there's nowhere real PDFs would be stored to list a history from).
- * This used to fake a progress bar + a "Report generated" card with a
- * Download button that did nothing — same honesty bar as the Hub page's
- * "My fleet listings" tab: say so plainly rather than fabricate it.
- */
 export default function ReportsPage() {
   const t = useTranslations('ownerPages');
+  const tx = useTx();
+  const { showToast } = useToast();
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const download = async (report: Report) => {
+    setBusy(report.id);
+    try {
+      downloadCsv(`${report.id}-${new Date().toISOString().slice(0, 10)}.csv`, await report.build(tx));
+      showToast('success', tx('Results downloaded'), tx('Open the file in Excel or Google Sheets.'));
+    } catch {
+      showToast('danger', tx(report.title), tx('The file could not be prepared. Please try again.'));
+    } finally {
+      setBusy(null);
+    }
+  };
 
   return (
-    <div className="p-8 space-y-8 max-w-7xl mx-auto">
-      <div className="flex flex-col gap-2">
-        <p className="eyebrow">Intelligence hub</p>
+    <div className="space-y-8 pb-20">
+      <header>
         <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-foreground">{t('reportFactory')}</h1>
-        <p className="text-sm text-text-muted max-w-2xl">
-          Institutional reports generated from your live ERP data — coming soon.
-        </p>
-      </div>
+        <p className="mt-1.5 text-sm text-text-muted">{t('reportsSubtitle')}</p>
+      </header>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {REPORTS.map((report, index) => (
-          <motion.div
-            key={report.id}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: index * 0.1 }}
-          >
-            <Card className="h-full flex flex-col opacity-80" padding="lg">
-              <div className="w-12 h-12 rounded-xl bg-surface-raised border border-hairline flex items-center justify-center mb-4">
-                <report.icon className="w-6 h-6 text-text-muted" strokeWidth={1.5} />
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-5xl">
+        {REPORTS.map((report) => (
+          <Card key={report.id} className="flex flex-col" padding="lg">
+            <div className="flex items-start gap-4">
+              <div className="w-11 h-11 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0">
+                <report.icon className="w-5 h-5 text-primary" strokeWidth={1.75} />
               </div>
-
-              <div className="space-y-2 flex-grow">
-                <h3 className="text-lg font-semibold tracking-tight text-foreground">{report.title}</h3>
-                <p className="text-xs text-text-muted leading-relaxed">
-                  {report.description}
-                </p>
+              <div>
+                <h2 className="text-base font-semibold tracking-tight text-foreground">{tx(report.title)}</h2>
+                <p className="mt-1 text-sm text-text-muted leading-relaxed">{tx(report.description)}</p>
               </div>
-
-              <div className="mt-8 pt-6 border-t border-hairline">
-                <Badge variant="outline">Not available yet</Badge>
-              </div>
-            </Card>
-          </motion.div>
+            </div>
+            <Button variant="outline" className="mt-6 w-full" disabled={busy !== null} onClick={() => download(report)}>
+              {busy === report.id ? (
+                <Loader2 className="w-4 h-4 me-2 animate-spin" />
+              ) : (
+                <Download className="w-4 h-4 me-2" />
+              )}
+              {busy === report.id ? tx('Preparing…') : tx('Download')}
+            </Button>
+          </Card>
         ))}
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 pt-8">
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <div>
-              <CardTitle>Recent generation history</CardTitle>
-              <CardDescription>Your last generated reports</CardDescription>
-            </div>
-          </CardHeader>
-          <EmptyState
-            icon={FileText}
-            title="Not available yet"
-            description="No report has ever been generated for real — there's no backend endpoint to assemble one yet, and nowhere a real file would be stored to list here."
-          />
-        </Card>
-
-        <Card>
-          <div className="space-y-6">
-            <div className="w-12 h-12 rounded-xl bg-surface-raised border border-hairline flex items-center justify-center">
-              <PieChart className="w-6 h-6 text-text-muted" />
-            </div>
-            <div className="space-y-2">
-              <h3 className="text-lg font-semibold tracking-tight text-foreground">Automated scheduling</h3>
-              <p className="text-xs text-text-muted leading-relaxed">
-                Configure institutional reports to be automatically delivered to your stakeholder board every month.
-              </p>
-            </div>
-            <Badge variant="outline">Not available yet</Badge>
-          </div>
-        </Card>
       </div>
     </div>
   );

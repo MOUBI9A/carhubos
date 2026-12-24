@@ -20,6 +20,7 @@ import {
   Share2,
   Check,
 } from 'lucide-react';
+import { useTx } from '@/i18n/tx';
 
 interface PartItem {
   partNumber: string;
@@ -81,8 +82,24 @@ const NEXT_STATUSES: Record<string, string[]> = {
   CANCELLED: [],
 };
 
+const STAGE_WORD: Record<string, string> = {
+  ALL: 'All',
+  DRAFT: 'New',
+  APPROVED: 'Accepted',
+  SCHEDULED: 'Planned',
+  IN_PROGRESS: 'In progress',
+  WAITING_FOR_PARTS: 'Waiting for parts',
+  QUALITY_CHECK: 'Final check',
+  COMPLETED: 'Finished',
+  INVOICED: 'Invoiced',
+  CANCELLED: 'Cancelled',
+};
+
+const PRIORITY_WORD: Record<string, string> = { LOW: 'Low', MEDIUM: 'Medium', HIGH: 'High', URGENT: 'Urgent' };
+
 export default function WorkOrdersPage() {
   const t = useTranslations('workOrders');
+  const tx = useTx();
   const queryClient = useQueryClient();
 
   const [filterStatus, setFilterStatus] = useState<string>('ALL');
@@ -218,7 +235,7 @@ export default function WorkOrdersPage() {
         return 'bg-blue-500/10 text-blue-400 border-blue-500/20';
       case 'QUALITY_CHECK':
       case 'READY_FOR_QUALITY_CHECK':
-        return 'bg-purple-500/10 text-purple-400 border-purple-500/20';
+        return 'bg-primary/10 text-primary border-primary/20';
       case 'WAITING_FOR_PARTS':
       case 'BLOCKED':
         return 'bg-amber-500/10 text-amber-400 border-amber-500/20';
@@ -230,19 +247,18 @@ export default function WorkOrdersPage() {
   };
 
   return (
-    <div className="p-8 max-w-7xl mx-auto space-y-8 animate-fade-in">
+    <div className="space-y-8 pb-20">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <Wrench className="w-6 h-6 text-violet-400" />
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">{t('title')}</h1>
+            <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-foreground">{t('title')}</h1>
           </div>
           <p className="text-sm text-text-muted mt-1">{t('description')}</p>
         </div>
         <button
           onClick={() => setIsCreateOpen(true)}
-          className="flex items-center gap-2 bg-violet-600 hover:bg-violet-700 text-white px-4 py-2.5 rounded-lg text-sm font-medium transition shadow-lg shadow-violet-500/20 cursor-pointer"
+          className="inline-flex items-center gap-2 rounded-full bg-foreground px-5 py-2.5 text-sm font-medium text-background transition hover:opacity-90 cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           {t('newOrder')}
@@ -251,24 +267,24 @@ export default function WorkOrdersPage() {
 
       {/* KPI Highlights Bar */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-surface/60 border border-hairline rounded-xl p-4">
-          <p className="text-xs text-text-muted font-medium">Total Orders</p>
+        <div className="bg-surface border border-hairline rounded-2xl p-5">
+          <p className="text-xs text-text-muted font-medium">{tx("All repairs")}</p>
           <p className="text-2xl font-semibold mt-1">{orders.length}</p>
         </div>
-        <div className="bg-surface/60 border border-hairline rounded-xl p-4">
-          <p className="text-xs text-blue-400 font-medium">In Progress</p>
+        <div className="bg-surface border border-hairline rounded-2xl p-5">
+          <p className="text-xs text-blue-400 font-medium">{tx("In progress")}</p>
           <p className="text-2xl font-semibold mt-1">
             {orders.filter((o) => o.status === 'IN_PROGRESS').length}
           </p>
         </div>
-        <div className="bg-surface/60 border border-hairline rounded-xl p-4">
-          <p className="text-xs text-amber-400 font-medium">Waiting for Parts</p>
+        <div className="bg-surface border border-hairline rounded-2xl p-5">
+          <p className="text-xs text-amber-400 font-medium">{tx("Waiting for parts")}</p>
           <p className="text-2xl font-semibold mt-1">
             {orders.filter((o) => o.status === 'WAITING_FOR_PARTS').length}
           </p>
         </div>
-        <div className="bg-surface/60 border border-hairline rounded-xl p-4">
-          <p className="text-xs text-emerald-400 font-medium">Completed / Verified</p>
+        <div className="bg-surface border border-hairline rounded-2xl p-5">
+          <p className="text-xs text-emerald-400 font-medium">{tx("Finished")}</p>
           <p className="text-2xl font-semibold mt-1">
             {orders.filter((o) => o.status === 'COMPLETED' || o.status === 'INVOICED').length}
           </p>
@@ -281,46 +297,46 @@ export default function WorkOrdersPage() {
           <button
             key={s}
             onClick={() => setFilterStatus(s)}
-            className={`px-3 py-1.5 text-xs font-medium rounded-lg transition ${
+            className={`px-3 py-1.5 text-xs font-medium rounded-lg transition whitespace-nowrap ${
               filterStatus === s
                 ? 'bg-surface-elevated text-foreground border border-hairline'
                 : 'text-text-muted hover:text-foreground'
             }`}
           >
-            {s.replace(/_/g, ' ')}
+            {tx(STAGE_WORD[s] ?? s)}
           </button>
         ))}
       </div>
 
       {/* Orders Table */}
-      <div className="bg-surface/40 border border-hairline rounded-xl overflow-hidden">
+      <div className="bg-surface border border-hairline rounded-2xl overflow-hidden">
         {isLoading ? (
-          <div className="p-12 text-center text-text-muted">Loading shop work orders…</div>
+          <div className="p-12 text-center text-text-muted">{tx("Loading…")}</div>
         ) : orders.length === 0 ? (
           <div className="p-12 text-center space-y-2">
-            <Wrench className="w-10 h-10 mx-auto text-zinc-500" />
+            <Wrench className="w-10 h-10 mx-auto text-text-faint" />
             <h3 className="font-semibold text-foreground">{t('noOrders')}</h3>
             <p className="text-sm text-text-muted max-w-sm mx-auto">{t('emptyDescription')}</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm border-collapse">
+            <table className="w-full text-start text-sm border-collapse">
               <thead>
                 <tr className="border-b border-hairline text-xs text-text-muted uppercase tracking-wider bg-surface/20">
                   <th className="py-3 px-4">{t('orderNumber')}</th>
                   <th className="py-3 px-4">{t('vehicle')}</th>
                   <th className="py-3 px-4">{t('priority')}</th>
                   <th className="py-3 px-4">{t('status')}</th>
-                  <th className="py-3 px-4 text-right">{t('labor')}</th>
-                  <th className="py-3 px-4 text-right">{t('parts')}</th>
-                  <th className="py-3 px-4 text-right">{t('total')}</th>
-                  <th className="py-3 px-4 text-right">{t('actions')}</th>
+                  <th className="py-3 px-4 text-end">{t('labor')}</th>
+                  <th className="py-3 px-4 text-end">{t('parts')}</th>
+                  <th className="py-3 px-4 text-end">{t('total')}</th>
+                  <th className="py-3 px-4 text-end">{t('actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-hairline">
                 {orders.map((order) => (
                   <tr key={order.id} className="hover:bg-surface/50 transition">
-                    <td className="py-3 px-4 font-mono font-medium text-foreground">
+                    <td className="py-3 px-4 font-mono font-medium text-foreground whitespace-nowrap">
                       {order.orderNumber}
                       {order.dtcCleared && (
                         <span className="ms-2 inline-flex items-center text-[10px] text-emerald-400 gap-0.5">
@@ -334,25 +350,25 @@ export default function WorkOrdersPage() {
                       ) : order.fleetCar ? (
                         <span>{order.fleetCar.brand} {order.fleetCar.model} · {order.fleetCar.licensePlate}</span>
                       ) : (
-                        <span className="italic">General Shop</span>
+                        <span className="italic">{tx("Workshop")}</span>
                       )}
                     </td>
                     <td className="py-3 px-4">
                       <span className={`inline-block px-2 py-0.5 rounded text-[11px] font-semibold border ${priorityColor(order.priority)}`}>
-                        {order.priority}
+                        {tx(PRIORITY_WORD[order.priority] ?? order.priority)}
                       </span>
                     </td>
                     <td className="py-3 px-4">
                       <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-medium border ${statusColor(order.status)}`}>
-                        {order.status.replace(/_/g, ' ')}
+                        {tx(STAGE_WORD[order.status] ?? order.status)}
                       </span>
                     </td>
-                    <td className="py-3 px-4 text-right font-mono">{Number(order.laborTotal).toLocaleString()} MAD</td>
-                    <td className="py-3 px-4 text-right font-mono">{Number(order.partsTotal).toLocaleString()} MAD</td>
-                    <td className="py-3 px-4 text-right font-mono font-semibold text-foreground">
+                    <td className="py-3 px-4 text-end font-mono whitespace-nowrap">{Number(order.laborTotal).toLocaleString()} MAD</td>
+                    <td className="py-3 px-4 text-end font-mono whitespace-nowrap">{Number(order.partsTotal).toLocaleString()} MAD</td>
+                    <td className="py-3 px-4 text-end font-mono whitespace-nowrap font-semibold text-foreground">
                       {Number(order.totalAmount).toLocaleString()} MAD
                     </td>
-                    <td className="py-3 px-4 text-right">
+                    <td className="py-3 px-4 text-end">
                       <div className="flex items-center justify-end gap-2">
                         {order.status === 'COMPLETED' ? (
                           <button
@@ -361,9 +377,9 @@ export default function WorkOrdersPage() {
                               setTargetStatus('INVOICED');
                               setIsStatusOpen(true);
                             }}
-                            className="px-2.5 py-1 text-xs font-semibold bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 border border-emerald-500/30 rounded transition cursor-pointer"
+                            className="px-2.5 py-1 text-xs font-semibold bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 border border-emerald-500/30 rounded-full transition whitespace-nowrap cursor-pointer"
                           >
-                            Generate Invoice
+                            {tx("Make invoice")}
                           </button>
                         ) : NEXT_STATUSES[order.status]?.length > 0 && (
                           <button
@@ -372,7 +388,7 @@ export default function WorkOrdersPage() {
                               setTargetStatus(NEXT_STATUSES[order.status][0]);
                               setIsStatusOpen(true);
                             }}
-                            className="px-2.5 py-1 text-xs font-medium bg-surface-elevated hover:bg-surface border border-hairline rounded transition cursor-pointer"
+                            className="px-2.5 py-1 text-xs font-medium bg-surface-elevated hover:bg-surface border border-hairline rounded-full transition whitespace-nowrap cursor-pointer"
                           >
                             {t('advanceStatus')}
                           </button>
@@ -385,7 +401,7 @@ export default function WorkOrdersPage() {
                               setDtcCleared(order.dtcCleared);
                               setIsVerifyOpen(true);
                             }}
-                            className="px-2.5 py-1 text-xs font-medium bg-purple-500/20 text-purple-300 hover:bg-purple-500/30 border border-purple-500/30 rounded transition cursor-pointer"
+                            className="px-2.5 py-1 text-xs font-medium bg-primary/15 text-primary hover:bg-primary/25 border border-primary/30 rounded-full transition whitespace-nowrap cursor-pointer"
                           >
                             {t('postRepairVerify')}
                           </button>
@@ -409,10 +425,10 @@ export default function WorkOrdersPage() {
                               console.error('Failed to download Work Order PDF', e);
                             }
                           }}
-                          title="Télécharger Ordre de Réparation / Facture PDF"
-                          className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-surface-elevated hover:bg-surface border border-hairline rounded transition text-zinc-300 hover:text-white cursor-pointer"
+                          title={tx("Download PDF")}
+                          className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-surface-elevated hover:bg-surface border border-hairline rounded-full transition whitespace-nowrap text-text-muted hover:text-foreground cursor-pointer"
                         >
-                          <FileDown className="w-3.5 h-3.5 text-violet-400" />
+                          <FileDown className="w-3.5 h-3.5 text-primary" />
                           <span>PDF</span>
                         </button>
                         <button
@@ -427,18 +443,18 @@ export default function WorkOrdersPage() {
                               console.error('Failed to get approval share link', e);
                             }
                           }}
-                          title="Copier le lien d'approbation client en ligne"
-                          className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-surface-elevated hover:bg-surface border border-hairline rounded transition text-zinc-300 hover:text-white cursor-pointer"
+                          title={tx("Copy a link where the client can accept the repair")}
+                          className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-surface-elevated hover:bg-surface border border-hairline rounded-full transition whitespace-nowrap text-text-muted hover:text-foreground cursor-pointer"
                         >
                           {copiedId === order.id ? (
                             <>
                               <Check className="w-3.5 h-3.5 text-emerald-400" />
-                              <span className="text-emerald-400">Copié !</span>
+                              <span className="text-emerald-400">{tx("Copied")}</span>
                             </>
                           ) : (
                             <>
-                              <Share2 className="w-3.5 h-3.5 text-indigo-400" />
-                              <span>Lien Client</span>
+                              <Share2 className="w-3.5 h-3.5 text-primary" />
+                              <span>{tx("Client link")}</span>
                             </>
                           )}
                         </button>
@@ -560,7 +576,7 @@ export default function WorkOrdersPage() {
                   <button
                     type="button"
                     onClick={handleAddPart}
-                    className="col-span-1 bg-violet-600 text-white rounded font-bold"
+                    className="col-span-1 bg-foreground text-background rounded font-bold"
                   >
                     +
                   </button>
@@ -588,7 +604,7 @@ export default function WorkOrdersPage() {
                 <button
                   type="submit"
                   disabled={createMutation.isPending}
-                  className="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-lg font-medium"
+                  className="px-4 py-2 bg-foreground text-background hover:opacity-90 rounded-lg font-medium"
                 >
                   {createMutation.isPending ? 'Saving…' : t('save')}
                 </button>
@@ -644,7 +660,7 @@ export default function WorkOrdersPage() {
                   type="button"
                   onClick={() => statusMutation.mutate({ id: selectedOrder.id, status: targetStatus, notes: transitionNotes })}
                   disabled={statusMutation.isPending}
-                  className="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-lg font-medium"
+                  className="px-4 py-2 bg-foreground text-background hover:opacity-90 rounded-lg font-medium"
                 >
                   {statusMutation.isPending ? 'Updating…' : t('submitStatus')}
                 </button>
@@ -658,7 +674,7 @@ export default function WorkOrdersPage() {
       {isVerifyOpen && selectedOrder && (
         <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50 animate-fade-in">
           <div className="bg-surface border border-hairline rounded-2xl max-w-md w-full p-6 space-y-4">
-            <div className="flex items-center gap-2 text-purple-400">
+            <div className="flex items-center gap-2 text-primary">
               <CheckSquare className="w-5 h-5" />
               <h2 className="text-lg font-bold text-foreground">{t('postRepairVerify')}</h2>
             </div>
@@ -671,7 +687,7 @@ export default function WorkOrdersPage() {
                   type="checkbox"
                   checked={dtcCleared}
                   onChange={(e) => setDtcCleared(e.target.checked)}
-                  className="w-4 h-4 accent-purple-600 rounded"
+                  className="w-4 h-4 accent-primary rounded"
                 />
                 <span className="text-xs font-medium text-foreground">{t('dtcCleared')}</span>
               </label>
@@ -700,7 +716,7 @@ export default function WorkOrdersPage() {
                   type="button"
                   onClick={() => verifyMutation.mutate({ id: selectedOrder.id, verificationNotes, dtcCleared })}
                   disabled={verifyMutation.isPending || !verificationNotes.trim()}
-                  className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-xs font-medium"
+                  className="px-4 py-2 bg-foreground text-background hover:opacity-90 rounded-lg text-xs font-medium"
                 >
                   {verifyMutation.isPending ? 'Verifying…' : t('confirmVerification')}
                 </button>

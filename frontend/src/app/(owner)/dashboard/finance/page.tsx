@@ -20,17 +20,18 @@ import {
 import { cn } from '@/lib/utils';
 import { useToast } from '@/lib/contexts/ToastContext';
 import api from '@/lib/api';
+import { useTx } from '@/i18n/tx';
 
 // Canonical expense taxonomy — must match the backend's EXPENSE_CATEGORIES
 // (expenses.dto.ts, finding #10). The <select> submits the CODE via
 // `<option value>`; the label is display-only. Summaries key on the code, so
 // CATEGORY_LABEL maps it back to a friendly label for rendering.
 const EXPENSE_CATEGORIES = [
-  { code: 'MAINTENANCE', label: 'Maintenance & Spare Parts' },
-  { code: 'SALARY', label: 'Staff Salary Payout' },
-  { code: 'RENT', label: 'Real Estate / Rent' },
-  { code: 'MARKETING', label: 'Marketing & Acquisition' },
-  { code: 'UTILITIES', label: 'Utility Infrastructure' },
+  { code: 'MAINTENANCE', label: 'Repairs and parts' },
+  { code: 'SALARY', label: 'Salaries' },
+  { code: 'RENT', label: 'Rent' },
+  { code: 'MARKETING', label: 'Advertising' },
+  { code: 'UTILITIES', label: 'Water, power, internet' },
   { code: 'TAX', label: 'Tax' },
   { code: 'OTHER', label: 'Other' },
 ] as const;
@@ -84,12 +85,24 @@ type OpenInvoice = {
   };
 };
 
+const METHOD_WORD: Record<string, string> = {
+  CASH: 'Cash',
+  CARD: 'Card',
+  BANK_TRANSFER: 'Bank transfer',
+  TRANSFER: 'Bank transfer',
+  CHECK: 'Cheque',
+  STRIPE: 'Card online',
+  ONLINE: 'Card online',
+};
+
 export default function FinancialBrain() {
   const t = useTranslations('ownerPages');
+  const tx = useTx();
   const { showToast } = useToast();
   const [isExpenseModalOpen, setIsExpenseModalOpen] = useState(false);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'ledger' | 'pending'>('ledger');
+  const [visible, setVisible] = useState(15);
 
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [pendingPayments, setPendingPayments] = useState<PendingPayment[]>([]);
@@ -163,7 +176,7 @@ export default function FinancialBrain() {
   const handleVerify = async (id: string) => {
     try {
       await api.patch(`/payments/${id}/verify`);
-      showToast('success', 'Liquidity Verified', 'The payment was verified and reconciled.');
+      showToast('success', tx('Payment confirmed'), tx('The invoice is up to date.'));
       await loadFinance();
     } catch (err: any) {
       showToast('danger', 'Verification Failed', err?.response?.data?.message || 'Could not verify the payment.');
@@ -183,7 +196,7 @@ export default function FinancialBrain() {
         amount,
       });
       setIsExpenseModalOpen(false);
-      showToast('success', 'Expense Recorded', `${amount} MAD was added to the agency ledger.`);
+      showToast('success', tx('Cost added'), `${amount} MAD`);
       await loadFinance();
     } catch (err: any) {
       showToast('danger', 'Save Failed', err?.response?.data?.message || 'Could not record the expense.');
@@ -229,7 +242,7 @@ export default function FinancialBrain() {
   const removeEntry = async (id: string) => {
     try {
       await api.delete(`/expenses/${id}`);
-      showToast('info', 'Ledger Corrected', 'The expense was removed from the ledger.');
+      showToast('info', tx('Cost removed'), tx('Your numbers are up to date.'));
       await loadFinance();
     } catch (err: any) {
       showToast('danger', 'Delete Failed', err?.response?.data?.message || 'Could not remove the expense.');
@@ -287,16 +300,16 @@ export default function FinancialBrain() {
       <header className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-foreground">{t('financialBrain')}</h1>
-          <p className="mt-1.5 text-sm text-text-muted">Profitability, expenses and the cash ledger</p>
+          <p className="mt-1.5 text-sm text-text-muted">{tx("Payments, costs and profit")}</p>
         </div>
         <div className="flex flex-wrap gap-3">
           <Button variant="outline" onClick={() => setIsPaymentModalOpen(true)}>
             <CreditCard className="w-4 h-4 me-2" />
-            Record payment
+            {tx("Record payment")}
           </Button>
           <Button onClick={() => setIsExpenseModalOpen(true)}>
             <Plus className="w-4 h-4 me-2" />
-            Add expense
+            {tx("Add cost")}
           </Button>
         </div>
       </header>
@@ -327,12 +340,12 @@ export default function FinancialBrain() {
                  <button
                   onClick={() => setActiveTab('ledger')}
                   className={cn("px-4 py-1.5 rounded-lg text-xs font-medium transition-all", activeTab === 'ledger' ? "bg-primary text-primary-foreground" : "text-text-muted hover:text-foreground")}
-                 >History</button>
+                 >{tx("History")}</button>
                  <button
                   onClick={() => setActiveTab('pending')}
                   className={cn("px-4 py-1.5 rounded-lg text-xs font-medium transition-all relative", activeTab === 'pending' ? "bg-primary text-primary-foreground" : "text-text-muted hover:text-foreground")}
                  >
-                   Pending
+                   {tx("Pending")}
                    {pendingPayments.length > 0 && <span className="absolute -top-1 -end-1 w-2 h-2 bg-danger rounded-full" />}
                  </button>
               </div>
@@ -344,21 +357,21 @@ export default function FinancialBrain() {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-hairline">
-                        <th className="eyebrow px-5 py-3 text-start">Transaction</th>
-                        <th className="eyebrow px-5 py-3 text-start">Type</th>
-                        <th className="eyebrow px-5 py-3 text-start">Method</th>
-                        <th className="eyebrow px-5 py-3 text-end">Amount</th>
+                        <th className="eyebrow px-5 py-3 text-start">{tx("Transaction")}</th>
+                        <th className="eyebrow px-5 py-3 text-start">{tx("Type")}</th>
+                        <th className="eyebrow px-5 py-3 text-start">{tx("Method")}</th>
+                        <th className="eyebrow px-5 py-3 text-end">{tx("Amount")}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {ledger.length === 0 && (
                       <tr>
                         <td colSpan={4} className="px-5 py-12 text-center text-sm text-text-muted">
-                          No verified payments or expenses yet.
+                          {tx("No payments or costs yet.")}
                         </td>
                       </tr>
                     )}
-                    {ledger.map((item) => (
+                    {ledger.slice(0, visible).map((item) => (
                       <tr key={`${item.kind}-${item.id}`} className="border-b border-hairline last:border-0 hover:bg-surface-raised transition-colors group">
                           <td className="px-5 py-3.5">
                             <div className="flex items-center justify-between gap-3">
@@ -375,10 +388,10 @@ export default function FinancialBrain() {
                           </td>
                           <td className="px-5 py-3.5">
                             <Badge variant={item.type === 'EXPENSE' || item.type === 'REFUND' ? 'destructive' : 'default'}>
-                                {item.type === 'EXPENSE' ? 'Expense' : item.type === 'REFUND' ? 'Refund' : 'Income'}
+                                {tx(item.type === 'EXPENSE' ? 'Cost' : item.type === 'REFUND' ? 'Refund' : 'Income')}
                             </Badge>
                           </td>
-                          <td className="px-5 py-3.5 text-xs text-text-muted">{item.method.replace('_', ' ').toLowerCase()}</td>
+                          <td className="px-5 py-3.5 text-xs text-text-muted">{tx(METHOD_WORD[item.method] ?? item.method)}</td>
                           <td className={cn("px-5 py-3.5 text-end font-mono tabular", item.color)}>
                             {item.type === 'INCOME' ? '+' : '-'}{item.amount.toLocaleString()} <span className="text-text-faint text-xs">MAD</span>
                           </td>
@@ -386,6 +399,13 @@ export default function FinancialBrain() {
                     ))}
                   </tbody>
                 </table>
+                {ledger.length > visible && (
+                  <div className="border-t border-hairline p-3 text-center">
+                    <Button variant="ghost" size="sm" onClick={() => setVisible((n) => n + 30)}>
+                      {tx('Show more')} <span className="ms-1 font-mono tabular text-text-faint">({ledger.length - visible})</span>
+                    </Button>
+                  </div>
+                )}
                 </div>
               ) : (
                 <div>
@@ -430,17 +450,17 @@ export default function FinancialBrain() {
         <div className="lg:col-span-4 space-y-8">
            <Card>
               <CardHeader className="p-0 mb-6">
-                 <CardTitle>Expense breakdown</CardTitle>
+                 <CardTitle>{tx("Where the money goes")}</CardTitle>
                  <TrendingUp className="w-4 h-4 text-text-faint" />
               </CardHeader>
               <div className="space-y-5">
                  {categoryBars.length === 0 && (
-                   <p className="text-xs text-text-muted">No expenses yet — breakdown appears once the ledger has categories.</p>
+                   <p className="text-xs text-text-muted">{tx("No costs yet.")}</p>
                  )}
                  {categoryBars.map((cat, i) => (
                    <div key={i} className="space-y-2">
                       <div className="flex justify-between text-xs">
-                         <span className="text-text-muted truncate pe-2">{cat.label}</span>
+                         <span className="text-text-muted truncate pe-2">{tx(cat.label)}</span>
                          <span className="font-mono tabular font-medium text-foreground">{cat.value}%</span>
                       </div>
                       <div className="h-1.5 w-full bg-surface-raised rounded-full overflow-hidden">
@@ -455,11 +475,9 @@ export default function FinancialBrain() {
               <div className="flex items-start gap-4">
                  <AlertCircle className="w-5 h-5 text-info shrink-0 mt-0.5" />
                  <div>
-                    <p className="eyebrow">How money moves</p>
+                    <p className="eyebrow">{tx("How it works")}</p>
                     <p className="text-sm text-text-muted leading-relaxed mt-2">
-                      Bookings create a PENDING payment. Verify it here to mark the invoice PARTIAL/PAID.
-                      Use <span className="text-foreground">Record payment</span> for partials or refunds.
-                      Deposits are managed on each booking (hold / return / claim).
+                      {tx('A new booking waits here as a payment to check. Confirm it, and the invoice is updated for you.')}
                     </p>
                  </div>
               </div>
@@ -470,58 +488,58 @@ export default function FinancialBrain() {
       <Modal
         isOpen={isExpenseModalOpen}
         onClose={() => setIsExpenseModalOpen(false)}
-        title="Record an expense"
-        description="Add an operating expense to the ledger"
+        title={tx("Add a cost")}
+        description={tx("Add a cost for your agency")}
       >
         <form onSubmit={handleAddExpense} className="space-y-6">
            <div className="space-y-1.5">
-              <p className="eyebrow px-1">Category</p>
+              <p className="eyebrow px-1">{tx("Category")}</p>
               <select name="category" className="w-full bg-surface border border-hairline rounded-xl px-4 py-3.5 text-sm text-foreground outline-none appearance-none focus:border-primary transition-all">
                  {EXPENSE_CATEGORIES.map((c) => (
-                   <option key={c.code} value={c.code}>{c.label}</option>
+                   <option key={c.code} value={c.code}>{tx(c.label)}</option>
                  ))}
               </select>
            </div>
            <div className="space-y-1.5">
-              <p className="eyebrow px-1">Amount (MAD)</p>
+              <p className="eyebrow px-1">{tx("Amount (MAD)")}</p>
               <div className="relative">
                  <DollarSign className="absolute start-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-faint" />
                  <input name="amount" type="number" required className="w-full bg-surface border border-hairline rounded-xl ps-11 pe-4 py-3.5 text-sm font-mono tabular text-foreground placeholder:text-text-faint outline-none focus:border-primary transition-all" placeholder="0.00" />
               </div>
            </div>
            <div className="space-y-1.5">
-              <p className="eyebrow px-1">Memo</p>
+              <p className="eyebrow px-1">{tx("Note")}</p>
               <textarea name="desc" className="w-full bg-surface border border-hairline rounded-xl px-4 py-3.5 text-sm text-foreground placeholder:text-text-faint outline-none focus:border-primary transition-all min-h-[100px]" placeholder="Briefly describe the transaction..." />
            </div>
            <div className="p-4 rounded-2xl flex items-center justify-between bg-surface border border-hairline">
               <div className="flex items-center gap-3">
                  <History className="w-4 h-4 text-danger" />
-                 <span className="text-xs font-medium text-text-muted">Auto-deduct from net profit</span>
+                 <span className="text-xs font-medium text-text-muted">{tx("Taken off the profit")}</span>
               </div>
               <div className="w-10 h-5 bg-danger/20 rounded-full relative cursor-pointer border border-danger/20">
                  <div className="absolute end-0.5 top-0.5 w-4 h-4 bg-danger rounded-full" />
               </div>
            </div>
-           <Button type="submit" variant="danger" className="w-full">Confirm expense</Button>
+           <Button type="submit" variant="danger" className="w-full">{tx("Save cost")}</Button>
         </form>
       </Modal>
 
       <Modal
         isOpen={isPaymentModalOpen}
         onClose={() => setIsPaymentModalOpen(false)}
-        title="Record payment or refund"
+        title={tx("Record payment or refund")}
         description="Partial income or refund against an invoice — reconciles immediately"
       >
         <form onSubmit={handleRecordPayment} className="space-y-5">
           <div className="space-y-1.5">
-            <p className="eyebrow px-1">Invoice</p>
+            <p className="eyebrow px-1">{tx("Invoice")}</p>
             {openInvoices.length > 0 ? (
               <select
                 name="invoiceId"
                 required
                 className="w-full bg-surface border border-hairline rounded-xl px-4 py-3.5 text-sm text-foreground outline-none appearance-none focus:border-primary transition-all"
               >
-                <option value="">Select open invoice…</option>
+                <option value="">{tx("Choose an open invoice…")}</option>
                 {openInvoices.map((inv) => {
                   const who = inv.booking?.customer
                     ? `${inv.booking.customer.firstName || ''} ${inv.booking.customer.lastName || ''}`.trim()
@@ -547,31 +565,31 @@ export default function FinancialBrain() {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">Type</p>
+              <p className="eyebrow px-1">{tx("Type")}</p>
               <select name="type" className="w-full bg-surface border border-hairline rounded-xl px-4 py-3.5 text-sm text-foreground outline-none appearance-none focus:border-primary transition-all">
-                <option value="INCOME">Income (partial/full)</option>
-                <option value="REFUND">Refund</option>
+                <option value="INCOME">{tx("Payment (part or full)")}</option>
+                <option value="REFUND">{tx("Refund")}</option>
               </select>
             </div>
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">Method</p>
+              <p className="eyebrow px-1">{tx("Method")}</p>
               <select name="method" className="w-full bg-surface border border-hairline rounded-xl px-4 py-3.5 text-sm text-foreground outline-none appearance-none focus:border-primary transition-all">
-                <option value="CASH">Cash</option>
-                <option value="CARD">Card</option>
-                <option value="TRANSFER">Transfer</option>
-                <option value="CHEQUE">Cheque</option>
+                <option value="CASH">{tx("Cash")}</option>
+                <option value="CARD">{tx("Card")}</option>
+                <option value="TRANSFER">{tx("Transfer")}</option>
+                <option value="CHEQUE">{tx("Cheque")}</option>
               </select>
             </div>
           </div>
           <div className="space-y-1.5">
-            <p className="eyebrow px-1">Amount (MAD)</p>
+            <p className="eyebrow px-1">{tx("Amount (MAD)")}</p>
             <input name="amount" type="number" step="0.01" min="0.01" required className="w-full bg-surface border border-hairline rounded-xl px-4 py-3.5 text-sm font-mono tabular text-foreground outline-none focus:border-primary transition-all" placeholder="0.00" />
           </div>
           <div className="space-y-1.5">
-            <p className="eyebrow px-1">Reference (optional)</p>
+            <p className="eyebrow px-1">{tx("Reference (optional)")}</p>
             <input name="reference" className="w-full bg-surface border border-hairline rounded-xl px-4 py-3.5 text-sm text-foreground outline-none focus:border-primary transition-all" placeholder="Bank ref / receipt #" />
           </div>
-          <Button type="submit" className="w-full">Confirm payment</Button>
+          <Button type="submit" className="w-full">{tx("Save payment")}</Button>
         </form>
       </Modal>
     </div>

@@ -11,8 +11,6 @@ import {
   Zap,
   Plus,
   ChevronRight,
-  Clock,
-  ShieldCheck,
   Activity,
   Loader2,
   RefreshCw,
@@ -68,30 +66,27 @@ const ACTIONS = [
 const SYSTEM_RULES: Automation[] = [
   {
     id: 'sys-1',
-    name: 'Compliance Auto-Lock',
+    name: 'Block cars with expired papers',
     trigger: 'DOCUMENT_EXPIRED',
     action: 'HARD_LOCK_ASSET',
     isActive: true,
     type: 'SYSTEM',
-    executionCount: 2481,
   },
   {
     id: 'sys-2',
-    name: 'Overdue Return Alert',
+    name: 'Late return alert',
     trigger: 'RETURN_OVERDUE_1H',
     action: 'SEND_WHATSAPP_NUDGE + CREATE_URGENT_TASK',
     isActive: true,
     type: 'CRM',
-    executionCount: 138,
   },
   {
     id: 'sys-3',
-    name: 'Guardian 7-Day Warning',
+    name: 'Papers expire in 7 days',
     trigger: 'DOCUMENT_EXPIRING_7D',
     action: 'CREATE_STAFF_TASK + NOTIFY_OWNER',
     isActive: true,
     type: 'SYSTEM',
-    executionCount: 897,
   },
 ];
 
@@ -146,7 +141,7 @@ export default function AutomationHub() {
       const res = await api.post('/automations', { name, trigger, action, isActive: true });
       setCustomRules(prev => [{ ...res.data, type: 'CRM' }, ...prev]);
       setIsAddRuleModalOpen(false);
-      showToast('success', 'Rule Deployed', 'New automation rule is now active.');
+      showToast('success', 'Rule added', 'It is active now.');
     } catch (err) {
       showToast('danger', 'Could Not Create Rule', apiErrorMessage(err, 'The backend rejected this rule.'));
     }
@@ -168,7 +163,6 @@ export default function AutomationHub() {
 
   const allRules = [...SYSTEM_RULES, ...customRules];
   const activeCount = allRules.filter(r => r.isActive).length;
-  const totalExecutions = allRules.reduce((sum, r) => sum + (r.executionCount || 0), 0);
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20">
@@ -229,10 +223,6 @@ export default function AutomationHub() {
                           <span className="font-medium text-foreground">{rule.action.replace(/_/g, ' ').toLowerCase()}</span>
                         </div>
                       </div>
-                    </div>
-                    <div className="text-end shrink-0 border-t border-hairline pt-4 md:border-t-0 md:border-s md:pt-0 md:ps-6">
-                      <p className="eyebrow">{t('executions')}</p>
-                      <p className="text-sm font-semibold font-mono tabular text-foreground">{rule.executionCount?.toLocaleString() ?? '—'}</p>
                     </div>
                   </div>
                 </Card>
@@ -327,8 +317,6 @@ export default function AutomationHub() {
             <div className="space-y-6">
               {[
                 { label: t('activeRules'), value: String(activeCount), icon: Activity },
-                { label: t('totalExecutions'), value: totalExecutions.toLocaleString(), icon: Clock },
-                { label: t('systemHealth'), value: '99.9%', icon: ShieldCheck },
               ].map((stat, i) => (
                 <div key={i} className="flex items-center gap-4">
                   <div className="w-9 h-9 rounded-lg bg-surface-raised flex items-center justify-center border border-hairline">
@@ -346,7 +334,7 @@ export default function AutomationHub() {
           <Card>
             <p className="eyebrow mb-3">{t('whyAutomate')}</p>
             <p className="text-xs text-text-muted leading-relaxed">
-              Automated workflows prevent an estimated 85% of compliance errors and lift agent throughput by 24%.
+              {t('buildRuleToAutomate')}
             </p>
           </Card>
         </div>

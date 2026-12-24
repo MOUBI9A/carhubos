@@ -32,6 +32,7 @@ import {
   complianceHealth,
   type CarStatus,
 } from './types';
+import { useTx } from '@/i18n/tx';
 
 const INITIAL_FORM = {
   brand: '',
@@ -44,6 +45,13 @@ const INITIAL_FORM = {
   gearbox: 'MANUAL',
 };
 
+const STATUS_WORD: Record<CarStatus, string> = {
+  AVAILABLE: 'available',
+  RENTED: 'rented',
+  MAINTENANCE: 'in repair',
+  OUT_OF_SERVICE: 'out of service',
+};
+
 const FILTERS: Array<{ value: CarStatus | 'ALL'; label: string }> = [
   { value: 'ALL', label: 'All assets' },
   { value: 'AVAILABLE', label: 'Available' },
@@ -54,6 +62,7 @@ const FILTERS: Array<{ value: CarStatus | 'ALL'; label: string }> = [
 
 export default function FleetGuardian() {
   const t = useTranslations('ownerPages');
+  const tx = useTx();
   const { showToast } = useToast();
   const { data: cars, isLoading, error, refetch } = useFleet();
 
@@ -156,11 +165,11 @@ export default function FleetGuardian() {
           <AlertTriangle className="w-8 h-8 text-danger" />
         </div>
         <div className="text-center">
-          <p className="text-base font-semibold text-foreground">Fleet offline</p>
+          <p className="text-base font-semibold text-foreground">{tx("Connection problem")}</p>
           <p className="text-sm text-text-muted mt-2 max-w-sm">{error}</p>
         </div>
         <Button variant="outline" onClick={refetch}>
-          <RefreshCw className="w-4 h-4 me-2" /> Reconnect
+          <RefreshCw className="w-4 h-4 me-2" /> {tx("Try again")}
         </Button>
       </div>
     );
@@ -173,12 +182,12 @@ export default function FleetGuardian() {
         <div>
           <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-foreground">{t('fleet')}</h1>
           <p className="mt-1.5 text-sm text-text-muted">
-            Asset monitoring and compliance across your fleet
+            {tx("Every car, its status and its papers")}
           </p>
         </div>
         <Button onClick={() => setIsAddModalOpen(true)}>
           <Plus className="w-4 h-4 me-2" />
-          Add vehicle
+          {tx("Add car")}
         </Button>
       </header>
 
@@ -193,7 +202,7 @@ export default function FleetGuardian() {
         <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
           <div className="rounded-2xl bg-surface border border-hairline p-4">
             <p className="text-2xl font-semibold text-foreground font-mono tabular">{stats.total}</p>
-            <p className="eyebrow mt-1">Total assets</p>
+            <p className="eyebrow mt-1">{tx("All cars")}</p>
           </div>
           {CAR_STATUSES.map((s) => (
             <button
@@ -207,7 +216,7 @@ export default function FleetGuardian() {
               <p className="text-2xl font-semibold text-foreground font-mono tabular">{stats[s]}</p>
               <p className="eyebrow mt-1 flex items-center gap-1.5">
                 <span className={cn('w-1.5 h-1.5 rounded-full', STATUS_STYLES[s].dot)} />
-                {s.replace(/_/g, ' ')}
+                {tx(STATUS_WORD[s])}
               </p>
             </button>
           ))}
@@ -221,7 +230,7 @@ export default function FleetGuardian() {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search brand, model or plate..."
+            placeholder={tx("Search by brand, model or plate...")}
             className="w-full bg-surface border border-hairline rounded-2xl ps-11 pe-4 py-3.5 text-sm text-foreground outline-none focus:border-primary transition-all placeholder:text-text-faint"
           />
         </div>
@@ -237,7 +246,7 @@ export default function FleetGuardian() {
                   : 'bg-surface text-text-muted border-hairline hover:text-foreground',
               )}
             >
-              {f.label}
+              {tx(f.label)}
             </button>
           ))}
         </div>
@@ -254,24 +263,24 @@ export default function FleetGuardian() {
         <Card className="flex flex-col items-center gap-5 py-14 text-center">
           <AgencyImage slot="empty" alt="" ratio="1 / 1" rounded="rounded-2xl" className="w-20" />
           <div>
-            <p className="font-medium text-foreground">No vehicles yet</p>
+            <p className="font-medium text-foreground">{tx("No cars yet")}</p>
             <p className="mx-auto mt-1 max-w-xs text-sm text-text-muted">
-              Register your first car to start compliance tracking, ROI and bookings.
+              {tx("Add your first car to start taking bookings.")}
             </p>
           </div>
           <Button onClick={() => setIsAddModalOpen(true)}>
             <Plus className="w-4 h-4 me-2" />
-            Add your first car
+            {tx("Add your first car")}
           </Button>
         </Card>
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={SearchX}
-          title="No matching results"
-          description="No vehicles match your current search or filter. Try adjusting the criteria."
+          title={tx("Nothing found")}
+          description={tx("No car matches your search.")}
           action={
             <Button variant="outline" size="sm" onClick={() => { setQuery(''); setStatusFilter('ALL'); }}>
-              Clear filters
+              {tx("Clear filters")}
             </Button>
           }
         />
@@ -308,16 +317,16 @@ export default function FleetGuardian() {
                           className="shrink-0"
                         >
                           <span className={cn('me-1 w-1.5 h-1.5 rounded-full', statusStyle.dot)} />
-                          {car.status.replace(/_/g, ' ').toLowerCase()}
+                          {tx(STATUS_WORD[car.status])}
                         </Badge>
                       </div>
 
                       {/* compliance meter */}
                       <div className="space-y-1.5">
                         <div className="flex justify-between text-xs">
-                          <span className="text-text-muted">Compliance</span>
+                          <span className="text-text-muted">{tx("Papers")}</span>
                           <span className={cn('font-mono tabular', HEALTH_STYLES[health].text)}>
-                            {car.documents.length === 0 ? 'No docs' : `${score}%`}
+                            {car.documents.length === 0 ? tx('No papers') : `${score}%`}
                           </span>
                         </div>
                         <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-raised">
@@ -331,10 +340,10 @@ export default function FleetGuardian() {
                       <div className="flex items-center justify-between border-t border-hairline pt-3">
                         <span className={cn('flex items-center gap-1 text-xs font-mono tabular', car.currentRoi >= 0 ? 'text-success' : 'text-danger')}>
                           <TrendingUp className="w-3.5 h-3.5" />
-                          {car.currentRoi >= 0 ? '+' : ''}{car.currentRoi.toFixed(0)}% ROI
+                          {Math.round(car.currentRoi)}% {tx('margin')}
                         </span>
                         <span className="text-xs text-primary opacity-0 transition-opacity group-hover:opacity-100">
-                          Manage →
+                          {tx("Open →")}
                         </span>
                       </div>
                     </div>
@@ -348,7 +357,7 @@ export default function FleetGuardian() {
           {filtered.length > PAGE_SIZE && (
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-hairline pt-6">
               <p className="text-xs text-text-muted">
-                Affichage de <span className="font-semibold text-foreground">{(page - 1) * PAGE_SIZE + 1}</span> à{' '}
+                {tx("Showing")} <span className="font-semibold text-foreground">{(page - 1) * PAGE_SIZE + 1}</span> à{' '}
                 <span className="font-semibold text-foreground">{Math.min(page * PAGE_SIZE, filtered.length)}</span> sur{' '}
                 <span className="font-semibold text-foreground">{filtered.length}</span> véhicules
               </p>
@@ -361,7 +370,7 @@ export default function FleetGuardian() {
                   className="gap-1 text-xs"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
-                  <span>Précédent</span>
+                  <span>{tx("Previous")}</span>
                 </Button>
                 <span className="text-xs font-mono px-3 py-1 bg-surface-elevated border border-hairline rounded-lg">
                   Page {page} / {totalPages}
@@ -373,7 +382,7 @@ export default function FleetGuardian() {
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                   className="gap-1 text-xs"
                 >
-                  <span>Suivant</span>
+                  <span>{tx("Next")}</span>
                   <ChevronRight className="w-3.5 h-3.5" />
                 </Button>
               </div>
@@ -386,13 +395,13 @@ export default function FleetGuardian() {
       <Modal
         isOpen={isAddModalOpen}
         onClose={closeAddModal}
-        title="Register vehicle"
-        description="Add a vehicle to your fleet ledger"
+        title={tx("Add car")}
+        description={tx("Add a car to your fleet")}
       >
         <form onSubmit={handleAddVehicle} className="space-y-6">
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">Brand *</p>
+              <p className="eyebrow px-1">{tx("Brand *")}</p>
               <input
                 value={form.brand}
                 onChange={setField('brand')}
@@ -401,7 +410,7 @@ export default function FleetGuardian() {
               />
             </div>
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">Model *</p>
+              <p className="eyebrow px-1">{tx("Model *")}</p>
               <input
                 value={form.model}
                 onChange={setField('model')}
@@ -410,7 +419,7 @@ export default function FleetGuardian() {
               />
             </div>
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">Year *</p>
+              <p className="eyebrow px-1">{tx("Year *")}</p>
               <input
                 value={form.year}
                 onChange={setField('year')}
@@ -421,7 +430,7 @@ export default function FleetGuardian() {
               />
             </div>
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">License plate *</p>
+              <p className="eyebrow px-1">{tx("License plate *")}</p>
               <input
                 value={form.licensePlate}
                 onChange={setField('licensePlate')}
@@ -433,7 +442,7 @@ export default function FleetGuardian() {
 
           <div className="grid grid-cols-3 gap-4">
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">Rate (MAD/day) *</p>
+              <p className="eyebrow px-1">{tx("Price (MAD/day) *")}</p>
               <input
                 value={form.pricePerDay}
                 onChange={setField('pricePerDay')}
@@ -445,33 +454,33 @@ export default function FleetGuardian() {
               />
             </div>
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">Fuel</p>
+              <p className="eyebrow px-1">{tx("Fuel")}</p>
               <select
                 value={form.fuelType}
                 onChange={setField('fuelType')}
                 className="w-full bg-surface border border-hairline rounded-2xl px-4 py-3.5 text-sm text-foreground outline-none appearance-none focus:border-primary transition-all"
               >
-                <option value="DIESEL">Diesel</option>
-                <option value="PETROL">Petrol</option>
-                <option value="HYBRID">Hybrid</option>
-                <option value="ELECTRIC">Electric</option>
+                <option value="DIESEL">{tx("Diesel")}</option>
+                <option value="PETROL">{tx("Petrol")}</option>
+                <option value="HYBRID">{tx("Hybrid")}</option>
+                <option value="ELECTRIC">{tx("Electric")}</option>
               </select>
             </div>
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">Gearbox</p>
+              <p className="eyebrow px-1">{tx("Gearbox")}</p>
               <select
                 value={form.gearbox}
                 onChange={setField('gearbox')}
                 className="w-full bg-surface border border-hairline rounded-2xl px-4 py-3.5 text-sm text-foreground outline-none appearance-none focus:border-primary transition-all"
               >
-                <option value="MANUAL">Manual</option>
-                <option value="AUTOMATIC">Automatic</option>
+                <option value="MANUAL">{tx("Manual")}</option>
+                <option value="AUTOMATIC">{tx("Automatic")}</option>
               </select>
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <p className="eyebrow px-1">Photo URL <span className="text-text-faint normal-case tracking-normal">(optional)</span></p>
+            <p className="eyebrow px-1">{tx("Photo link")} <span className="text-text-faint normal-case tracking-normal">(optional)</span></p>
             <input
               value={form.imageUrl}
               onChange={setField('imageUrl')}
@@ -479,12 +488,12 @@ export default function FleetGuardian() {
               placeholder="https://.../vehicle-photo.jpg"
               className="w-full bg-surface border border-hairline rounded-2xl px-4 py-3.5 text-sm text-foreground outline-none focus:border-primary transition-all placeholder:text-text-faint"
             />
-            <p className="px-1 text-xs text-text-muted">Use a public HTTPS image URL. Leave blank to use the Fider vehicle placeholder.</p>
+            <p className="px-1 text-xs text-text-muted">{tx("Paste a public photo link, or leave it empty.")}</p>
           </div>
 
           <div className="flex gap-4">
             <Button type="button" variant="outline" className="flex-1 py-4" onClick={closeAddModal} disabled={isSubmitting}>
-              Cancel
+              {tx("Cancel")}
             </Button>
             <Button type="submit" className="flex-1 py-4" isLoading={isSubmitting}>
               {isSubmitting ? 'Registering...' : 'Register vehicle'}

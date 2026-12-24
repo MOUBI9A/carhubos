@@ -41,11 +41,14 @@ export class AnalyticsService {
     });
     const totalMaintenance = maintenanceAgg._sum.cost?.toNumber() ?? 0;
 
-    // 3. Simple ROI Calculation (Percentage)
-    // Formula: ((Revenue - Costs) / Costs) * 100
-    // If costs are 0, we use a base cost logic or just show revenue performance
-    const totalCosts = totalMaintenance > 0 ? totalMaintenance : 1;
-    const roiScore = ((totalRevenue - totalMaintenance) / totalCosts) * 100;
+    // 3. Margin after repairs (percentage of revenue kept once workshop costs
+    // are paid). Bounded and explainable: the previous revenue-over-repair-cost
+    // ratio produced five-digit percentages for any car with cheap servicing,
+    // because the purchase price is not recorded.
+    const roiScore =
+      totalRevenue > 0
+        ? Math.round(((totalRevenue - totalMaintenance) / totalRevenue) * 1000) / 10
+        : 0;
 
     // Update car with new ROI. updateMany (not update) so the write carries the
     // agencyId in its WHERE — a cross-tenant carId can never be written to
@@ -250,9 +253,11 @@ export class AnalyticsService {
     // Money fields are Prisma.Decimal — coerce the aggregate sum to a number.
     const gmvTotal = gmvAgg._sum.amount?.toNumber() ?? 0;
     const lastYearGmv = lastYearGmvAgg._sum.amount?.toNumber() ?? 0;
-    const gmvChange = lastYearGmv > 0
+    // No last-year revenue means there is nothing to compare with: report null
+    // instead of an invented +100%.
+    const gmvChange: number | null = lastYearGmv > 0
       ? ((gmvTotal - lastYearGmv) / lastYearGmv) * 100
-      : gmvTotal > 0 ? 100 : 0;
+      : null;
 
     // ── 2. Fleet Health ────────────────────────────────────────────
     const allCars = await this.prisma.car.findMany({
@@ -541,7 +546,7 @@ export class AnalyticsService {
     return {
       gmv: {
         value: gmvTotal,
-        changePercent: Math.round(gmvChange * 10) / 10,
+        changePercent: gmvChange === null ? null : Math.round(gmvChange * 10) / 10,
       },
       efficiency: {
         score: efficiencyScore,
@@ -727,13 +732,23 @@ export class AnalyticsService {
     // ── 6. Star Asset (highest ROI car) ─────────────────────────────
     let starAsset: {
       id: string; brand: string; model: string; plate: string;
-      roi: number; status: string; totalRevenue: number;
+      roi: number; status: string; totalRevenue: number; imageUrl: string | null;
     } | null = null;
 
     if (allCars.length > 0) {
-      const bestCar = allCars.reduce((best, car) =>
-        car.currentRoi > (best?.currentRoi ?? -Infinity) ? car : best,
-      allCars[0]);
+      // Best earner = most completed-rental value, not a ratio.
+      const earners = await this.prisma.booking.groupBy({
+        by: ['carId'],
+        where: { agencyId, status: 'COMPLETED' },
+        _sum: { totalPrice: true },
+        orderBy: { _sum: { totalPrice: 'desc' } },
+        take: 1,
+      });
+      const bestCar =
+        allCars.find((car) => car.id === earners?.[0]?.carId) ??
+        allCars.reduce((best, car) =>
+          car.currentRoi > (best?.currentRoi ?? -Infinity) ? car : best,
+        allCars[0]);
 
       // Calculate total revenue for this car
       const carRevenueAgg = await this.prisma.payment.aggregate({
@@ -754,6 +769,7 @@ export class AnalyticsService {
         roi: bestCar.currentRoi,
         status: bestCar.status,
         totalRevenue: carRevenue,
+        imageUrl: bestCar.imageUrl ?? null,
       };
     }
 

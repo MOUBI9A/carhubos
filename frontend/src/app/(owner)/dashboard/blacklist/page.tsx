@@ -25,6 +25,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useToast } from '@/lib/contexts/ToastContext';
 import api from '@/lib/api';
+import { useTx } from '@/i18n/tx';
 
 interface BlacklistedCustomer {
   id: string;
@@ -55,6 +56,7 @@ const inputCls =
 
 export default function NetworkBlacklist() {
   const t = useTranslations('ownerPages');
+  const tx = useTx();
   const { showToast } = useToast();
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [blacklist, setBlacklist] = useState<BlacklistedCustomer[]>([]);
@@ -132,17 +134,17 @@ export default function NetworkBlacklist() {
           </h1>
           <p className="mt-1.5 flex items-center gap-2 eyebrow">
             <Globe className="w-3 h-3 text-danger" />
-            Renter risk registry · Tenant scope
+            {tx("Clients you do not want to rent to")}
           </p>
         </div>
         <div className="flex gap-3">
           <Button variant="outline" onClick={fetchBlacklist}>
             <RefreshCw className="w-4 h-4 me-2" />
-            Sync
+            {tx("Refresh")}
           </Button>
           <Button onClick={() => setIsReportModalOpen(true)} variant="danger">
             <UserX className="w-4 h-4 me-2" />
-            Flag bad actor
+            {tx("Add a client")}
           </Button>
         </div>
       </header>
@@ -150,21 +152,21 @@ export default function NetworkBlacklist() {
       {/* Stats HUD */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <Card className="bg-danger/5 border-danger/20">
-          <p className="eyebrow text-danger">Flagged actors</p>
+          <p className="eyebrow text-danger">{tx("Blocked clients")}</p>
           <p className="mt-3 text-3xl font-semibold tracking-tight text-foreground font-mono tabular">
             {blacklist.length}
           </p>
-          <p className="mt-1 text-xs text-text-muted">Active blacklist entries</p>
+          <p className="mt-1 text-xs text-text-muted">{tx("On the list now")}</p>
         </Card>
         <Card>
-          <p className="eyebrow">Registry coverage</p>
-          <p className="mt-3 text-3xl font-semibold tracking-tight text-foreground">Agency</p>
-          <p className="mt-1 text-xs text-text-muted">Tenant-scoped blacklist</p>
+          <p className="eyebrow">{tx("Who sees it")}</p>
+          <p className="mt-3 text-3xl font-semibold tracking-tight text-foreground">{tx("Your agency")}</p>
+          <p className="mt-1 text-xs text-text-muted">{tx("Only your team")}</p>
         </Card>
         <Card className="bg-primary/5 border-primary/20">
-          <p className="eyebrow text-primary">Network status</p>
+          <p className="eyebrow text-primary">{tx("Protection")}</p>
           <p className="mt-3 text-3xl font-semibold tracking-tight text-foreground">Active</p>
-          <p className="mt-1 text-xs text-text-muted">Auto-block on booking</p>
+          <p className="mt-1 text-xs text-text-muted">{tx("New bookings are blocked")}</p>
         </Card>
       </div>
 
@@ -173,7 +175,7 @@ export default function NetworkBlacklist() {
         <div className="relative flex-1">
           <Search className="absolute start-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-faint pointer-events-none" />
           <input
-            placeholder="Search by name, ID, or phone..."
+            placeholder={tx("Search by name, ID or phone…")}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full bg-surface border border-hairline rounded-2xl ps-11 pe-4 py-3.5 text-sm text-foreground outline-none focus:border-primary transition-all placeholder:text-text-faint"
@@ -202,23 +204,23 @@ export default function NetworkBlacklist() {
         <Card className="flex flex-col items-center gap-5 py-14 text-center">
           <AgencyImage slot="empty" alt="" ratio="1 / 1" rounded="rounded-2xl" className="w-20" />
           <div>
-            <p className="font-medium text-foreground">Blacklist is empty</p>
+            <p className="font-medium text-foreground">{tx("Nobody is on the list")}</p>
             <p className="mx-auto mt-1 max-w-xs text-sm text-text-muted">
-              No actors have been flagged in this agency.
+              {tx("You have not blocked any client.")}
             </p>
           </div>
         </Card>
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={SearchX}
-          title="No matching records"
-          description="Try a different search term."
+          title={tx("Nothing found")}
+          description={tx("Try another word.")}
         />
       ) : (
         <Card padding="none" className="overflow-hidden">
           <div className="hidden sm:flex items-center gap-5 px-5 py-3 border-b border-hairline">
-            <p className="eyebrow flex-1">Actor</p>
-            <p className="eyebrow w-32 text-end">Flagged</p>
+            <p className="eyebrow flex-1">{tx("Client")}</p>
+            <p className="eyebrow w-32 text-end">{tx("Added on")}</p>
             <span className="w-24 shrink-0" aria-hidden />
           </div>
           <div className="divide-y divide-hairline">
@@ -236,7 +238,7 @@ export default function NetworkBlacklist() {
                       </h4>
                       <Badge variant="destructive">
                         <span className="me-1 w-1.5 h-1.5 rounded-full bg-danger" />
-                        Blacklisted
+                        {tx("Blocked")}
                       </Badge>
                     </div>
                     <p className="mt-0.5 text-xs text-text-muted">
@@ -246,7 +248,7 @@ export default function NetworkBlacklist() {
                 </div>
 
                 <div className="hidden sm:block w-32 text-end shrink-0">
-                  <p className="eyebrow">Flagged</p>
+                  <p className="eyebrow">{tx("Added on")}</p>
                   <p className="mt-0.5 text-xs font-mono tabular text-text-muted">
                     {new Date(customer.updatedAt).toLocaleDateString('en', { day: 'numeric', month: 'short', year: 'numeric' })}
                   </p>
@@ -273,7 +275,7 @@ export default function NetworkBlacklist() {
         <div className="flex items-start gap-4">
           <ShieldCheck className="w-6 h-6 text-primary shrink-0 mt-1" />
           <div>
-            <CardTitle className="text-primary">Blacklist enforcement protocol</CardTitle>
+            <CardTitle className="text-primary">{tx("How it works")}</CardTitle>
             <p className="text-sm text-text-muted leading-relaxed mt-2">
               Blacklisted customers are automatically blocked during the booking creation flow.
               The Guardian system checks identity status in real-time. Future upgrade: cross-agency network sync.
@@ -286,31 +288,31 @@ export default function NetworkBlacklist() {
       <Modal
         isOpen={isReportModalOpen}
         onClose={() => setIsReportModalOpen(false)}
-        title="Flag bad actor"
-        description="Add a customer to the agency blacklist"
+        title={tx("Add a client")}
+        description={tx("Block a client")}
       >
         <form className="space-y-6" onSubmit={handleBlacklist}>
           <div className="p-4 bg-danger/10 border border-danger/20 rounded-2xl flex items-start gap-3">
             <AlertTriangle className="w-5 h-5 text-danger shrink-0 mt-0.5" />
             <p className="text-xs text-text-muted leading-relaxed">
-              This action immediately prevents the customer from making new bookings. Requires the customer to already exist in your CRM.
+              {tx("The client can no longer be booked. Past rentals stay saved.")}
             </p>
           </div>
           <div className="space-y-2">
-            <p className="eyebrow px-1">Customer ID</p>
+            <p className="eyebrow px-1">{tx("Client number")}</p>
             <div className="relative">
               <User className="absolute start-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-faint" />
               <input
                 name="customerId"
                 required
                 className={cn(inputCls, 'ps-11')}
-                placeholder="Customer UUID from CRM..."
+                placeholder={tx("Paste the client number…")}
               />
             </div>
-            <p className="px-1 text-xs text-text-faint">Find the customer ID in the Customer CRM module.</p>
+            <p className="px-1 text-xs text-text-faint">{tx("You find it on the page of the client.")}</p>
           </div>
           <div className="space-y-2">
-            <p className="eyebrow px-1">Reason for flag</p>
+            <p className="eyebrow px-1">{tx("Reason")}</p>
             <select name="reason" className={cn(inputCls, 'appearance-none')}>
               {BLACKLIST_REASONS.map(r => (
                 <option key={r} value={r}>{r.replace(/_/g, ' ')}</option>
@@ -318,7 +320,7 @@ export default function NetworkBlacklist() {
             </select>
           </div>
           <Button type="submit" variant="danger" className="w-full">
-            Flag this actor
+            {tx("Block this client")}
           </Button>
         </form>
       </Modal>

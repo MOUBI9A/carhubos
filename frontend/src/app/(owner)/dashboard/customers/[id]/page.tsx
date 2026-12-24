@@ -28,7 +28,7 @@ import { Modal } from '@/components/ui/Modal';
 import { Skeleton, SkeletonRows } from '@/components/ui/Skeleton';
 import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/badge';
-import { AgencyImage } from '@/components/ui/AgencyImage';
+import { AgencyImage, CarPhoto } from '@/components/ui/AgencyImage';
 import { useToast } from '@/lib/contexts/ToastContext';
 import api from '@/lib/api';
 import { useCustomerDetail } from './useCustomerDetail';
@@ -323,10 +323,9 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
               {customer.bookings.map((booking) => (
                 <div key={booking.id} className="flex items-center justify-between gap-4 p-4 bg-surface border border-hairline rounded-2xl hover:bg-surface-raised transition-colors group">
                   <div className="flex items-center gap-4 min-w-0">
-                    <AgencyImage
-                      slot="car"
+                    <CarPhoto
+                      src={booking.car.imageUrl}
                       alt={`${booking.car.brand} ${booking.car.model}`}
-                      ratio="3 / 2"
                       rounded="rounded-lg"
                       className="w-16 shrink-0"
                     />

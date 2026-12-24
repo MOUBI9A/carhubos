@@ -38,6 +38,7 @@ import {
   type Booking,
   type BookingStatus,
 } from './types';
+import { useTx } from '@/i18n/tx';
 
 const DAYS_TO_SHOW = 14;
 const DAY_WIDTH_REM = 12; // w-48
@@ -80,6 +81,7 @@ const inputCls =
 
 export default function BookingsScheduler() {
   const t = useTranslations('ownerPages');
+  const tx = useTx();
   const { showToast } = useToast();
 
   const [windowStart, setWindowStart] = useState(() => startOfDay(new Date()));
@@ -186,7 +188,7 @@ export default function BookingsScheduler() {
     setIsMutating(true);
     try {
       await api.patch(`/bookings/${booking.id}/status`, { status: to });
-      showToast('success', 'Status Updated', `Booking is now ${BOOKING_STATUS_STYLES[to].label}.`);
+      showToast('success', tx('Booking updated'), tx(BOOKING_STATUS_STYLES[to].label));
       if (to === 'COMPLETED') {
         setSelectedBooking(null);
         setReviewBooking(booking);
@@ -335,11 +337,11 @@ export default function BookingsScheduler() {
           <AlertTriangle className="w-8 h-8 text-danger" />
         </div>
         <div className="text-center">
-          <p className="text-base font-semibold text-foreground">Scheduler offline</p>
+          <p className="text-base font-semibold text-foreground">{tx("Connection problem")}</p>
           <p className="text-sm text-text-muted mt-2 max-w-sm">{error}</p>
         </div>
         <Button variant="outline" onClick={refetch}>
-          <RefreshCw className="w-4 h-4 me-2" /> Reconnect
+          <RefreshCw className="w-4 h-4 me-2" /> {tx("Try again")}
         </Button>
       </div>
     );
@@ -354,7 +356,7 @@ export default function BookingsScheduler() {
             {t('bookingPlanner')}
           </h1>
           <p className="mt-1.5 text-sm text-text-muted">
-            Real-time fleet deployment and availability
+            {tx("Who has which car, day by day")}
           </p>
         </div>
         <div className="flex items-center gap-3 flex-wrap">
@@ -365,7 +367,7 @@ export default function BookingsScheduler() {
             <button
               onClick={() => setWindowStart(startOfDay(new Date()))}
               className="px-3 text-xs font-medium text-foreground hover:text-primary transition-colors"
-              title="Jump to today"
+              title={tx("Today")}
             >
               {windowStart.toLocaleDateString('en-US', { day: 'numeric', month: 'short' })} — {days[DAYS_TO_SHOW - 1].toLocaleDateString('en-US', { day: 'numeric', month: 'short' })}
             </button>
@@ -375,7 +377,7 @@ export default function BookingsScheduler() {
           </div>
           <Button onClick={() => setIsCreateModalOpen(true)}>
             <Plus className="w-4 h-4 me-2" />
-            New booking
+            {tx("New booking")}
           </Button>
         </div>
       </header>
@@ -398,7 +400,7 @@ export default function BookingsScheduler() {
                 : 'bg-surface text-text-muted border-hairline hover:text-foreground',
             )}
           >
-            All active ({(data?.bookings ?? []).filter((b) => b.status !== 'CANCELLED').length})
+            {tx('All bookings')} ({(data?.bookings ?? []).filter((b) => b.status !== 'CANCELLED').length})
           </button>
           {BOOKING_STATUSES.map((s) => (
             <button
@@ -412,7 +414,7 @@ export default function BookingsScheduler() {
               )}
             >
               <span className={cn('w-1.5 h-1.5 rounded-full', BOOKING_STATUS_STYLES[s].dot)} />
-              {BOOKING_STATUS_STYLES[s].label} ({statusCounts[s]})
+              {tx(BOOKING_STATUS_STYLES[s].label)} ({statusCounts[s]})
             </button>
           ))}
         </div>
@@ -436,14 +438,14 @@ export default function BookingsScheduler() {
         <Card className="flex flex-col items-center gap-5 py-14 text-center">
           <AgencyImage slot="empty" alt="" ratio="1 / 1" rounded="rounded-2xl" className="w-20" />
           <div>
-            <p className="font-medium text-foreground">No vehicles yet</p>
+            <p className="font-medium text-foreground">{tx("No cars yet")}</p>
             <p className="mx-auto mt-1 max-w-xs text-sm text-text-muted">
-              The scheduler needs vehicles to deploy. Register your fleet first, then reservations will appear on this timeline.
+              {tx("Add your cars first. Bookings will then appear here.")}
             </p>
           </div>
           <Link href="/dashboard/fleet">
             <Button>
-              <Plus className="w-4 h-4 me-2" /> Register vehicles
+              <Plus className="w-4 h-4 me-2" /> {tx("Add cars")}
             </Button>
           </Link>
         </Card>
@@ -455,7 +457,7 @@ export default function BookingsScheduler() {
               <p className="text-sm text-text-muted">
                 No reservations yet — the timeline is clear.{' '}
                 <button onClick={() => setIsCreateModalOpen(true)} className="text-primary hover:underline font-medium">
-                  Create the first booking →
+                  {tx("Create the first booking →")}
                 </button>
               </p>
             </div>
@@ -467,7 +469,7 @@ export default function BookingsScheduler() {
               <div className="w-64 border-r border-hairline flex-shrink-0 bg-surface-raised z-10">
                 <div className="h-16 border-b border-hairline flex items-center px-6">
                   <span className="eyebrow">
-                    Fleet assets ({data!.cars.length})
+                    {tx('Cars')} ({data!.cars.length})
                   </span>
                 </div>
                 <div className="overflow-y-auto max-h-[calc(600px-4rem)]">
@@ -563,7 +565,7 @@ export default function BookingsScheduler() {
                               <div className="flex items-center gap-1 mt-1 opacity-70">
                                 <Clock className="w-2.5 h-2.5" />
                                 <span className="text-[10px]">
-                                  {style.label} • {billableDays(booking.startDate, booking.endDate)}d
+                                  {tx(style.label)} • {billableDays(booking.startDate, booking.endDate)}{tx('day').charAt(0)}
                                 </span>
                               </div>
                             </motion.div>
@@ -591,7 +593,7 @@ export default function BookingsScheduler() {
             {BOOKING_STATUSES.filter((s) => s !== 'CANCELLED').map((s) => (
               <div key={s} className="flex items-center gap-2">
                 <div className={cn('w-2 h-2 rounded-full', BOOKING_STATUS_STYLES[s].dot)} />
-                <span className="eyebrow">{BOOKING_STATUS_STYLES[s].label}</span>
+                <span className="eyebrow">{tx(BOOKING_STATUS_STYLES[s].label)}</span>
               </div>
             ))}
           </div>
@@ -602,8 +604,8 @@ export default function BookingsScheduler() {
       <Modal
         isOpen={!!selectedBooking}
         onClose={() => setSelectedBooking(null)}
-        title="Booking details"
-        description="Manage this reservation"
+        title={tx("Booking details")}
+        description={tx("Manage this reservation")}
         size="md"
       >
         {selectedBooking && (
@@ -615,7 +617,7 @@ export default function BookingsScheduler() {
                 size={56}
               />
               <div className="min-w-0">
-                <p className="eyebrow">Renter</p>
+                <p className="eyebrow">{tx("Client")}</p>
                 <h3 className="text-lg font-semibold tracking-tight text-foreground truncate">
                   {selectedBooking.customer.firstName} {selectedBooking.customer.lastName}
                 </h3>
@@ -636,7 +638,7 @@ export default function BookingsScheduler() {
                 rounded="rounded-lg"
               />
               <div className="min-w-0">
-                <p className="eyebrow">Vehicle</p>
+                <p className="eyebrow">{tx("Car")}</p>
                 <p className="text-sm font-medium text-foreground truncate">
                   {selectedBooking.car.brand} {selectedBooking.car.model}
                 </p>
@@ -645,7 +647,7 @@ export default function BookingsScheduler() {
 
             <div className="grid grid-cols-2 gap-4">
               <div className="p-4 bg-surface border border-hairline rounded-2xl">
-                <p className="eyebrow mb-1">Period</p>
+                <p className="eyebrow mb-1">{tx("Period")}</p>
                 <p className="text-sm font-medium text-foreground">
                   {formatDateLong(selectedBooking.startDate)} → {formatDateLong(selectedBooking.endDate)}
                 </p>
@@ -654,14 +656,14 @@ export default function BookingsScheduler() {
                 </p>
               </div>
               <div className="p-4 bg-surface border border-hairline rounded-2xl">
-                <p className="eyebrow mb-1.5">Status</p>
+                <p className="eyebrow mb-1.5">{tx("Status")}</p>
                 <Badge variant={STATUS_BADGE_VARIANT[selectedBooking.status]}>
                   <span className={cn('me-1 w-1.5 h-1.5 rounded-full', BOOKING_STATUS_STYLES[selectedBooking.status].dot)} />
-                  {BOOKING_STATUS_STYLES[selectedBooking.status].label}
+                  {tx(BOOKING_STATUS_STYLES[selectedBooking.status].label)}
                 </Badge>
               </div>
               <div className="p-4 bg-surface border border-hairline rounded-2xl">
-                <p className="eyebrow mb-1">Total price</p>
+                <p className="eyebrow mb-1">{tx("Total price")}</p>
                 <p className="text-sm font-semibold text-foreground">
                   <span className="font-mono tabular">{selectedBooking.totalPrice.toLocaleString()}</span>{' '}
                   <span className="text-xs font-normal text-text-faint">MAD</span>
@@ -669,7 +671,7 @@ export default function BookingsScheduler() {
               </div>
               <div className="p-4 bg-surface border border-hairline rounded-2xl">
                 <p className="eyebrow mb-1.5 flex items-center gap-1">
-                  <Wallet className="w-3 h-3" /> Deposit
+                  <Wallet className="w-3 h-3" /> {tx("Deposit")}
                 </p>
                 <Badge variant={DEPOSIT_BADGE_VARIANT[selectedBooking.depositStatus] ?? 'outline'}>
                   <span className={cn('me-1 w-1.5 h-1.5 rounded-full', DEPOSIT_DOT[selectedBooking.depositStatus] ?? DEPOSIT_DOT.PENDING)} />
@@ -681,7 +683,7 @@ export default function BookingsScheduler() {
 
             {/* Deposit lifecycle */}
             <div className="space-y-3">
-              <p className="eyebrow px-1">Security deposit</p>
+              <p className="eyebrow px-1">{tx("Deposit")}</p>
               {selectedBooking.depositStatus === 'PENDING' && selectedBooking.depositAmount <= 0 && (
                 <div className="flex gap-2">
                   <input
@@ -694,7 +696,7 @@ export default function BookingsScheduler() {
                     className={cn(inputCls, 'flex-1')}
                   />
                   <Button disabled={isMutating} onClick={() => handleCaptureDeposit(selectedBooking)}>
-                    Capture
+                    {tx("Take deposit")}
                   </Button>
                 </div>
               )}
@@ -716,7 +718,7 @@ export default function BookingsScheduler() {
                       disabled={isMutating}
                       onClick={() => handleDepositAction(selectedBooking, 'RETURN')}
                     >
-                      Return deposit
+                      {tx("Return deposit")}
                     </Button>
                     <Button
                       variant="danger"
@@ -724,7 +726,7 @@ export default function BookingsScheduler() {
                       disabled={isMutating}
                       onClick={() => handleDepositAction(selectedBooking, 'CLAIM')}
                     >
-                      Claim deposit
+                      {tx("Keep deposit")}
                     </Button>
                   </div>
                   <input
@@ -743,7 +745,7 @@ export default function BookingsScheduler() {
             {/* Lifecycle actions */}
             {BOOKING_TRANSITIONS[selectedBooking.status].length > 0 && (
               <div className="space-y-3">
-                <p className="eyebrow px-1">Lifecycle actions</p>
+                <p className="eyebrow px-1">{tx("Next step")}</p>
                 <div className="flex gap-3">
                   {BOOKING_TRANSITIONS[selectedBooking.status].map((action) => (
                     <Button
@@ -753,7 +755,7 @@ export default function BookingsScheduler() {
                       disabled={isMutating}
                       onClick={() => handleStatusChange(selectedBooking, action.to)}
                     >
-                      {action.label}
+                      {tx(action.label)}
                     </Button>
                   ))}
                 </div>
@@ -762,7 +764,7 @@ export default function BookingsScheduler() {
 
             <div className="flex gap-3 pt-2">
               <Button variant="outline" className="flex-1" onClick={() => setSelectedBooking(null)}>
-                Close
+                {tx("Close")}
               </Button>
               <Button
                 className="flex-1"
@@ -770,11 +772,11 @@ export default function BookingsScheduler() {
                 disabled={isDownloading}
               >
                 {isDownloading ? (
-                  <span className="animate-pulse">Preparing PDF…</span>
+                  <span className="animate-pulse">{tx("Preparing PDF…")}</span>
                 ) : (
                   <>
                     <Download className="w-4 h-4 me-2" />
-                    Download contract
+                    {tx("Download contract")}
                   </>
                 )}
               </Button>
@@ -787,13 +789,13 @@ export default function BookingsScheduler() {
       <Modal
         isOpen={isCreateModalOpen}
         onClose={closeCreateModal}
-        title="New booking"
-        description="Place a reservation on the schedule"
+        title={tx("New booking")}
+        description={tx("Add a booking to the planner")}
       >
         <form onSubmit={handleCreateBooking} className="space-y-6">
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">Customer *</p>
+              <p className="eyebrow px-1">{tx("Client *")}</p>
               <select
                 required
                 value={form.customerId}
@@ -811,14 +813,14 @@ export default function BookingsScheduler() {
               </select>
             </div>
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">Vehicle *</p>
+              <p className="eyebrow px-1">{tx("Car *")}</p>
               <select
                 required
                 value={form.carId}
                 onChange={(e) => setForm((f) => ({ ...f, carId: e.target.value }))}
                 className={cn(inputCls, 'appearance-none')}
               >
-                <option value="">Select vehicle...</option>
+                <option value="">{tx("Choose a car...")}</option>
                 {data?.cars
                   .filter((c) => c.status === 'AVAILABLE')
                   .map((c) => (
@@ -829,7 +831,7 @@ export default function BookingsScheduler() {
               </select>
             </div>
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">Start date *</p>
+              <p className="eyebrow px-1">{tx("Start date *")}</p>
               <input
                 type="date"
                 required
@@ -840,7 +842,7 @@ export default function BookingsScheduler() {
               />
             </div>
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">Return date *</p>
+              <p className="eyebrow px-1">{tx("Return date *")}</p>
               <input
                 type="date"
                 required
@@ -854,7 +856,7 @@ export default function BookingsScheduler() {
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">Security deposit (MAD)</p>
+              <p className="eyebrow px-1">{tx("Deposit (MAD)")}</p>
               <input
                 type="number"
                 min="0"
@@ -866,23 +868,23 @@ export default function BookingsScheduler() {
               />
             </div>
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">Deposit method</p>
+              <p className="eyebrow px-1">{tx("Deposit method")}</p>
               <select
                 value={form.depositMethod}
                 onChange={(e) => setForm((f) => ({ ...f, depositMethod: e.target.value }))}
                 className={cn(inputCls, 'appearance-none')}
               >
-                <option value="CASH">Cash</option>
-                <option value="TRANSFER">Transfer</option>
-                <option value="CHEQUE">Cheque</option>
-                <option value="CARD">Card</option>
+                <option value="CASH">{tx("Cash")}</option>
+                <option value="TRANSFER">{tx("Transfer")}</option>
+                <option value="CHEQUE">{tx("Cheque")}</option>
+                <option value="CARD">{tx("Card")}</option>
               </select>
             </div>
           </div>
 
           <div className="p-6 rounded-3xl flex items-center justify-between bg-surface border border-hairline">
             <div>
-              <p className="eyebrow mb-1">Estimated total</p>
+              <p className="eyebrow mb-1">{tx("Estimated total")}</p>
               <p className="text-3xl font-semibold tracking-tight text-foreground">
                 <span className="font-mono tabular">{estimatedTotal > 0 ? estimatedTotal.toLocaleString() : '—'}</span>{' '}
                 <span className="text-sm font-normal text-text-faint">MAD</span>
@@ -895,18 +897,18 @@ export default function BookingsScheduler() {
                     <span className="font-mono tabular">{estimatedDays}</span> day{estimatedDays !== 1 ? 's' : ''} × <span className="font-mono tabular">{selectedFormCar.pricePerDay.toLocaleString()}</span> MAD
                   </p>
                   <span className="mt-1.5 inline-flex items-center gap-1 text-xs text-success">
-                    <span className="w-1.5 h-1.5 rounded-full bg-success" /> Live estimate
+                    <span className="w-1.5 h-1.5 rounded-full bg-success" /> {tx("Live estimate")}
                   </span>
                 </>
               ) : (
-                <p className="text-xs text-text-faint">Select vehicle and dates</p>
+                <p className="text-xs text-text-faint">{tx("Choose a car and dates")}</p>
               )}
             </div>
           </div>
 
           <div className="flex gap-4">
             <Button type="button" variant="outline" className="flex-1 py-4" onClick={closeCreateModal} disabled={isMutating}>
-              Cancel
+              {tx("Cancel")}
             </Button>
             <Button type="submit" className="flex-1 py-4" isLoading={isMutating}>
               {isMutating ? 'Booking...' : 'Confirm booking'}
@@ -919,8 +921,8 @@ export default function BookingsScheduler() {
       <Modal
         isOpen={!!reviewBooking}
         onClose={() => setReviewBooking(null)}
-        title="Leave a renter review"
-        description="Rate this completed rental for the trust network"
+        title={tx("Review this client")}
+        description={tx("Your rating helps other agencies")}
       >
         {reviewBooking && (
           <form onSubmit={handleSubmitReview} className="space-y-5">
@@ -939,7 +941,7 @@ export default function BookingsScheduler() {
               </div>
             </div>
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">Rating (1–5)</p>
+              <p className="eyebrow px-1">{tx("Rating (1–5)")}</p>
               <select
                 value={reviewRating}
                 onChange={(e) => setReviewRating(Number(e.target.value))}
@@ -951,20 +953,20 @@ export default function BookingsScheduler() {
               </select>
             </div>
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">Comment (optional)</p>
+              <p className="eyebrow px-1">{tx("Comment (optional)")}</p>
               <textarea
                 value={reviewComment}
                 onChange={(e) => setReviewComment(e.target.value)}
                 className={cn(inputCls, 'min-h-[90px]')}
-                placeholder="How did the rental go?"
+                placeholder={tx("How did the rental go?")}
               />
             </div>
             <div className="flex gap-3">
               <Button type="button" variant="outline" className="flex-1" onClick={() => setReviewBooking(null)}>
-                Skip
+                {tx("Skip")}
               </Button>
               <Button type="submit" className="flex-1" disabled={isMutating}>
-                Submit review
+                {tx("Send review")}
               </Button>
             </div>
           </form>

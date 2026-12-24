@@ -55,14 +55,15 @@ import {
   type CarDocument,
   type CarStatus,
 } from '../types';
+import { useTx } from '@/i18n/tx';
 
 type TabId = 'overview' | 'guardian' | 'maintenance' | 'analytics';
 
 const TABS: Array<{ id: TabId; label: string; icon: React.ElementType }> = [
   { id: 'overview', label: 'Overview', icon: History },
-  { id: 'guardian', label: 'Guardian', icon: ShieldCheck },
-  { id: 'maintenance', label: 'Mechanical', icon: Wrench },
-  { id: 'analytics', label: 'Financial', icon: TrendingUp },
+  { id: 'guardian', label: 'Papers', icon: ShieldCheck },
+  { id: 'maintenance', label: 'Repairs', icon: Wrench },
+  { id: 'analytics', label: 'Money', icon: TrendingUp },
 ];
 
 const BOOKING_STATUS_STYLES: Record<string, string> = {
@@ -79,6 +80,7 @@ const inputCls =
 
 export default function CarProfile({ params }: { params: Promise<{ id: string }> }) {
   const t = useTranslations('ownerPages');
+  const tx = useTx();
   const { id } = use(params);
   const router = useRouter();
   const { showToast } = useToast();
@@ -305,17 +307,17 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
           <AlertTriangle className="w-8 h-8 text-danger" />
         </div>
         <div className="text-center">
-          <p className="text-base font-semibold tracking-tight text-foreground">Asset unreachable</p>
+          <p className="text-base font-semibold tracking-tight text-foreground">{tx("This car could not be loaded")}</p>
           <p className="mt-2 max-w-sm text-sm text-text-muted">{error || 'Vehicle not found'}</p>
         </div>
         <div className="flex gap-3">
           <Link href="/dashboard/fleet">
             <Button variant="outline">
-              <ChevronLeft className="w-4 h-4 me-2" /> Back to fleet
+              <ChevronLeft className="w-4 h-4 me-2" /> {tx("Back to fleet")}
             </Button>
           </Link>
           <Button onClick={refetch}>
-            <RefreshCw className="w-4 h-4 me-2" /> Retry
+            <RefreshCw className="w-4 h-4 me-2" /> {tx("Try again")}
           </Button>
         </div>
       </div>
@@ -334,20 +336,20 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <Link href="/dashboard/fleet" className="group flex w-fit items-center gap-2 text-text-muted transition-colors hover:text-foreground">
           <ChevronLeft className="w-4 h-4 transition-transform group-hover:-translate-x-1" />
-          <span className="eyebrow">Fleet assets</span>
+          <span className="eyebrow">{tx("Fleet")}</span>
         </Link>
         <div className="flex gap-3 flex-wrap">
           <Button variant="ghost" size="sm" onClick={() => setIsDeleteModalOpen(true)}>
             <Trash2 className="w-4 h-4 me-2 text-danger" />
-            <span className="text-danger">Decommission</span>
+            <span className="text-danger">{tx("Remove car")}</span>
           </Button>
           <Button variant="outline" size="sm" onClick={() => setIsStatusModalOpen(true)}>
             <Zap className="w-4 h-4 me-2" />
-            Set status
+            {tx("Change status")}
           </Button>
           <Button size="sm" onClick={() => setIsMaintenanceModalOpen(true)}>
             <Plus className="w-4 h-4 me-2" />
-            Log maintenance
+            {tx("Add repair")}
           </Button>
         </div>
       </div>
@@ -379,7 +381,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                   <span className={cn('w-1.5 h-1.5 rounded-full', statusStyle.dot)} />
                   {car.status.replace(/_/g, ' ').toLowerCase()}
                 </span>
-                {score === 100 && <TrustSeal size={30} label="Fully compliant" />}
+                {score === 100 && <TrustSeal size={30} label={tx("All papers valid")} />}
               </div>
               <p className="text-sm text-text-muted">
                 <span className="font-mono tabular">{car.licensePlate}</span>
@@ -391,13 +393,13 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
             </div>
             <div className="flex gap-10">
               <div>
-                <p className="eyebrow">Net ROI</p>
+                <p className="eyebrow">{tx("Margin after repairs")}</p>
                 <p className={cn('mt-1 text-2xl font-semibold tracking-tight font-mono tabular', car.currentRoi >= 0 ? 'text-success' : 'text-danger')}>
                   {car.currentRoi >= 0 ? '+' : ''}{car.currentRoi.toFixed(1)}%
                 </p>
               </div>
               <div>
-                <p className="eyebrow">Verified revenue</p>
+                <p className="eyebrow">{tx("Money received")}</p>
                 <p className="mt-1 text-2xl font-semibold tracking-tight text-foreground">
                   <span className="font-mono tabular metal-text">{car.financials.totalRevenue.toLocaleString()}</span>
                   <span className="ms-1.5 text-sm font-normal text-text-faint">MAD</span>
@@ -420,7 +422,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
             )}
           >
             <tab.icon className="w-4 h-4" />
-            {tab.label}
+            {tx(tab.label)}
             {tab.id === 'guardian' && car.documents.some((d) => d.status !== 'VALID') && (
               <span className="w-1.5 h-1.5 rounded-full bg-danger" />
             )}
@@ -438,14 +440,14 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
           <>
             <div className="lg:col-span-2 space-y-6">
               <CardHeader className="px-0">
-                <CardTitle>Rental history</CardTitle>
+                <CardTitle>{tx("Rental history")}</CardTitle>
                 <CardDescription>{car.bookings.length} recent session{car.bookings.length !== 1 ? 's' : ''}</CardDescription>
               </CardHeader>
               {car.bookings.length === 0 ? (
                 <EmptyState
                   icon={CalendarDays}
-                  title="No rentals yet"
-                  description="This asset has no booking history. Sessions will appear here once the vehicle is reserved."
+                  title={tx("No rentals yet")}
+                  description={tx("Rentals of this car will show here.")}
                 />
               ) : (
                 <div className="space-y-4">
@@ -485,7 +487,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
             </div>
             <div className="space-y-6">
               <Card>
-                <CardTitle className="mb-4">Compliance score</CardTitle>
+                <CardTitle className="mb-4">{tx("Car papers")}</CardTitle>
                 <div className="relative w-32 h-32 mx-auto">
                   {/* Decorative gauge — the score is announced via the visible text below. */}
                   <svg className="w-full h-full -rotate-90" viewBox="0 0 36 36" aria-hidden="true">
@@ -504,7 +506,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                   </svg>
                   <div className="absolute inset-0 flex flex-col items-center justify-center">
                     <span className="text-3xl font-semibold tracking-tight text-foreground font-mono tabular">{score}</span>
-                    <span className="eyebrow">Integrity</span>
+                    <span className="eyebrow">{tx("valid")}</span>
                   </div>
                 </div>
                 <p className="mt-6 text-center text-xs text-text-muted">
@@ -514,18 +516,18 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                 </p>
               </Card>
               <Card>
-                <CardTitle className="mb-5">Asset specs</CardTitle>
+                <CardTitle className="mb-5">{tx("About this car")}</CardTitle>
                 <div className="space-y-4">
                   {[
-                    { icon: Fuel, label: 'Fuel type', value: car.fuelType },
+                    { icon: Fuel, label: 'Fuel', value: car.fuelType },
                     { icon: Cog, label: 'Gearbox', value: car.gearbox },
-                    { icon: Gauge, label: 'Odometer', value: `${car.mileage.toLocaleString()} km` },
-                    { icon: DollarSign, label: 'Daily rate', value: `${car.pricePerDay.toLocaleString()} MAD` },
+                    { icon: Gauge, label: 'Mileage', value: `${car.mileage.toLocaleString()} km` },
+                    { icon: DollarSign, label: 'Price per day', value: `${car.pricePerDay.toLocaleString()} MAD` },
                   ].map((spec) => (
                     <div key={spec.label} className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
                         <spec.icon className="w-4 h-4 text-text-faint" />
-                        <span className="eyebrow">{spec.label}</span>
+                        <span className="eyebrow">{tx(spec.label)}</span>
                       </div>
                       <span className="text-sm font-medium text-foreground font-mono tabular">{spec.value}</span>
                     </div>
@@ -541,22 +543,22 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
           <div className="lg:col-span-3 space-y-6">
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle>Compliance vault</CardTitle>
-                <CardDescription className="mt-1">Legal documents with live expiry tracking</CardDescription>
+                <CardTitle>{tx("Car papers")}</CardTitle>
+                <CardDescription className="mt-1">{tx("With the date each paper ends")}</CardDescription>
               </div>
               <Button size="sm" onClick={() => setIsDocModalOpen(true)}>
                 <Plus className="w-4 h-4 me-2" />
-                Register document
+                {tx("Add paper")}
               </Button>
             </div>
             {car.documents.length === 0 ? (
               <EmptyState
                 icon={ShieldCheck}
-                title="No documents tracked"
-                description="Register insurance, carte grise, technical inspection and vignette to activate Guardian hard-lock protection."
+                title={tx("No papers yet")}
+                description={tx("Add insurance, registration, inspection and tax sticker. A car with expired papers cannot be booked.")}
                 action={
                   <Button size="sm" onClick={() => setIsDocModalOpen(true)}>
-                    <Plus className="w-4 h-4 me-2" /> Register first document
+                    <Plus className="w-4 h-4 me-2" /> {tx("Add the first paper")}
                   </Button>
                 }
               />
@@ -604,17 +606,17 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                           )}
                           <Button variant="ghost" size="sm" onClick={() => setRenewingDoc(doc)}>
                             <RefreshCw className="w-3.5 h-3.5 me-1.5" />
-                            Renew
+                            {tx("Renew")}
                           </Button>
                         </div>
                       </div>
                       <h3 className="font-semibold tracking-tight text-foreground">{formatDocType(doc.type)}</h3>
                       <p className="mt-1 text-xs text-text-faint">
-                        Expires <span className="font-mono tabular">{formatDate(doc.expiryDate)}</span>{doc.isMandatory ? ' · Mandatory' : ''}
+                        {tx("Ends on")} <span className="font-mono tabular">{formatDate(doc.expiryDate)}</span>{doc.isMandatory ? ' · Mandatory' : ''}
                       </p>
                       <div className="mt-4 flex items-end justify-between">
                         <div>
-                          <p className="eyebrow">Live timer</p>
+                          <p className="eyebrow">{tx("Time left")}</p>
                           <p className={cn(
                             'mt-0.5 text-lg font-semibold font-mono tabular',
                             HEALTH_STYLES[docHealth].text,
@@ -638,11 +640,11 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
             {car.maintenance.length === 0 ? (
               <EmptyState
                 icon={Wrench}
-                title="No mechanical history"
-                description="Workshop interventions will appear here. Logging maintenance keeps the ROI engine accurate."
+                title={tx("No repairs yet")}
+                description={tx("Repairs will show here. Adding them keeps the margin correct.")}
                 action={
                   <Button size="sm" onClick={() => setIsMaintenanceModalOpen(true)}>
-                    <Plus className="w-4 h-4 me-2" /> Log first intervention
+                    <Plus className="w-4 h-4 me-2" /> {tx("Add the first repair")}
                   </Button>
                 }
               />
@@ -652,11 +654,11 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                   <table className="w-full text-start text-sm">
                     <thead className="bg-surface-raised border-b border-hairline">
                       <tr>
-                        <th className="px-6 py-3 eyebrow">Date</th>
-                        <th className="px-6 py-3 eyebrow">Intervention</th>
-                        <th className="px-6 py-3 eyebrow">Garage</th>
+                        <th className="px-6 py-3 eyebrow">{tx("Date")}</th>
+                        <th className="px-6 py-3 eyebrow">{tx("Repair")}</th>
+                        <th className="px-6 py-3 eyebrow">{tx("Garage")}</th>
                         <th className="px-6 py-3 eyebrow">Cost</th>
-                        <th className="px-6 py-3 eyebrow text-end">Status</th>
+                        <th className="px-6 py-3 eyebrow text-end">{tx("Status")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-hairline">
@@ -706,10 +708,10 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                   <Clock className="w-6 h-6 text-text-muted" />
                 </div>
                 <div>
-                  <CardTitle>Next service predictor</CardTitle>
+                  <CardTitle>{tx("Next service")}</CardTitle>
                   <p className="mt-1 text-xs leading-relaxed text-text-muted">
                     {car.nextServiceKm !== null ? (
-                      <>Predictive maintenance scheduled at <span className="font-medium text-foreground font-mono tabular">{car.nextServiceKm.toLocaleString()} km</span>.</>
+                      <>{tx("Planned at")} <span className="font-medium text-foreground font-mono tabular">{car.nextServiceKm.toLocaleString()} km</span>.</>
                     ) : (
                       'No service threshold configured for this asset.'
                     )}
@@ -740,28 +742,28 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
             <Card className="flex flex-col justify-between">
               <CardHeader className="p-0">
                 <div>
-                  <CardTitle>Verified cash flow</CardTitle>
-                  <CardDescription>Real payments only — no quoted prices</CardDescription>
+                  <CardTitle>{tx("Money in and out")}</CardTitle>
+                  <CardDescription>{tx("Only payments that were received")}</CardDescription>
                 </div>
               </CardHeader>
               <div className="grid grid-cols-1 gap-4 mt-8">
                 <div className="flex items-center justify-between rounded-2xl border border-hairline bg-surface-raised p-5">
                   <div>
-                    <p className="eyebrow">Verified revenue</p>
+                    <p className="eyebrow">{tx("Money received")}</p>
                     <p className="mt-1 text-2xl font-semibold tracking-tight text-foreground"><span className="font-mono tabular">{car.financials.totalRevenue.toLocaleString()}</span> <span className="text-sm font-normal text-text-faint">MAD</span></p>
                   </div>
                   <TrendingUp className="w-6 h-6 text-text-faint" />
                 </div>
                 <div className="flex items-center justify-between rounded-2xl border border-hairline bg-surface-raised p-5">
                   <div>
-                    <p className="eyebrow">Maintenance spend</p>
+                    <p className="eyebrow">{tx("Repair costs")}</p>
                     <p className="mt-1 text-2xl font-semibold tracking-tight text-foreground"><span className="font-mono tabular">{car.financials.totalMaintenanceCost.toLocaleString()}</span> <span className="text-sm font-normal text-text-faint">MAD</span></p>
                   </div>
                   <Wrench className="w-6 h-6 text-text-faint" />
                 </div>
                 <div className="flex items-center justify-between rounded-2xl border border-hairline bg-surface-raised p-5">
                   <div>
-                    <p className="eyebrow">Net position</p>
+                    <p className="eyebrow">{tx("Left after repairs")}</p>
                     <p className={cn('mt-1 text-2xl font-semibold tracking-tight', car.financials.netProfit >= 0 ? 'text-success' : 'text-danger')}>
                       <span className="font-mono tabular">{car.financials.netProfit >= 0 ? '+' : ''}{car.financials.netProfit.toLocaleString()}</span> <span className="text-sm font-normal text-text-faint">MAD</span>
                     </p>
@@ -774,8 +776,8 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
             <Card>
               <CardHeader className="p-0 mb-8">
                 <div>
-                  <CardTitle>Asset intelligence</CardTitle>
-                  <CardDescription>ROI engine classification</CardDescription>
+                  <CardTitle>{tx("How this car performs")}</CardTitle>
+                  <CardDescription>{tx("What is left after repairs")}</CardDescription>
                 </div>
               </CardHeader>
               <div className="space-y-8">
@@ -798,7 +800,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                 </div>
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="eyebrow">ROI score</span>
+                    <span className="eyebrow">{tx("Margin")}</span>
                     <span className={cn('text-xs font-medium font-mono tabular', car.currentRoi >= 0 ? 'text-success' : 'text-danger')}>
                       {car.currentRoi >= 0 ? '+' : ''}{car.currentRoi.toFixed(1)}%
                     </span>
@@ -823,42 +825,42 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
       <Modal
         isOpen={isMaintenanceModalOpen}
         onClose={() => setIsMaintenanceModalOpen(false)}
-        title="Record mechanical intervention"
-        description="Sync workshop bill to asset ledger"
+        title={tx("Add a repair")}
+        description={tx("The cost is added to this car")}
       >
         <form onSubmit={handleLogMaintenance} className="space-y-6">
           <div className="space-y-1.5">
-            <p className="eyebrow px-1">Intervention type</p>
+            <p className="eyebrow px-1">{tx("Type of repair")}</p>
             <select name="type" className={cn(inputCls, 'appearance-none')}>
               {MAINTENANCE_TYPES.map((t) => (
-                <option key={t.value} value={t.value}>{t.label}</option>
+                <option key={t.value} value={t.value}>{tx(t.label)}</option>
               ))}
             </select>
           </div>
           <div className="space-y-1.5">
-            <p className="eyebrow px-1">Description *</p>
+            <p className="eyebrow px-1">{tx("Description *")}</p>
             <input name="description" required placeholder="e.g. Full synthetic oil change + filter" className={inputCls} />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">Cost (MAD) *</p>
+              <p className="eyebrow px-1">{tx("Cost (MAD) *")}</p>
               <div className="relative">
                 <DollarSign className="absolute start-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-faint pointer-events-none" />
                 <input name="cost" type="number" min={0} step="0.01" required placeholder="0.00" className={cn(inputCls, 'ps-11')} />
               </div>
             </div>
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">Odometer (km)</p>
+              <p className="eyebrow px-1">{tx("Mileage (km)")}</p>
               <input name="mileage" type="number" min={0} placeholder={car.mileage.toLocaleString()} className={inputCls} />
             </div>
           </div>
           <div className="space-y-1.5">
-            <p className="eyebrow px-1">Garage</p>
-            <input name="garage" placeholder="Workshop name" className={inputCls} />
+            <p className="eyebrow px-1">{tx("Garage")}</p>
+            <input name="garage" placeholder={tx("Garage name")} className={inputCls} />
           </div>
           <div className="flex gap-4">
             <Button type="button" variant="outline" className="flex-1" onClick={() => setIsMaintenanceModalOpen(false)} disabled={isMutating}>
-              Cancel
+              {tx("Cancel")}
             </Button>
             <Button type="submit" className="flex-1" isLoading={isMutating}>
               {isMutating ? 'Syncing...' : 'Sync mechanical data'}
@@ -871,8 +873,8 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
       <Modal
         isOpen={isStatusModalOpen}
         onClose={() => setIsStatusModalOpen(false)}
-        title="Asset status control"
-        description="Manually override vehicle availability"
+        title={tx("Change the status")}
+        description={tx("Choose if this car can be rented")}
       >
         <div className="grid grid-cols-2 gap-4">
           {CAR_STATUSES.map((status) => {
@@ -903,12 +905,12 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
       <Modal
         isOpen={isDocModalOpen}
         onClose={closeDocModal}
-        title="Register document"
-        description="Track a legal document in the Guardian vault"
+        title={tx("Add paper")}
+        description={tx("Add a paper and its end date")}
       >
         <form onSubmit={handleAddDocument} className="space-y-6">
           <div className="space-y-1.5">
-            <p className="eyebrow px-1">Document type</p>
+            <p className="eyebrow px-1">{tx("Type of paper")}</p>
             <select name="type" className={cn(inputCls, 'appearance-none')}>
               {DOC_TYPES.map((t) => (
                 <option key={t} value={t}>{formatDocType(t)}</option>
@@ -917,11 +919,11 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">Issue date</p>
+              <p className="eyebrow px-1">{tx("Start date")}</p>
               <input name="issueDate" type="date" className={inputCls} />
             </div>
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">Expiry date *</p>
+              <p className="eyebrow px-1">{tx("End date *")}</p>
               <input name="expiryDate" type="date" required className={inputCls} />
             </div>
           </div>
@@ -933,7 +935,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
           />
           <div className="flex gap-4">
             <Button type="button" variant="outline" className="flex-1" onClick={closeDocModal} disabled={isMutating}>
-              Cancel
+              {tx("Cancel")}
             </Button>
             <Button type="submit" className="flex-1" isLoading={isMutating}>
               {isMutating ? 'Registering...' : 'Activate tracking'}
@@ -946,17 +948,17 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
       <Modal
         isOpen={renewingDoc !== null}
         onClose={closeRenewModal}
-        title="Renew document"
+        title={tx("Renew the paper")}
         description={renewingDoc ? `Extend ${formatDocType(renewingDoc.type)} compliance window` : ''}
       >
         {renewingDoc && (
           <form onSubmit={handleRenewDocument} className="space-y-6">
             <div className="p-4 rounded-2xl border border-hairline bg-surface-raised">
-              <p className="eyebrow">Current expiry</p>
+              <p className="eyebrow">{tx("Ends now on")}</p>
               <p className="mt-1 text-sm font-medium text-foreground font-mono tabular">{formatDate(renewingDoc.expiryDate)}</p>
             </div>
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">New expiry date *</p>
+              <p className="eyebrow px-1">{tx("New end date *")}</p>
               <input name="expiryDate" type="date" required className={inputCls} />
             </div>
             <VaultFileAttachment
@@ -967,7 +969,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
             />
             <div className="flex gap-4">
               <Button type="button" variant="outline" className="flex-1" onClick={closeRenewModal} disabled={isMutating}>
-                Cancel
+                {tx("Cancel")}
               </Button>
               <Button type="submit" className="flex-1" isLoading={isMutating}>
                 {isMutating ? 'Renewing...' : 'Confirm renewal'}
@@ -981,8 +983,8 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
       <Modal
         isOpen={isDeleteModalOpen}
         onClose={() => setIsDeleteModalOpen(false)}
-        title="Decommission asset"
-        description="This action is permanent"
+        title={tx("Remove this car")}
+        description={tx("This cannot be undone")}
         size="sm"
       >
         <div className="space-y-6">
@@ -995,7 +997,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
           </div>
           <div className="flex gap-4">
             <Button type="button" variant="outline" className="flex-1" onClick={() => setIsDeleteModalOpen(false)} disabled={isMutating}>
-              Keep asset
+              {tx("Keep the car")}
             </Button>
             <Button type="button" variant="danger" className="flex-1" onClick={handleDelete} isLoading={isMutating}>
               <Trash2 className="w-4 h-4 me-2" />

@@ -105,7 +105,7 @@ export class CustomersService {
           orderBy: { createdAt: 'desc' },
           include: {
             car: {
-              select: { id: true, brand: true, model: true, licensePlate: true },
+              select: { id: true, brand: true, model: true, licensePlate: true, imageUrl: true },
             },
           },
         },

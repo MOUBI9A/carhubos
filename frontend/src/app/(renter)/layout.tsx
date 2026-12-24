@@ -45,7 +45,7 @@ export default function RenterLayout({ children }: { children: React.ReactNode }
         <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
           <Link href="/portal" className="flex items-center gap-2">
             <h1 className="text-xl font-semibold tracking-tight text-foreground">
-              {tc('brand')}<span className="text-text-faint">OS</span>
+              {tc('brand')}
             </h1>
             <Badge variant="outline" className="text-[10px]">{tc('portal')}</Badge>
           </Link>

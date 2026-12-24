@@ -22,6 +22,7 @@ import { cn } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
 import api from '@/lib/api';
 import { useToast } from '@/lib/contexts/ToastContext';
+import { useTx } from '@/i18n/tx';
 
 interface SearchResults {
   cars: Array<{
@@ -69,7 +70,7 @@ const BOOKING_STATUS_COLOR: Record<string, string> = {
 };
 
 const CATEGORIES = [
-  { id: 'all', label: 'All results' },
+  { id: 'all', label: 'All' },
   { id: 'cars', label: 'Fleet' },
   { id: 'customers', label: 'Clients' },
   { id: 'bookings', label: 'Bookings' },
@@ -77,6 +78,7 @@ const CATEGORIES = [
 
 export default function SearchPage() {
   const t = useTranslations('ownerPages');
+  const tx = useTx();
   const router = useRouter();
   const { showToast } = useToast();
   const [activeCategory, setActiveCategory] = useState('all');
@@ -171,7 +173,7 @@ export default function SearchPage() {
                 : 'bg-surface text-text-muted border-hairline hover:text-foreground'
             )}
           >
-            {cat.label}
+            {tx(cat.label)}
           </button>
         ))}
       </div>

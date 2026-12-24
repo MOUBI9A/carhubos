@@ -19,13 +19,14 @@ import {
 import { cn } from '@/lib/utils';
 import { useFormat } from '@/lib/useFormat';
 import { useBilling, type BillingSnapshot } from './useBilling';
+import { useTx } from '@/i18n/tx';
 
 const STATUS_STYLES: Record<string, { chip: string; label: string }> = {
   TRIAL: { chip: 'text-info bg-info/10 border-info/20', label: 'Trial' },
   ACTIVE: { chip: 'text-success bg-success/10 border-success/20', label: 'Active' },
-  PAST_DUE: { chip: 'text-warning bg-warning/10 border-warning/20', label: 'Past Due' },
-  SUSPENDED: { chip: 'text-danger bg-danger/10 border-danger/20', label: 'Suspended' },
-  CANCELED: { chip: 'text-text-faint bg-surface border-hairline', label: 'Canceled' },
+  PAST_DUE: { chip: 'text-warning bg-warning/10 border-warning/20', label: 'Payment late' },
+  SUSPENDED: { chip: 'text-danger bg-danger/10 border-danger/20', label: 'Paused' },
+  CANCELED: { chip: 'text-text-faint bg-surface border-hairline', label: 'Cancelled' },
 };
 
 const INVOICE_STYLES: Record<string, string> = {
@@ -53,6 +54,7 @@ function daysLeft(iso: string | null): number | null {
 
 export default function BillingPage() {
   const t = useTranslations('ownerPages');
+  const tx = useTx();
   const { data, isLoading, error, refetch } = useBilling();
 
   return (
@@ -78,7 +80,7 @@ export default function BillingPage() {
             </div>
             <p className="text-xs font-medium text-text-muted max-w-xs">{error}</p>
             <Button variant="outline" size="sm" onClick={refetch}>
-              <RefreshCw className="w-3.5 h-3.5 me-2" /> Retry
+              <RefreshCw className="w-3.5 h-3.5 me-2" /> {tx("Try again")}
             </Button>
           </div>
         </Card>
@@ -90,6 +92,7 @@ export default function BillingPage() {
 }
 
 function BillingBody({ data }: { data: BillingSnapshot }) {
+  const tx = useTx();
   const { money: fmtMoney, date: fmtDate } = useFormat();
   const status = STATUS_STYLES[data.status] ?? STATUS_STYLES.ACTIVE;
   const trial = daysLeft(data.trialEndsAt);
@@ -113,9 +116,9 @@ function BillingBody({ data }: { data: BillingSnapshot }) {
         <Card className="lg:col-span-1">
           <CardHeader className="items-start">
             <div className="flex items-center justify-between w-full">
-              <CardTitle>Current plan</CardTitle>
+              <CardTitle>{tx("Your plan")}</CardTitle>
               <span className={cn('inline-flex items-center rounded-full border px-3 py-1 text-xs font-medium', status.chip)}>
-                {status.label}
+                {tx(status.label)}
               </span>
             </div>
           </CardHeader>
@@ -137,7 +140,7 @@ function BillingBody({ data }: { data: BillingSnapshot }) {
             </p>
           )}
           <div className="mt-6 pt-6 border-t border-hairline space-y-2">
-            <p className="eyebrow mb-3">Included</p>
+            <p className="eyebrow mb-3">{tx("Included")}</p>
             {data.features.map((f) => (
               <div key={f} className="flex items-center gap-2 text-xs text-text-muted">
                 <Check className="w-3.5 h-3.5 text-success shrink-0" />
@@ -151,16 +154,16 @@ function BillingBody({ data }: { data: BillingSnapshot }) {
         <Card className="lg:col-span-2">
           <CardHeader className="items-start">
             <div>
-              <CardTitle>Usage this period</CardTitle>
+              <CardTitle>{tx("What you use now")}</CardTitle>
               <CardDescription className="normal-case tracking-normal text-text-muted font-medium text-xs mt-1">
                 How much of your plan you&apos;re using right now.
               </CardDescription>
             </div>
           </CardHeader>
           <div className="space-y-6 mt-2">
-            <UsageMeter icon={Car} label="Fleet vehicles" current={data.usage.cars} limit={data.limits.maxCars} />
-            <UsageMeter icon={Users} label="Staff seats" current={data.usage.staff} limit={data.limits.maxStaff} />
-            <UsageMeter icon={CalendarCheck} label="Bookings this month" current={data.usage.bookingsThisMonth} limit={data.limits.maxBookingsPerMonth} />
+            <UsageMeter icon={Car} label={tx("Cars")} current={data.usage.cars} limit={data.limits.maxCars} />
+            <UsageMeter icon={Users} label={tx("Team members")} current={data.usage.staff} limit={data.limits.maxStaff} />
+            <UsageMeter icon={CalendarCheck} label={tx("Bookings this month")} current={data.usage.bookingsThisMonth} limit={data.limits.maxBookingsPerMonth} />
           </div>
         </Card>
       </div>
@@ -169,16 +172,16 @@ function BillingBody({ data }: { data: BillingSnapshot }) {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Receipt className="w-4 h-4 text-text-faint" /> Invoices
+            <Receipt className="w-4 h-4 text-text-faint" /> {tx("Invoices")}
           </CardTitle>
         </CardHeader>
         {data.invoices.length === 0 ? (
           <div className="flex flex-col items-center gap-5 py-10 text-center">
             <AgencyImage slot="empty" alt="" ratio="1 / 1" rounded="rounded-2xl" className="w-16" />
             <div>
-              <p className="font-medium text-foreground">No invoices yet</p>
+              <p className="font-medium text-foreground">{tx("No invoices yet")}</p>
               <p className="mx-auto mt-1 max-w-xs text-sm text-text-muted">
-                Platform invoices will appear here once the beta ends and billing begins.
+                {tx("The beta is free. Invoices will show here later.")}
               </p>
             </div>
           </div>
@@ -187,11 +190,11 @@ function BillingBody({ data }: { data: BillingSnapshot }) {
             <table className="w-full text-sm min-w-[520px]">
               <thead>
                 <tr className="eyebrow text-start">
-                  <th className="px-2 py-2 text-start">Invoice</th>
-                  <th className="px-2 py-2 text-end">Amount</th>
-                  <th className="px-2 py-2 text-start">Status</th>
-                  <th className="px-2 py-2 text-start">Issued</th>
-                  <th className="px-2 py-2 text-start">Paid</th>
+                  <th className="px-2 py-2 text-start">{tx("Invoice")}</th>
+                  <th className="px-2 py-2 text-end">{tx("Amount")}</th>
+                  <th className="px-2 py-2 text-start">{tx("Status")}</th>
+                  <th className="px-2 py-2 text-start">{tx("Date")}</th>
+                  <th className="px-2 py-2 text-start">{tx("Paid")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-hairline">
@@ -228,6 +231,7 @@ function UsageMeter({
   current: number;
   limit: number | null;
 }) {
+  const tx = useTx();
   const unlimited = limit === null;
   const pct = unlimited ? 8 : Math.min(100, Math.round((current / Math.max(1, limit)) * 100));
   const near = !unlimited && pct >= 80;
@@ -236,7 +240,7 @@ function UsageMeter({
     <div>
       <div className="flex items-center justify-between mb-2">
         <span className="flex items-center gap-2 text-xs font-medium text-text-muted">
-          <Icon className="w-4 h-4 text-text-faint" /> {label}
+          <Icon className="w-4 h-4 text-text-faint" /> {tx(label)}
         </span>
         <span className="text-xs font-semibold font-mono tabular text-foreground">
           {current} <span className="text-text-faint">/ {unlimited ? '∞' : limit}</span>
@@ -252,7 +256,7 @@ function UsageMeter({
         />
       </div>
       {unlimited && (
-        <p className="eyebrow mt-1">Unlimited on your plan</p>
+        <p className="eyebrow mt-1">{tx("No limit")}</p>
       )}
     </div>
   );

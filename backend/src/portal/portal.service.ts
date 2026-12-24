@@ -188,6 +188,7 @@ export class PortalService {
             model: true,
             year: true,
             licensePlate: true,
+            imageUrl: true,
           },
         },
       },

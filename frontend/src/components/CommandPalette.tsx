@@ -46,9 +46,8 @@ export function CommandPalette() {
       { name: t('auditLogs'), icon: FileText, href: '/admin/logs' },
     ]},
     { group: t('quickActions'), items: [
-      { name: t('provisionAgency'), icon: Plus, href: '/admin/agencies' },
+      { name: t('provisionAgency'), icon: Plus, href: '/admin/provision' },
       { name: t('logRefusal'), icon: Users, href: '/dashboard/waitlist' },
-      { name: t('systemSettings'), icon: Settings, href: '/admin/settings' },
     ]},
   ];
 

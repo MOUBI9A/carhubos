@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils';
 import { Modal } from '@/components/ui/Modal';
 import { useToast } from '@/lib/contexts/ToastContext';
 import api from '@/lib/api';
+import { useTx } from '@/i18n/tx';
 
 type DocStatus = 'VALID' | 'EXPIRING_SOON' | 'EXPIRED';
 
@@ -35,8 +36,8 @@ interface VehicleOption {
 const DOC_TYPES = [
   { value: 'INSURANCE', label: 'Insurance' },
   { value: 'TECHNICAL_INSPECTION', label: 'Technical inspection' },
-  { value: 'VIGNETTE', label: 'Vignette' },
-  { value: 'CARTE_GRISE', label: 'Carte grise' },
+  { value: 'VIGNETTE', label: 'Tax sticker' },
+  { value: 'CARTE_GRISE', label: 'Registration card' },
 ] as const;
 
 const TYPE_LABELS: Record<string, string> = Object.fromEntries(DOC_TYPES.map((t) => [t.value, t.label]));
@@ -60,9 +61,11 @@ const STATUS_STYLES: Record<DocStatus, { icon: string; text: string; label: stri
 
 export default function GuardianVault() {
   const t = useTranslations('ownerPages');
+  const tx = useTx();
   const { showToast } = useToast();
   const [filter, setFilter] = useState<'all' | 'expiring' | 'expired'>('all');
   const [search, setSearch] = useState('');
+  const [visible, setVisible] = useState(15);
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [selectedDoc, setSelectedDoc] = useState<VaultDocument | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -222,7 +225,7 @@ export default function GuardianVault() {
             </tr>
           </thead>
           <tbody>
-            {filteredDocs.map((doc) => {
+            {filteredDocs.slice(0, visible).map((doc) => {
               const style = STATUS_STYLES[doc.status];
               return (
               <tr key={doc.id} className="border-b border-hairline last:border-0 hover:bg-surface-raised transition-colors group">
@@ -232,7 +235,7 @@ export default function GuardianVault() {
                       <FileText className="w-5 h-5" />
                     </div>
                     <div>
-                      <p className="text-sm font-medium text-foreground">{TYPE_LABELS[doc.type] ?? doc.type}</p>
+                      <p className="text-sm font-medium text-foreground">{tx(TYPE_LABELS[doc.type] ?? doc.type)}</p>
                       <p className="mt-0.5 text-xs text-text-faint">{doc.fileUrl ? doc.fileUrl.split('/').pop() : 'No file attached'}</p>
                     </div>
                   </div>
@@ -272,6 +275,13 @@ export default function GuardianVault() {
             })}
           </tbody>
         </table>
+          {filteredDocs.length > visible && (
+            <div className="border-t border-hairline p-3 text-center">
+              <Button variant="ghost" size="sm" onClick={() => setVisible((n) => n + 30)}>
+                {tx('Show more')} <span className="ms-1 font-mono tabular text-text-faint">({filteredDocs.length - visible})</span>
+              </Button>
+            </div>
+          )}
         </div>
         )}
       </Card>
@@ -280,8 +290,8 @@ export default function GuardianVault() {
       <Modal
         isOpen={isUploadModalOpen}
         onClose={() => setIsUploadModalOpen(false)}
-        title="Upload document"
-        description="Link a compliance record to a vehicle"
+        title={tx("Add a paper")}
+        description={tx("Choose the car and the end date")}
       >
         <form onSubmit={handleUpload} className="space-y-6">
            <div className="grid grid-cols-2 gap-4">

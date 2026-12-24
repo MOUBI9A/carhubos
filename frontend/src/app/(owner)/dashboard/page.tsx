@@ -45,9 +45,20 @@ import { SrDataTable } from '@/components/ui/SrDataTable';
 import { useCustomerRisk } from './useCustomerRisk';
 import { RiskAssessmentPanel } from './components/RiskAssessmentPanel';
 import { AutomotiveOperationalPulse } from './components/AutomotiveOperationalPulse';
+import { useTx } from '@/i18n/tx';
+
+const ACTIVITY_TEXT: Record<string, string> = {
+  'New Booking': 'New booking created',
+  'Booking Status Changed': 'Booking updated',
+  'Car Added': 'Car added',
+  'Car Updated': 'Car updated',
+  'Price Updated': 'Price updated',
+  'Car Removed': 'Car removed',
+};
 
 export default function OwnerDashboard() {
   const t = useTranslations('ownerPages');
+  const tx = useTx();
   // Locale-aware number formatting (next-intl) — not the browser's locale. Matters
   // most in the SR data table, which a screen reader reads verbatim.
   const format = useFormatter();
@@ -234,10 +245,10 @@ export default function OwnerDashboard() {
           <AlertTriangle className="w-8 h-8 text-danger" />
         </div>
         <div className="text-center">
-          <p className="text-base font-semibold tracking-tight text-foreground">System offline</p>
+          <p className="text-base font-semibold tracking-tight text-foreground">{tx("Connection problem")}</p>
           <p className="text-xs text-text-muted mt-2 max-w-sm">{error}</p>
         </div>
-        <Button variant="outline" onClick={refetch}><RefreshCw className="w-4 h-4 me-2" /> Reconnect</Button>
+        <Button variant="outline" onClick={refetch}><RefreshCw className="w-4 h-4 me-2" /> {tx("Try again")}</Button>
       </div>
     );
   }
@@ -257,17 +268,17 @@ export default function OwnerDashboard() {
           <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-foreground">{t('commandCenter')}</h1>
           <p className="mt-1.5 flex items-center gap-2 eyebrow">
             <span className={cn("w-1.5 h-1.5 rounded-full", healthColor)} />
-            System health · {healthStatus}
+            {user?.agencyName || 'Fider'} · {data.guardianBlocks.length === 0 ? tx('All car papers are valid') : `${data.guardianBlocks.length} ${tx('to renew')}`}
           </p>
         </div>
         <div className="flex gap-3">
           <Button variant="outline" className="hidden sm:flex" onClick={() => router.push('/dashboard/finance')}>
             <Wallet className="w-4 h-4 me-2" />
-            Financial ledger
+            {tx("Finance")}
           </Button>
           <Button onClick={() => setIsBookingModalOpen(true)}>
             <Plus className="w-4 h-4 me-2" />
-            New booking
+            {tx("New booking")}
           </Button>
         </div>
       </header>
@@ -280,9 +291,9 @@ export default function OwnerDashboard() {
             <div className="space-y-2">
               <div className="flex items-center gap-2">
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                  <CheckCircle2 className="w-3.5 h-3.5" /> Workspace Live
+                  <CheckCircle2 className="w-3.5 h-3.5" /> {tx("Workspace ready")}
                 </span>
-                <span className="text-xs text-text-muted">• Setup 85% Complete</span>
+                
               </div>
               <h2 className="font-display text-xl md:text-2xl font-semibold text-foreground tracking-tight">
                 Welcome to {user?.agencyName || 'Your Agency Workspace'}
@@ -299,7 +310,7 @@ export default function OwnerDashboard() {
                 onClick={() => setIsBookingModalOpen(true)}
               >
                 <Plus className="w-3.5 h-3.5 me-1.5" />
-                Create First Booking
+                {tx("Create first booking")}
               </Button>
               <Button
                 variant="outline"
@@ -310,7 +321,7 @@ export default function OwnerDashboard() {
                 }}
               >
                 <Users className="w-3.5 h-3.5 me-1.5" />
-                Add Customer
+                {tx("Add client")}
               </Button>
               <Button
                 variant="outline"
@@ -318,14 +329,14 @@ export default function OwnerDashboard() {
                 onClick={() => router.push('/dashboard/fleet')}
               >
                 <Car className="w-3.5 h-3.5 me-1.5" />
-                Add Vehicle
+                {tx("Add car")}
               </Button>
               <Button
                 variant="outline"
                 className="text-xs py-2 px-3 rounded-xl"
                 onClick={() => router.push('/dashboard/staff')}
               >
-                Invite Staff
+                {tx("Invite team")}
               </Button>
               <button
                 type="button"
@@ -348,7 +359,7 @@ export default function OwnerDashboard() {
           onClick={() => router.push('/dashboard/finance')}
         >
           <div className="flex items-start justify-between">
-            <p className="eyebrow">Net revenue · MTD</p>
+            <p className="eyebrow">{tx("Revenue this month")}</p>
             <span className={cn("inline-flex items-center gap-1 text-xs font-medium", data.revenue.growth >= 0 ? "text-success" : "text-danger")}>
               {data.revenue.growth >= 0 ? <ArrowUpRight className="w-3.5 h-3.5" /> : <ArrowDownRight className="w-3.5 h-3.5" />}
               {Math.abs(data.revenue.growth)}%
@@ -358,7 +369,7 @@ export default function OwnerDashboard() {
             <span className="font-mono tabular metal-text"><AnimatedNumber value={data.revenue.mtd} /></span>
             <span className="ms-1.5 text-sm font-normal text-text-faint">MAD</span>
           </p>
-          <p className="mt-1 text-xs text-text-muted">Net revenue this month</p>
+          <p className="mt-1 text-xs text-text-muted">{tx("After refunds")}</p>
         </Card>
 
         {/* Fleet utilization */}
@@ -367,16 +378,16 @@ export default function OwnerDashboard() {
           onClick={() => router.push('/dashboard/fleet')}
         >
           <div className="flex items-start justify-between">
-            <p className="eyebrow">Fleet utilization</p>
+            <p className="eyebrow">{tx("Cars on rent")}</p>
             <span className="text-xs font-medium text-text-muted">
-              <span className="font-mono tabular">{data.fleet.rented}/{data.fleet.total}</span> rented
+              <span className="font-mono tabular">{data.fleet.rented}/{data.fleet.total}</span> {tx("rented")}
             </span>
           </div>
           <p className="mt-3 text-3xl font-semibold tracking-tight text-foreground">
             <span className="font-mono tabular"><AnimatedNumber value={data.utilization.percent} /></span>
             <span className="ms-1.5 text-sm font-normal text-text-faint">%</span>
           </p>
-          <p className="mt-1 text-xs text-text-muted">Vehicles currently on rent</p>
+          <p className="mt-1 text-xs text-text-muted">{tx("Share of the fleet out with clients")}</p>
         </Card>
 
         {/* Guardian blocks */}
@@ -391,17 +402,17 @@ export default function OwnerDashboard() {
           }}
         >
           <div className="flex items-start justify-between">
-            <p className="eyebrow">Guardian blocks</p>
+            <p className="eyebrow">{tx("Car papers to renew")}</p>
             {data.guardianBlocks.length > 0 ? (
-              <Badge variant="destructive">Critical</Badge>
+              <Badge variant="destructive">{tx("Urgent")}</Badge>
             ) : (
-              <Badge variant="outline">Clear</Badge>
+              <Badge variant="outline">{tx("All good")}</Badge>
             )}
           </div>
           <p className="mt-3 text-3xl font-semibold tracking-tight text-foreground">
             <span className="font-mono tabular"><AnimatedNumber value={data.guardianBlocks.length} /></span>
           </p>
-          <p className="mt-1 text-xs text-text-muted">Compliance issues to resolve</p>
+          <p className="mt-1 text-xs text-text-muted">{tx("Insurance, inspection, tax sticker")}</p>
         </Card>
 
         {/* Refusal recoverable */}
@@ -410,16 +421,16 @@ export default function OwnerDashboard() {
           onClick={() => router.push('/dashboard/waitlist')}
         >
           <div className="flex items-start justify-between">
-            <p className="eyebrow">Refusal recoverable</p>
+            <p className="eyebrow">{tx("Demand to win back")}</p>
             <span className="text-xs font-medium text-text-muted">
-              <span className="font-mono tabular">{data.refusal.count}</span> waiting
+              <span className="font-mono tabular">{data.refusal.count}</span> {tx("waiting")}
             </span>
           </div>
           <p className="mt-3 text-3xl font-semibold tracking-tight text-foreground">
             <span className="font-mono tabular"><AnimatedNumber value={data.refusal.recoverable} /></span>
             <span className="ms-1.5 text-sm font-normal text-text-faint">MAD</span>
           </p>
-          <p className="mt-1 text-xs text-text-muted">Value in the waitlist queue</p>
+          <p className="mt-1 text-xs text-text-muted">{tx("Value of clients waiting for a car")}</p>
         </Card>
       </div>
 
@@ -433,17 +444,17 @@ export default function OwnerDashboard() {
           <Card className="h-96 flex flex-col justify-between">
             <CardHeader className="p-0">
                <div>
-                  <CardTitle className="text-lg">Daily intensity</CardTitle>
-                  <CardDescription>14-day booking & revenue flow</CardDescription>
+                  <CardTitle className="text-lg">{tx("Last 14 days")}</CardTitle>
+                  <CardDescription>{tx("Revenue and bookings per day")}</CardDescription>
                </div>
                <div className="flex items-center gap-4 bg-surface p-2 rounded-lg border border-hairline" aria-hidden="true">
                   <div className="flex items-center gap-2">
                      <div className="w-2.5 h-2.5 rounded-full bg-primary" />
-                     <span className="text-[11px] text-text-muted">Revenue</span>
+                     <span className="text-[11px] text-text-muted">{tx("Revenue")}</span>
                   </div>
                   <div className="flex items-center gap-2">
                      <div className="w-2.5 h-2.5 rounded-full bg-text-faint" />
-                     <span className="text-[11px] text-text-muted">Bookings</span>
+                     <span className="text-[11px] text-text-muted">{tx("Bookings")}</span>
                   </div>
                </div>
             </CardHeader>
@@ -458,9 +469,9 @@ export default function OwnerDashboard() {
                 String(d.bookings),
               ])}
             />
-            <div className="flex-1 flex items-end gap-2 pb-4 pt-10" aria-hidden="true">
+            <div className="flex-1 min-h-0 flex items-stretch gap-2 pb-4 pt-10" aria-hidden="true">
                {data.dailyIntensity.map((day, i) => (
-                 <div key={i} className="group/bar relative flex-1 flex flex-col items-center justify-end">
+                 <div key={i} className="group/bar relative flex-1 h-full flex flex-col items-center justify-end">
                     {/* Tooltip */}
                     <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 bg-surface-raised text-foreground border border-hairline text-[10px] px-3 py-2 rounded-lg opacity-0 group-hover/bar:opacity-100 group-active/bar:opacity-100 transition-all pointer-events-none z-10 scale-95 group-hover/bar:scale-100 group-active/bar:scale-100 whitespace-nowrap shadow-lg">
                        <p className="font-mono tabular text-primary">{format.number(day.revenue)} MAD</p>
@@ -468,15 +479,15 @@ export default function OwnerDashboard() {
                     </div>
                     {/* Booking count dot */}
                     {day.bookings > 0 && (
-                      <div className="absolute top-0 z-20">
-                        <div className="w-4 h-4 rounded-full bg-surface-raised border border-hairline flex items-center justify-center text-[7px] font-mono tabular text-text-muted">
+                      <div className="relative z-20 mb-1.5">
+                        <div className="min-w-5 h-5 px-1 rounded-full bg-surface-raised border border-hairline flex items-center justify-center text-[10px] font-mono tabular text-text-muted">
                           {day.bookings}
                         </div>
                       </div>
                     )}
                     {/* Revenue bar — violet series with a violet→transparent area fill */}
                     <div
-                      className="w-full rounded-t-lg bg-gradient-to-t from-primary/40 to-primary/5 group-hover/bar:from-primary/70 group-hover/bar:to-primary/20 transition-all duration-500"
+                      className="w-full rounded-t-lg bg-gradient-to-t from-primary/80 to-primary/35 group-hover/bar:from-primary group-hover/bar:to-primary/60 transition-all duration-500"
                       style={{ height: `${chartMax > 0 ? Math.max((day.revenue / chartMax) * 100, day.bookings > 0 ? 5 : 0) : 0}%` }}
                     />
                  </div>
@@ -484,17 +495,17 @@ export default function OwnerDashboard() {
             </div>
             <div className="flex items-center justify-between pt-4 border-t border-hairline" aria-hidden="true">
                {data.dailyIntensity.map((day, i) => (
-                 <span key={i} className="text-[8px] text-text-faint">{day.label}</span>
+                 <span key={i} className="flex-1 text-center text-[10px] text-text-faint">{day.label.replace(/\s.*$/, '')}</span>
                ))}
             </div>
           </Card>
           </figure>
 
           {/* ═══════ Active compliance queue ═══════ */}
-          <div className="space-y-6">
+          <div className="space-y-6 pt-2">
             <CardHeader className="px-0">
-               <CardTitle className="text-lg">Active compliance queue</CardTitle>
-               <CardDescription>{data.guardianBlocks.length} issue{data.guardianBlocks.length !== 1 ? 's' : ''} requiring attention</CardDescription>
+               <CardTitle className="text-lg">{tx("Papers to renew")}</CardTitle>
+               <CardDescription>{data.guardianBlocks.length} {tx('to renew')}</CardDescription>
             </CardHeader>
 
             {data.guardianBlocks.length === 0 ? (
@@ -502,8 +513,8 @@ export default function OwnerDashboard() {
                 <div className="w-12 h-12 rounded-2xl bg-success/10 flex items-center justify-center mb-4">
                   <ShieldCheck className="w-6 h-6 text-success" />
                 </div>
-                <p className="text-sm font-medium text-foreground">Fleet fully compliant</p>
-                <p className="text-xs text-text-muted mt-1">All documents are valid and up to date</p>
+                <p className="text-sm font-medium text-foreground">{tx("All car papers are valid")}</p>
+                <p className="text-xs text-text-muted mt-1">{tx("All documents are valid and up to date")}</p>
               </Card>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -529,7 +540,7 @@ export default function OwnerDashboard() {
                         <p className={cn("text-[11px] font-medium", block.severity === 'danger' ? 'text-danger' : 'text-warning')}>
                           {block.risk}
                         </p>
-                        <span className="text-[11px] text-text-faint group-hover:text-primary transition-colors">Resolve →</span>
+                        <span className="text-[11px] text-text-faint group-hover:text-primary transition-colors">{tx("Fix →")}</span>
                      </div>
                   </div>
                 ))}
@@ -545,23 +556,24 @@ export default function OwnerDashboard() {
               {data.starAsset ? (
                 <>
                   <CarPhoto
+                    src={data.starAsset.imageUrl}
                     alt={`${data.starAsset.brand} ${data.starAsset.model}`}
                     plate={data.starAsset.plate}
                     rounded="rounded-none"
                   />
                   <div className="p-6 space-y-5">
                      <div className="min-w-0">
-                        <p className="eyebrow">Star asset · highest ROI</p>
+                        <p className="eyebrow">{tx("Best earning car")}</p>
                         <h3 className="mt-1 truncate text-xl font-semibold tracking-tight text-foreground">
                           {data.starAsset.brand} {data.starAsset.model}
                         </h3>
                      </div>
                      <div className="space-y-2">
                         <div className="flex justify-between text-xs">
-                           <span className="text-text-muted">ROI score</span>
+                           <span className="text-text-muted">{tx("Margin after repairs")}</span>
                            <span className={cn("flex items-center gap-1 font-mono tabular font-medium", data.starAsset.roi >= 0 ? "text-success" : "text-danger")}>
                              <TrendingUp className="w-3.5 h-3.5" />
-                             {data.starAsset.roi >= 0 ? '+' : ''}{data.starAsset.roi.toFixed(1)}%
+                             {Math.round(data.starAsset.roi)}%
                            </span>
                         </div>
                         <div className="h-1.5 w-full bg-surface-raised rounded-full overflow-hidden">
@@ -572,16 +584,16 @@ export default function OwnerDashboard() {
                         </div>
                         {data.starAsset.totalRevenue > 0 && (
                           <p className="text-xs text-text-muted">
-                            Lifetime revenue · <span className="font-mono tabular">{data.starAsset.totalRevenue.toLocaleString()} MAD</span>
+                            {tx("Total earned")} · <span className="font-mono tabular">{data.starAsset.totalRevenue.toLocaleString()} MAD</span>
                           </p>
                         )}
                      </div>
                      <Button
                        className="w-full" variant="outline" size="sm"
-                       onClick={() => router.push('/dashboard/fleet')}
+                       onClick={() => router.push(`/dashboard/fleet/${data.starAsset!.id}`)}
                      >
                        <Eye className="w-3.5 h-3.5 me-2" />
-                       View details
+                       {tx("View details")}
                      </Button>
                   </div>
                 </>
@@ -590,9 +602,9 @@ export default function OwnerDashboard() {
                   <div className="w-12 h-12 rounded-2xl bg-surface-raised border border-hairline flex items-center justify-center mx-auto mb-3">
                     <Car className="w-6 h-6 text-text-faint" />
                   </div>
-                  <p className="text-sm font-medium text-foreground">No fleet data yet</p>
+                  <p className="text-sm font-medium text-foreground">{tx("No cars yet")}</p>
                   <Button variant="outline" size="sm" className="mt-4" onClick={() => router.push('/dashboard/fleet')}>
-                    Add your first car
+                    {tx("Add your first car")}
                   </Button>
                 </div>
               )}
@@ -601,14 +613,14 @@ export default function OwnerDashboard() {
            {/* Live activity */}
            <Card>
               <CardHeader className="p-0 mb-8">
-                 <CardTitle>Live activity</CardTitle>
+                 <CardTitle>{tx("Recent activity")}</CardTitle>
                  <Activity className="w-4 h-4 text-text-faint" />
               </CardHeader>
               <div className="space-y-6">
                  {data.liveActivity.length === 0 ? (
                    <div className="text-center py-8">
                      <Clock className="w-8 h-8 text-text-faint mx-auto mb-3" />
-                     <p className="text-sm text-text-muted">No recent activity</p>
+                     <p className="text-sm text-text-muted">{tx("No recent activity")}</p>
                    </div>
                  ) : (
                    data.liveActivity.map((activity, i) => {
@@ -638,7 +650,7 @@ export default function OwnerDashboard() {
                           </div>
                           <div className="flex-1 min-w-0">
                              <p className="text-sm font-medium text-foreground truncate group-hover:text-primary transition-colors">{activity.user}</p>
-                             <p className="text-xs text-text-muted">{activity.action}</p>
+                             <p className="text-xs text-text-muted">{tx(ACTIVITY_TEXT[activity.action] ?? activity.action)}</p>
                           </div>
                           <span className="text-[11px] font-mono tabular text-text-faint shrink-0">{activity.time}</span>
                        </div>
@@ -651,24 +663,24 @@ export default function OwnerDashboard() {
            {/* Operations overview */}
            <Card>
               <CardHeader className="p-0 mb-6">
-                <CardTitle>Operations overview</CardTitle>
+                <CardTitle>{tx("Fleet right now")}</CardTitle>
               </CardHeader>
               <div className="grid grid-cols-2 gap-3">
                 <div className="p-3 bg-surface border border-hairline rounded-xl text-center cursor-pointer hover:bg-surface-raised transition-colors" onClick={() => router.push('/dashboard/fleet')}>
                   <p className="text-lg font-semibold font-mono tabular text-success">{data.fleet.available}</p>
-                  <p className="eyebrow">Available</p>
+                  <p className="eyebrow">{tx("Available")}</p>
                 </div>
                 <div className="p-3 bg-surface border border-hairline rounded-xl text-center cursor-pointer hover:bg-surface-raised transition-colors" onClick={() => router.push('/dashboard/bookings')}>
                   <p className="text-lg font-semibold font-mono tabular text-foreground">{data.fleet.rented}</p>
-                  <p className="eyebrow">Rented</p>
+                  <p className="eyebrow">{tx("Rented")}</p>
                 </div>
                 <div className="p-3 bg-surface border border-hairline rounded-xl text-center cursor-pointer hover:bg-surface-raised transition-colors" onClick={() => router.push('/dashboard/fleet')}>
                   <p className="text-lg font-semibold font-mono tabular text-warning">{data.fleet.maintenance}</p>
-                  <p className="eyebrow">Maintenance</p>
+                  <p className="eyebrow">{tx("In repair")}</p>
                 </div>
                 <div className="p-3 bg-surface border border-hairline rounded-xl text-center cursor-pointer hover:bg-surface-raised transition-colors" onClick={() => router.push('/dashboard/fleet')}>
                   <p className="text-lg font-semibold font-mono tabular text-danger">{data.fleet.outOfService}</p>
-                  <p className="eyebrow">Out of service</p>
+                  <p className="eyebrow">{tx("Out of service")}</p>
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3 mt-3 pt-3 border-t border-hairline">
@@ -681,7 +693,7 @@ export default function OwnerDashboard() {
                   </div>
                   <div className="min-w-0">
                     <p className="text-lg font-semibold font-mono tabular text-foreground leading-none">{data.activeRentals}</p>
-                    <p className="eyebrow mt-1">Active rentals</p>
+                    <p className="eyebrow mt-1">{tx("Active rentals")}</p>
                   </div>
                 </div>
                 <div
@@ -693,7 +705,7 @@ export default function OwnerDashboard() {
                   </div>
                   <div className="min-w-0">
                     <p className="text-lg font-semibold font-mono tabular text-foreground leading-none">{data.totalCustomers}</p>
-                    <p className="eyebrow mt-1">Customers</p>
+                    <p className="eyebrow mt-1">{tx("Clients")}</p>
                   </div>
                 </div>
               </div>
@@ -705,15 +717,15 @@ export default function OwnerDashboard() {
       <Modal
         isOpen={isBookingModalOpen}
         onClose={closeBookingModal}
-        title="New booking"
-        description="Reserve a vehicle and generate the contract"
+        title={tx("New booking")}
+        description={tx("Book a car and create the contract")}
         size="lg"
       >
         <form onSubmit={handleNewBooking} className="space-y-8">
            <div className="grid grid-cols-2 gap-6">
               <div className="space-y-2">
                  <div className="flex items-center justify-between px-1">
-                    <p className="eyebrow">Customer <span className="text-danger">*</span></p>
+                    <p className="eyebrow">{tx("Client")} <span className="text-danger">*</span></p>
                     <button
                       type="button"
                       onClick={() => setIsRegisterOpen((v) => !v)}
@@ -727,12 +739,12 @@ export default function OwnerDashboard() {
                    value={selectedCustomerId}
                    onChange={setSelectedCustomerId}
                    placeholder={customerOptions.length === 0 ? 'No customers — register a walk-in' : 'Select Customer...'}
-                   emptyText="No matching customers"
+                   emptyText={tx("No matching client")}
                    icon={<QrCode className="w-4 h-4" />}
                  />
               </div>
               <div className="space-y-2">
-                 <p className="eyebrow px-1">Vehicle</p>
+                 <p className="eyebrow px-1">{tx("Car")}</p>
                  <Combobox
                    options={data.availableCars.map((car) => ({
                      id: car.id,
@@ -741,8 +753,8 @@ export default function OwnerDashboard() {
                    }))}
                    value={selectedCarId}
                    onChange={handleCarSelect}
-                   placeholder="Select Vehicle..."
-                   emptyText="No available vehicles"
+                   placeholder={tx("Choose a car...")}
+                   emptyText={tx("No car available")}
                  />
               </div>
            </div>
@@ -760,30 +772,30 @@ export default function OwnerDashboard() {
 
            {isRegisterOpen && (
              <div className="p-5 glass rounded-2xl space-y-4 animate-in fade-in slide-in-from-top-2 duration-300">
-                <p className="eyebrow">Walk-in registration</p>
+                <p className="eyebrow">{tx("New client")}</p>
                 <div className="grid grid-cols-2 gap-4">
                    <input
                      value={walkIn.firstName}
                      onChange={(e) => setWalkIn((w) => ({ ...w, firstName: e.target.value }))}
-                     placeholder="First name *"
+                     placeholder={tx("First name *")}
                      className="w-full bg-surface border border-hairline rounded-xl px-4 py-3.5 text-sm font-medium text-foreground outline-none focus:border-primary transition-all placeholder:text-text-faint"
                    />
                    <input
                      value={walkIn.lastName}
                      onChange={(e) => setWalkIn((w) => ({ ...w, lastName: e.target.value }))}
-                     placeholder="Last name *"
+                     placeholder={tx("Last name *")}
                      className="w-full bg-surface border border-hairline rounded-xl px-4 py-3.5 text-sm font-medium text-foreground outline-none focus:border-primary transition-all placeholder:text-text-faint"
                    />
                    <input
                      value={walkIn.phone}
                      onChange={(e) => setWalkIn((w) => ({ ...w, phone: e.target.value }))}
-                     placeholder="Phone *"
+                     placeholder={tx("Phone *")}
                      className="w-full bg-surface border border-hairline rounded-xl px-4 py-3.5 text-sm font-medium text-foreground outline-none focus:border-primary transition-all placeholder:text-text-faint"
                    />
                    <input
                      value={walkIn.identityNumber}
                      onChange={(e) => setWalkIn((w) => ({ ...w, identityNumber: e.target.value }))}
-                     placeholder="CIN / ID number *"
+                     placeholder={tx("CIN / ID number *")}
                      className="w-full bg-surface border border-hairline rounded-xl px-4 py-3.5 text-sm font-mono tabular text-foreground outline-none focus:border-primary transition-all placeholder:text-text-faint"
                    />
                 </div>
@@ -791,43 +803,43 @@ export default function OwnerDashboard() {
                    {isRegistering
                      ? <Loader2 className="w-3.5 h-3.5 me-2 animate-spin" />
                      : <Plus className="w-3.5 h-3.5 me-2" />}
-                   Register & select
+                   {tx("Register & select")}
                 </Button>
              </div>
            )}
 
            <div className="grid grid-cols-2 gap-6">
               <div className="space-y-2">
-                 <p className="eyebrow px-1">Start date</p>
+                 <p className="eyebrow px-1">{tx("Start date")}</p>
                  <input name="startDate" type="date" required min={new Date().toISOString().slice(0, 10)} className="w-full bg-surface border border-hairline rounded-xl px-4 py-4 text-sm font-mono tabular text-foreground outline-none focus:border-primary transition-all" />
               </div>
               <div className="space-y-2">
-                 <p className="eyebrow px-1">Return date</p>
+                 <p className="eyebrow px-1">{tx("Return date")}</p>
                  <input name="endDate" type="date" required min={new Date().toISOString().slice(0, 10)} className="w-full bg-surface border border-hairline rounded-xl px-4 py-4 text-sm font-mono tabular text-foreground outline-none focus:border-primary transition-all" />
               </div>
            </div>
 
            <div className="p-6 glass rounded-2xl flex items-center justify-between">
               <div>
-                 <p className="eyebrow mb-1">Daily rate</p>
+                 <p className="eyebrow mb-1">{tx("Daily rate")}</p>
                  <p className="text-3xl font-semibold tracking-tight text-foreground">
                    <span className="font-mono tabular">{bookingPrice > 0 ? `${bookingPrice.toLocaleString()}` : '—'}</span> <span className="text-sm font-normal text-text-faint">MAD/day</span>
                  </p>
               </div>
               <div className="text-end">
-                 <p className="eyebrow">Tax & escrow included</p>
+                 <p className="eyebrow">{tx("VAT included")}</p>
                  {risk.data && risk.data.depositMultiplier && risk.data.depositMultiplier > 1 ? (
                    <p className="text-[11px] font-medium text-warning mt-1 border border-warning/25 px-2 py-0.5 rounded-full inline-block">
-                     Deposit <span className="font-mono tabular">×{risk.data.depositMultiplier}</span> · risk uplift
+                     {tx("Deposit")} <span className="font-mono tabular">×{risk.data.depositMultiplier}</span> · risk uplift
                    </p>
                  ) : bookingPrice > 0 && (
-                   <p className="text-[11px] font-medium text-success mt-1 border border-success/20 px-2 py-0.5 rounded-full inline-block">Live rate</p>
+                   <p className="text-[11px] font-medium text-success mt-1 border border-success/20 px-2 py-0.5 rounded-full inline-block">{tx("Live rate")}</p>
                  )}
               </div>
            </div>
 
            <div className="flex gap-4">
-              <Button type="button" variant="outline" className="flex-1 py-4" onClick={closeBookingModal}>Cancel</Button>
+              <Button type="button" variant="outline" className="flex-1 py-4" onClick={closeBookingModal}>{tx("Cancel")}</Button>
               {risk.data?.blocked ? (
                 <Button
                   type="submit"
@@ -839,7 +851,7 @@ export default function OwnerDashboard() {
                 </Button>
               ) : (
                 <Button type="submit" className="flex-1 py-4" isLoading={bookingMutation.isPending}>
-                  Confirm booking
+                  {tx("Confirm booking")}
                 </Button>
               )}
            </div>
@@ -850,8 +862,8 @@ export default function OwnerDashboard() {
       <Modal
         isOpen={isGuardianModalOpen}
         onClose={() => setIsGuardianModalOpen(false)}
-        title="Guardian intervention"
-        description="Resolve critical asset compliance issue"
+        title={tx("Paper to renew")}
+        description={tx("Renew this paper before the next rental")}
       >
          {selectedBlock && (
            <div className="space-y-6">
@@ -873,7 +885,7 @@ export default function OwnerDashboard() {
                  </p>
               </div>
               <div className="space-y-3">
-                 <p className="eyebrow px-1">Quick actions</p>
+                 <p className="eyebrow px-1">{tx("Quick actions")}</p>
                  <Button
                    className="w-full justify-between"
                    onClick={() => {
@@ -881,7 +893,7 @@ export default function OwnerDashboard() {
                      router.push('/dashboard/fleet');
                    }}
                  >
-                   View vehicle details
+                   {tx("View car details")}
                    <ArrowRight className="w-4 h-4" />
                  </Button>
                  <Button
@@ -894,7 +906,7 @@ export default function OwnerDashboard() {
                  >
                    <span className="flex items-center gap-2">
                      <Wrench className="w-3.5 h-3.5" />
-                     Assign renewal task
+                     {tx("Create renewal task")}
                    </span>
                    <ArrowRight className="w-4 h-4" />
                  </Button>

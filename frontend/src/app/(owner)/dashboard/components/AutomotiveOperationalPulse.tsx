@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
+import { useTx } from '@/i18n/tx';
+import api from '@/lib/api';
 
 interface OperationalMetrics {
   waitingVehicles: number;
@@ -46,6 +48,7 @@ function isPredictiveOverview(value: unknown): value is PredictiveOverview {
 }
 
 export function AutomotiveOperationalPulse() {
+  const tx = useTx();
   const [metrics, setMetrics] = useState<OperationalMetrics | null>(null);
   const [predictive, setPredictive] = useState<PredictiveOverview | null>(null);
   const [loading, setLoading] = useState(true);
@@ -53,20 +56,16 @@ export function AutomotiveOperationalPulse() {
   useEffect(() => {
     async function fetchMetrics() {
       try {
-        const [mRes, pRes] = await Promise.all([
-          fetch('/api/work-orders/metrics/summary', { credentials: 'include' }),
-          fetch('/api/maintenance/predictive-overview', { credentials: 'include' }),
+        const [mRes, pRes] = await Promise.allSettled([
+          api.get<OperationalMetrics>('/work-orders/metrics/summary'),
+          api.get<unknown>('/maintenance/predictive-overview'),
         ]);
 
-        if (mRes.ok) {
-          const mData = await mRes.json();
-          setMetrics(mData);
-        }
-        if (pRes.ok) {
-          const pData: unknown = await pRes.json();
-          // Do not render an incomplete/old contract (e.g. forecast30DaysMad)
-          // as if it were valid numbers. Workshop KPIs can still render.
-          setPredictive(isPredictiveOverview(pData) ? pData : null);
+        if (mRes.status === 'fulfilled') setMetrics(mRes.value.data);
+        if (pRes.status === 'fulfilled') {
+          // Do not render an incomplete/old contract as if it were valid numbers.
+          const overview = pRes.value.data;
+          setPredictive(isPredictiveOverview(overview) ? overview : null);
         }
       } catch {
         // Fallback or offline
@@ -110,7 +109,7 @@ export function AutomotiveOperationalPulse() {
           <div className="flex items-center gap-2">
             <h2 className="text-base font-semibold flex items-center gap-2">
               <Wrench className="h-4 w-4 text-metal" />
-              Automotive Workshop & Fleet Pulse
+              {tx("Workshop")}
             </h2>
             {m.criticalIssuesCount > 0 && (
               <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-red-500/10 text-red-400 border border-red-500/20 flex items-center gap-1 animate-pulse">
@@ -120,19 +119,19 @@ export function AutomotiveOperationalPulse() {
             )}
           </div>
           <p className="mt-1 text-xs text-text-muted">
-            Live operational status across garage bays, active diagnostics, repair orders, and fleet maintenance
+            {tx("Repairs and checks in progress")}
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           <Link href="/dashboard/diagnostics">
             <Button variant="outline" size="sm">
-              <Gauge className="h-3.5 w-3.5" /> Diagnostic Bay
+              <Gauge className="h-3.5 w-3.5" /> {tx("Diagnostics")}
             </Button>
           </Link>
           <Link href="/dashboard/work-orders">
             <Button variant="primary" size="sm">
-              Work Orders <ArrowRight className="h-3.5 w-3.5 ml-1" />
+              {tx("Repairs")} <ArrowRight className="h-3.5 w-3.5 ml-1" />
             </Button>
           </Link>
         </div>
@@ -143,13 +142,13 @@ export function AutomotiveOperationalPulse() {
         {/* 1. Vehicles Waiting */}
         <div className="p-3.5 rounded-xl bg-surface-raised border border-hairline space-y-1">
           <div className="flex items-center justify-between text-text-muted text-xs">
-            <span>Waiting in Bay</span>
+            <span>{tx("Planned")}</span>
             <Clock className="h-3.5 w-3.5 text-amber-400" />
           </div>
           <p className="text-xl font-bold font-mono text-text-primary">
             {m.waitingVehicles}
           </p>
-          <p className="text-[10px] text-text-muted">Intake & Scheduled</p>
+          <p className="text-[10px] text-text-muted">{tx("Booked in")}</p>
         </div>
 
         {/* 2. Diagnostics Needing Review */}
@@ -159,25 +158,25 @@ export function AutomotiveOperationalPulse() {
             : 'bg-surface-raised border-hairline'
         }`}>
           <div className="flex items-center justify-between text-xs">
-            <span>Needs Review</span>
+            <span>{tx("To review")}</span>
             <AlertTriangle className={`h-3.5 w-3.5 ${m.diagnosticsNeedingReview > 0 ? 'text-amber-400' : 'text-text-muted'}`} />
           </div>
           <p className="text-xl font-bold font-mono">
             {m.diagnosticsNeedingReview}
           </p>
-          <p className="text-[10px] opacity-75">AI Analyzed Sessions</p>
+          <p className="text-[10px] opacity-75">{tx("Diagnostics to read")}</p>
         </div>
 
         {/* 3. Active Repairs */}
         <div className="p-3.5 rounded-xl bg-surface-raised border border-hairline space-y-1">
           <div className="flex items-center justify-between text-text-muted text-xs">
-            <span>Active Repairs</span>
+            <span>{tx("In repair now")}</span>
             <Wrench className="h-3.5 w-3.5 text-blue-400" />
           </div>
           <p className="text-xl font-bold font-mono text-text-primary">
             {m.activeRepairs}
           </p>
-          <p className="text-[10px] text-text-muted">In Progress on Lift</p>
+          <p className="text-[10px] text-text-muted">{tx("Being worked on")}</p>
         </div>
 
         {/* 4. Blocked / Waiting for Parts */}
@@ -187,37 +186,37 @@ export function AutomotiveOperationalPulse() {
             : 'bg-surface-raised border-hairline'
         }`}>
           <div className="flex items-center justify-between text-xs">
-            <span>Waiting on Parts</span>
+            <span>{tx("Waiting for parts")}</span>
             <Package className={`h-3.5 w-3.5 ${m.blockedJobs > 0 ? 'text-rose-400' : 'text-text-muted'}`} />
           </div>
           <p className="text-xl font-bold font-mono">
             {m.blockedJobs}
           </p>
-          <p className="text-[10px] opacity-75">Blocked Work Orders</p>
+          <p className="text-[10px] opacity-75">{tx("On hold")}</p>
         </div>
 
         {/* 5. Quality Check Sign-off */}
         <div className="p-3.5 rounded-xl bg-surface-raised border border-hairline space-y-1">
           <div className="flex items-center justify-between text-text-muted text-xs">
-            <span>Quality Check</span>
+            <span>{tx("Final check")}</span>
             <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
           </div>
           <p className="text-xl font-bold font-mono text-text-primary">
             {m.readyForQc}
           </p>
-          <p className="text-[10px] text-text-muted">DTC Re-scan Needed</p>
+          <p className="text-[10px] text-text-muted">{tx("Before handover")}</p>
         </div>
 
         {/* 6. Completed / Invoiced this Month */}
         <div className="p-3.5 rounded-xl bg-surface-raised border border-hairline space-y-1">
           <div className="flex items-center justify-between text-text-muted text-xs">
-            <span>Completed (Mo.)</span>
+            <span>{tx("Done this month")}</span>
             <CheckCircle2 className="h-3.5 w-3.5 text-primary" />
           </div>
           <p className="text-xl font-bold font-mono text-text-primary">
             {m.completedThisMonth}
           </p>
-          <p className="text-[10px] text-text-muted">Invoiced & Verified</p>
+          <p className="text-[10px] text-text-muted">{tx("Finished and checked")}</p>
         </div>
       </div>
 
@@ -230,7 +229,7 @@ export function AutomotiveOperationalPulse() {
             </div>
             <div>
               <p className="font-medium text-text-primary">
-                Fleet Predictive Maintenance Forecast (Next 30 Days)
+                {tx("Service due in the next 30 days")}
               </p>
               <p className="text-text-muted mt-0.5">
                 {predictive.totalVehicles} fleet vehicles tracked &bull; {predictive.criticalCount} critical &bull; {predictive.attentionCount} need attention
@@ -239,7 +238,7 @@ export function AutomotiveOperationalPulse() {
           </div>
           <div className="flex items-center gap-4">
             <div className="text-right">
-              <span className="text-[10px] text-text-muted uppercase tracking-wider block">Estimated 30-Day Budget</span>
+              <span className="text-[10px] text-text-muted uppercase tracking-wider block">{tx("Estimated budget")}</span>
               <span className="font-mono font-bold text-sm text-text-primary">
                 {predictive.projected30DayCostMad.toLocaleString('fr-MA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} MAD
               </span>

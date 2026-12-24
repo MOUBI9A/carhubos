@@ -124,6 +124,7 @@ export default function RentalHistory() {
               >
                 <div className="flex items-center gap-5 min-w-0">
                   <CarPhoto
+                    src={item.car.imageUrl}
                     alt={`${item.car.brand} ${item.car.model}`}
                     className="w-24 shrink-0"
                     rounded="rounded-lg"

@@ -106,7 +106,7 @@ export function DashboardLayout({
           <Menu className="w-6 h-6" />
         </button>
         <span className="text-base font-medium tracking-tight text-foreground">
-          {tc('brand')}<span className="text-text-faint">OS</span>
+          {tc('brand')}
         </span>
       </header>
 

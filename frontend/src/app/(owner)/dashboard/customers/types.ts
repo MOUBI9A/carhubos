@@ -33,7 +33,7 @@ export interface CustomerBooking {
   totalPrice: number;
   status: string;
   createdAt: string;
-  car: { id: string; brand: string; model: string; licensePlate: string };
+  car: { id: string; brand: string; model: string; licensePlate: string; imageUrl?: string | null };
 }
 
 export interface CustomerDetail extends Omit<Customer, '_count'> {
