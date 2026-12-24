@@ -123,6 +123,8 @@ export const ROLE_PRESETS: Record<string, string[]> = {
  */
 export const STAFF_PRESETS: Record<string, string[]> = {
   'Front desk': [
+    // The booking screens list the cars, so the desk has to see them.
+    'fleet.view',
     'booking.view',
     'booking.create',
     'booking.manage',

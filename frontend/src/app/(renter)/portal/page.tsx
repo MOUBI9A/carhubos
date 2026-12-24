@@ -410,14 +410,14 @@ export default function RenterPortal() {
                 {me?.qrHash ? (
                   <button onClick={() => setIsQrModalOpen(true)} className="w-full text-start group">
                     <div className="document w-full p-5 rounded-2xl transition-transform duration-300 group-hover:-translate-y-0.5">
-                      <div className="flex items-center gap-2.5 opacity-60">
+                      <div className="flex items-center gap-2.5">
                         <QrCode className="w-4 h-4" strokeWidth={1.75} />
                         <span className="text-xs font-semibold ">{t('trustVaultCode')}</span>
                       </div>
                       <p className="mt-4 font-mono tabular text-sm truncate">
                         {me.qrHash.slice(0, 8)}…{me.qrHash.slice(-6)}
                       </p>
-                      <p className="mt-3 text-xs font-medium opacity-50">
+                      <p className="mt-3 text-xs font-medium">
                         {t('showAtCounter')}
                       </p>
                     </div>
@@ -592,7 +592,7 @@ export default function RenterPortal() {
           <div className="space-y-6 flex flex-col items-center">
             <div className="document w-full p-8 rounded-[2rem] flex flex-col items-center gap-4 text-center">
               <div className="flex items-center justify-between w-full">
-                <span className="text-xs font-semibold opacity-50">{t('brandTrustVault')}</span>
+                <span className="text-xs font-semibold">{t('brandTrustVault')}</span>
                 <TrustSeal size={32} label={t('identityVerified')} />
               </div>
               <QrCode className="w-16 h-16" strokeWidth={1.5} />

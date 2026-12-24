@@ -66,7 +66,7 @@ describe('Public endpoints exclude soft-deleted agencies', () => {
     // findUnique cannot express this — deletedAt is not a unique field — so the
     // query must be a findFirst carrying both conditions.
     expect(prisma.agency.findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { subdomain: 'atlas', deletedAt: null } }),
+      expect.objectContaining({ where: { OR: [{ subdomain: 'atlas' }, { id: 'atlas' }], deletedAt: null } }),
     );
   });
 

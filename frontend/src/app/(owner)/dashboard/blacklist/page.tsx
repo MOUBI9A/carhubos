@@ -26,6 +26,7 @@ import { cn } from '@/lib/utils';
 import { useToast } from '@/lib/contexts/ToastContext';
 import api from '@/lib/api';
 import { useTx } from '@/i18n/tx';
+import { useAuth } from '@/lib/contexts/AuthContext';
 
 interface BlacklistedCustomer {
   id: string;
@@ -55,6 +56,7 @@ const inputCls =
   'w-full bg-surface border border-hairline rounded-2xl px-4 py-3.5 text-sm text-foreground outline-none focus:border-danger transition-all placeholder:text-text-faint';
 
 export default function NetworkBlacklist() {
+  const { role } = useAuth();
   const t = useTranslations('ownerPages');
   const tx = useTx();
   const { showToast } = useToast();
@@ -142,10 +144,10 @@ export default function NetworkBlacklist() {
             <RefreshCw className="w-4 h-4 me-2" />
             {tx("Refresh")}
           </Button>
-          <Button onClick={() => setIsReportModalOpen(true)} variant="danger">
+          {role !== 'AGENT' && (<Button onClick={() => setIsReportModalOpen(true)} variant="danger">
             <UserX className="w-4 h-4 me-2" />
             {tx("Add a client")}
-          </Button>
+          </Button>)}
         </div>
       </header>
 
@@ -257,7 +259,7 @@ export default function NetworkBlacklist() {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="w-24 justify-center shrink-0 opacity-0 group-hover:opacity-100 transition-opacity border-success/20 text-success hover:bg-success/10"
+                  className="w-24 justify-center shrink-0 border-success/20 text-success hover:bg-success/10"
                   onClick={() => handleUnblacklist(customer.id, `${customer.firstName} ${customer.lastName}`)}
                   disabled={removingId === customer.id}
                 >

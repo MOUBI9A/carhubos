@@ -34,6 +34,7 @@ import {
   type CustomerStatus,
 } from './types';
 import { PAPER, word } from '@/lib/words';
+import { Can } from '@/components/Can';
 
 const INITIAL_FORM = {
   firstName: '',
@@ -189,10 +190,10 @@ export default function CustomersPage() {
             <Download className="w-4 h-4 me-2" />
             {t('exportCsv')}
           </Button>
-          <Button onClick={() => setIsAddModalOpen(true)}>
+          <Can right="customer.manage"><Button onClick={() => setIsAddModalOpen(true)}>
             <Plus className="w-4 h-4 me-2" />
             {t('addCustomer')}
-          </Button>
+          </Button></Can>
         </div>
       </header>
 
@@ -276,9 +277,9 @@ export default function CustomersPage() {
               {t('registerFirstClient')}
             </p>
           </div>
-          <Button onClick={() => setIsAddModalOpen(true)}>
+          <Can right="customer.manage"><Button onClick={() => setIsAddModalOpen(true)}>
             <Plus className="w-4 h-4 me-2" /> {t('addCustomer')}
-          </Button>
+          </Button></Can>
         </Card>
       ) : filtered.length === 0 ? (
         <EmptyState

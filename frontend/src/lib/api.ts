@@ -20,12 +20,17 @@ const PUBLIC_PREFIXES = [
   '/landing',
   '/login',
   '/signup',
+  '/forgot-password',
+  '/reset-password',
   '/verify-email',
   '/onboarding',
   '/privacy',
   '/terms',
   '/support',
   '/account-deletion',
+  // Pages opened from a link by people without an account.
+  '/agency/',
+  '/estimate-approval/',
 ];
 function isPublicPath(pathname: string): boolean {
   return pathname === '/' || PUBLIC_PREFIXES.some((p) => pathname.startsWith(p));

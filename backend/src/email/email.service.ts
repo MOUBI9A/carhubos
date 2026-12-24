@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { TransactionalEmailProvider, EmailSendResult } from './email.interface';
 import { ResendEmailProvider } from './providers/resend-email.provider';
 import { DevelopmentEmailProvider } from './providers/development-email.provider';
-import { buildVerificationEmail, type EmailLocale } from './verification-email';
+import { buildResetEmail, buildVerificationEmail, type EmailLocale } from './verification-email';
 
 @Injectable()
 export class EmailService {
@@ -71,5 +71,19 @@ export class EmailService {
       html,
       text,
     });
+  }
+
+  /** The "I forgot my password" mail. */
+  async sendPasswordResetEmail(
+    email: string,
+    name: string,
+    token: string,
+    locale: EmailLocale = 'fr',
+  ): Promise<EmailSendResult> {
+    const publicAppUrl =
+      this.configService.get<string>('PUBLIC_APP_URL') || 'http://localhost:3002';
+    const url = `${publicAppUrl}/reset-password?token=${token}`;
+    if (process.env.NODE_ENV !== 'production') this.lastDevVerificationLink = url;
+    return this.provider.sendEmail({ to: email, ...buildResetEmail(name, url, locale) });
   }
 }

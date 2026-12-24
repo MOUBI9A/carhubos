@@ -1,8 +1,9 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import api from '@/lib/api';
 import { useRouter } from 'next/navigation';
+import { can as mayDo, type Viewer } from '@/lib/nav';
 
 type UserRole = 'ROOT_ADMIN' | 'OWNER' | 'MANAGER' | 'AGENT' | 'RENTER' | null;
 
@@ -19,11 +20,17 @@ interface User {
   onboardingCurrentStep?: number;
   isImpersonated?: boolean;
   impersonatorId?: string;
+  /** What this person may do, as the server checks it. */
+  capabilities?: string[];
 }
 
 interface AuthContextType {
   user: User | null;
   role: UserRole;
+  /** Role and rights together, for the menu and the buttons. */
+  viewer: Viewer;
+  /** `can('fleet.manage')`: may this person do it? Hide the button when not. */
+  can: (right: string) => boolean;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
   logout: () => void;
@@ -68,9 +75,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const login = async (email: string, password: string) => {
     const { data } = await api.post('/auth/login', { email, password });
-    
-    setUser(data.user);
-    setRole(data.user.role);
+    // The profile also tells what the person may do; the login answer does not.
+    if (!(await refreshUser())) {
+      setUser(data.user);
+      setRole(data.user.role);
+    }
 
     // Gating checks
     if (data.user.role !== 'ROOT_ADMIN' && data.user.isVerified === false) {
@@ -114,9 +123,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     router.push('/admin');
   };
 
+  const viewer = useMemo<Viewer>(() => ({ role, capabilities: user?.capabilities }), [role, user?.capabilities]);
+  const can = useCallback((right: string) => mayDo(viewer, right), [viewer]);
+
   return (
     <AuthContext.Provider
-      value={{ user, role, isLoading, login, logout, exitImpersonation, refreshUser }}
+      value={{ user, role, viewer, can, isLoading, login, logout, exitImpersonation, refreshUser }}
     >
       {children}
     </AuthContext.Provider>

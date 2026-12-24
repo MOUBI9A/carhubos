@@ -1,4 +1,6 @@
-import { GuardianWorkspace } from "@/components/guardian/GuardianWorkspace";
-export default function GuardianPage() {
-  return <GuardianWorkspace />;
+import { redirect } from 'next/navigation';
+
+/** The whole team shares one page now; old links still work. */
+export default function Page() {
+  redirect('/dashboard/guardian');
 }

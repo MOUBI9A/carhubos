@@ -1,6 +1,6 @@
 import type { ElementType } from 'react';
 import {
-  Activity, AlertTriangle, Ban, Building2, CalendarDays, Car, ClipboardCheck, CreditCard, FileText, FolderOpen,
+  Activity, AlertTriangle, Ban, Building2, CalendarDays, Car, ClipboardCheck, ClipboardList, CreditCard, FileText, FolderOpen,
   Handshake, History, Home, LayoutDashboard, ListChecks, Plus, Settings, ShieldCheck, TrendingUp, UserCog, Users,
   Wallet, Wrench, Zap,
 } from 'lucide-react';
@@ -10,6 +10,8 @@ export interface NavPage {
   label: string;
   href: string;
   icon: ElementType;
+  /** The rights a team member needs to use the page (same names as the server). */
+  needs?: string | string[];
 }
 
 /** One line in the menu. When it holds several pages they become tabs at the top of the screen. */
@@ -19,120 +21,140 @@ export interface NavSection {
   pages: NavPage[];
 }
 
-const page = (label: string, href: string, icon: ElementType): NavPage => ({ label, href, icon });
+const page = (label: string, href: string, icon: ElementType, needs?: NavPage['needs']): NavPage => ({ label, href, icon, needs });
+const single = (label: string, href: string, icon: ElementType, needs?: NavPage['needs']): NavSection => ({
+  label,
+  icon,
+  pages: [page(label, href, icon, needs)],
+});
 
-export const NAV: Record<string, NavSection[]> = {
-  OWNER: [
-    { label: 'Home', icon: Home, pages: [page('Home', '/dashboard', Home)] },
-    {
-      label: 'Bookings',
-      icon: CalendarDays,
-      pages: [
-        page('Calendar', '/dashboard/bookings', CalendarDays),
-        page('Waiting list', '/dashboard/waitlist', History),
-      ],
-    },
-    {
-      label: 'Cars',
-      icon: Car,
-      pages: [
-        page('All cars', '/dashboard/fleet', Car),
-        page('Car papers', '/dashboard/vault', ShieldCheck),
-        page('Condition reports', '/dashboard/guardian', ClipboardCheck),
-        page('Accidents', '/dashboard/accidents', AlertTriangle),
-      ],
-    },
-    {
-      label: 'Clients',
-      icon: Users,
-      pages: [page('All clients', '/dashboard/customers', Users), page('Blacklist', '/dashboard/blacklist', Ban)],
-    },
-    {
-      label: 'Money',
-      icon: Wallet,
-      pages: [
-        page('Overview', '/dashboard/erp', TrendingUp),
-        page('Payments and costs', '/dashboard/finance', Wallet),
-        page('Downloads', '/dashboard/reports', FileText),
-      ],
-    },
-    {
-      label: 'Workshop',
-      icon: Wrench,
-      pages: [page('Repairs', '/dashboard/work-orders', Wrench), page('Diagnostics', '/dashboard/diagnostics', Activity)],
-    },
-    { label: 'Partner agencies', icon: Handshake, pages: [page('Partner agencies', '/dashboard/hub', Handshake)] },
-    {
-      label: 'My agency',
-      icon: Building2,
-      pages: [
-        page('Settings', '/dashboard/settings', Settings),
-        page('Team', '/dashboard/staff', UserCog),
-        page('Automatic tasks', '/dashboard/automations', Zap),
-        page('Files', '/dashboard/vault-files', FolderOpen),
-        page('Plan and billing', '/dashboard/billing', CreditCard),
-      ],
-    },
-  ],
-  MANAGER: [
-    { label: 'Home', icon: Home, pages: [page('Home', '/dashboard', Home)] },
-    {
-      label: 'Bookings',
-      icon: CalendarDays,
-      pages: [
-        page('Calendar', '/dashboard/bookings', CalendarDays),
-        page('Waiting list', '/dashboard/waitlist', History),
-      ],
-    },
-    {
-      label: 'Cars',
-      icon: Car,
-      pages: [
-        page('All cars', '/dashboard/fleet', Car),
-        page('Condition reports', '/dashboard/guardian', ClipboardCheck),
-      ],
-    },
-    {
-      label: 'Clients',
-      icon: Users,
-      pages: [page('All clients', '/dashboard/customers', Users), page('Blacklist', '/dashboard/blacklist', Ban)],
-    },
-    {
-      label: 'Workshop',
-      icon: Wrench,
-      pages: [page('Repairs', '/dashboard/work-orders', Wrench), page('Diagnostics', '/dashboard/diagnostics', Activity)],
-    },
-  ],
-  AGENT: [
-    { label: 'Today', icon: Home, pages: [page('Today', '/agent', Home)] },
-    { label: 'Tasks', icon: ListChecks, pages: [page('Tasks', '/agent/tasks', ListChecks)] },
-    { label: 'Check a car', icon: ShieldCheck, pages: [page('Check a car', '/agent/inspections', ShieldCheck)] },
-    { label: 'Condition reports', icon: ClipboardCheck, pages: [page('Condition reports', '/agent/guardian', ClipboardCheck)] },
-    // Agents have no right to manage repairs, so only the diagnostics page is offered.
-    { label: 'Diagnostics', icon: Activity, pages: [page('Diagnostics', '/agent/diagnostics', Activity)] },
-  ],
+/** Everything an agency can use. Each person sees the part that their rights open. */
+const TEAM: NavSection[] = [
+  {
+    label: 'Bookings',
+    icon: CalendarDays,
+    pages: [
+      page('Calendar', '/dashboard/bookings', CalendarDays, 'booking.view'),
+      page('Waiting list', '/dashboard/waitlist', History, 'customer.view'),
+    ],
+  },
+  {
+    label: 'Cars',
+    icon: Car,
+    pages: [
+      page('All cars', '/dashboard/fleet', Car, 'fleet.view'),
+      page('Car papers', '/dashboard/vault', ShieldCheck, 'fleet.view'),
+      page('Condition reports', '/dashboard/guardian', ClipboardCheck, ['booking.view', 'inspection.perform']),
+      page('Accidents', '/dashboard/accidents', AlertTriangle, 'fleet.view'),
+    ],
+  },
+  {
+    label: 'Clients',
+    icon: Users,
+    pages: [
+      page('All clients', '/dashboard/customers', Users, 'customer.view'),
+      page('Blacklist', '/dashboard/blacklist', Ban, 'customer.view'),
+    ],
+  },
+  single('Tasks', '/dashboard/tasks', ListChecks, 'booking.view'),
+  {
+    label: 'Money',
+    icon: Wallet,
+    pages: [
+      page('Overview', '/dashboard/erp', TrendingUp, 'finance.view'),
+      page('Payments and costs', '/dashboard/finance', Wallet, 'finance.view'),
+      page('Downloads', '/dashboard/reports', FileText, 'finance.view'),
+    ],
+  },
+  {
+    label: 'Workshop',
+    icon: Wrench,
+    pages: [
+      page('Repairs', '/dashboard/work-orders', Wrench, 'work_order.manage'),
+      page('Diagnostics', '/dashboard/diagnostics', Activity, 'diagnostics.view'),
+    ],
+  },
+  single('Partner agencies', '/dashboard/hub', Handshake, 'hub.manage'),
+  {
+    label: 'My agency',
+    icon: Building2,
+    pages: [
+      page('Settings', '/dashboard/settings', Settings, 'settings.manage'),
+      page('Team', '/dashboard/staff', UserCog, 'staff.manage'),
+      page('Automatic tasks', '/dashboard/automations', Zap, 'settings.manage'),
+      page('Files', '/dashboard/vault-files', FolderOpen, 'settings.manage'),
+      page('Plan and billing', '/dashboard/billing', CreditCard, 'billing.manage'),
+    ],
+  },
+];
+
+const HOME = single('Home', '/dashboard', Home);
+
+/** The quick check with photos belongs to the people who hand over the cars. */
+const AGENT_TEAM = TEAM.map((s) =>
+  s.label === 'Cars'
+    ? { ...s, pages: [s.pages[0], page('Check a car', '/agent/inspections', ClipboardList, 'inspection.perform'), ...s.pages.slice(1)] }
+    : s,
+);
+
+const NAV: Record<string, NavSection[]> = {
+  OWNER: [HOME, ...TEAM],
+  MANAGER: [HOME, ...TEAM],
+  AGENT: [single('Today', '/agent', Home), ...AGENT_TEAM],
   RENTER: [
-    { label: 'My documents', icon: ShieldCheck, pages: [page('My documents', '/portal', ShieldCheck)] },
-    { label: 'Book a car', icon: Car, pages: [page('Book a car', '/portal/book', Car)] },
-    { label: 'My rentals', icon: History, pages: [page('My rentals', '/portal/history', History)] },
-    { label: 'Condition reports', icon: ClipboardCheck, pages: [page('Condition reports', '/portal/inspections', ClipboardCheck)] },
+    single('My documents', '/portal', ShieldCheck),
+    single('Book a car', '/portal/book', Car),
+    single('My rentals', '/portal/history', History),
+    single('Condition reports', '/portal/inspections', ClipboardCheck),
   ],
   ROOT_ADMIN: [
-    { label: 'Overview', icon: LayoutDashboard, pages: [page('Overview', '/admin', LayoutDashboard)] },
-    { label: 'Agencies', icon: Building2, pages: [page('Agencies', '/admin/agencies', Building2)] },
-    { label: 'Add an agency', icon: Plus, pages: [page('Add an agency', '/admin/provision', Plus)] },
-    { label: 'Activity history', icon: FileText, pages: [page('Activity history', '/admin/logs', FileText)] },
+    single('Overview', '/admin', LayoutDashboard),
+    single('Agencies', '/admin/agencies', Building2),
+    single('Add an agency', '/admin/provision', Plus),
+    single('Activity history', '/admin/logs', FileText),
   ],
 };
 
-/** The page a path belongs to. The longest match wins: /dashboard/fleet/123 is "All cars", not "Home". */
-export function findNav(role: string | null, pathname: string): { section: NavSection; page: NavPage } | null {
+/** Who is looking: the role picks the menu, the rights decide which pages are in it. */
+export interface Viewer {
+  role: string | null;
+  capabilities?: string[];
+}
+
+export function can(viewer: Viewer, right?: string | string[]): boolean {
+  const { role, capabilities } = viewer;
+  if (Array.isArray(right)) return right.every((r) => can(viewer, r));
+  if (!right || role === 'ROOT_ADMIN') return true;
+  // Older sessions do not carry the list yet; the server still checks every request.
+  return capabilities ? capabilities.includes(right) : role === 'OWNER' || role === 'MANAGER';
+}
+
+export function navFor(viewer: Viewer): NavSection[] {
+  return ((viewer.role && NAV[viewer.role]) || [])
+    .map((s) => ({ ...s, pages: s.pages.filter((p) => can(viewer, p.needs)) }))
+    .filter((s) => s.pages.length > 0);
+}
+
+function match(sections: NavSection[], pathname: string): { section: NavSection; page: NavPage } | null {
   let best: { section: NavSection; page: NavPage } | null = null;
-  for (const section of (role && NAV[role]) || []) {
+  for (const section of sections) {
     for (const p of section.pages) {
       const inside = pathname === p.href || (p.href.split('/').length > 2 && pathname.startsWith(`${p.href}/`));
       if (inside && (!best || p.href.length > best.page.href.length)) best = { section, page: p };
     }
   }
   return best;
+}
+
+/** The page a path belongs to. The longest match wins: /dashboard/fleet/123 is "All cars", not "Home". */
+export function findNav(viewer: Viewer, pathname: string) {
+  return match(navFor(viewer), pathname);
+}
+
+/** Is this a page of the menu that the person has no right to use? */
+export function isClosed(viewer: Viewer, pathname: string): boolean {
+  const all = (viewer.role && NAV[viewer.role]) || [];
+  const found = match(all, pathname);
+  if (!found) return viewer.role === 'AGENT' && pathname === '/dashboard';
+  return !can(viewer, found.page.needs);
 }

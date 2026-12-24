@@ -4,7 +4,7 @@ export type Theme = 'light' | 'dark';
 export const THEME_COOKIE = 'carhub_theme';
 export const DEFAULT_THEME: Theme = 'light';
 
-const APP_PATHS = '(dashboard|admin|agent|portal|onboarding|verify-email)';
+const APP_PATHS = '(dashboard|admin|agent|portal|onboarding|verify-email|estimate-approval|agency)';
 
 export function isAppPath(pathname: string): boolean {
   return new RegExp(`^/${APP_PATHS}(/|$)`).test(pathname);

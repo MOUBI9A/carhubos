@@ -1,196 +1,200 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
-import { useTranslations } from 'next-intl';
-import { useRouter } from 'next/navigation';
-import { Clock, Plus } from 'lucide-react';
-import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
+import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { ArrowDownLeft, ArrowUpRight, BellRing, Check, Clock, Plus, RefreshCw, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { Badge } from '@/components/ui/badge';
-import { AgencyImage, CarPhoto } from '@/components/ui/AgencyImage';
-import { Avatar } from '@/components/ui/Avatar';
-import { cn } from '@/lib/utils';
-import api from '@/lib/api';
+import { Card } from '@/components/ui/Card';
+import { Skeleton } from '@/components/ui/Skeleton';
+import { NewBookingModal } from '@/components/booking/NewBookingModal';
+import { addDays, todayIso } from '@/components/booking/availability';
+import { agendaOf, type Agenda } from '@/components/today/agenda';
+import { Heading, link, TodayCard, TodoTile } from '@/components/today/Today';
+import type { Booking } from '@/app/(owner)/dashboard/bookings/types';
+import { useAuth } from '@/lib/contexts/AuthContext';
 import { useToast } from '@/lib/contexts/ToastContext';
+import { useDates } from '@/lib/useDates';
+import { navFor } from '@/lib/nav';
+import { useTx } from '@/i18n/tx';
+import api from '@/lib/api';
+import { cn } from '@/lib/utils';
 
-type Task = {
+interface Task {
   id: string;
   title: string;
   description?: string | null;
-  priority: string;
-  dueDate?: string | null;
-  assignee?: { name: string } | null;
-};
+  priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
+  status: 'PENDING' | 'IN_PROGRESS' | 'COMPLETED';
+}
 
-type Car = {
-  id: string;
-  brand: string;
-  model: string;
-  licensePlate: string;
-  imageUrl?: string | null;
-  status: string;
-};
+interface Day {
+  agenda: Agenda;
+  requests: number;
+  tasks: Task[];
+}
 
-export default function AgentOperations() {
-  const t = useTranslations('agentOps');
-  const router = useRouter();
+const ORDER = { URGENT: 0, HIGH: 1, MEDIUM: 2, LOW: 3 } as const;
+
+/** The first screen of everyone who works at the counter: what to do now, most urgent first. */
+export default function AgentToday() {
+  const { user, viewer, can } = useAuth();
   const { showToast } = useToast();
-  const [tasks, setTasks] = useState<Task[]>([]);
-  const [cars, setCars] = useState<Car[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const tx = useTx();
+  const dates = useDates();
+  const [day, setDay] = useState<Day | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [booking, setBooking] = useState(false);
+  const today = todayIso();
+  const seesBookings = can('booking.view');
+
+  const load = useCallback(async () => {
+    if (!seesBookings) return;
+    setFailed(false);
+    try {
+      const [near, asked, tasks] = await Promise.all([
+        api.get<Booking[]>('/bookings', { params: { from: `${today}T00:00:00.000Z`, to: `${addDays(today, 14)}T23:59:59.999Z` } }),
+        api.get<Booking[]>('/bookings', { params: { status: 'REQUESTED' } }),
+        api.get<Task[]>('/tasks'),
+      ]);
+      setDay({
+        agenda: agendaOf(near.data, today),
+        requests: asked.data.length,
+        tasks: tasks.data.filter((t) => t.status !== 'COMPLETED').sort((a, b) => ORDER[a.priority] - ORDER[b.priority]),
+      });
+    } catch {
+      setFailed(true);
+    }
+  }, [seesBookings, today]);
 
   useEffect(() => {
-    let active = true;
-    Promise.all([api.get<Task[]>('/tasks'), api.get<Car[]>('/cars')])
-      .then(([taskResponse, carResponse]) => {
-        if (!active) return;
-        setTasks(taskResponse.data.filter((task) => task.priority === 'URGENT' || task.priority === 'HIGH').slice(0, 5));
-        setCars(carResponse.data);
-      })
-      .catch(() => showToast('danger', 'Load Failed', t('loadFailed')))
-      .finally(() => {
-        if (active) setIsLoading(false);
-      });
-    return () => { active = false; };
-  }, [showToast, t]);
+    void load();
+  }, [load]);
 
-  const statusLabel = (status: string) => {
-    if (status === 'MAINTENANCE' || status === 'OUT_OF_SERVICE') return t('inRepair');
-    if (status === 'RENTED') return t('rented');
-    return t('available');
+  const finish = async (task: Task) => {
+    setDay((d) => d && { ...d, tasks: d.tasks.filter((t) => t.id !== task.id) });
+    try {
+      await api.patch(`/tasks/${task.id}/status`, { status: 'COMPLETED' });
+      showToast('success', 'Task done', task.title);
+    } catch {
+      showToast('danger', 'Not saved', 'Please try again.');
+      void load();
+    }
   };
 
-  // Presentation-only rollup of the vehicles shown below.
-  const rentedCount = cars.filter((car) => car.status === 'RENTED').length;
-  const repairCount = cars.filter((car) => car.status === 'MAINTENANCE' || car.status === 'OUT_OF_SERVICE').length;
-  const availableCount = cars.length - rentedCount - repairCount;
+  const others = navFor(viewer).flatMap((s) => s.pages).filter((p) => p.href !== '/agent');
 
   return (
-    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
-      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="space-y-6 pb-10 lg:space-y-8">
+      <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight text-foreground">{t('title')}</h1>
-          <p className="mt-1 text-sm text-text-muted">{t('subtitle')}</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">
+            {tx('Hello')}{user?.name ? `, ${user.name.split(' ')[0]}` : ''}
+          </h1>
+          <p className="mt-1 text-sm text-text-muted first-letter:uppercase">{dates.long(today)}</p>
         </div>
-        <div className="flex gap-3">
-          <Button onClick={() => router.push('/agent/inspections')}>
-            <Plus className="w-4 h-4 me-2" />
-            {t('newInspection')}
-          </Button>
+        <div className="flex flex-wrap gap-3">
+          {can('inspection.perform') && (
+            <Link
+              href="/agent/inspections"
+              className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-border px-5 text-base font-semibold text-foreground transition-colors hover:bg-surface-raised"
+            >
+              <ShieldCheck className="h-5 w-5" />
+              {tx('Check a car')}
+            </Link>
+          )}
+          {can('booking.create') && (
+            <Button size="lg" onClick={() => setBooking(true)}>
+              <Plus className="h-5 w-5" />
+              {tx('New booking')}
+            </Button>
+          )}
         </div>
       </header>
 
-      {isLoading ? (
-        <div className="min-h-64 flex items-center justify-center text-text-muted">{t('loading')}</div>
-      ) : (
+      {/* People without the booking pages (accounts, workshop) get their own pages as big buttons. */}
+      {!seesBookings && (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {others.map((p) => (
+            <Link key={p.href} href={p.href} className="flex items-center gap-4 rounded-2xl border border-hairline bg-surface p-5 text-base font-semibold text-foreground shadow-soft transition-colors hover:border-primary/50">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary"><p.icon className="h-5 w-5" /></span>
+              {tx(p.label)}
+            </Link>
+          ))}
+        </div>
+      )}
+
+      {seesBookings && failed && (
+        <Card className="flex flex-col items-center gap-4 p-10 text-center">
+          <p className="font-medium text-foreground">{tx('Connection problem')}</p>
+          <Button variant="outline" onClick={load}><RefreshCw className="h-4 w-4" />{tx('Try again')}</Button>
+        </Card>
+      )}
+
+      {seesBookings && !failed && !day && (
+        <div className="space-y-6" aria-busy>
+          <Skeleton className="h-28 w-full rounded-2xl" />
+          <Skeleton className="h-72 w-full rounded-2xl" />
+        </div>
+      )}
+
+      {day && !failed && (
         <>
-          {/* ═══════ Today at a glance ═══════ */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <Card padding="sm">
-              <div className="flex items-center justify-between gap-2">
-                <p className="eyebrow truncate">{t('priorityTasks')}</p>
-                <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
-              </div>
-              <p className="mt-2 text-2xl font-semibold tracking-tight text-foreground font-mono tabular">{tasks.length}</p>
-            </Card>
-            <Card padding="sm">
-              <div className="flex items-center justify-between gap-2">
-                <p className="eyebrow truncate">{t('available')}</p>
-                <span className="w-1.5 h-1.5 rounded-full bg-success shrink-0" />
-              </div>
-              <p className="mt-2 text-2xl font-semibold tracking-tight text-foreground font-mono tabular">{availableCount}</p>
-            </Card>
-            <Card padding="sm">
-              <div className="flex items-center justify-between gap-2">
-                <p className="eyebrow truncate">{t('rented')}</p>
-                <span className="w-1.5 h-1.5 rounded-full bg-warning shrink-0" />
-              </div>
-              <p className="mt-2 text-2xl font-semibold tracking-tight text-foreground font-mono tabular">{rentedCount}</p>
-            </Card>
-            <Card padding="sm">
-              <div className="flex items-center justify-between gap-2">
-                <p className="eyebrow truncate">{t('inRepair')}</p>
-                <span className="w-1.5 h-1.5 rounded-full bg-danger shrink-0" />
-              </div>
-              <p className="mt-2 text-2xl font-semibold tracking-tight text-foreground font-mono tabular">{repairCount}</p>
-            </Card>
-          </div>
+          <section aria-label={tx('To do')} className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <TodoTile href="/dashboard/bookings" icon={BellRing} label={tx('Bookings to accept')} count={day.requests} tone="warning" />
+            <TodoTile href="/dashboard/bookings" icon={ArrowUpRight} label={tx('Cars leave today')} count={day.agenda.pickups.length} tone="info" />
+            <TodoTile href="/dashboard/bookings" icon={ArrowDownLeft} label={tx('Cars come back today')} count={day.agenda.returns.length} tone="success" />
+            <TodoTile href="/dashboard/bookings" icon={Clock} label={tx('Cars are late')} count={day.agenda.late.length} tone="danger" />
+          </section>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            <div className="space-y-6">
-              <CardHeader className="px-0">
-                <div>
-                  <CardTitle>{t('priorityTasks')}</CardTitle>
-                  <CardDescription>{t('immediateAttention')}</CardDescription>
-                </div>
-              </CardHeader>
-              <div className="space-y-4">
-                {tasks.map((task) => {
-                  const meta = [task.description, task.assignee?.name].filter(Boolean).join(' · ');
-                  return (
-                    <Card key={task.id} className="flex items-center justify-between border-s-2 border-s-primary">
-                      <div className="flex items-center gap-4 min-w-0">
-                        {task.assignee?.name ? (
-                          <Avatar name={task.assignee.name} size={40} />
-                        ) : (
-                          <div className="w-10 h-10 rounded-full bg-surface-raised flex items-center justify-center shrink-0">
-                            <Clock className="w-5 h-5 text-primary" />
-                          </div>
-                        )}
-                        <div className="min-w-0">
-                          <h4 className="font-semibold text-sm text-foreground truncate">{task.title}</h4>
-                          <p className="text-xs text-text-muted truncate">{meta || '—'}</p>
-                        </div>
-                      </div>
-                      <Badge
-                        variant={task.priority === 'URGENT' ? 'destructive' : 'secondary'}
-                        className="ms-4 shrink-0"
+          <div className="grid gap-6 lg:grid-cols-5 lg:gap-8">
+            <div className="lg:col-span-3"><TodayCard agenda={day.agenda} /></div>
+            <Card className="p-5 sm:p-6 lg:col-span-2">
+              <Heading title={tx('Tasks')}>
+                <Link href="/dashboard/tasks" className={link}>{tx('See all')}</Link>
+              </Heading>
+              {day.tasks.length === 0 ? (
+                <p className="text-sm text-text-muted">{tx('No task right now. Well done.')}</p>
+              ) : (
+                <ul className="divide-y divide-hairline">
+                  {day.tasks.slice(0, 6).map((task) => (
+                    <li key={task.id} className="flex items-start gap-3 py-3">
+                      <button
+                        type="button"
+                        onClick={() => finish(task)}
+                        disabled={!can('booking.manage')}
+                        aria-label={`${tx('Done')}: ${task.title}`}
+                        title={tx('Done')}
+                        className="group mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-border text-transparent transition-colors hover:border-success hover:bg-success/10 hover:text-success disabled:opacity-50"
                       >
-                        {t(task.priority === 'URGENT' ? 'urgent' : 'high')}
-                      </Badge>
-                    </Card>
-                  );
-                })}
-                {!tasks.length && (
-                  <Card padding="none" className="overflow-hidden">
-                    <AgencyImage alt="" slot="empty" ratio="16 / 5" rounded="rounded-none" />
-                    <p className="px-6 py-4 text-sm text-text-muted text-center">{t('noTasks')}</p>
-                  </Card>
-                )}
-              </div>
-            </div>
-
-            <div className="space-y-6">
-              <CardHeader className="px-0">
-                <div>
-                  <CardTitle>{t('fleetAvailability')}</CardTitle>
-                  <CardDescription>{t('liveStatus')}</CardDescription>
-                </div>
-              </CardHeader>
-              <div className="grid grid-cols-1 gap-4">
-                {cars.slice(0, 8).map((car) => {
-                  const label = statusLabel(car.status);
-                  const color = car.status === 'AVAILABLE' ? 'text-success' : car.status === 'RENTED' ? 'text-warning' : 'text-danger';
-                  return (
-                    <Card key={car.id} padding="sm" className="flex items-center justify-between">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <CarPhoto src={car.imageUrl} alt={`${car.brand} ${car.model}`} className="w-16 shrink-0" rounded="rounded-lg" />
-                        <div className="min-w-0">
-                          <p className="text-sm font-semibold text-foreground truncate">{car.brand} {car.model}</p>
-                          <p className="font-mono tabular text-xs text-text-muted truncate">{car.licensePlate}</p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2 ms-4 shrink-0">
-                        <span className={cn('w-1.5 h-1.5 rounded-full', color.replace('text', 'bg'))} />
-                        <span className={cn('text-xs font-medium', color)}>{label}</span>
-                      </div>
-                    </Card>
-                  );
-                })}
-              </div>
-            </div>
+                        <Check className="h-4 w-4" />
+                      </button>
+                      <span className="min-w-0">
+                        <span className="block text-sm font-medium text-foreground">{task.title}</span>
+                        {task.description && <span className="block text-sm text-text-muted">{task.description}</span>}
+                        {(task.priority === 'URGENT' || task.priority === 'HIGH') && (
+                          <span className={cn('mt-0.5 block text-xs font-semibold', task.priority === 'URGENT' ? 'text-danger' : 'text-warning')}>
+                            {tx(task.priority === 'URGENT' ? 'Urgent' : 'Important')}
+                          </span>
+                        )}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
           </div>
         </>
+      )}
+
+      {booking && (
+        <NewBookingModal
+          isOpen
+          onClose={() => setBooking(false)}
+          onCreated={() => {
+            setBooking(false);
+            void load();
+          }}
+        />
       )}
     </div>
   );

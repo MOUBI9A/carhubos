@@ -6,7 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { ArrowRight, CalendarPlus, Search } from 'lucide-react';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { isAppPath } from '@/lib/theme';
-import { NAV } from '@/lib/nav';
+import { navFor } from '@/lib/nav';
 import { useTx } from '@/i18n/tx';
 import { cn } from '@/lib/utils';
 
@@ -33,7 +33,7 @@ export function CommandPalette() {
   const listRef = useRef<HTMLUListElement>(null);
   const router = useRouter();
   const pathname = usePathname();
-  const { role } = useAuth();
+  const { role, viewer, can } = useAuth();
   const tx = useTx();
   const enabled = !!role && isAppPath(pathname);
 
@@ -60,13 +60,13 @@ export function CommandPalette() {
 
   const rows = useMemo<Row[]>(() => {
     if (!role) return [];
-    const staff = role === 'OWNER' || role === 'MANAGER';
+    const staff = can('booking.view');
     const text = query.trim();
     const all: Row[] = [
-      ...(staff
+      ...(can('booking.create') && role !== 'ROOT_ADMIN'
         ? [{ id: 'new-booking', label: tx('New booking'), icon: CalendarPlus, href: '/dashboard/bookings?new=1' }]
         : []),
-      ...(NAV[role] ?? []).flatMap((s) =>
+      ...navFor(viewer).flatMap((s) =>
         s.pages.map((p) => ({
           id: p.href,
           label: tx(p.label),
@@ -86,7 +86,7 @@ export function CommandPalette() {
       });
     }
     return found;
-  }, [role, query, tx]);
+  }, [role, viewer, can, query, tx]);
 
   useEffect(() => setCursor(0), [query]);
   useEffect(() => {

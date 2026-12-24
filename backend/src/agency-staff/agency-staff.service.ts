@@ -59,8 +59,9 @@ export class AgencyStaffService {
   }
 
   /**
-   * Create a staff User (role AGENT, scoped to the caller's agency) + its
-   * AgencyMembership seeded from the chosen preset, atomically.
+   * Create a staff User + its AgencyMembership seeded from the chosen preset,
+   * atomically. The Owner and Manager presets get that role, so the person sees
+   * the same pages as any other owner or manager; every other preset is an AGENT.
    *
    * Anti-escalation: the preset's capability set is held to the SAME invariant
    * as updateCapabilities() — a non-ROOT_ADMIN caller may only seed
@@ -114,8 +115,11 @@ export class AgencyStaffService {
             email: dto.email,
             password: hashedPassword,
             name: dto.name,
-            role: 'AGENT',
+            role: ['OWNER', 'MANAGER'].includes(dto.preset) ? dto.preset : 'AGENT',
             agencyId,
+            // The agency made this account and hands over the password itself, so
+            // the person can start at once instead of being stopped at "confirm your email".
+            isVerified: true,
           },
         });
         return tx.agencyMembership.create({

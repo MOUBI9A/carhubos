@@ -20,6 +20,9 @@ import { LoginDto, RegisterDto, ResendVerificationDto, DeleteAccountDto } from '
 import { ROLE_PRESETS } from '../common/capabilities';
 import { DEFAULT_PLAN_KEY, TRIAL_DAYS } from '../common/plans';
 
+/** How long a "new password" link works. */
+const RESET_LINK_MS = 60 * 60 * 1000;
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -177,6 +180,62 @@ export class AuthService {
       requiresVerification: true,
       message: 'Account created. Please verify your email to continue setup.',
     };
+  }
+
+  /**
+   * "I forgot my password". Always gives the same answer, so nobody can use it
+   * to find out who has an account.
+   */
+  async requestPasswordReset(email: string, locale: EmailLocale = 'fr') {
+    const answer = { message: 'If this email has an account, a link is on its way.' };
+    const user = await this.usersService.findOneByEmail(email);
+    if (!user) return answer;
+    const expires = Date.now() + RESET_LINK_MS;
+    const token = `${user.id}.${expires}.${this.resetSignature(user.id, expires, user.password)}`;
+    try {
+      await this.emailService?.sendPasswordResetEmail(user.email, user.name, token, locale);
+    } catch {
+      // Same answer as for an unknown email; the person can simply ask again.
+    }
+    return answer;
+  }
+
+  /**
+   * Sets the new password. The link is signed with the current password hash, so it
+   * stops working by itself once the password has changed: no table of used links.
+   */
+  async resetPassword(token: string, newPassword: string) {
+    const refused = () =>
+      new BadRequestException({
+        code: 'RESET_LINK_INVALID',
+        message: 'This link is too old or was already used. Ask for a new one.',
+      });
+    const [userId, expiresText, signature] = token.trim().split('.');
+    const expires = Number(expiresText);
+    if (!userId || !signature || !Number.isFinite(expires) || expires < Date.now()) throw refused();
+
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw refused();
+    const expected = Buffer.from(this.resetSignature(user.id, expires, user.password));
+    const given = Buffer.from(signature);
+    if (expected.length !== given.length || !crypto.timingSafeEqual(expected, given)) throw refused();
+
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: {
+        password: await bcrypt.hash(newPassword, 10),
+        // Opening the link proves that the mailbox is theirs.
+        ...(user.isVerified ? {} : { isVerified: true, emailVerifiedAt: new Date() }),
+      },
+    });
+    return { message: 'Your password was changed.' };
+  }
+
+  private resetSignature(userId: string, expires: number, passwordHash: string): string {
+    return crypto
+      .createHmac('sha256', process.env.JWT_SECRET as string)
+      .update(`password-reset:${userId}:${expires}:${passwordHash}`)
+      .digest('hex');
   }
 
   /**
@@ -473,6 +532,8 @@ export class AuthService {
             onboardingCurrentStep: true,
           },
         },
+        // What this person may do: the site shows only the pages and buttons that work for them.
+        memberships: { select: { agencyId: true, capabilities: true } },
       },
     });
     if (!user) {
@@ -491,6 +552,8 @@ export class AuthService {
         user.agency?.onboardingStatus ??
         (user.role === 'OWNER' ? 'NOT_STARTED' : 'COMPLETED'),
       onboardingCurrentStep: user.agency?.onboardingCurrentStep ?? 1,
+      capabilities:
+        user.memberships?.find((m) => m.agencyId === user.agencyId)?.capabilities ?? [],
       isImpersonated: fallbackUser?.isImpersonated,
       impersonatorId: fallbackUser?.impersonatorId,
     };

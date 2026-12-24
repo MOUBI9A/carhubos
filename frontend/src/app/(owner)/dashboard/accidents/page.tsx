@@ -40,6 +40,7 @@ import {
   type AccidentStatus,
 } from './useAccidents';
 import { useTx } from '@/i18n/tx';
+import { Can } from '@/components/Can';
 
 /** Progress steps mirror backend `ACCIDENT_STATUSES` order (not invented). */
 const STATUS_STEPS: {
@@ -308,10 +309,10 @@ export default function AccidentsPage() {
                 : `${activeCount} ${tx('open')} · ${(accidents ?? []).length} ${tx('total')}`}
           </p>
         </div>
-        <Button onClick={() => setIsReportModalOpen(true)}>
+        <Can right="fleet.manage"><Button onClick={() => setIsReportModalOpen(true)}>
           <Plus className="w-4 h-4 me-2" />
           {tx("Add an accident")}
-        </Button>
+        </Button></Can>
       </header>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
@@ -353,10 +354,10 @@ export default function AccidentsPage() {
               title={tx("No accidents")}
               description={tx("If something happens to a car, add it here.")}
               action={
-                <Button size="sm" onClick={() => setIsReportModalOpen(true)}>
+                <Can right="fleet.manage"><Button size="sm" onClick={() => setIsReportModalOpen(true)}>
                   <Plus className="w-3.5 h-3.5 me-2" />
                   {tx("Add an accident")}
-                </Button>
+                </Button></Can>
               }
             />
           ) : filtered.length === 0 ? (
@@ -555,7 +556,7 @@ export default function AccidentsPage() {
                     ))}
                   </select>
                 </div>
-                <Button
+                <Can right="fleet.manage"><Button
                   variant="ghost"
                   className="w-full"
                   disabled={
@@ -566,7 +567,7 @@ export default function AccidentsPage() {
                   onClick={handleMarkResolved}
                 >
                   {tx("Close this case")}
-                </Button>
+                </Button></Can>
               </div>
             </Card>
           ) : (

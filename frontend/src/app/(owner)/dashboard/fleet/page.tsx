@@ -34,6 +34,8 @@ import {
   type CarStatus,
 } from './types';
 import { useTx } from '@/i18n/tx';
+import { Can } from '@/components/Can';
+import { useAuth } from '@/lib/contexts/AuthContext';
 
 const INITIAL_FORM = {
   brand: '',
@@ -47,6 +49,7 @@ const INITIAL_FORM = {
 };
 
 export default function CarsPage() {
+  const { can } = useAuth();
   const t = useTranslations('ownerPages');
   const tx = useTx();
   const { showToast } = useToast();
@@ -171,10 +174,10 @@ export default function CarsPage() {
             {tx("Every car, its status and its papers")}
           </p>
         </div>
-        <Button onClick={() => setIsAddModalOpen(true)}>
+        <Can right="fleet.manage"><Button onClick={() => setIsAddModalOpen(true)}>
           <Plus className="w-4 h-4 me-2" />
           {tx("Add car")}
-        </Button>
+        </Button></Can>
       </header>
 
       {/* ═══════ Stats strip ═══════ */}
@@ -237,10 +240,10 @@ export default function CarsPage() {
               {tx("Add your first car to start taking bookings.")}
             </p>
           </div>
-          <Button onClick={() => setIsAddModalOpen(true)}>
+          <Can right="fleet.manage"><Button onClick={() => setIsAddModalOpen(true)}>
             <Plus className="w-4 h-4 me-2" />
             {tx("Add your first car")}
-          </Button>
+          </Button></Can>
         </Card>
       ) : filtered.length === 0 ? (
         <EmptyState
@@ -295,7 +298,7 @@ export default function CarsPage() {
                           {score === 100 && car.documents.length > 0 ? <ShieldCheck className="h-4 w-4" /> : <AlertTriangle className="h-4 w-4" />}
                           {car.documents.length === 0 ? tx('No papers') : score === 100 ? tx('Papers are valid') : tx('Papers to renew')}
                         </span>
-                        {car.currentRoi !== 0 && (
+                        {can('finance.view') && car.currentRoi !== 0 && (
                           <span className="text-text-muted" title={tx('What is left after repairs, for each 100 dirhams earned')}>
                             {tx('margin')} {Math.round(car.currentRoi)}%
                           </span>

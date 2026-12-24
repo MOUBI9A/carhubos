@@ -1,126 +1,75 @@
 "use client";
 
-import React, { useState } from 'react';
+import { useState } from 'react';
+import Link from 'next/link';
+import { Eye, EyeOff } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useAuth } from '@/lib/contexts/AuthContext';
-import { useToast } from '@/lib/contexts/ToastContext';
+import { AuthShell, authInput } from '@/components/AuthShell';
 import { Button } from '@/components/ui/Button';
-import { AgencyImage } from '@/components/ui/AgencyImage';
-import { LocaleSwitcher } from '@/components/LocaleSwitcher';
-import { Mail, Lock, Zap } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { useAuth } from '@/lib/contexts/AuthContext';
+import { useTx } from '@/i18n/tx';
+import { cn } from '@/lib/utils';
 
 export default function LoginPage() {
   const { login } = useAuth();
-  const { showToast } = useToast();
   const t = useTranslations('auth');
-  const tc = useTranslations('common');
+  const tx = useTx();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleRealLogin = async (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsLoading(true);
+    setBusy(true);
+    setError(null);
     try {
-      await login(email, password);
-      showToast('success', t('loginSuccessTitle'), t('loginSuccessBody'));
-    } catch (error: any) {
-      showToast(
-        'danger',
-        t('loginFailTitle'),
-        error.response?.data?.message || t('loginFailBody'),
+      await login(email.trim(), password);
+    } catch (err) {
+      const status = (err as { response?: { status?: number } })?.response?.status;
+      setError(
+        status === 401 || status === 400
+          ? 'The email or the password is not right.'
+          : status === 429
+            ? 'Too many tries. Wait one minute and try again.'
+            : 'Connection problem. Check your internet and try again.',
       );
-    } finally {
-      setIsLoading(false);
+      setBusy(false);
     }
   };
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-2 bg-background">
-      {/* Photographic brand panel (lg+) */}
-      <div className="relative hidden lg:block">
-        <AgencyImage
-          slot="hero"
-          src="/img/hero-handover.webp"
-          fill
-          rounded="rounded-none"
-          alt=""
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/50 to-background/10" />
-        <div className="absolute inset-0 flex flex-col justify-end p-12">
-          <p className="font-display text-3xl md:text-4xl text-foreground max-w-sm leading-[1.15]">
-            {t('loginTagline')}
-          </p>
-          <p className="text-text-muted mt-4 max-w-sm leading-relaxed">
-            {t('loginSub')}
-          </p>
+    <AuthShell title={t('signIn')} subtitle={t('loginSub')}>
+      <form onSubmit={submit} className="space-y-5">
+        <label className="block space-y-2">
+          <span className="text-sm font-medium text-foreground">{t('email')}</span>
+          <input required type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={authInput} placeholder={t('emailPlaceholder')} />
+        </label>
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-3">
+            <label htmlFor="password" className="text-sm font-medium text-foreground">{t('password')}</label>
+            <Link href="/forgot-password" className="text-sm font-medium text-primary hover:underline">{tx('Forgot your password?')}</Link>
+          </div>
+          <div className="relative">
+            <input id="password" required type={visible ? 'text' : 'password'} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={cn(authInput, 'pe-12')} />
+            <button
+              type="button"
+              onClick={() => setVisible((v) => !v)}
+              aria-label={tx(visible ? 'Hide the password' : 'Show the password')}
+              className="absolute end-1.5 top-1/2 -translate-y-1/2 rounded-lg p-2.5 text-text-muted transition-colors hover:text-foreground"
+            >
+              {visible ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+            </button>
+          </div>
         </div>
-      </div>
-
-      {/* Form */}
-      <div className="relative flex items-center justify-center p-6">
-        <div className="absolute top-6 end-6">
-          <LocaleSwitcher variant="pills" />
-        </div>
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="w-full max-w-md relative z-10"
-        >
-        <div className="text-center mb-10">
-          <h1 className="font-display text-4xl text-foreground">
-            {tc('brand')}
-          </h1>
-          <p className="eyebrow mt-3">
-            {t('loginTitle')}
-          </p>
-        </div>
-
-        <form onSubmit={handleRealLogin} className="bg-surface border border-hairline rounded-2xl shadow-soft p-8 space-y-6">
-           <div className="space-y-4">
-              <div className="space-y-1.5">
-                 <p className="eyebrow px-1">{t('email')}</p>
-                 <div className="relative group">
-                    <Mail className="absolute start-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-faint group-focus-within:text-primary transition-colors" />
-                    <input
-                      required
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="w-full bg-surface-raised border border-hairline rounded-xl ps-11 pe-4 py-4 text-sm font-medium text-foreground outline-none focus:border-primary transition-all"
-                      placeholder={t('emailPlaceholder')}
-                    />
-                 </div>
-              </div>
-
-              <div className="space-y-1.5">
-                 <p className="eyebrow px-1">{t('password')}</p>
-                 <div className="relative group">
-                    <Lock className="absolute start-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-faint group-focus-within:text-primary transition-colors" />
-                    <input
-                      required
-                      type="password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      className="w-full bg-surface-raised border border-hairline rounded-xl ps-11 pe-4 py-4 text-sm font-medium text-foreground outline-none focus:border-primary transition-all"
-                      placeholder="••••••••"
-                    />
-                 </div>
-              </div>
-           </div>
-
-           <Button type="submit" variant="primary" size="lg" className="w-full" disabled={isLoading}>
-              {isLoading ? t('signingIn') : t('signIn')}
-           </Button>
-        </form>
-
-        <p className="text-center mt-8 text-text-faint text-xs flex items-center justify-center gap-2">
-          <Zap className="w-3 h-3" />
-          {t('secureSession')}
-        </p>
-        </motion.div>
-      </div>
-    </div>
+        {error && <p role="alert" className="rounded-xl bg-danger/10 px-4 py-3 text-sm font-medium text-danger">{tx(error)}</p>}
+        <Button type="submit" size="lg" className="w-full" isLoading={busy}>{t('signIn')}</Button>
+      </form>
+      <p className="mt-8 text-base text-text-muted">
+        {tx('New here?')}{' '}
+        <Link href="/signup" className="font-semibold text-primary hover:underline">{tx('Create your agency for free')}</Link>
+      </p>
+    </AuthShell>
   );
 }

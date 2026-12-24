@@ -10,11 +10,11 @@ import { cn } from '@/lib/utils';
 
 /** The pages of the current menu section, side by side. Hidden when the section has only one page. */
 export function SectionTabs() {
-  const { role } = useAuth();
+  const { viewer } = useAuth();
   const pathname = usePathname();
   const tx = useTx();
   const activeRef = useRef<HTMLAnchorElement>(null);
-  const current = findNav(role, pathname);
+  const current = findNav(viewer, pathname);
 
   useEffect(() => {
     activeRef.current?.scrollIntoView({ block: 'nearest', inline: 'center' });

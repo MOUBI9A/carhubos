@@ -1,13 +1,8 @@
 "use client";
 
+import type { Agenda } from '@/components/today/agenda';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
-
-/** A car that leaves or comes back. */
-export interface Visit {
-  id: string; carId: string; car: string; plate: string; imageUrl: string | null;
-  client: string; phone: string; startDate: string; endDate: string; total: number;
-}
 
 export interface CommandCentreData {
   revenue: { mtd: number; growth: number };
@@ -19,11 +14,7 @@ export interface CommandCentreData {
   refusal: { recoverable: number; count: number };
   /** Money received and new bookings, last 30 days. */
   dailyIntensity: Array<{ date: string; bookings: number; revenue: number }>;
-  agenda: {
-    pickups: Visit[];
-    returns: Visit[];
-    late: Visit[];
-    next: Visit[];
+  agenda: Agenda & {
     requests: number;
     paymentsToCheck: { count: number; amount: number };
   };

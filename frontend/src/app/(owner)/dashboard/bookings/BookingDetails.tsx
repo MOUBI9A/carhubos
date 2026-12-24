@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils';
 import { StatusChip } from './BookingRow';
 import { firstDay, lastDay } from './calendar';
 import { BOOKING_STATUS_STYLES, BOOKING_TRANSITIONS, type Booking, type BookingStatus } from './types';
+import { Can } from '@/components/Can';
 
 const field =
   'h-12 w-full rounded-xl border border-border bg-surface px-4 text-sm text-foreground outline-none transition-colors placeholder:text-text-faint focus:border-primary';
@@ -219,12 +220,12 @@ export function BookingDetails({
             </dl>
 
             {next && (
-              <Button size="lg" className="w-full" isLoading={busy} onClick={() => move(b, next.to)}>
+              <Can right="booking.manage"><Button size="lg" className="w-full" isLoading={busy} onClick={() => move(b, next.to)}>
                 {tx(next.label)}
-              </Button>
+              </Button></Can>
             )}
 
-            {b.status !== 'CANCELLED' && (b.depositStatus === 'PENDING' || b.depositStatus === 'HELD') && (
+            {b.status !== 'CANCELLED' && (b.depositStatus === 'HELD' || (b.depositStatus === 'PENDING' && b.status !== 'COMPLETED')) && (
               <section className="rounded-2xl border border-hairline p-4">
                 <h3 className="mb-3 text-sm font-semibold text-foreground">{tx('Deposit')}</h3>
                 {b.depositStatus === 'PENDING' && b.depositAmount <= 0 && (
@@ -290,9 +291,9 @@ export function BookingDetails({
                 <Download className="h-4 w-4" /> {tx('Download the contract')}
               </Button>
               {canCancel && confirming !== 'CANCELLED' && (
-                <Button variant="ghost" className="flex-1 text-danger hover:text-danger" onClick={() => setConfirming('CANCELLED')}>
+                <Can right="booking.manage"><Button variant="ghost" className="flex-1 text-danger hover:text-danger" onClick={() => setConfirming('CANCELLED')}>
                   {tx('Cancel the booking')}
-                </Button>
+                </Button></Can>
               )}
             </div>
             {confirming === 'CANCELLED' && (

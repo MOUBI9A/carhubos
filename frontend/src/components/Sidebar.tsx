@@ -12,7 +12,7 @@ import { LocaleSwitcher } from '@/components/LocaleSwitcher';
 import { NotificationBell } from '@/components/NotificationBell';
 import { ThemeSwitch } from '@/components/ThemeSwitch';
 import { openCommandPalette } from '@/components/CommandPalette';
-import { NAV, findNav } from '@/lib/nav';
+import { findNav, navFor } from '@/lib/nav';
 import { useTx } from '@/i18n/tx';
 import { cn } from '@/lib/utils';
 
@@ -20,14 +20,14 @@ import { cn } from '@/lib/utils';
 export const isDemoAccount = (email?: string | null) => !!email?.toLowerCase().endsWith('@carhub.os');
 
 export function Sidebar({ open = false, onClose }: { open?: boolean; onClose?: () => void }) {
-  const { role, logout, user } = useAuth();
+  const { role, viewer, logout, user } = useAuth();
   const pathname = usePathname();
   const t = useTranslations('nav');
   const tc = useTranslations('common');
   const tx = useTx();
 
   if (!role) return null;
-  const active = findNav(role, pathname)?.section;
+  const active = findNav(viewer, pathname)?.section;
 
   return (
     <aside
@@ -74,8 +74,8 @@ export function Sidebar({ open = false, onClose }: { open?: boolean; onClose?: (
       </div>
 
       <nav aria-label={tx('Menu')} className="flex-1 space-y-1 overflow-y-auto px-3 pb-4">
-        {(NAV[role] ?? []).map((section) => {
-          const isActive = active === section;
+        {navFor(viewer).map((section) => {
+          const isActive = active?.label === section.label;
           return (
             <Link
               key={section.label}

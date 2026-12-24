@@ -21,6 +21,7 @@ import {
   Check,
 } from 'lucide-react';
 import { useTx } from '@/i18n/tx';
+import { useToast } from '@/lib/contexts/ToastContext';
 
 interface PartItem {
   partNumber: string;
@@ -98,6 +99,7 @@ const STAGE_WORD: Record<string, string> = {
 const PRIORITY_WORD: Record<string, string> = { LOW: 'Low', MEDIUM: 'Medium', HIGH: 'High', URGENT: 'Urgent' };
 
 export default function WorkOrdersPage() {
+  const { showToast } = useToast();
   const t = useTranslations('workOrders');
   const tx = useTx();
   const queryClient = useQueryClient();
@@ -149,6 +151,8 @@ export default function WorkOrdersPage() {
   const [selectedVehicleId, setSelectedVehicleId] = useState<string>('');
 
   // Mutations
+  const notSaved = () => showToast('danger', 'Not saved', 'Check the details and try again.');
+
   const createMutation = useMutation({
     mutationFn: async (payload: any) => {
       const res = await api.post('/work-orders', payload);
@@ -158,7 +162,9 @@ export default function WorkOrdersPage() {
       queryClient.invalidateQueries({ queryKey: ['work-orders'] });
       setIsCreateOpen(false);
       resetCreateForm();
+      showToast('success', 'Repair saved', 'You find it in the list.');
     },
+    onError: notSaved,
   });
 
   const statusMutation = useMutation({
@@ -169,7 +175,9 @@ export default function WorkOrdersPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['work-orders'] });
       setIsStatusOpen(false);
+      showToast('success', 'Repair updated', '');
     },
+    onError: notSaved,
   });
 
   const verifyMutation = useMutation({
@@ -180,7 +188,9 @@ export default function WorkOrdersPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['work-orders'] });
       setIsVerifyOpen(false);
+      showToast('success', 'Repair checked', '');
     },
+    onError: notSaved,
   });
 
   const resetCreateForm = () => {
@@ -436,11 +446,17 @@ export default function WorkOrdersPage() {
                             try {
                               const res = await api.get(`/work-orders/${order.id}/share-link`);
                               const link = `${window.location.origin}${res.data.sharePath}`;
-                              await navigator.clipboard.writeText(link);
-                              setCopiedId(order.id);
-                              setTimeout(() => setCopiedId(null), 2500);
-                            } catch (e) {
-                              console.error('Failed to get approval share link', e);
+                              try {
+                                await navigator.clipboard.writeText(link);
+                                setCopiedId(order.id);
+                                setTimeout(() => setCopiedId(null), 2500);
+                                showToast('success', 'Link copied', 'Send it to the client. They can read the price and accept it.');
+                              } catch {
+                                // Some browsers refuse to copy: show the link instead.
+                                window.prompt(tx('Copy this link for the client'), link);
+                              }
+                            } catch {
+                              showToast('danger', 'The link was not made', 'Please try again.');
                             }
                           }}
                           title={tx("Copy a link where the client can accept the repair")}

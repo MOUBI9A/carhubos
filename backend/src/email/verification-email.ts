@@ -17,18 +17,17 @@ export function escapeHtml(value: string): string {
     .replace(/'/g, '&#39;');
 }
 
-const COPY: Record<
-  EmailLocale,
-  {
-    subject: string;
-    title: string;
-    hello: (name: string) => string;
-    body: string;
-    button: string;
-    linkHint: string;
-    footer: string;
-  }
-> = {
+interface LinkEmailCopy {
+  subject: string;
+  title: string;
+  hello: (name: string) => string;
+  body: string;
+  button: string;
+  linkHint: string;
+  footer: string;
+}
+
+const COPY: Record<EmailLocale, LinkEmailCopy> = {
   fr: {
     subject: 'Confirmez votre e-mail pour CarHub',
     title: 'Confirmez votre e-mail',
@@ -61,6 +60,36 @@ const COPY: Record<
   },
 };
 
+const RESET_COPY: Record<EmailLocale, LinkEmailCopy> = {
+  fr: {
+    ...COPY.fr,
+    subject: 'Choisissez un nouveau mot de passe CarHub',
+    title: 'Nouveau mot de passe',
+    body: 'Vous avez oublié votre mot de passe ? Cliquez sur le bouton pour en choisir un nouveau.',
+    button: 'Choisir un mot de passe',
+    footer:
+      'Ce lien est valable 1 heure et marche une seule fois. Si vous n’avez rien demandé, ignorez cet e-mail : votre mot de passe ne change pas.',
+  },
+  en: {
+    ...COPY.en,
+    subject: 'Choose a new CarHub password',
+    title: 'New password',
+    body: 'Did you forget your password? Click the button to choose a new one.',
+    button: 'Choose a password',
+    footer:
+      'This link works for 1 hour and only once. If you did not ask for it, ignore this email: your password stays the same.',
+  },
+  ar: {
+    ...COPY.ar,
+    subject: 'اختر كلمة سر جديدة في CarHub',
+    title: 'كلمة سر جديدة',
+    body: 'هل نسيت كلمة السر؟ اضغط على الزر لاختيار كلمة سر جديدة.',
+    button: 'اختيار كلمة سر',
+    footer:
+      'هذا الرابط صالح لمدة ساعة ويعمل مرة واحدة فقط. إذا لم تطلبه، تجاهل هذه الرسالة: كلمة السر لن تتغير.',
+  },
+};
+
 /**
  * The name is typed by a stranger and this mail goes out under our domain, so it
  * is one short word only: no links, no line breaks, no sentence of their own.
@@ -70,14 +99,23 @@ function safeFirstName(fullName: string): string {
   return /^[\p{L}\p{M}'’-]{1,40}$/u.test(first) ? first : '';
 }
 
-export function buildVerificationEmail(
+export function buildVerificationEmail(fullName: string, url: string, locale: EmailLocale) {
+  return buildLinkEmail(COPY[locale], fullName, url, locale);
+}
+
+export function buildResetEmail(fullName: string, url: string, locale: EmailLocale) {
+  return buildLinkEmail(RESET_COPY[locale], fullName, url, locale);
+}
+
+/** One short message with one button: the look of every CarHub email. */
+function buildLinkEmail(
+  c: LinkEmailCopy,
   fullName: string,
-  verificationUrl: string,
+  link: string,
   locale: EmailLocale,
 ): { subject: string; text: string; html: string } {
-  const c = COPY[locale];
   const hello = c.hello(safeFirstName(fullName));
-  const url = escapeHtml(verificationUrl);
+  const url = escapeHtml(link);
   const rtl = locale === 'ar';
   const dir = rtl ? 'rtl' : 'ltr';
   const start = rtl ? 'right' : 'left';
@@ -88,7 +126,7 @@ export function buildVerificationEmail(
     '',
     c.body,
     '',
-    verificationUrl,
+    link,
     '',
     c.footer,
     '',

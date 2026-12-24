@@ -103,7 +103,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 </div>
                 <div className="flex-1">
                   <h4 className="text-sm font-semibold text-foreground">{toast.title}</h4>
-                  <p className="text-xs text-text-muted mt-0.5 leading-relaxed font-medium">{toast.message}</p>
+                  {toast.message && <p className="mt-0.5 text-sm leading-relaxed text-text-muted">{toast.message}</p>}
                 </div>
                 <button 
                   onClick={() => removeToast(toast.id)}

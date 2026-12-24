@@ -24,6 +24,7 @@ export function TrustSeal({
         background:
           'radial-gradient(120% 120% at 30% 20%, hsl(44 40% 24% / 0.6), hsl(38 30% 12% / 0.4))',
       }}
+      role="img"
       aria-label={label ?? 'Verified'}
       title={label ?? 'Verified'}
     >

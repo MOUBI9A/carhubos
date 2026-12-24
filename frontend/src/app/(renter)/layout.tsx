@@ -67,7 +67,7 @@ export default function RenterLayout({ children }: { children: React.ReactNode }
                <Avatar name={user?.name} size={24} />
                <span className="hidden sm:inline text-xs font-medium text-foreground">{user?.name}</span>
             </div>
-            <button onClick={logout} className="p-2 text-text-faint hover:text-danger transition-colors">
+            <button onClick={logout} aria-label={tc('logout')} title={tc('logout')} className="p-2 text-text-faint hover:text-danger transition-colors">
               <LogOut className="w-5 h-5" />
             </button>
             <LocaleSwitcher variant="pills" />

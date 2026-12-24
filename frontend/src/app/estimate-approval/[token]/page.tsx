@@ -1,26 +1,19 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import {
-  Wrench,
-  CheckCircle2,
-  AlertCircle,
-  Car,
-  Clock,
-  ShieldCheck,
-  FileText,
-  Phone,
-  MapPin,
-  Check,
-  Sparkles,
-  ArrowRight,
-} from 'lucide-react';
+import { useFormatter } from 'next-intl';
+import { AlertCircle, Check, Loader2, MapPin, Phone } from 'lucide-react';
+import { BrandMark } from '@/components/BrandMark';
+import { LocaleSwitcher } from '@/components/LocaleSwitcher';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import { useTx } from '@/i18n/tx';
+import api from '@/lib/api';
 
 interface EstimateData {
   orderNumber: string;
   status: string;
-  priority: string;
   description: string;
   customerNotes: string | null;
   laborHours: number;
@@ -29,389 +22,170 @@ interface EstimateData {
   partsTotal: number;
   taxAmount: number;
   totalAmount: number;
-  currency: string;
-  parts: Array<{
-    partNumber?: string;
-    name?: string;
-    quantity?: number;
-    unitPrice?: number;
-  }>;
-  createdAt: string;
-  agency: {
-    name: string;
-    city: string;
-    address: string | null;
-    businessPhone: string | null;
-    contactEmail: string;
-  };
-  vehicle: {
-    brand: string;
-    model: string;
-    year: number | null;
-    licensePlate: string | null;
-    maskedVin: string | null;
-  };
+  parts: Array<{ partNumber?: string; name?: string; quantity?: number; unitPrice?: number }>;
+  agency: { name: string; city: string; address: string | null; businessPhone: string | null };
+  vehicle: { brand: string; model: string; year: number | null; licensePlate: string | null };
 }
 
+const field =
+  'w-full rounded-xl border border-border bg-background px-4 py-3 text-base text-foreground outline-none transition-colors placeholder:text-text-faint focus:border-primary';
+
+/** Opened from a link the workshop sends: what will be done, what it costs, one button to say yes. */
 export default function EstimateApprovalPage() {
-  const params = useParams();
-  const token = params?.token as string;
-
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { token } = useParams<{ token: string }>();
+  const tx = useTx();
+  const format = useFormatter();
   const [estimate, setEstimate] = useState<EstimateData | null>(null);
-
-  // Form states
-  const [customerName, setCustomerName] = useState('');
+  const [state, setState] = useState<'loading' | 'missing' | 'ready' | 'accepted' | 'stopped'>('loading');
+  const [name, setName] = useState('');
   const [notes, setNotes] = useState('');
-  const [agreed, setAgreed] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [approvedSuccess, setApprovedSuccess] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!token) return;
-
-    async function fetchEstimate() {
-      try {
-        setLoading(true);
-        setError(null);
-        const res = await fetch(`/api/public/estimates/${token}`);
-        if (!res.ok) {
-          const errData = await res.json().catch(() => ({}));
-          throw new Error(errData.message || 'Devis introuvable ou lien expiré');
-        }
-        const data = await res.json();
+    let live = true;
+    api
+      .get<EstimateData>(`/public/estimates/${token}`)
+      .then(({ data }) => {
+        if (!live) return;
         setEstimate(data);
-        if (data.status === 'APPROVED') {
-          setApprovedSuccess(true);
-        }
-      } catch (err: any) {
-        setError(err.message || 'Erreur lors du chargement du devis');
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    fetchEstimate();
+        setState(['DRAFT', 'AWAITING_APPROVAL'].includes(data.status) ? 'ready' : data.status === 'CANCELLED' ? 'stopped' : 'accepted');
+      })
+      .catch(() => live && setState('missing'));
+    return () => {
+      live = false;
+    };
   }, [token]);
 
-  const handleApprove = async (e: React.FormEvent) => {
+  const accept = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!agreed) return;
-
+    setSending(true);
+    setError(null);
     try {
-      setSubmitting(true);
-      const res = await fetch(`/api/public/estimates/${token}/approve`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          customerName: customerName || 'Client',
-          notes,
-        }),
-      });
-
-      if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
-        throw new Error(errData.message || 'Échec de l\'approbation du devis');
-      }
-
-      setApprovedSuccess(true);
-      if (estimate) {
-        setEstimate({ ...estimate, status: 'APPROVED' });
-      }
-    } catch (err: any) {
-      alert(err.message || 'Erreur lors de la validation');
+      await api.post(`/public/estimates/${token}/approve`, { customerName: name.trim(), notes });
+      setState('accepted');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch {
+      setError('Your answer was not sent. Try again, or call the workshop.');
     } finally {
-      setSubmitting(false);
+      setSending(false);
     }
   };
 
-  if (loading) {
+  const money = (n: number) => `${format.number(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} MAD`;
+
+  if (state === 'loading' || state === 'missing' || !estimate) {
     return (
-      <div className="min-h-screen bg-[#0e0e11] text-[#f4f4f6] flex items-center justify-center p-4">
-        <div className="text-center space-y-4 animate-pulse">
-          <div className="w-12 h-12 border-2 border-violet-500 border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-sm text-zinc-400">Chargement sécurisé de votre devis d'atelier…</p>
-        </div>
-      </div>
+      <main className="flex min-h-screen items-center justify-center bg-background p-4 text-foreground">
+        {state === 'missing' ? (
+          <Card className="max-w-md p-8 text-center">
+            <AlertCircle className="mx-auto h-10 w-10 text-danger" />
+            <h1 className="mt-4 text-xl font-semibold">{tx('This link no longer works')}</h1>
+            <p className="mt-2 text-sm text-text-muted">{tx('Ask the workshop to send you a new link.')}</p>
+          </Card>
+        ) : (
+          <Loader2 className="h-8 w-8 animate-spin text-primary" aria-label={tx('Loading…')} />
+        )}
+      </main>
     );
   }
 
-  if (error || !estimate) {
-    return (
-      <div className="min-h-screen bg-[#0e0e11] text-[#f4f4f6] flex items-center justify-center p-4">
-        <div className="max-w-md w-full bg-[#18181c] border border-red-500/30 rounded-2xl p-6 text-center space-y-4 shadow-2xl">
-          <AlertCircle className="w-12 h-12 text-red-400 mx-auto" />
-          <h2 className="text-lg font-bold text-red-200">Lien Invalide ou Expiré</h2>
-          <p className="text-xs text-zinc-400 leading-relaxed">
-            {error || 'Ce devis n\'existe pas ou a expiré. Veuillez contacter directement votre atelier automobile.'}
-          </p>
-        </div>
-      </div>
-    );
-  }
+  const { agency, vehicle } = estimate;
+  const lines = [
+    { name: tx('Work'), note: `${format.number(estimate.laborHours)} h × ${money(estimate.laborRate)}`, total: estimate.laborTotal },
+    ...estimate.parts.map((p) => {
+      const count = p.quantity || 1;
+      return { name: p.name || tx('Part'), note: `${count} × ${money(p.unitPrice || 0)}`, total: count * (p.unitPrice || 0) };
+    }),
+    // Older repairs only keep the total of the parts.
+    ...(estimate.parts.length === 0 && estimate.partsTotal > 0 ? [{ name: tx('Parts'), note: '', total: estimate.partsTotal }] : []),
+  ];
 
   return (
-    <div className="min-h-screen bg-[#0c0c0e] text-[#f1f1f4] py-10 px-4 sm:px-6 lg:px-8 font-sans selection:bg-violet-600 selection:text-white">
-      <div className="max-w-3xl mx-auto space-y-8">
-        
-        {/* Brand / Workshop Header */}
-        <div className="bg-[#151518]/90 border border-white/5 rounded-2xl p-6 shadow-2xl backdrop-blur-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-violet-400 animate-ping" />
-              <h1 className="text-xl font-bold tracking-tight text-white">{estimate.agency.name}</h1>
-            </div>
-            <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-400 mt-2">
-              {estimate.agency.city && (
-                <span className="flex items-center gap-1">
-                  <MapPin className="w-3.5 h-3.5 text-violet-400" />
-                  {estimate.agency.address ? `${estimate.agency.address}, ` : ''}{estimate.agency.city}
-                </span>
-              )}
-              {estimate.agency.businessPhone && (
-                <span className="flex items-center gap-1">
-                  <Phone className="w-3.5 h-3.5 text-violet-400" />
-                  {estimate.agency.businessPhone}
-                </span>
-              )}
-            </div>
-          </div>
-          <div className="text-right">
-            <span className="text-[10px] uppercase tracking-widest text-zinc-500 font-mono">Devis Atelier</span>
-            <p className="font-mono text-sm font-bold text-violet-400">{estimate.orderNumber}</p>
-            <span className={`inline-block mt-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-              approvedSuccess || estimate.status === 'APPROVED'
-                ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-            }`}>
-              {approvedSuccess || estimate.status === 'APPROVED' ? 'Approuvé' : 'En Attente de Validation'}
-            </span>
-          </div>
+    <main className="min-h-screen bg-background px-4 py-6 text-foreground sm:py-10">
+      <div className="mx-auto max-w-2xl space-y-5">
+        <div className="flex items-center justify-between gap-4">
+          <span className="flex items-center gap-2 text-sm font-semibold"><BrandMark className="h-6 w-6 text-primary" />CarHub</span>
+          <LocaleSwitcher className="text-sm" />
         </div>
 
-        {/* Vehicle Dossier Banner */}
-        <div className="bg-gradient-to-r from-violet-950/30 via-[#18181e] to-violet-950/20 border border-violet-500/20 rounded-2xl p-6 relative overflow-hidden">
-          <div className="flex items-start sm:items-center gap-4">
-            <div className="p-3 bg-violet-500/10 border border-violet-500/30 rounded-xl text-violet-300">
-              <Car className="w-7 h-7" />
-            </div>
-            <div className="flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-lg font-bold text-white">
-                  {estimate.vehicle.brand} {estimate.vehicle.model}
-                </h2>
-                {estimate.vehicle.year && (
-                  <span className="text-xs bg-white/5 px-2 py-0.5 rounded text-zinc-300 border border-white/5">
-                    {estimate.vehicle.year}
-                  </span>
-                )}
-                {estimate.vehicle.licensePlate && (
-                  <span className="text-xs font-mono font-bold bg-amber-500/10 text-amber-300 border border-amber-500/20 px-2 py-0.5 rounded">
-                    {estimate.vehicle.licensePlate}
-                  </span>
-                )}
-              </div>
-              {estimate.vehicle.maskedVin && (
-                <p className="text-xs text-zinc-400 font-mono mt-1">
-                  N° Châssis (VIN): {estimate.vehicle.maskedVin}
-                </p>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Diagnostic Scope / Work Description */}
-        <div className="bg-[#151518]/80 border border-white/5 rounded-2xl p-6 space-y-3">
-          <div className="flex items-center gap-2 text-violet-400 text-xs font-semibold uppercase tracking-wider">
-            <Wrench className="w-4 h-4" />
-            <span>Travaux & Diagnostic Requis</span>
-          </div>
-          <p className="text-sm text-zinc-200 leading-relaxed bg-[#1b1b20] p-4 rounded-xl border border-white/5">
-            {estimate.description}
+        <header>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{tx('Repair price for your car')}</h1>
+          <p className="mt-1 text-text-muted">
+            {vehicle.brand} {vehicle.model}
+            {vehicle.licensePlate && <>, <bdi>{vehicle.licensePlate}</bdi></>}
           </p>
-          {estimate.customerNotes && (
-            <p className="text-xs text-zinc-400 italic">
-              Remarques client: "{estimate.customerNotes}"
-            </p>
-          )}
-        </div>
+        </header>
 
-        {/* Itemized Parts & Labor Breakdown */}
-        <div className="bg-[#151518]/80 border border-white/5 rounded-2xl p-6 space-y-4">
-          <h3 className="text-sm font-semibold text-white uppercase tracking-wider flex items-center justify-between">
-            <span>Détail des Pièces & Main d'Œuvre</span>
-            <span className="text-xs font-normal text-zinc-500">TVA 20% incluse</span>
-          </h3>
-
-          <div className="divide-y divide-white/5 border border-white/5 rounded-xl overflow-hidden bg-[#121215]">
-            {/* Labor row */}
-            <div className="p-3.5 flex items-center justify-between text-xs hover:bg-white/[0.02] transition">
-              <div className="space-y-0.5">
-                <p className="font-medium text-white">Main d'Œuvre Qualifiée</p>
-                <p className="text-zinc-500 text-[11px]">
-                  {estimate.laborHours}h d'intervention technique @ {estimate.laborRate} MAD/h
-                </p>
-              </div>
-              <p className="font-mono font-semibold text-zinc-200">
-                {estimate.laborTotal.toFixed(2)} MAD
-              </p>
-            </div>
-
-            {/* Parts rows */}
-            {estimate.parts && estimate.parts.length > 0 ? (
-              estimate.parts.map((p, idx) => {
-                const qty = p.quantity || 1;
-                const price = p.unitPrice || 0;
-                const total = qty * price;
-                return (
-                  <div key={idx} className="p-3.5 flex items-center justify-between text-xs hover:bg-white/[0.02] transition">
-                    <div className="space-y-0.5">
-                      <div className="flex items-center gap-2">
-                        <p className="font-medium text-white">{p.name || 'Pièce de Rechange'}</p>
-                        {p.partNumber && (
-                          <span className="text-[10px] font-mono bg-white/5 px-1.5 py-0.5 rounded text-zinc-400">
-                            {p.partNumber}
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-zinc-500 text-[11px]">
-                        Quantité: {qty} × {price.toFixed(2)} MAD
-                      </p>
-                    </div>
-                    <p className="font-mono font-semibold text-zinc-200">
-                      {total.toFixed(2)} MAD
-                    </p>
-                  </div>
-                );
-              })
-            ) : (
-              <div className="p-3 text-xs text-zinc-500 italic text-center">
-                Aucune pièce détachée requise pour cette intervention
-              </div>
-            )}
-          </div>
-
-          {/* Pricing Totals Box */}
-          <div className="bg-[#18181d] border border-white/5 rounded-xl p-4 space-y-2">
-            <div className="flex justify-between text-xs text-zinc-400">
-              <span>Total Pièces (HT)</span>
-              <span className="font-mono">{estimate.partsTotal.toFixed(2)} MAD</span>
-            </div>
-            <div className="flex justify-between text-xs text-zinc-400">
-              <span>Total Main d'Œuvre (HT)</span>
-              <span className="font-mono">{estimate.laborTotal.toFixed(2)} MAD</span>
-            </div>
-            <div className="flex justify-between text-xs text-zinc-400">
-              <span>TVA Légale Marocaine (20%)</span>
-              <span className="font-mono">{estimate.taxAmount.toFixed(2)} MAD</span>
-            </div>
-            <div className="border-t border-white/10 pt-3 mt-2 flex justify-between items-baseline">
-              <span className="text-sm font-bold text-white uppercase tracking-wider">
-                Total TTC Net à Payer
-              </span>
-              <div className="text-right">
-                <span className="text-2xl font-black font-mono text-violet-400">
-                  {estimate.totalAmount.toFixed(2)}
-                </span>
-                <span className="text-xs font-semibold text-violet-300 ml-1.5">MAD</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Digital Approval Form or Success Banner */}
-        {approvedSuccess || estimate.status === 'APPROVED' ? (
-          <div className="bg-emerald-950/30 border border-emerald-500/30 rounded-2xl p-6 text-center space-y-3 animate-fade-in shadow-2xl">
-            <div className="w-12 h-12 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center mx-auto">
-              <Check className="w-6 h-6" />
-            </div>
-            <h3 className="text-lg font-bold text-emerald-200">
-              Devis Validé & Travaux Approuvés
-            </h3>
-            <p className="text-xs text-emerald-300/80 max-w-md mx-auto leading-relaxed">
-              Votre accord numérique a été transmis en temps réel aux mécaniciens et au chef d'atelier de {estimate.agency.name}. Vous serez notifié dès que votre véhicule sera prêt.
-            </p>
-          </div>
-        ) : (
-          <div className="bg-[#151518]/90 border border-violet-500/20 rounded-2xl p-6 shadow-2xl space-y-5">
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-violet-400" />
-              <h3 className="text-base font-bold text-white">Approbation Numérique du Devis</h3>
-            </div>
-            <p className="text-xs text-zinc-400 leading-relaxed">
-              En signant ce formulaire, vous autorisez l'atelier à débuter les réparations conformément au devis ci-dessus d'un montant total de <strong>{estimate.totalAmount.toFixed(2)} MAD</strong>.
-            </p>
-
-            <form onSubmit={handleApprove} className="space-y-4">
-              <div>
-                <label className="block text-xs font-medium text-zinc-300 mb-1">
-                  Nom & Prénom du Signataire *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
-                  placeholder="Ex: Youssef Mansouri"
-                  className="w-full bg-[#1b1b22] border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-violet-500 transition"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-zinc-300 mb-1">
-                  Instructions ou Remarques Additionnelles (Optionnel)
-                </label>
-                <textarea
-                  rows={2}
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Ex: Merci de garder les pièces usagées / Me contacter pour l'heure de retrait"
-                  className="w-full bg-[#1b1b22] border border-white/10 rounded-xl px-4 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-violet-500 transition"
-                />
-              </div>
-
-              <label className="flex items-start gap-3 cursor-pointer pt-1">
-                <input
-                  type="checkbox"
-                  required
-                  checked={agreed}
-                  onChange={(e) => setAgreed(e.target.checked)}
-                  className="mt-0.5 rounded border-white/20 text-violet-600 focus:ring-violet-500 bg-[#1b1b22]"
-                />
-                <span className="text-xs text-zinc-400 leading-relaxed">
-                  Je confirme l'exactitude des informations et donne mon accord pour la réalisation des travaux d'atelier décrits au montant de {estimate.totalAmount.toFixed(2)} MAD TTC.
-                </span>
-              </label>
-
-              <button
-                type="submit"
-                disabled={!agreed || submitting}
-                className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white font-semibold py-3 px-6 rounded-xl text-sm transition shadow-lg shadow-violet-600/30 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-              >
-                {submitting ? (
-                  <span className="flex items-center gap-2">
-                    <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                    Enregistrement de votre accord…
-                  </span>
-                ) : (
-                  <>
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>Approuver & Signer Numériquement</span>
-                  </>
-                )}
-              </button>
-            </form>
-          </div>
+        {state === 'accepted' && (
+          <Card className="border-success/40 bg-success/10 p-6">
+            <h2 className="flex items-center gap-2 text-lg font-semibold"><Check className="h-5 w-5 text-success" />{tx('You accepted this price')}</h2>
+            <p className="mt-1 text-sm text-text-muted">{agency.name} {tx('can start the work. They call you when the car is ready.')}</p>
+          </Card>
         )}
 
-        {/* Footer */}
-        <div className="text-center text-[11px] text-zinc-600 pt-4">
-          <p>CarHub · Logiciel de location et d’atelier</p>
-          <p className="mt-1">Connexion sécurisée</p>
-        </div>
+        {state === 'stopped' && (
+          <Card className="p-6">
+            <h2 className="text-lg font-semibold">{tx('This repair was cancelled')}</h2>
+            <p className="mt-1 text-sm text-text-muted">{tx('You have nothing to pay. Call the workshop if you have a question.')}</p>
+          </Card>
+        )}
 
+        <Card className="p-5 sm:p-6">
+          <h2 className="text-lg font-semibold">{tx('What will be done')}</h2>
+          <p className="mt-2 whitespace-pre-line text-text-muted">{estimate.description}</p>
+        </Card>
+
+        <Card className="p-5 sm:p-6">
+          <h2 className="text-lg font-semibold">{tx('What it costs')}</h2>
+          <ul className="mt-3 divide-y divide-hairline">
+            {lines.map((l, i) => (
+              <li key={i} className="flex items-start justify-between gap-4 py-3">
+                <span>
+                  <span className="block font-medium">{l.name}</span>
+                  {l.note && <span className="block text-sm text-text-muted">{l.note}</span>}
+                </span>
+                <span className="shrink-0 font-medium">{money(l.total)}</span>
+              </li>
+            ))}
+            <li className="flex justify-between gap-4 py-3 text-text-muted"><span>{tx('VAT')}</span><span>{money(estimate.taxAmount)}</span></li>
+          </ul>
+          <p className="mt-1 flex items-baseline justify-between gap-4 border-t border-border pt-4">
+            <span className="text-lg font-semibold">{tx('To pay')}</span>
+            <span className="text-2xl font-semibold text-primary">{money(estimate.totalAmount)}</span>
+          </p>
+        </Card>
+
+        {state === 'ready' && (
+          <Card className="p-5 sm:p-6">
+            <h2 className="text-lg font-semibold">{tx('Do you agree?')}</h2>
+            <p className="mt-1 text-sm text-text-muted">{tx('When you accept, the workshop starts the repair for this price.')}</p>
+            <form onSubmit={accept} className="mt-4 space-y-4">
+              <label className="block space-y-1.5">
+                <span className="text-sm font-medium">{tx('Your full name')}</span>
+                <input required value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" className={field} />
+              </label>
+              <label className="block space-y-1.5">
+                <span className="text-sm font-medium">{tx('A message for the workshop (optional)')}</span>
+                <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className={field} />
+              </label>
+              {error && <p role="alert" className="text-sm font-medium text-danger">{tx(error)}</p>}
+              <Button type="submit" size="lg" className="w-full" isLoading={sending}>
+                <Check className="h-5 w-5" />
+                {tx('I accept')} {money(estimate.totalAmount)}
+              </Button>
+              <p className="text-center text-sm text-text-muted">{tx('You do not agree? Call the workshop.')}</p>
+            </form>
+          </Card>
+        )}
+
+        <footer className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-text-muted">
+          <span className="font-medium text-foreground">{agency.name}</span>
+          {agency.city && <span className="flex items-center gap-1.5"><MapPin className="h-4 w-4" />{agency.address ? `${agency.address}, ` : ''}{agency.city}</span>}
+          {agency.businessPhone && <a href={`tel:${agency.businessPhone}`} className="flex items-center gap-1.5 text-primary"><Phone className="h-4 w-4" /><bdi>{agency.businessPhone}</bdi></a>}
+        </footer>
       </div>
-    </div>
+    </main>
   );
 }

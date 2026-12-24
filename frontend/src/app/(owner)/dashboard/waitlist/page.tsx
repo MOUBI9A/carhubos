@@ -23,6 +23,7 @@ import { cn } from '@/lib/utils';
 import { useToast } from '@/lib/contexts/ToastContext';
 import api from '@/lib/api';
 import { useTx } from '@/i18n/tx';
+import { Can } from '@/components/Can';
 
 interface RefusalLog {
   id: string;
@@ -143,10 +144,10 @@ export default function WaitlistRefusals() {
             <RefreshCw className="w-4 h-4 me-2" />
             {tx("Refresh")}
           </Button>
-          <Button onClick={() => setIsRefusalModalOpen(true)}>
+          <Can right="customer.manage"><Button onClick={() => setIsRefusalModalOpen(true)}>
             <Plus className="w-4 h-4 me-2" />
             {tx("Add a client")}
-          </Button>
+          </Button></Can>
         </div>
       </header>
 
@@ -239,7 +240,7 @@ export default function WaitlistRefusals() {
                   </span>
 
                   <div className="flex items-center gap-2 shrink-0">
-                    <Button
+                    <Can right="customer.manage"><Button
                       size="sm"
                       onClick={() => markRecovered(item.id)}
                       disabled={updatingId === item.id}
@@ -250,15 +251,15 @@ export default function WaitlistRefusals() {
                         <Zap className="w-3.5 h-3.5 me-1.5" />
                       )}
                       {tx("Recover")}
-                    </Button>
-                    <button
+                    </Button></Can>
+                    <Can right="customer.manage"><button
                       onClick={() => markLost(item.id)}
                       disabled={updatingId === item.id}
                       aria-label={tx("Mark as lost")}
                       className="p-2 text-text-faint hover:text-danger hover:bg-danger/10 rounded-lg transition-all disabled:opacity-50"
                     >
                       <Trash2 className="w-4 h-4" />
-                    </button>
+                    </button></Can>
                   </div>
                 </div>
               ))}

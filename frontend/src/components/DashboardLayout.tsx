@@ -8,6 +8,7 @@ import { BottomBar } from './BottomBar';
 import { BrandMark } from './BrandMark';
 import { NotificationBell } from './NotificationBell';
 import { openCommandPalette } from './CommandPalette';
+import { isClosed } from '@/lib/nav';
 import { useTx } from '@/i18n/tx';
 import { ImpersonationBanner } from './ImpersonationBanner';
 import { useAuth } from '@/lib/contexts/AuthContext';
@@ -31,7 +32,7 @@ export function DashboardLayout({
   /** If set, only these roles may view this area; others are sent to their own home. */
   allow?: string[];
 }) {
-  const { user, role, isLoading } = useAuth();
+  const { user, role, viewer, isLoading } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const tc = useTranslations('common');
@@ -51,14 +52,15 @@ export function DashboardLayout({
       router.push('/verify-email');
     } else if (role === 'OWNER' && user?.onboardingStatus !== 'COMPLETED') {
       router.push('/onboarding');
-    } else if (allow && !allow.includes(role)) {
+    } else if ((allow && !allow.includes(role)) || isClosed(viewer, pathname)) {
       router.push(HOME_BY_ROLE[role] ?? '/login');
     }
-  }, [user, role, isLoading, allow, router]);
+  }, [user, role, viewer, pathname, isLoading, allow, router]);
 
   const blocked =
     (!role && !isLoading) ||
     (!!allow && !!role && !allow.includes(role)) ||
+    isClosed(viewer, pathname) ||
     (role !== 'ROOT_ADMIN' && user?.isVerified === false) ||
     (role === 'OWNER' && user?.onboardingStatus !== 'COMPLETED');
 

@@ -25,13 +25,14 @@ const TITLE: Record<string, string> = {
   BOOKING_REQUEST: 'New booking request',
   CONSENT_APPROVED: 'A client shared documents with you',
   CONSENT_REVOKED: 'A client stopped sharing documents',
+  REPAIR_ACCEPTED: 'A client accepted a repair price',
 };
 
 const TEAM = ['OWNER', 'MANAGER', 'AGENT'];
 
 /** New things to know, one click away: online requests, shared documents and the agency's own rules. */
 export function NotificationBell({ className }: { className?: string }) {
-  const { role } = useAuth();
+  const { role, can } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const tx = useTx();
@@ -81,8 +82,13 @@ export function NotificationBell({ className }: { className?: string }) {
       api.patch(`/notifications/${m.id}/read`).catch(() => {});
     }
     if (m.relatedType === 'Booking' && m.relatedId) {
-      router.push(role === 'AGENT' ? '/agent' : `/dashboard/bookings?booking=${m.relatedId}`);
-    } else if (m.type.startsWith('CONSENT') && role !== 'AGENT') {
+      const url = `/dashboard/bookings?booking=${m.relatedId}`;
+      // The calendar reads the booking from the address when it opens, so on the calendar itself load it again.
+      if (pathname === '/dashboard/bookings') window.location.assign(url);
+      else router.push(url);
+    } else if (m.type === 'REPAIR_ACCEPTED' && can('work_order.manage')) {
+      router.push('/dashboard/work-orders');
+    } else if (m.type.startsWith('CONSENT') && can('customer.view')) {
       router.push('/dashboard/customers');
     }
   };
@@ -142,7 +148,7 @@ export function NotificationBell({ className }: { className?: string }) {
                         {tx(TITLE[m.type] ?? m.title)}
                       </span>
                       {m.body && !m.type.startsWith('CONSENT') && (
-                        <span className="mt-0.5 block text-sm text-text-muted">{m.body}</span>
+                        <span className="mt-0.5 block text-sm text-text-muted">{m.body.replace(/\d{4}-\d{2}-\d{2}/g, dates.short)}</span>
                       )}
                       <span className="mt-0.5 block text-xs text-text-faint">{dates.medium(m.createdAt)}</span>
                     </span>

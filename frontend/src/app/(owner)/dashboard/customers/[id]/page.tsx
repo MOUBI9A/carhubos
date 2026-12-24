@@ -42,6 +42,7 @@ import type { BookingStatus } from '../../bookings/types';
 import { PAPER, word } from '@/lib/words';
 import { useTx } from '@/i18n/tx';
 import { useDates } from '@/lib/useDates';
+import { Can } from '@/components/Can';
 
 const inputCls =
   'w-full bg-surface border border-hairline rounded-2xl px-4 py-3.5 text-sm text-foreground outline-none focus:border-primary transition-all placeholder:text-text-faint';
@@ -203,11 +204,11 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
           <span className="eyebrow">{t('clientDirectory')}</span>
         </Link>
         <div className="flex gap-3 flex-wrap">
-          <Button variant="ghost" size="sm" onClick={() => setIsDeleteModalOpen(true)}>
+          <Can right="customer.manage"><Button variant="ghost" size="sm" onClick={() => setIsDeleteModalOpen(true)}>
             <Trash2 className="w-4 h-4 me-2 text-danger" />
             <span className="text-danger">{t('delete')}</span>
-          </Button>
-          <Button
+          </Button></Can>
+          <Can right="customer.manage"><Button
             variant={isBlacklisted ? 'primary' : 'outline'}
             size="sm"
             onClick={() => (isBlacklisted ? handleStatusToggle() : setIsBlacklistModalOpen(true))}
@@ -222,11 +223,11 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
                 <ShieldOff className="w-4 h-4 me-2" /> {t('blacklistClient')}
               </>
             )}
-          </Button>
-          <Button size="sm" onClick={openEditModal}>
+          </Button></Can>
+          <Can right="customer.manage"><Button size="sm" onClick={openEditModal}>
             <Pencil className="w-4 h-4 me-2" />
             {t('editProfile')}
-          </Button>
+          </Button></Can>
         </div>
       </div>
 

@@ -8,6 +8,7 @@ import messages from '../../../../../messages/en.json';
 
 // The page fetches /expenses + /payments/pending on mount — mock the axios
 // instance rather than a real backend.
+vi.mock('@/lib/contexts/AuthContext', () => ({ useAuth: () => ({ role: 'OWNER', can: () => true }) }));
 vi.mock('@/lib/api', () => ({
   default: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
 }));

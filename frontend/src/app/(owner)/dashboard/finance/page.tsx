@@ -15,6 +15,7 @@ import { useTx } from '@/i18n/tx';
 import { cn } from '@/lib/utils';
 import api from '@/lib/api';
 import { CATEGORY_LABEL, EXPENSE_CATEGORIES } from './categories';
+import { Can } from '@/components/Can';
 
 type Party = {
   customer?: { firstName?: string; lastName?: string } | null;
@@ -204,14 +205,14 @@ export default function PaymentsAndCostsPage() {
           <p className="mt-1 text-sm text-text-muted">{tx('Every payment you received and every cost you paid')}</p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <Button variant="outline" onClick={() => setForm('cost')}>
+          <Can right="expense.manage"><Button variant="outline" onClick={() => setForm('cost')}>
             <Plus className="h-4 w-4" />
             {tx('Add cost')}
-          </Button>
-          <Button onClick={() => setForm('payment')}>
+          </Button></Can>
+          <Can right="payment.record"><Button onClick={() => setForm('payment')}>
             <CreditCard className="h-4 w-4" />
             {tx('Add payment')}
-          </Button>
+          </Button></Can>
         </div>
       </header>
 
@@ -274,13 +275,13 @@ export default function PaymentsAndCostsPage() {
                     <p className="truncate text-sm text-text-muted">{carOf(p.invoice?.booking)}</p>
                   </div>
                   <p className="text-base font-semibold tabular text-foreground">{money(Number(p.amount))} MAD</p>
-                  <Button
+                  <Can right="payment.verify"><Button
                     className="w-full sm:w-auto"
                     isLoading={busy === p.id}
                     onClick={() => save(p.id, () => api.patch(`/payments/${p.id}/verify`), [tx('Payment confirmed'), `${money(Number(p.amount))} MAD`], tx('The payment was not saved'))}
                   >
                     {tx('I received this money')}
-                  </Button>
+                  </Button></Can>
                 </li>
               ))}
             </ul>
@@ -311,9 +312,9 @@ export default function PaymentsAndCostsPage() {
                         <p className="text-xs text-text-faint">{r.date && dates.medium(r.date)}</p>
                       </div>
                       {r.isCost && (
-                        <button type="button" onClick={() => setRemoving(r)} aria-label={`${tx('Remove')}: ${r.title}`} className="-me-2 rounded-lg p-2.5 text-text-faint transition-colors hover:bg-danger/10 hover:text-danger">
+                        <Can right="expense.manage"><button type="button" onClick={() => setRemoving(r)} aria-label={`${tx('Remove')}: ${r.title}`} className="-me-2 rounded-lg p-2.5 text-text-faint transition-colors hover:bg-danger/10 hover:text-danger">
                           <Trash2 className="h-4 w-4" />
-                        </button>
+                        </button></Can>
                       )}
                     </li>
                   ))}

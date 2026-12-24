@@ -2,13 +2,14 @@ import { Controller, Get, Param, UseGuards } from '@nestjs/common';
 import { AnalyticsService } from './analytics.service';
 import { AutomationsService } from '../automations/automations.service';
 import { AuthGuard } from '../auth/auth.guard';
-import { RolesGuard } from '../common/guards/roles.guard';
-import { Roles } from '../common/decorators/roles.decorator';
+import { CapabilitiesGuard } from '../common/guards/capabilities.guard';
+import { RequireCapabilities } from '../common/decorators/require-capabilities.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 
 @Controller('analytics')
-@UseGuards(AuthGuard, RolesGuard)
-@Roles('OWNER', 'MANAGER', 'ROOT_ADMIN')
+// The money of the agency: whoever may see the money pages, whatever their job title.
+@UseGuards(AuthGuard, CapabilitiesGuard)
+@RequireCapabilities('finance.view')
 export class AnalyticsController {
   constructor(
     private readonly analyticsService: AnalyticsService,

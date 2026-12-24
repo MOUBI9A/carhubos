@@ -20,10 +20,18 @@ export const AGENCY_CAPABILITIES = [
   'deposit.manage',
   'trust.report',
   'inspection.perform',
+  'tasks.view',
+  'tasks.manage',
   'reports.view',
   'hub.manage',
   'staff.manage',
   'settings.manage',
+  'billing.manage',
+  'diagnostics.view',
+  'diagnostics.perform',
+  'diagnostics.confirm',
+  'diagnostics.estimate',
+  'work_order.manage',
 ] as const;
 
 export type AgencyCapability = (typeof AGENCY_CAPABILITIES)[number];
@@ -47,10 +55,18 @@ export const CAPABILITY_LABELS: Record<AgencyCapability, string> = {
   'deposit.manage': 'Handle deposits',
   'trust.report': 'Report a client',
   'inspection.perform': 'Check cars',
+  'tasks.view': 'See the tasks',
+  'tasks.manage': 'Add and finish tasks',
   'reports.view': 'Download reports',
   'hub.manage': 'Work with partner agencies',
   'staff.manage': 'Manage the team',
   'settings.manage': 'Change the settings',
+  'billing.manage': 'Change the CarHub plan',
+  'diagnostics.view': 'See diagnostics',
+  'diagnostics.perform': 'Test a car',
+  'diagnostics.confirm': 'Decide what is broken',
+  'diagnostics.estimate': 'Write the repair price',
+  'work_order.manage': 'Manage repairs',
 };
 
 export interface CapabilityGroup {
@@ -75,8 +91,13 @@ export const CAPABILITY_GROUPS: CapabilityGroup[] = [
     capabilities: ['contract.manage', 'contract.sign', 'deposit.manage'],
   },
   { title: 'Safety and car checks', capabilities: ['trust.report', 'inspection.perform'] },
+  { title: 'Tasks', capabilities: ['tasks.view', 'tasks.manage'] },
+  {
+    title: 'Workshop',
+    capabilities: ['work_order.manage', 'diagnostics.view', 'diagnostics.perform', 'diagnostics.confirm', 'diagnostics.estimate'],
+  },
   { title: 'Reports and partners', capabilities: ['reports.view', 'hub.manage'] },
-  { title: 'Team and settings', capabilities: ['staff.manage', 'settings.manage'] },
+  { title: 'Team and settings', capabilities: ['staff.manage', 'settings.manage', 'billing.manage'] },
 ];
 
 // ── Presets ──────────────────────────────────────────────────────────────
@@ -84,7 +105,7 @@ export const CAPABILITY_GROUPS: CapabilityGroup[] = [
 /** Identity-role presets — mirrors backend ROLE_PRESETS. */
 export const ROLE_PRESETS: Record<string, AgencyCapability[]> = {
   OWNER: [...AGENCY_CAPABILITIES],
-  MANAGER: AGENCY_CAPABILITIES.filter((c) => c !== 'staff.manage' && c !== 'settings.manage'),
+  MANAGER: AGENCY_CAPABILITIES.filter((c) => !['staff.manage', 'settings.manage', 'billing.manage'].includes(c)),
   AGENT: [
     'fleet.view',
     'booking.view',
@@ -97,15 +118,20 @@ export const ROLE_PRESETS: Record<string, AgencyCapability[]> = {
     'contract.sign',
     'deposit.manage',
     'inspection.perform',
+    'tasks.view',
+    'tasks.manage',
     'payment.record',
     'trust.report',
     'reports.view',
+    'diagnostics.view',
+    'diagnostics.perform',
   ],
 };
 
 /** Named starter presets — mirrors backend STAFF_PRESETS. */
 export const STAFF_PRESETS: Record<string, AgencyCapability[]> = {
   'Front desk': [
+    'fleet.view',
     'booking.view',
     'booking.create',
     'booking.manage',
@@ -127,6 +153,15 @@ export const STAFF_PRESETS: Record<string, AgencyCapability[]> = {
     'hub.manage',
   ],
   Accountant: ['finance.view', 'payment.record', 'payment.verify', 'expense.manage', 'reports.view'],
+  'Diagnostic technician': [
+    'fleet.view',
+    'diagnostics.view',
+    'diagnostics.perform',
+    'diagnostics.confirm',
+    'diagnostics.estimate',
+    'work_order.manage',
+    'inspection.perform',
+  ],
 };
 
 /** Every preset name the "Add staff" form may offer — sent verbatim as `preset`. */
@@ -137,6 +172,7 @@ export const CREATE_STAFF_PRESETS = [
   'Front desk',
   'Fleet manager',
   'Accountant',
+  'Diagnostic technician',
 ] as const;
 
 /** Union lookup backing the edit-modal "quick fill from preset" buttons. */

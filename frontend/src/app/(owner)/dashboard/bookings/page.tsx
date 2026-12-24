@@ -20,6 +20,8 @@ import { PlannerView } from './PlannerView';
 import { MonthView } from './MonthView';
 import { BookingRow } from './BookingRow';
 import { BookingDetails } from './BookingDetails';
+import { Can } from '@/components/Can';
+import { useAuth } from '@/lib/contexts/AuthContext';
 
 const VIEWS: Array<{ id: CalendarView; label: string; icon: React.ElementType }> = [
   { id: 'cars', label: 'By car', icon: Car },
@@ -30,6 +32,7 @@ const SPANS = [7, 14, 30] as const;
 const VIEW_KEY = 'carhub.calendar';
 
 export default function BookingsPage() {
+  const { can } = useAuth();
   const t = useTranslations('ownerPages');
   const tx = useTx();
   const dates = useDates();
@@ -152,10 +155,10 @@ export default function BookingsPage() {
           <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">{t('bookingPlanner')}</h1>
           <p className="mt-1 text-sm text-text-muted">{tx('Who has which car, day by day')}</p>
         </div>
-        <Button size="lg" onClick={() => setCreating({})}>
+        <Can right="booking.create"><Button size="lg" onClick={() => setCreating({})}>
           <Plus className="h-5 w-5" />
           {tx('New booking')}
-        </Button>
+        </Button></Can>
       </header>
 
       {noCars ? (
@@ -255,7 +258,7 @@ export default function BookingsPage() {
                 >
                   {s !== 'ALL' && <span className={cn('h-2.5 w-2.5 rounded-full', BOOKING_STATUS_STYLES[s].dot)} />}
                   {s === 'ALL' ? tx('All') : tx(BOOKING_STATUS_STYLES[s].label)}
-                  <span className="text-text-faint">{s === 'ALL' ? inWindow.length - counts.CANCELLED : counts[s]}</span>
+                  <span className="text-text-muted">{s === 'ALL' ? inWindow.length - counts.CANCELLED : counts[s]}</span>
                 </button>
               );
             })}
@@ -269,7 +272,7 @@ export default function BookingsPage() {
               ))}
             </Card>
           ) : view === 'cars' ? (
-            <PlannerView cars={cars} bookings={shown} days={days} onOpen={setOpen} onCreate={(carId, startDate) => setCreating({ carId, startDate })} />
+            <PlannerView cars={cars} bookings={shown} days={days} onOpen={setOpen} onCreate={(carId, startDate) => can('booking.create') && setCreating({ carId, startDate })} />
           ) : view === 'month' ? (
             <MonthView
               month={anchor}
@@ -277,7 +280,7 @@ export default function BookingsPage() {
               bookings={shown}
               carCount={data?.cars.length ?? 0}
               onOpen={setOpen}
-              onCreate={(startDate) => setCreating({ startDate })}
+              onCreate={(startDate) => can('booking.create') && setCreating({ startDate })}
             />
           ) : listByDay.length === 0 ? (
             <Card className="py-14 text-center">

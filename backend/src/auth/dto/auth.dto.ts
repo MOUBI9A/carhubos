@@ -2,6 +2,7 @@ import {
   IsEmail,
   IsNotEmpty,
   IsOptional,
+  MaxLength,
   MinLength,
   IsString,
   IsIn,
@@ -53,6 +54,25 @@ export class ResendVerificationDto {
   @NormalizeEmail()
   @IsEmail()
   email?: string;
+}
+
+export class ForgotPasswordDto {
+  @NormalizeEmail()
+  @IsEmail()
+  @IsNotEmpty()
+  email: string;
+}
+
+export class ResetPasswordDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(300)
+  token: string;
+
+  @IsString()
+  @MinLength(8)
+  @MaxLength(200)
+  password: string;
 }
 
 export class DeleteAccountDto {

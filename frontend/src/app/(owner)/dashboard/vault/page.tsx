@@ -14,6 +14,7 @@ import api from '@/lib/api';
 import { useTx, type Tx } from '@/i18n/tx';
 import { getVaultDownloadUrl } from '@/lib/vault';
 import { VaultFileAttachment, type AttachedVaultFile } from '../fleet/[id]/VaultFileAttachment';
+import { Can } from '@/components/Can';
 
 type DocStatus = 'VALID' | 'EXPIRING_SOON' | 'EXPIRED';
 
@@ -171,10 +172,10 @@ export default function GuardianVault() {
           <p className="mt-1.5 text-sm text-text-muted">{t('fleetComplianceDocuments')}</p>
         </div>
         <div className="flex gap-3">
-          <Button onClick={() => setIsUploadModalOpen(true)}>
+          <Can right="fleet.manage"><Button onClick={() => setIsUploadModalOpen(true)}>
             <Upload className="w-4 h-4 me-2" />
             {t('newUpload')}
-          </Button>
+          </Button></Can>
         </div>
       </header>
 
@@ -273,9 +274,9 @@ export default function GuardianVault() {
                         {tx('Open')}
                       </Button>
                     )}
-                    <Button variant={doc.status === 'VALID' ? 'ghost' : 'outline'} size="sm" onClick={() => setRenewing(doc)}>
+                    <Can right="fleet.manage"><Button variant={doc.status === 'VALID' ? 'ghost' : 'outline'} size="sm" onClick={() => setRenewing(doc)}>
                       {tx('Renew')}
-                    </Button>
+                    </Button></Can>
                   </div>
                 </td>
               </tr>

@@ -56,6 +56,8 @@ import {
 } from '../types';
 import { useTx } from '@/i18n/tx';
 import { PAPER, word } from '@/lib/words';
+import { Can } from '@/components/Can';
+import { useAuth } from '@/lib/contexts/AuthContext';
 
 type TabId = 'overview' | 'guardian' | 'maintenance' | 'analytics';
 
@@ -85,6 +87,7 @@ const REPAIR_STATE: Record<string, string> = { COMPLETED: 'Finished', IN_GARAGE:
 const SPEC_WORD: Record<string, string> = { PETROL: 'Petrol', DIESEL: 'Diesel', HYBRID: 'Hybrid', ELECTRIC: 'Electric', AUTOMATIC: 'Automatic', MANUAL: 'Manual' };
 
 export default function CarProfile({ params }: { params: Promise<{ id: string }> }) {
+  const { can } = useAuth();
   const t = useTranslations('ownerPages');
   const tx = useTx();
   const { id } = use(params);
@@ -345,18 +348,18 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
           <span className="eyebrow">{tx("Fleet")}</span>
         </Link>
         <div className="flex gap-3 flex-wrap">
-          <Button variant="ghost" size="sm" onClick={() => setIsDeleteModalOpen(true)}>
+          <Can right="fleet.manage"><Button variant="ghost" size="sm" onClick={() => setIsDeleteModalOpen(true)}>
             <Trash2 className="w-4 h-4 me-2 text-danger" />
             <span className="text-danger">{tx("Remove car")}</span>
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => setIsStatusModalOpen(true)}>
+          </Button></Can>
+          <Can right="fleet.manage"><Button variant="outline" size="sm" onClick={() => setIsStatusModalOpen(true)}>
             <Zap className="w-4 h-4 me-2" />
             {tx("Change status")}
-          </Button>
-          <Button size="sm" onClick={() => setIsMaintenanceModalOpen(true)}>
+          </Button></Can>
+          <Can right="fleet.manage"><Button size="sm" onClick={() => setIsMaintenanceModalOpen(true)}>
             <Plus className="w-4 h-4 me-2" />
             {tx("Add repair")}
-          </Button>
+          </Button></Can>
         </div>
       </div>
 
@@ -418,7 +421,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
 
       {/* ═══════ Tabs ═══════ */}
       <div className="flex gap-8 border-b border-hairline overflow-x-auto">
-        {TABS.map((tab) => (
+        {TABS.filter((tab) => tab.id !== 'analytics' || can('finance.view')).map((tab) => (
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
@@ -552,10 +555,10 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                 <CardTitle>{tx("Car papers")}</CardTitle>
                 <CardDescription className="mt-1">{tx("With the date each paper ends")}</CardDescription>
               </div>
-              <Button size="sm" onClick={() => setIsDocModalOpen(true)}>
+              <Can right="fleet.manage"><Button size="sm" onClick={() => setIsDocModalOpen(true)}>
                 <Plus className="w-4 h-4 me-2" />
                 {tx("Add paper")}
-              </Button>
+              </Button></Can>
             </div>
             {car.documents.length === 0 ? (
               <EmptyState
@@ -563,9 +566,9 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                 title={tx("No papers yet")}
                 description={tx("Add insurance, registration, inspection and tax sticker. A car with expired papers cannot be booked.")}
                 action={
-                  <Button size="sm" onClick={() => setIsDocModalOpen(true)}>
+                  <Can right="fleet.manage"><Button size="sm" onClick={() => setIsDocModalOpen(true)}>
                     <Plus className="w-4 h-4 me-2" /> {tx("Add the first paper")}
-                  </Button>
+                  </Button></Can>
                 }
               />
             ) : (
@@ -610,10 +613,10 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                               )}
                             </Button>
                           )}
-                          <Button variant="ghost" size="sm" onClick={() => setRenewingDoc(doc)}>
+                          <Can right="fleet.manage"><Button variant="ghost" size="sm" onClick={() => setRenewingDoc(doc)}>
                             <RefreshCw className="w-3.5 h-3.5 me-1.5" />
                             {tx("Renew")}
-                          </Button>
+                          </Button></Can>
                         </div>
                       </div>
                       <h3 className="font-semibold tracking-tight text-foreground">{tx(word(PAPER, doc.type))}</h3>
@@ -649,9 +652,9 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                 title={tx("No repairs yet")}
                 description={tx("Repairs will show here. Adding them keeps the margin correct.")}
                 action={
-                  <Button size="sm" onClick={() => setIsMaintenanceModalOpen(true)}>
+                  <Can right="fleet.manage"><Button size="sm" onClick={() => setIsMaintenanceModalOpen(true)}>
                     <Plus className="w-4 h-4 me-2" /> {tx("Add the first repair")}
-                  </Button>
+                  </Button></Can>
                 }
               />
             ) : (

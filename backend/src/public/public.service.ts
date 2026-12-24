@@ -266,6 +266,7 @@ export class PublicService {
       { status: order.status },
       { status: 'APPROVED', customerSigner, timestamp },
     );
+    await this.tellTheOwners(agencyId, updated.orderNumber, customerSigner);
 
     return {
       success: true,
@@ -273,5 +274,26 @@ export class PublicService {
       status: 'APPROVED',
       message: 'Devis approuvé avec succès. L\'atelier a été notifié pour lancer les travaux.',
     };
+  }
+
+  /** "The client said yes" in the bell of the owners and managers. The approval stands even if this fails. */
+  private async tellTheOwners(agencyId: string, orderNumber: string, signer: string) {
+    try {
+      const team = await this.prisma.user.findMany({
+        where: { agencyId, role: { in: ['OWNER', 'MANAGER'] } },
+        select: { id: true },
+      });
+      await this.prisma.notification.createMany({
+        data: team.map((member) => ({
+          userId: member.id,
+          type: 'REPAIR_ACCEPTED',
+          title: 'A client accepted a repair price',
+          body: `${signer}, ${orderNumber}`,
+          relatedType: 'WorkOrder',
+        })),
+      });
+    } catch {
+      // The work order already says APPROVED; the message is only a courtesy.
+    }
   }
 }

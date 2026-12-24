@@ -247,7 +247,7 @@ export default function SearchPage() {
                         <span className="font-mono tabular">{car.licensePlate}</span> · <span className="font-mono tabular">{car.pricePerDay.toLocaleString()}</span> {tx("MAD/day")}
                       </p>
                     </div>
-                    <ArrowRight className="w-4 h-4 text-primary opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
+                    <ArrowRight className="w-4 h-4 text-primary shrink-0" />
                   </div>
                 </Card>
               ))}
@@ -284,7 +284,7 @@ export default function SearchPage() {
                         {customer.phone} · <span className="font-mono tabular">{customer.identityNumber}</span>
                       </p>
                     </div>
-                    <ArrowRight className="w-4 h-4 text-primary opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
+                    <ArrowRight className="w-4 h-4 text-primary shrink-0" />
                   </div>
                 </Card>
               ))}
@@ -326,7 +326,7 @@ export default function SearchPage() {
                         <span className="font-mono tabular">{booking.totalPrice.toLocaleString()}</span> {t('madCurrency')}
                       </p>
                     </div>
-                    <ArrowRight className="w-4 h-4 text-primary opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
+                    <ArrowRight className="w-4 h-4 text-primary shrink-0" />
                   </div>
                 </Card>
               ))}

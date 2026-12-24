@@ -1,5 +1,6 @@
-import { DiagnosticsWorkspace } from '@/components/diagnostics/DiagnosticsWorkspace';
+import { redirect } from 'next/navigation';
 
-export default function TechnicianDiagnosticsPage() {
-  return <DiagnosticsWorkspace />;
+/** The whole team shares one page now; old links still work. */
+export default function Page() {
+  redirect('/dashboard/diagnostics');
 }

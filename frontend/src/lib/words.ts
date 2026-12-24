@@ -8,6 +8,7 @@ export const ROLE: Record<string, string> = {
   MANAGER: 'Manager',
   AGENT: 'Agent',
   RENTER: 'Client',
+  'Diagnostic technician': 'Mechanic',
 };
 
 export const SUBSCRIPTION: Record<string, string> = {
