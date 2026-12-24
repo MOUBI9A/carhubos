@@ -575,10 +575,10 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                   const days = daysUntil(doc.expiryDate);
                   const timerLabel =
                     days < 0
-                      ? `Expired ${Math.abs(days)}d ago`
+                      ? tx('Out of date')
                       : days === 0
-                        ? 'Expires today'
-                        : `${days} days left`;
+                        ? tx('Last day today')
+                        : `${days} ${tx(days === 1 ? 'day left' : 'days left')}`;
                   return (
                     <Card
                       key={doc.id}

@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { ShieldCheck, Camera, ArrowRight, RefreshCw } from "lucide-react";
+import { ShieldCheck, Camera, RefreshCw } from "lucide-react";
 import api from "@/lib/api";
+import { useDates } from '@/lib/useDates';
 import { useTx } from "@/i18n/tx";
 import { Button } from "@/components/ui/Button";
 import { EvidencePreview } from "./EvidencePreview";
@@ -27,6 +28,7 @@ type BookingOption = {
   id: string;
   status: string;
   startDate: string;
+  endDate: string;
   car?: { brand: string; model: string; licensePlate: string };
   customer?: { firstName: string; lastName: string };
 };
@@ -40,6 +42,7 @@ export function GuardianWorkspace({
   const side = customer ? "customer" : "staff";
   const base = "/guardian/" + side;
   const tx = useTx();
+  const dates = useDates();
   const [bookingId, setBookingId] = useState("");
   const [bookingOptions, setBookingOptions] = useState<BookingOption[]>([]);
   const [lookupId, setLookupId] = useState("");
@@ -98,27 +101,41 @@ export function GuardianWorkspace({
       void run(() => refresh(linkedReport || undefined));
     }
   }, [customer]);
-  // Staff can select an actual booking instead of copying opaque UUIDs.
-  // The existing text input remains available for older bookings beyond this page.
+  // Staff pick a booking from a list; nobody has to know a booking number.
   useEffect(() => {
     if (customer) return;
     let live = true;
     api
       .get<BookingOption[] | { items: BookingOption[] }>(
-        "/bookings?page=1&pageSize=50",
+        "/bookings?page=1&pageSize=200",
       )
       .then(({ data }) => {
-        if (live)
-          setBookingOptions(Array.isArray(data) ? data : (data.items ?? []));
+        if (!live) return;
+        // Cars that leave or come back around now are the ones to check.
+        const near = (b: BookingOption) =>
+          Math.min(...[b.startDate, b.endDate].map((d) => Math.abs(Date.parse(d) - Date.now())));
+        setBookingOptions(
+          (Array.isArray(data) ? data : (data.items ?? []))
+            .filter((b) => !["REQUESTED", "CANCELLED"].includes(b.status))
+            .sort((a, b) => near(a) - near(b)),
+        );
       })
       .catch(() => {
-        // Leave manual lookup operational if the recent-bookings request fails.
         if (live) setBookingOptions([]);
       });
     return () => {
       live = false;
     };
   }, [customer]);
+  const openBooking = (id: string) =>
+    void run(async () => {
+      setReport(null);
+      setActive([]);
+      setReports([]);
+      setLoaded(false);
+      await refresh(undefined, id);
+      setLookupId(id);
+    });
   async function mutate(path: string, data: unknown, message: string) {
     if (!report) return;
     await api.post(base + "/reports/" + report.id + path, {
@@ -186,69 +203,36 @@ export function GuardianWorkspace({
         {!customer && (
           <section className={panel}>
             <h2 className="font-display text-xl">{tx("Find a booking")}</h2>
-            {bookingOptions.length > 0 && (
+            {bookingOptions.length > 0 ? (
               <label className="block text-sm">
                 {tx("Choose a recent reservation")}
                 <select
-                  aria-label={tx("Choose recent booking")}
                   className={field + " mt-2"}
-                  value={
-                    bookingOptions.some((b) => b.id === bookingId)
-                      ? bookingId
-                      : ""
-                  }
-                  onChange={(e) => setBookingId(e.target.value)}
+                  value={bookingOptions.some((b) => b.id === bookingId) ? bookingId : ""}
+                  onChange={(e) => {
+                    setBookingId(e.target.value);
+                    if (e.target.value) openBooking(e.target.value);
+                  }}
                 >
-                  <option value="">
-                    {tx("Select a booking, or paste its ID below")}
+                  <option value="" disabled>
+                    {tx("Choose…")}
                   </option>
                   {bookingOptions.map((b) => (
                     <option key={b.id} value={b.id}>
-                      {(b.car?.brand ?? "Vehicle") +
-                        " " +
-                        (b.car?.model ?? "") +
-                        " · " +
-                        (b.car?.licensePlate ?? b.id.slice(0, 8)) +
-                        " · " +
-                        (b.customer?.firstName ?? "") +
-                        " " +
-                        (b.customer?.lastName ?? "")}
+                      {[
+                        `${b.customer?.firstName ?? ""} ${b.customer?.lastName ?? ""}`.trim(),
+                        `${b.car?.brand ?? ""} ${b.car?.model ?? ""}`.trim(),
+                        b.startDate && b.endDate ? `${dates.short(b.startDate)} – ${dates.short(b.endDate)}` : "",
+                      ]
+                        .filter(Boolean)
+                        .join(", ")}
                     </option>
                   ))}
                 </select>
               </label>
+            ) : (
+              <p className="text-sm text-text-muted">{tx("No booking yet. Make a booking first, then check the car here.")}</p>
             )}
-            <form
-              className="flex flex-col sm:flex-row gap-3"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void run(async () => {
-                  setReport(null);
-                  setActive([]);
-                  setReports([]);
-                  setLoaded(false);
-                  await refresh(undefined, bookingId.trim());
-                  setLookupId(bookingId.trim());
-                });
-              }}
-            >
-              <label className="flex-1 text-sm">
-                {tx("Booking ID")}
-                <input
-                  required
-                  value={bookingId}
-                  onChange={(e) => setBookingId(e.target.value)}
-                  className={field + " mt-2"}
-                  placeholder={tx("Paste the booking ID")}
-                />
-              </label>
-              <Button className="sm:self-end" type="submit">
-                {tx("Look up booking")} <ArrowRight size={16} />
-              </Button>
-            </form>
-            <p className="text-xs text-text-muted">
-              {tx("Use the booking ID from your reservations. Access is limited to your agency.")}
-            </p>
           </section>
         )}
         {customer && (
@@ -358,13 +342,13 @@ export function GuardianWorkspace({
                   <p className="text-text-muted">{tx("Customer approval")}</p>
                   <p className="mt-1">
                     {report.customerApprovedRevision
-                      ? "Revision " + report.customerApprovedRevision
+                      ? `${tx("Version")} ${report.customerApprovedRevision}`
                       : tx("Pending")}
                   </p>
                 </div>
               </div>
               <p className="text-xs text-text-faint break-all">
-                {tx("Booking")} {report.bookingId} {tx("· Report")} {report.id}
+                {tx("Report number")} {report.id.slice(0, 8)}
               </p>
               <Button
                 variant="outline"

@@ -1601,6 +1601,12 @@ const TX: Record<string, [en: string, fr: string, ar: string]> = {
   "The file was not saved. Try again.": ["The file was not saved. Try again.", "Le fichier n'a pas été enregistré. Réessayez.", "لم يتم حفظ الملف. حاول مرة أخرى."],
   "Choose a photo (JPG, PNG) or a PDF.": ["Choose a photo (JPG, PNG) or a PDF.", "Choisissez une photo (JPG, PNG) ou un PDF.", "اختر صورة (JPG أو PNG) أو ملف PDF."],
   "This file is too big. The limit is 8 MB.": ["This file is too big. The limit is 8 MB.", "Ce fichier est trop gros. La limite est 8 Mo.", "الملف كبير جدًا. الحد هو 8 ميغابايت."],
+  "Choose…": ["Choose…", "Choisir…", "اختر…"],
+  "No booking yet. Make a booking first, then check the car here.": ["No booking yet. Make a booking first, then check the car here.", "Pas encore de réservation. Faites d'abord une réservation, puis contrôlez la voiture ici.", "لا حجز بعد. أنشئ حجزًا أولًا، ثم افحص السيارة هنا."],
+  "Report number": ["Report number", "Rapport n°", "تقرير رقم"],
+  "Version": ["Version", "Version", "الإصدار"],
+  "Last day today": ["Last day today", "Dernier jour aujourd'hui", "آخر يوم هو اليوم"],
+  "day left": ["day left", "jour restant", "يوم متبقٍ"],
 };
 
 export type Tx = (text: string) => string;

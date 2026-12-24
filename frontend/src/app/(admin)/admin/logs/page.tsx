@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/table';
 import { AlertTriangle, History, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import api from '@/lib/api';
 import { useTx } from '@/i18n/tx';
 import { EVENT, ROLE, THING, word } from '@/lib/words';
@@ -44,21 +44,20 @@ function tintFor(action: string): string {
   return 'bg-info/10 text-info';
 }
 
-function formatRelative(iso: string): string {
-  const diffMs = Date.now() - new Date(iso).getTime();
-  const mins = Math.floor(diffMs / 60000);
-  if (mins < 1) return 'just now';
-  if (mins < 60) return `${mins}m ago`;
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  return `${days}d ago`;
+/** "5 min. ago", "yesterday"… in the reader's language. */
+function formatRelative(iso: string, locale: string): string {
+  const format = new Intl.RelativeTimeFormat(locale, { numeric: 'auto', style: 'short' });
+  const mins = Math.floor((Date.now() - new Date(iso).getTime()) / 60_000);
+  if (mins < 60) return format.format(-Math.max(mins, 0), 'minute');
+  if (mins < 24 * 60) return format.format(-Math.floor(mins / 60), 'hour');
+  return format.format(-Math.floor(mins / (24 * 60)), 'day');
 }
 
 const PAGE_SIZE = 25;
 
 export default function AuditLogs() {
   const t = useTranslations('adminPages');
+  const locale = useLocale();
   const tx = useTx();
   const [logs, setLogs] = useState<PlatformAuditLog[]>([]);
   const [page, setPage] = useState(1);
@@ -159,7 +158,7 @@ export default function AuditLogs() {
                       </span>
                     </TableCell>
                     <TableCell className="px-2 py-3 pe-6 font-mono tabular text-xs text-text-muted">
-                      {formatRelative(log.createdAt)}
+                      {formatRelative(log.createdAt, locale)}
                     </TableCell>
                   </TableRow>
                 ))}
