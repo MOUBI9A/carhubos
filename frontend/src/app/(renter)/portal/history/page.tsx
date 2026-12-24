@@ -134,7 +134,7 @@ export default function RentalHistory() {
                       {item.car.brand} {item.car.model}{' '}
                       <span className="text-text-faint text-sm font-normal">{item.car.year}</span>
                     </h4>
-                    <p className="font-mono tabular text-[11px] text-text-faint tracking-wide mt-0.5">
+                    <p className="font-mono tabular text-xs text-text-faint mt-0.5">
                       {item.car.licensePlate}
                     </p>
                     <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 mt-1.5">
@@ -146,7 +146,7 @@ export default function RentalHistory() {
                       </div>
                       <span
                         className={cn(
-                          'w-fit flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium border',
+                          'w-fit flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border',
                           style.chip,
                         )}
                       >

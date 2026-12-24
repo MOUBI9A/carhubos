@@ -138,7 +138,7 @@ export default function Inspections() {
                     <div className="min-w-0">
                       <div className="flex items-center gap-3 min-w-0">
                         <h4 className="font-semibold text-foreground truncate">{item.car?.brand} {item.car?.model}</h4>
-                        <span className="font-mono tabular text-[10px] text-text-faint bg-surface-raised border border-hairline px-1.5 py-0.5 rounded-sm shrink-0">{item.car?.licensePlate}</span>
+                        <span className="font-mono tabular text-xs text-text-faint bg-surface-raised border border-hairline px-1.5 py-0.5 rounded-sm shrink-0">{item.car?.licensePlate}</span>
                       </div>
                       <div className="flex items-center gap-2 mt-1.5 text-xs text-text-muted min-w-0">
                         <span className="shrink-0">{item.type === 'PRE_RENTAL' ? t('preRental') : t('postRental')}</span>
@@ -218,13 +218,13 @@ export default function Inspections() {
               <label className="cursor-pointer">
                 <input type="radio" name="type" value="PRE_RENTAL" defaultChecked className="sr-only peer" />
                 <span className="block p-4 rounded-xl border border-hairline bg-surface-raised text-center transition-all peer-checked:border-primary peer-checked:bg-violet-soft">
-                  <strong className="text-xs font-semibold block">{t('preRental')}</strong><small className="text-[9px] text-text-muted">{t('checkout')}</small>
+                  <strong className="text-xs font-semibold block">{t('preRental')}</strong><small className="text-xs text-text-muted">{t('checkout')}</small>
                 </span>
               </label>
               <label className="cursor-pointer">
                 <input type="radio" name="type" value="POST_RENTAL" className="sr-only peer" />
                 <span className="block p-4 rounded-xl border border-hairline bg-surface-raised text-center transition-all peer-checked:border-primary peer-checked:bg-violet-soft">
-                  <strong className="text-xs font-semibold block">{t('postRental')}</strong><small className="text-[9px] text-text-muted">{t('checkin')}</small>
+                  <strong className="text-xs font-semibold block">{t('postRental')}</strong><small className="text-xs text-text-muted">{t('checkin')}</small>
                 </span>
               </label>
             </div>
@@ -233,7 +233,7 @@ export default function Inspections() {
             <label className="space-y-1.5 block"><span className="eyebrow px-1">{t('fuel')}</span><input name="fuelLevel" type="number" min="0" max="8" defaultValue="8" required className="w-full bg-surface-raised border border-hairline rounded-xl px-4 py-3 text-sm text-foreground outline-none focus:border-primary transition-colors" /></label>
             <label className="space-y-1.5 block"><span className="eyebrow px-1">{t('mileage')}</span><input name="mileage" type="number" min="0" defaultValue="0" required className="w-full bg-surface-raised border border-hairline rounded-xl px-4 py-3 text-sm text-foreground outline-none focus:border-primary transition-colors" /></label>
           </div>
-          <p className="text-[10px] font-medium text-text-muted">{t('enabled')}</p>
+          <p className="text-xs font-medium text-text-muted">{t('enabled')}</p>
           <Button type="submit" className="w-full">{t('launch')}</Button>
         </form>
       </Modal>
@@ -252,7 +252,7 @@ export default function Inspections() {
                 passLabel={`${t('validity')}: ${t('completed')}`}
                 failLabel={`${damageCount(selectedReport.damages)} ${t('damages')}`}
               />
-              <span className="font-mono tabular text-[11px] text-text-faint">
+              <span className="font-mono tabular text-xs text-text-faint">
                 {new Date(selectedReport.createdAt).toLocaleDateString()}
               </span>
             </div>
@@ -280,7 +280,7 @@ function PassFailPill({ damages, passLabel, failLabel }: { damages: number; pass
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium',
+        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium',
         passed ? 'bg-success/10 text-success' : 'bg-danger/10 text-danger',
       )}
     >

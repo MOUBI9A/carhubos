@@ -30,13 +30,13 @@ const REPORTS: Report[] = [
     description: 'Revenue, costs and profit for the last 12 months.',
     icon: TrendingUp,
     build: async (tx) => {
-      const { data } = await api.get<{ monthlyData: Array<{ month: string; revenue: number; expenses: number }> }>(
+      const { data } = await api.get<{ monthlyData: Array<{ key: string; revenue: number; expenses: number }> }>(
         '/analytics/erp-dashboard',
       );
       return [
         [tx('Month'), `${tx('Revenue')} (MAD)`, `${tx('Costs')} (MAD)`, `${tx('Profit')} (MAD)`],
         ...data.monthlyData.map((m) => [
-          m.month,
+          m.key,
           m.revenue.toFixed(2),
           m.expenses.toFixed(2),
           (m.revenue - m.expenses).toFixed(2),

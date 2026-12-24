@@ -476,7 +476,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                       </div>
                       <div className="flex items-center gap-4 shrink-0">
                         <p className="hidden text-xs text-foreground sm:block">
-                          <span className="font-mono tabular font-medium">{booking.totalPrice.toLocaleString()}</span> <span className="text-[10px] text-text-faint">MAD</span>
+                          <span className="font-mono tabular font-medium">{booking.totalPrice.toLocaleString()}</span> <span className="text-xs text-text-faint">MAD</span>
                         </p>
                         <span className={cn(
                           'rounded-md border px-2 py-0.5 text-xs font-medium',
@@ -789,7 +789,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
               <div className="space-y-8">
                 <div className="p-5 rounded-2xl border border-hairline bg-surface-raised">
                   <p className={cn(
-                    'text-[11px] font-semibold uppercase tracking-[0.08em] mb-2',
+                    'text-xs font-semibold  mb-2',
                     car.currentRoi >= 50 ? 'text-success' : car.currentRoi >= 0 ? 'text-text-muted' : 'text-danger',
                   )}>
                     {car.currentRoi >= 50 ? tx('Very good') : car.currentRoi >= 0 ? tx('Good') : tx('Low')}
@@ -896,7 +896,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                     : 'bg-surface border-hairline hover:border-border',
                 )}
               >
-                <p className={cn('text-[11px] font-semibold uppercase tracking-[0.08em]', isActive ? style.text : 'text-text-faint')}>
+                <p className={cn('text-xs font-semibold ', isActive ? style.text : 'text-text-faint')}>
                   {tx(STATUS_WORD[status] ?? status)}
                 </p>
               </button>

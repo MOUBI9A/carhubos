@@ -109,7 +109,7 @@ export function RiskAssessmentPanel({
           <p className="eyebrow">{tx('Client check')}</p>
           <h3 className="text-sm font-semibold text-foreground tracking-tight">{tx('What other agencies say')}</h3>
         </div>
-        <span className={cn('ms-auto inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-lg border', m.bg, m.text, m.border)}>
+        <span className={cn('ms-auto inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-lg border', m.bg, m.text, m.border)}>
           <span className={cn('w-1.5 h-1.5 rounded-full', m.dot)} />
           {m.label}
         </span>
@@ -117,10 +117,10 @@ export function RiskAssessmentPanel({
 
       {/* Identity line */}
       <div className="flex items-center gap-2 flex-wrap">
-        <span className="font-mono tabular text-[11px] text-text-muted bg-surface-raised border border-hairline rounded-lg px-2.5 py-1">
+        <span className="font-mono tabular text-xs text-text-muted bg-surface-raised border border-hairline rounded-lg px-2.5 py-1">
           {assessment.identity.masked}
         </span>
-        <span className="text-[11px] font-medium text-text-faint">
+        <span className="text-xs font-medium text-text-faint">
           {assessment.status === 'NEW'
             ? 'No network match — new identity'
             : `Matched across ${assessment.agencyCount} ${assessment.agencyCount === 1 ? 'agency' : 'agencies'}`}
@@ -138,7 +138,7 @@ export function RiskAssessmentPanel({
               {assessment.flags[0].severity}
             </span>
           </div>
-          <p className="text-[11px] text-text-muted leading-relaxed">{assessment.flags[0].details}</p>
+          <p className="text-xs text-text-muted leading-relaxed">{assessment.flags[0].details}</p>
           <div className="flex gap-3 mt-2 flex-wrap eyebrow">
             <span>Reported by {assessment.flags[0].agencyName}{assessment.flags[0].agencyCity ? ` · ${assessment.flags[0].agencyCity}` : ''}</span>
             {assessment.flags[0].evidenceCount > 0 && <span className="text-danger">Evidence ({assessment.flags[0].evidenceCount})</span>}
@@ -150,7 +150,7 @@ export function RiskAssessmentPanel({
       {assessment.status === 'NEW' ? (
         <div className="rounded-2xl bg-surface-raised border border-hairline p-5 text-center">
           <p className="text-xs font-semibold text-foreground">{tx('No rentals known yet')}</p>
-          <p className="text-[11px] text-text-faint mt-1.5 max-w-[34ch] mx-auto leading-relaxed">{assessment.recommendation}</p>
+          <p className="text-xs text-text-faint mt-1.5 max-w-[34ch] mx-auto leading-relaxed">{assessment.recommendation}</p>
         </div>
       ) : (
         <div className="flex items-center justify-between gap-4 rounded-2xl bg-surface-raised border border-hairline px-5 py-4">
@@ -161,7 +161,7 @@ export function RiskAssessmentPanel({
             </div>
             <div className="mt-2"><Stars score={assessment.globalScore} /></div>
           </div>
-          <span className={cn('inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-lg border', m.bg, m.text, m.border)}>
+          <span className={cn('inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-lg border', m.bg, m.text, m.border)}>
             <span className={cn('w-1.5 h-1.5 rounded-full', m.dot)} />
             {assessment.riskLevel}
           </span>
@@ -184,7 +184,7 @@ export function RiskAssessmentPanel({
               <span
                 key={t.tag}
                 className={cn(
-                  'text-[11px] font-medium px-2.5 py-1 rounded-md border font-mono tabular',
+                  'text-xs font-medium px-2.5 py-1 rounded-md border font-mono tabular',
                   t.sentiment === 'pos'
                     ? 'bg-success/10 text-success border-success/20'
                     : 'bg-danger/10 text-danger border-danger/20',
@@ -224,11 +224,11 @@ export function RiskAssessmentPanel({
             </span>
             <div className="flex items-center gap-1">
               <Star className="w-3 h-3 text-warning fill-warning" />
-              <b className="text-[11px] font-semibold text-foreground">{assessment.latestReview.rating.toFixed(1)}</b>
+              <b className="text-xs font-semibold text-foreground">{assessment.latestReview.rating.toFixed(1)}</b>
             </div>
           </div>
           {assessment.latestReview.comment && (
-            <p className="text-[11px] text-text-muted leading-relaxed">“{assessment.latestReview.comment}”</p>
+            <p className="text-xs text-text-muted leading-relaxed">“{assessment.latestReview.comment}”</p>
           )}
         </div>
       )}
@@ -246,7 +246,7 @@ export function RiskAssessmentPanel({
             placeholder={tx('Write the reason…')}
             className="w-full bg-surface-raised border border-hairline rounded-xl px-3 py-2.5 text-xs font-medium text-foreground outline-none focus:border-danger transition-colors placeholder:text-text-faint"
           />
-          <p className="text-[11px] text-text-faint mt-2 leading-relaxed">
+          <p className="text-xs text-text-faint mt-2 leading-relaxed">
             {tx('This booking is blocked. With a reason it can go on, and the name of the manager is saved.')}
           </p>
         </div>

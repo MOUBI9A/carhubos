@@ -1,0 +1,57 @@
+"use client";
+
+import { useFormatter } from 'next-intl';
+import { ChevronRight } from 'lucide-react';
+import { CarPhoto } from '@/components/ui/AgencyImage';
+import { useDates } from '@/lib/useDates';
+import { useTx } from '@/i18n/tx';
+import { cn } from '@/lib/utils';
+import { firstDay, lastDay } from './calendar';
+import { BOOKING_STATUS_STYLES, type Booking, type BookingStatus } from './types';
+
+export function StatusChip({ status, className }: { status: BookingStatus; className?: string }) {
+  const tx = useTx();
+  const style = BOOKING_STATUS_STYLES[status];
+  return (
+    <span className={cn('inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1 text-xs font-medium', style.chip, className)}>
+      <span className={cn('h-1.5 w-1.5 rounded-full', style.dot)} />
+      {tx(style.label)}
+    </span>
+  );
+}
+
+/** One booking in a list: who, which car, when, how much. */
+export function BookingRow({ booking, onOpen }: { booking: Booking; onOpen: (b: Booking) => void }) {
+  const dates = useDates();
+  const format = useFormatter();
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(booking)}
+      className="group flex w-full items-center gap-3 px-3 py-3 text-start transition-colors hover:bg-surface-raised sm:gap-4 sm:px-4"
+    >
+      <CarPhoto src={booking.car.imageUrl} alt="" rounded="rounded-lg" className="w-16 shrink-0" />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-semibold text-foreground">
+          {booking.customer.firstName} {booking.customer.lastName}
+        </span>
+        <span className="block truncate text-sm text-text-muted">
+          {booking.car.brand} {booking.car.model}
+        </span>
+        <span className="mt-0.5 block text-xs text-text-faint sm:hidden">
+          {dates.short(firstDay(booking))} → {dates.short(lastDay(booking))}
+        </span>
+      </span>
+      <span className="hidden w-44 shrink-0 text-sm text-text-muted sm:block">
+        {dates.short(firstDay(booking))} → {dates.short(lastDay(booking))}
+      </span>
+      <span className="hidden w-28 shrink-0 text-end text-sm font-medium tabular text-foreground md:block">
+        {format.number(booking.totalPrice)} MAD
+      </span>
+      <span className="flex w-auto justify-end sm:w-28">
+        <StatusChip status={booking.status} />
+      </span>
+      <ChevronRight className="hidden h-4 w-4 shrink-0 text-text-faint group-hover:text-primary rtl:rotate-180 sm:block" />
+    </button>
+  );
+}

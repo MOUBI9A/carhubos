@@ -23,18 +23,18 @@ export function Button({
   ...props
 }: ButtonProps) {
   const variants = {
-    primary: 'bg-cream text-background hover:bg-white shadow-sm',
-    outline: 'border border-border text-foreground hover:bg-white/[0.05]',
+    primary: 'bg-action text-action-foreground hover:bg-action-hover shadow-sm',
+    outline: 'border border-border text-foreground hover:bg-foreground/5',
     danger: 'bg-danger text-white hover:bg-danger/90 shadow-sm',
-    ghost: 'text-text-muted hover:text-foreground hover:bg-white/[0.05]',
+    ghost: 'text-text-muted hover:text-foreground hover:bg-foreground/5',
     premium:
-      'text-background border border-metal-soft shadow-md bg-gradient-to-b from-[hsl(44_58%_64%)] to-[hsl(38_48%_48%)] hover:brightness-[1.06]',
+      'text-[hsl(30_9%_10%)] border border-metal-soft shadow-md bg-gradient-to-b from-[hsl(44_58%_64%)] to-[hsl(38_48%_48%)] hover:brightness-[1.06]',
   };
 
   const sizes = {
-    sm: 'px-4 py-2 text-xs',
-    md: 'px-5 py-2.5 text-[13px]',
-    lg: 'px-7 py-3.5 text-sm',
+    sm: 'min-h-9 px-4 py-2 text-xs',
+    md: 'min-h-11 px-5 py-2.5 text-sm',
+    lg: 'min-h-12 px-7 py-3.5 text-base',
   };
 
   return (

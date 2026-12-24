@@ -1,0 +1,353 @@
+"use client";
+
+import React, { useEffect, useState } from 'react';
+import { useFormatter } from 'next-intl';
+import { ArrowRight, Download, Phone, Star } from 'lucide-react';
+import { Modal } from '@/components/ui/Modal';
+import { Button } from '@/components/ui/Button';
+import { Avatar } from '@/components/ui/Avatar';
+import { CarPhoto } from '@/components/ui/AgencyImage';
+import { useToast } from '@/lib/contexts/ToastContext';
+import { bookingDays } from '@/components/booking/availability';
+import { useDates } from '@/lib/useDates';
+import { useTx } from '@/i18n/tx';
+import api from '@/lib/api';
+import { cn } from '@/lib/utils';
+import { StatusChip } from './BookingRow';
+import { firstDay, lastDay } from './calendar';
+import { BOOKING_STATUS_STYLES, BOOKING_TRANSITIONS, type Booking, type BookingStatus } from './types';
+
+const field =
+  'h-12 w-full rounded-xl border border-border bg-surface px-4 text-sm text-foreground outline-none transition-colors placeholder:text-text-faint focus:border-primary';
+
+const DEPOSIT_WORD: Record<string, string> = {
+  PENDING: 'Not received yet',
+  HELD: 'You have it',
+  RETURNED: 'Given back',
+  CLAIMED: 'Kept',
+};
+
+const DONE_TEXT: Partial<Record<BookingStatus, string>> = {
+  APPROVED: 'The booking is confirmed',
+  ACTIVE: 'The car is with the client',
+  COMPLETED: 'The car is back',
+  CANCELLED: 'The booking is cancelled',
+};
+
+/** Everything about one booking, with the next step as the biggest button. */
+export function BookingDetails({
+  booking,
+  onClose,
+  onChanged,
+}: {
+  booking: Booking | null;
+  onClose: () => void;
+  onChanged: () => void;
+}) {
+  const tx = useTx();
+  const dates = useDates();
+  const format = useFormatter();
+  const { showToast } = useToast();
+  const [current, setCurrent] = useState<Booking | null>(booking);
+  const [review, setReview] = useState<Booking | null>(null);
+  const [amount, setAmount] = useState('');
+  const [confirming, setConfirming] = useState<'CANCELLED' | 'CLAIM' | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+  const [stars, setStars] = useState(5);
+  const [comment, setComment] = useState('');
+
+  useEffect(() => {
+    setCurrent(booking);
+    setAmount('');
+    setConfirming(null);
+  }, [booking]);
+
+  const run = async (work: () => Promise<void>, failed: string) => {
+    setBusy(true);
+    try {
+      await work();
+    } catch (err: any) {
+      const text = String(err?.response?.data?.message ?? '');
+      showToast(
+        'danger',
+        tx(failed),
+        /overlapping|already booked/i.test(text)
+          ? tx('Another booking already uses this car on these days.')
+          : tx('Please try again.'),
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const move = (b: Booking, to: BookingStatus) =>
+    run(async () => {
+      await api.patch(`/bookings/${b.id}/status`, { status: to });
+      showToast('success', tx(DONE_TEXT[to] ?? 'Booking updated'), `${b.customer.firstName} ${b.customer.lastName}`);
+      onClose();
+      onChanged();
+      if (to === 'COMPLETED') {
+        setStars(5);
+        setComment('');
+        setReview(b);
+      }
+    }, 'The booking was not changed');
+
+  const depositStep = (b: Booking, action: 'HOLD' | 'RETURN' | 'CLAIM') =>
+    run(async () => {
+      const extra = Number(amount);
+      const { data } = await api.patch(`/bookings/${b.id}/deposit`, {
+        action,
+        ...(action === 'CLAIM' ? { note: 'Kept from the booking page', ...(extra > 0 ? { claimAmount: extra } : {}) } : {}),
+      });
+      setCurrent({ ...b, ...data });
+      setAmount('');
+      setConfirming(null);
+      showToast('success', tx('Deposit'), tx(action === 'HOLD' ? 'You have it' : action === 'RETURN' ? 'Given back' : 'Kept'));
+      onChanged();
+    }, 'The deposit was not changed');
+
+  const takeDeposit = (b: Booking) => {
+    const value = Number(amount);
+    if (!(value > 0)) {
+      showToast('danger', tx('Check the deposit'), tx('Write an amount in dirhams, for example 5000.'));
+      return;
+    }
+    void run(async () => {
+      const { data } = await api.post(`/bookings/${b.id}/deposit`, { amount: value, method: 'CASH' });
+      setCurrent({ ...b, ...data });
+      setAmount('');
+      showToast('success', tx('Deposit'), `${format.number(value)} MAD`);
+      onChanged();
+    }, 'The deposit was not changed');
+  };
+
+  const downloadContract = async (id: string) => {
+    setDownloading(true);
+    showToast('pulse', tx('Preparing the contract…'), tx('This takes a few seconds.'));
+    try {
+      const { data } = await api.get(`/bookings/${id}/contract`, { responseType: 'blob' });
+      const url = URL.createObjectURL(data);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `contract-${id.slice(0, 8)}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('success', tx('Contract ready'), tx('The PDF is in your downloads.'));
+    } catch {
+      showToast('danger', tx('The contract was not created'), tx('Please try again.'));
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  const sendReview = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!review) return;
+    void run(async () => {
+      await api.post('/trust/reviews', { bookingId: review.id, rating: stars, comment: comment.trim() || undefined });
+      showToast('success', tx('Review saved'), tx('The score of this client is up to date.'));
+      setReview(null);
+    }, 'The review was not saved');
+  };
+
+  const b = current;
+  const next = b ? BOOKING_TRANSITIONS[b.status].find((s) => s.to !== 'CANCELLED') : undefined;
+  const canCancel = !!b && BOOKING_TRANSITIONS[b.status].some((s) => s.to === 'CANCELLED');
+  const days = b ? bookingDays(firstDay(b), lastDay(b)) : 0;
+
+  return (
+    <>
+      <Modal isOpen={!!booking && !!b} onClose={onClose} title={tx('Booking')} description={b ? tx(BOOKING_STATUS_STYLES[b.status].help) : undefined}>
+        {b && (
+          <div className="space-y-6">
+            <div className="flex items-center gap-4">
+              <CarPhoto src={b.car.imageUrl} alt="" className="w-28 shrink-0" rounded="rounded-xl" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-lg font-semibold text-foreground">
+                  {b.car.brand} {b.car.model}
+                </p>
+                <p dir="ltr" className="text-sm text-text-muted rtl:text-end">
+                  {b.car.licensePlate}
+                </p>
+                <StatusChip status={b.status} className="mt-2" />
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 rounded-2xl bg-surface-raised p-4">
+              <Avatar name={`${b.customer.firstName} ${b.customer.lastName}`} size={44} />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-base font-semibold text-foreground">
+                  {b.customer.firstName} {b.customer.lastName}
+                </p>
+                <p dir="ltr" className="text-sm text-text-muted rtl:text-end">
+                  {b.customer.phone}
+                </p>
+              </div>
+              <a
+                href={`tel:${b.customer.phone}`}
+                className="flex h-11 items-center gap-2 rounded-xl border border-border bg-surface px-4 text-sm font-semibold text-foreground hover:border-primary/50"
+              >
+                <Phone className="h-4 w-4" /> {tx('Call')}
+              </a>
+            </div>
+
+            <dl className="divide-y divide-hairline text-sm">
+              <div className="flex items-center justify-between gap-4 py-3">
+                <dt className="text-text-muted">{tx('Dates')}</dt>
+                <dd className="flex flex-wrap items-center justify-end gap-x-2 text-end font-medium text-foreground">
+                  {dates.medium(firstDay(b))} <ArrowRight className="h-3.5 w-3.5 text-text-faint rtl:rotate-180" /> {dates.medium(lastDay(b))}
+                  <span className="font-normal text-text-muted">
+                    ({days} {tx(days === 1 ? 'day' : 'days')})
+                  </span>
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-4 py-3">
+                <dt className="text-text-muted">{tx('Total price')}</dt>
+                <dd className="font-semibold text-foreground">{format.number(b.totalPrice)} MAD</dd>
+              </div>
+              <div className="flex items-center justify-between gap-4 py-3">
+                <dt className="text-text-muted">{tx('Deposit')}</dt>
+                <dd className="text-end font-medium text-foreground">
+                  {b.depositAmount > 0 ? `${format.number(b.depositAmount)} MAD, ` : ''}
+                  <span className="font-normal text-text-muted">{tx(DEPOSIT_WORD[b.depositStatus] ?? b.depositStatus)}</span>
+                </dd>
+              </div>
+            </dl>
+
+            {next && (
+              <Button size="lg" className="w-full" isLoading={busy} onClick={() => move(b, next.to)}>
+                {tx(next.label)}
+              </Button>
+            )}
+
+            {b.status !== 'CANCELLED' && (b.depositStatus === 'PENDING' || b.depositStatus === 'HELD') && (
+              <section className="rounded-2xl border border-hairline p-4">
+                <h3 className="mb-3 text-sm font-semibold text-foreground">{tx('Deposit')}</h3>
+                {b.depositStatus === 'PENDING' && b.depositAmount <= 0 && (
+                  <div className="flex gap-2">
+                    <input
+                      type="number"
+                      min="0"
+                      inputMode="numeric"
+                      placeholder="5000"
+                      aria-label={tx('Deposit in dirhams')}
+                      value={amount}
+                      onChange={(e) => setAmount(e.target.value)}
+                      className={cn(field, 'flex-1')}
+                    />
+                    <Button variant="outline" disabled={busy} onClick={() => takeDeposit(b)}>
+                      {tx('Add deposit')}
+                    </Button>
+                  </div>
+                )}
+                {b.depositStatus === 'PENDING' && b.depositAmount > 0 && (
+                  <Button variant="outline" className="w-full" disabled={busy} onClick={() => depositStep(b, 'HOLD')}>
+                    {tx('I received the deposit')}
+                  </Button>
+                )}
+                {b.depositStatus === 'HELD' && confirming !== 'CLAIM' && (
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <Button variant="outline" disabled={busy} onClick={() => depositStep(b, 'RETURN')}>
+                      {tx('Give the deposit back')}
+                    </Button>
+                    <Button variant="outline" disabled={busy} onClick={() => setConfirming('CLAIM')}>
+                      {tx('Keep the deposit')}
+                    </Button>
+                  </div>
+                )}
+                {b.depositStatus === 'HELD' && confirming === 'CLAIM' && (
+                  <div className="space-y-3">
+                    <p className="text-sm text-text-muted">{tx('Only for damage or unpaid money. You can add an extra amount for the repair.')}</p>
+                    <input
+                      type="number"
+                      min="0"
+                      inputMode="numeric"
+                      placeholder={tx('Extra amount in dirhams (optional)')}
+                      aria-label={tx('Extra amount in dirhams (optional)')}
+                      value={amount}
+                      onChange={(e) => setAmount(e.target.value)}
+                      className={field}
+                    />
+                    <div className="grid grid-cols-2 gap-2">
+                      <Button variant="outline" onClick={() => setConfirming(null)}>
+                        {tx('Back')}
+                      </Button>
+                      <Button variant="danger" disabled={busy} onClick={() => depositStep(b, 'CLAIM')}>
+                        {tx('Yes, keep it')}
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </section>
+            )}
+
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Button variant="outline" className="flex-1" onClick={() => downloadContract(b.id)} isLoading={downloading}>
+                <Download className="h-4 w-4" /> {tx('Download the contract')}
+              </Button>
+              {canCancel && confirming !== 'CANCELLED' && (
+                <Button variant="ghost" className="flex-1 text-danger hover:text-danger" onClick={() => setConfirming('CANCELLED')}>
+                  {tx('Cancel the booking')}
+                </Button>
+              )}
+            </div>
+            {confirming === 'CANCELLED' && (
+              <div className="rounded-2xl bg-danger/10 p-4">
+                <p className="text-sm text-foreground">{tx('Cancel this booking? The car becomes free again. This cannot be undone.')}</p>
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <Button variant="outline" onClick={() => setConfirming(null)}>
+                    {tx('No, go back')}
+                  </Button>
+                  <Button variant="danger" isLoading={busy} onClick={() => move(b, 'CANCELLED')}>
+                    {tx('Yes, cancel it')}
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </Modal>
+
+      <Modal isOpen={!!review} onClose={() => setReview(null)} title={tx('How was this client?')} description={tx('Your rating helps other agencies')}>
+        {review && (
+          <form onSubmit={sendReview} className="space-y-5">
+            <div className="flex items-center gap-3">
+              <Avatar name={`${review.customer.firstName} ${review.customer.lastName}`} size={44} />
+              <p className="text-base font-semibold text-foreground">
+                {review.customer.firstName} {review.customer.lastName}
+              </p>
+            </div>
+            <div role="radiogroup" aria-label={tx('Rating (1–5)')} className="flex gap-1">
+              {[1, 2, 3, 4, 5].map((n) => (
+                <button key={n} type="button" role="radio" aria-checked={stars === n} aria-label={`${n}/5`} onClick={() => setStars(n)} className="rounded-lg p-1.5">
+                  <Star className={cn('h-9 w-9', n <= stars ? 'fill-warning text-warning' : 'text-border')} />
+                </button>
+              ))}
+            </div>
+            <label className="block text-sm text-text-muted">
+              {tx('Comment (optional)')}
+              <textarea
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                className={cn(field, 'mt-1 h-24 py-3')}
+                placeholder={tx('How did the rental go?')}
+              />
+            </label>
+            <div className="flex gap-3">
+              <Button type="button" variant="outline" className="flex-1" onClick={() => setReview(null)}>
+                {tx('Skip')}
+              </Button>
+              <Button type="submit" className="flex-1" isLoading={busy}>
+                {tx('Send review')}
+              </Button>
+            </div>
+          </form>
+        )}
+      </Modal>
+    </>
+  );
+}

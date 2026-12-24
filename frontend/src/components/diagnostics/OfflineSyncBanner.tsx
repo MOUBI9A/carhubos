@@ -58,8 +58,8 @@ export function OfflineSyncBanner({
   // If online and no pending items, return minimal or null state
   if (isOnline && pendingCount === 0) {
     return (
-      <div className="flex items-center gap-2 px-3 py-1 text-xs font-mono text-emerald-400 bg-emerald-950/40 border border-emerald-900/60 rounded-full w-fit">
-        <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+      <div className="flex items-center gap-2 px-3 py-1 text-xs font-mono text-success bg-success/40 border border-success/60 rounded-full w-fit">
+        <span className="w-2 h-2 rounded-full bg-success animate-pulse" />
         <span>Garage Cloud: Live Connected</span>
       </div>
     );
@@ -71,18 +71,18 @@ export function OfflineSyncBanner({
       aria-live="polite"
       className={`flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-lg border text-sm font-sans transition-all ${
         !isOnline
-          ? 'bg-amber-950/70 border-amber-800/80 text-amber-200'
-          : 'bg-blue-950/60 border-blue-800/80 text-blue-200'
+          ? 'bg-warning/70 border-warning/80 text-warning'
+          : 'bg-info/60 border-info/80 text-info'
       }`}
     >
       <div className="flex items-center gap-2.5">
         <span
           className={`w-2.5 h-2.5 rounded-full ${
-            !isOnline ? 'bg-amber-500 animate-pulse' : 'bg-blue-400 animate-ping'
+            !isOnline ? 'bg-warning animate-pulse' : 'bg-info animate-ping'
           }`}
         />
         <div>
-          <span className="font-semibold tracking-wide">
+          <span className="font-semibold ">
             {!isOnline ? 'Offline Garage Network Buffer' : 'Cloud Sync Pending'}
           </span>
           <span className="ml-2 text-xs opacity-85">
@@ -97,7 +97,7 @@ export function OfflineSyncBanner({
         <button
           onClick={handleManualSync}
           disabled={isSyncing}
-          className="px-3 py-1 text-xs font-medium bg-blue-600 hover:bg-blue-500 text-white rounded transition disabled:opacity-50"
+          className="px-3 py-1 text-xs font-medium bg-info hover:bg-info text-white rounded transition disabled:opacity-50"
         >
           {isSyncing ? 'Synchronizing...' : 'Sync Now'}
         </button>

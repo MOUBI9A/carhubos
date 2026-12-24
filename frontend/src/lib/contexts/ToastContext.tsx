@@ -118,13 +118,13 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 "before:absolute before:start-0 before:top-0 before:bottom-0 before:w-1",
                 toast.type === 'danger' ? 'before:bg-danger' : 
                 toast.type === 'success' ? 'before:bg-success' : 
-                toast.type === 'warning' ? 'before:bg-amber-500' : 'before:bg-primary'
+                toast.type === 'warning' ? 'before:bg-warning' : 'before:bg-primary'
               )}>
                 <div className={cn(
                   "w-10 h-10 rounded-xl flex items-center justify-center shrink-0",
                   toast.type === 'danger' ? 'bg-danger/10 text-danger' : 
                   toast.type === 'success' ? 'bg-success/10 text-success' : 
-                  toast.type === 'warning' ? 'bg-amber-500/10 text-amber-500' : 'bg-primary/10 text-primary'
+                  toast.type === 'warning' ? 'bg-warning/10 text-warning' : 'bg-primary/10 text-primary'
                 )}>
                   {toast.type === 'danger' && <AlertTriangle className="w-5 h-5" />}
                   {toast.type === 'success' && <CheckCircle2 className="w-5 h-5" />}
@@ -133,15 +133,15 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                   {toast.type === 'pulse' && <Zap className="w-5 h-5 animate-pulse" />}
                 </div>
                 <div className="flex-1">
-                  <h4 className="text-sm font-black text-white uppercase tracking-tight">{toast.title}</h4>
-                  <p className="text-xs text-white/60 mt-0.5 leading-relaxed font-medium">{toast.message}</p>
+                  <h4 className="text-sm font-semibold text-white tracking-tight">{toast.title}</h4>
+                  <p className="text-xs text-text-muted mt-0.5 leading-relaxed font-medium">{toast.message}</p>
                 </div>
                 <button 
                   onClick={() => removeToast(toast.id)}
                   aria-label={translateCommon(currentLocale(), 'close')}
-                  className="p-1 hover:bg-white/5 rounded-lg transition-colors h-fit"
+                  className="p-1 hover:bg-foreground/5 rounded-lg transition-colors h-fit"
                 >
-                  <X className="w-4 h-4 text-white/20" />
+                  <X className="w-4 h-4 text-text-faint" />
                 </button>
               </div>
             </motion.div>

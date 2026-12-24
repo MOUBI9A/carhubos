@@ -65,6 +65,39 @@ export class PaymentsService {
     });
   }
 
+  /** Invoices that still wait for money, with what is left to pay. Newest first. */
+  async findOpenInvoices(agencyId: string, limit = 200) {
+    const invoices = await this.prisma.invoice.findMany({
+      where: { agencyId, status: { in: ['DUE', 'PARTIAL'] } },
+      include: {
+        payments: { where: { status: 'VERIFIED' }, select: { amount: true, type: true } },
+        booking: {
+          select: {
+            startDate: true,
+            endDate: true,
+            customer: { select: { firstName: true, lastName: true } },
+            car: { select: { brand: true, model: true } },
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: Math.min(Math.max(limit, 1), 500),
+    });
+    return invoices.map(({ payments, ...invoice }) => {
+      const paid = payments.reduce(
+        (sum, p) => (p.type === 'REFUND' ? sum.minus(p.amount) : sum.plus(p.amount)),
+        new Prisma.Decimal(0),
+      );
+      const left = invoice.amount.minus(paid);
+      return {
+        id: invoice.id,
+        amount: invoice.amount,
+        left: left.lt(0) ? new Prisma.Decimal(0) : left,
+        booking: invoice.booking,
+      };
+    });
+  }
+
   /**
    * Record a partial/full income payment or a refund against an invoice.
    * Reconciles the invoice when the payment is VERIFIED (auto-verify or explicit).

@@ -228,7 +228,7 @@ export default function RenterPortal() {
             >
               <Bell className="w-5 h-5" />
               {unreadCount > 0 && (
-                <span className="absolute -top-1 -end-1 min-w-[18px] h-[18px] px-1 rounded-full bg-danger text-foreground text-[9px] font-semibold flex items-center justify-center border-2 border-background">
+                <span className="absolute -top-1 -end-1 min-w-[18px] h-[18px] px-1 rounded-full bg-danger text-foreground text-xs font-semibold flex items-center justify-center border-2 border-background">
                   {unreadCount > 9 ? '9+' : unreadCount}
                 </span>
               )}
@@ -249,7 +249,7 @@ export default function RenterPortal() {
                   <div className="p-4 border-b border-hairline flex items-center justify-between sticky top-0 bg-surface-raised">
                     <p className="eyebrow">{t('notifications')}</p>
                     {unreadCount > 0 && (
-                      <span className="text-[10px] font-semibold text-primary">{unreadCount} {t('unread')}</span>
+                      <span className="text-xs font-semibold text-primary">{unreadCount} {t('unread')}</span>
                     )}
                   </div>
                   {notifLoading ? (
@@ -258,7 +258,7 @@ export default function RenterPortal() {
                     </div>
                   ) : notifError ? (
                     <div className="p-6 text-center">
-                      <p className="text-[11px] text-text-faint">{notifError}</p>
+                      <p className="text-xs text-text-faint">{notifError}</p>
                       <Button variant="ghost" size="sm" className="mt-2" onClick={refetchNotifications}>
                         <RefreshCw className="w-3 h-3 me-1.5" /> {t('retry')}
                       </Button>
@@ -346,7 +346,7 @@ export default function RenterPortal() {
                       </>
                     )}
                   </div>
-                  <span className="text-[10px] font-medium text-text-faint shrink-0">
+                  <span className="text-xs font-medium text-text-faint shrink-0">
                     {t('since')} {date(me?.createdAt)}
                   </span>
                 </div>
@@ -371,7 +371,7 @@ export default function RenterPortal() {
                       </div>
                       <span
                         className={cn(
-                          'shrink-0 px-3 py-1.5 rounded-full text-[10px] font-semibold uppercase tracking-wide border',
+                          'shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold  border',
                           RISK_LEVEL_STYLES[me.trustSummary.riskLevel].chip,
                         )}
                       >
@@ -410,12 +410,12 @@ export default function RenterPortal() {
                     <div className="document w-full p-5 rounded-2xl transition-transform duration-300 group-hover:-translate-y-0.5">
                       <div className="flex items-center gap-2.5 opacity-60">
                         <QrCode className="w-4 h-4" strokeWidth={1.75} />
-                        <span className="text-[10px] font-semibold uppercase tracking-wide">{t('trustVaultCode')}</span>
+                        <span className="text-xs font-semibold ">{t('trustVaultCode')}</span>
                       </div>
-                      <p className="mt-4 font-mono tabular text-sm tracking-[0.08em] truncate">
+                      <p className="mt-4 font-mono tabular text-sm truncate">
                         {me.qrHash.slice(0, 8)}…{me.qrHash.slice(-6)}
                       </p>
-                      <p className="mt-3 text-[11px] font-medium opacity-50">
+                      <p className="mt-3 text-xs font-medium opacity-50">
                         {t('showAtCounter')}
                       </p>
                     </div>
@@ -493,11 +493,11 @@ export default function RenterPortal() {
                       </Button>
                     )}
                     {doc.verified ? (
-                      <span className="shrink-0 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-success">
+                      <span className="shrink-0 flex items-center gap-1 text-xs font-semibold text-success">
                         <ShieldCheck className="w-3.5 h-3.5" /> {t('docVerified')}
                       </span>
                     ) : (
-                      <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-text-faint">
+                      <span className="shrink-0 text-xs font-semibold text-text-faint">
                         {t('docPending')}
                       </span>
                     )}
@@ -505,7 +505,7 @@ export default function RenterPortal() {
                 ))}
                 <div className="flex items-center gap-2 pt-2 text-text-faint">
                   <Lock className="w-3 h-3 shrink-0" />
-                  <p className="text-[11px] font-medium leading-relaxed">
+                  <p className="text-xs font-medium leading-relaxed">
                     {t('privateDocsNote')}
                   </p>
                 </div>
@@ -590,18 +590,18 @@ export default function RenterPortal() {
           <div className="space-y-6 flex flex-col items-center">
             <div className="document w-full p-8 rounded-[2rem] flex flex-col items-center gap-4 text-center">
               <div className="flex items-center justify-between w-full">
-                <span className="text-[10px] font-semibold uppercase tracking-wide opacity-50">{t('brandTrustVault')}</span>
+                <span className="text-xs font-semibold opacity-50">{t('brandTrustVault')}</span>
                 <TrustSeal size={32} label={t('identityVerified')} />
               </div>
               <QrCode className="w-16 h-16" strokeWidth={1.5} />
-              <p className="font-mono tabular text-sm tracking-[0.15em] break-all">{me.qrHash}</p>
+              <p className="font-mono tabular text-sm break-all">{me.qrHash}</p>
             </div>
             <Button variant="outline" className="w-full" onClick={handleCopyQr}>
               <Copy className="w-4 h-4 me-2" /> {copied ? t('copied') : t('copyCode')}
             </Button>
             <div className="w-full p-4 bg-surface border border-hairline rounded-2xl flex items-center gap-4">
               <Info className="w-5 h-5 text-text-faint shrink-0" />
-              <p className="text-[11px] font-medium text-text-muted leading-relaxed">
+              <p className="text-xs font-medium text-text-muted leading-relaxed">
                 {t('qrModalNote')}
               </p>
             </div>
@@ -689,7 +689,7 @@ function ConsentGrantCard({
         </div>
         <span
           className={cn(
-            'shrink-0 flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-semibold uppercase tracking-wide border',
+            'shrink-0 flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold  border',
             style.chip,
           )}
         >
@@ -771,14 +771,14 @@ function NotificationRow({
           {notification.title}
         </p>
         {notification.body && (
-          <p className="text-[11px] text-text-faint mt-0.5 line-clamp-2">{notification.body}</p>
+          <p className="text-xs text-text-faint mt-0.5 line-clamp-2">{notification.body}</p>
         )}
         <p className="eyebrow mt-1">
           {dateTime(notification.createdAt)}
         </p>
       </div>
       {!notification.read && !busy && (
-        <span className="text-[9px] font-semibold text-primary uppercase tracking-wide shrink-0 mt-1">
+        <span className="text-xs font-semibold text-primary shrink-0 mt-1">
           {t('markRead')}
         </span>
       )}

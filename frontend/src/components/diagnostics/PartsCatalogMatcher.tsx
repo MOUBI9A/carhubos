@@ -102,19 +102,19 @@ export function PartsCatalogMatcher({
     switch (tier) {
       case 'OEM_DIRECT':
         return (
-          <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-purple-500/10 text-purple-400 border border-purple-500/20">
+          <span className="px-2 py-0.5 rounded text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
             OEM Direct
           </span>
         );
       case 'AFTERMARKET_PREMIUM':
         return (
-          <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-blue-500/10 text-blue-400 border border-blue-500/20">
+          <span className="px-2 py-0.5 rounded text-xs font-semibold bg-info/10 text-info border border-info/20">
             Premium Aftermarket
           </span>
         );
       default:
         return (
-          <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-neutral-500/10 text-neutral-300 border border-neutral-500/20">
+          <span className="px-2 py-0.5 rounded text-xs font-semibold bg-surface-raised text-text-muted border border-hairline">
             Standard
           </span>
         );
@@ -124,9 +124,9 @@ export function PartsCatalogMatcher({
   const getAvailabilityBadge = (avail: string) => {
     switch (avail) {
       case 'IN_STOCK':
-        return <span className="text-emerald-400 font-medium">In Stock</span>;
+        return <span className="text-success font-medium">In Stock</span>;
       case 'AVAILABLE_24H':
-        return <span className="text-amber-400 font-medium">24h Delivery</span>;
+        return <span className="text-warning font-medium">24h Delivery</span>;
       default:
         return <span className="text-text-muted">48h / Order</span>;
     }
@@ -228,7 +228,7 @@ export function PartsCatalogMatcher({
                     <div className="text-base font-bold text-text-primary">
                       {part.price} <span className="text-xs font-normal text-text-muted">MAD</span>
                     </div>
-                    <span className="text-[10px] text-text-muted">excl. VAT</span>
+                    <span className="text-xs text-text-muted">excl. VAT</span>
                   </div>
 
                   {onAddPart && (

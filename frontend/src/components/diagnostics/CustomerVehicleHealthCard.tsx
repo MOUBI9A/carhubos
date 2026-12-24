@@ -79,7 +79,7 @@ export function CustomerVehicleHealthCard({
       case 'CRITICAL':
       case 'CRITICAL_ACTION_REQUIRED':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-red-500/10 text-red-400 border border-red-500/20">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-danger/10 text-danger border border-danger/20">
             <ShieldAlert className="h-3.5 w-3.5" />
             Critical Action
           </span>
@@ -87,14 +87,14 @@ export function CustomerVehicleHealthCard({
       case 'ATTENTION':
       case 'ATTENTION_NEEDED':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-warning/10 text-warning border border-warning/20">
             <AlertTriangle className="h-3.5 w-3.5" />
             Attention Needed
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-success/10 text-success border border-success/20">
             <ShieldCheck className="h-3.5 w-3.5" />
             Healthy
           </span>
@@ -124,7 +124,7 @@ export function CustomerVehicleHealthCard({
         </Button>
       </div>
 
-      {error && <p className="text-xs text-red-400">{error}</p>}
+      {error && <p className="text-xs text-danger">{error}</p>}
 
       {data && isOpen && (
         <div className="mt-4 space-y-5 border-t border-hairline pt-4">
@@ -132,10 +132,10 @@ export function CustomerVehicleHealthCard({
           <div
             className={`p-4 rounded-xl border ${
               data.overallRating === 'CRITICAL_ACTION_REQUIRED'
-                ? 'bg-red-500/5 border-red-500/20'
+                ? 'bg-danger/5 border-danger/20'
                 : data.overallRating === 'ATTENTION_NEEDED'
-                  ? 'bg-amber-500/5 border-amber-500/20'
-                  : 'bg-emerald-500/5 border-emerald-500/20'
+                  ? 'bg-warning/5 border-warning/20'
+                  : 'bg-success/5 border-success/20'
             }`}
           >
             <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
@@ -151,9 +151,9 @@ export function CustomerVehicleHealthCard({
               </span>
               <span className="flex items-center gap-1">
                 {data.canDrive ? (
-                  <CheckCircle className="h-3.5 w-3.5 text-emerald-400" />
+                  <CheckCircle className="h-3.5 w-3.5 text-success" />
                 ) : (
-                  <AlertTriangle className="h-3.5 w-3.5 text-red-400" />
+                  <AlertTriangle className="h-3.5 w-3.5 text-danger" />
                 )}
                 Safe to drive: <strong>{data.canDrive ? 'Yes' : 'No (Stop Driving)'}</strong>
               </span>
@@ -162,7 +162,7 @@ export function CustomerVehicleHealthCard({
 
           {/* Subsystems Breakdown Grid */}
           <div>
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-text-muted mb-3">
+            <h4 className="text-xs font-semibold text-text-muted mb-3">
               Monitored Systems Breakdown
             </h4>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -179,7 +179,7 @@ export function CustomerVehicleHealthCard({
                     {sub.laymanSummary}
                   </p>
                   {sub.evidence.length > 0 && (
-                    <div className="text-[11px] font-mono text-metal">
+                    <div className="text-xs font-mono text-metal">
                       {sub.evidence.join(' · ')}
                     </div>
                   )}
@@ -205,7 +205,7 @@ export function CustomerVehicleHealthCard({
               </div>
               <div>
                 <strong className="block text-text-muted mb-1">What happens if ignored?</strong>
-                <p className="leading-relaxed text-amber-300/90">{data.qAndA.whatHappensIfIgnored}</p>
+                <p className="leading-relaxed text-warning">{data.qAndA.whatHappensIfIgnored}</p>
               </div>
               <div>
                 <strong className="block text-text-muted mb-1">Estimated duration & cost:</strong>

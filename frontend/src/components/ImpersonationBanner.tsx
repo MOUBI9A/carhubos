@@ -27,17 +27,17 @@ export function ImpersonationBanner() {
   };
 
   return (
-    <div className="sticky top-0 z-[60] flex items-center justify-center gap-3 px-4 py-2 bg-amber-500 text-black text-xs font-bold">
+    <div className="sticky top-0 z-[60] flex items-center justify-center gap-3 px-4 py-2 bg-warning text-white text-xs font-bold">
       <ShieldAlert className="w-4 h-4 shrink-0" />
       <span className="truncate">
         {t('supportMode')}{' '}
-        <span className="font-black">{user.name}</span>
+        <span className="font-semibold">{user.name}</span>
         <span className="hidden sm:inline"> ({user.email})</span>
       </span>
       <button
         onClick={handleExit}
         disabled={exiting}
-        className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-black/85 text-white font-bold hover:bg-black transition-colors disabled:opacity-60"
+        className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white/20 text-white font-semibold hover:bg-white/30 transition-colors disabled:opacity-60"
       >
         <LogOut className="w-3.5 h-3.5" />
         {exiting ? t('exiting') : t('exit')}

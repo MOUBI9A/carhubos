@@ -1,9 +1,9 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Check, ChevronDown, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useTx } from '@/i18n/tx';
 
 export interface ComboboxOption {
   id: string;
@@ -27,7 +27,7 @@ interface ComboboxProps {
 
 /**
  * Accessible, searchable single-select styled like the app's native select
- * boxes (glass field, rounded-2xl, font-black micro voice). Renders its
+ * boxes. Renders its
  * dropdown absolutely inside a relative wrapper so it works within the
  * booking Modal's scroll container. Keyboard: ↑/↓ move, Enter select,
  * Esc close, type-to-filter (matches label + sublabel).
@@ -43,13 +43,13 @@ export function Combobox({
   disabled,
   className,
 }: ComboboxProps) {
+  const tx = useTx();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [highlight, setHighlight] = useState(0);
   const wrapRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
-  const reduce = useReducedMotion();
 
   const selected = useMemo(
     () => options.find((o) => o.id === value) ?? null,
@@ -131,111 +131,67 @@ export function Combobox({
         aria-haspopup="listbox"
         aria-expanded={open}
         className={cn(
-          'w-full flex items-center gap-3 bg-white/5 border rounded-2xl px-4 py-4 text-left outline-none transition-all shadow-inner',
-          open ? 'border-primary' : 'border-white/10 hover:border-white/20',
-          disabled && 'opacity-50 pointer-events-none',
+          'flex h-12 w-full items-center gap-3 rounded-xl border bg-surface px-4 text-start text-sm outline-none transition-colors',
+          open ? 'border-primary' : 'border-border hover:border-primary/50',
+          disabled && 'cursor-not-allowed opacity-50',
         )}
       >
-        {icon && <span className="text-white/20 shrink-0">{icon}</span>}
-        <span className="flex-1 min-w-0 truncate text-sm font-bold">
+        {icon && <span className="shrink-0 text-text-faint">{icon}</span>}
+        <span className="min-w-0 flex-1 truncate">
           {selected ? (
-            <span className="text-white">
-              {selected.label}
-              {selected.sublabel && (
-                <span className="text-white/30"> • {selected.sublabel}</span>
-              )}
-            </span>
+            <>
+              <span className="font-medium text-foreground">{selected.label}</span>
+              {selected.sublabel && <span className="ms-2 text-text-muted">{selected.sublabel}</span>}
+            </>
           ) : (
-            <span className="text-white/30">{placeholder}</span>
+            <span className="text-text-faint">{placeholder}</span>
           )}
         </span>
-        <ChevronDown
-          className={cn(
-            'w-4 h-4 text-white/30 shrink-0 transition-transform',
-            open && 'rotate-180',
-          )}
-        />
+        <ChevronDown className={cn('h-4 w-4 shrink-0 text-text-faint transition-transform', open && 'rotate-180')} />
       </button>
 
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            // Deliberately do NOT animate opacity: the panel must stay fully
-            // opaque so the form behind never bleeds through (and it can't get
-            // stuck translucent if rAF is throttled). Only the slide animates.
-            initial={reduce ? false : { y: -6, scale: 0.98 }}
-            animate={{ y: 0, scale: 1 }}
-            exit={reduce ? {} : { y: -6, scale: 0.98 }}
-            transition={{ duration: 0.15 }}
-            style={{ backgroundColor: 'rgba(9, 12, 20, 0.98)' }}
-            className="absolute z-50 mt-2 w-full rounded-2xl border border-white/10 backdrop-blur-xl shadow-2xl overflow-hidden"
-          >
-            <div className="flex items-center gap-2 px-3 py-2.5 border-b border-white/5">
-              <Search className="w-3.5 h-3.5 text-white/20 shrink-0" />
-              <input
-                ref={inputRef}
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  setHighlight(0);
-                }}
-                onKeyDown={onKeyDown}
-                placeholder="Type to filter..."
-                className="w-full bg-transparent text-sm font-bold text-white outline-none placeholder:text-white/20"
-              />
-            </div>
-
-            <ul
-              ref={listRef}
-              role="listbox"
-              className="max-h-56 overflow-y-auto py-1"
-            >
-              {filtered.length === 0 ? (
-                <li className="px-4 py-6 text-center text-[10px] font-black text-white/20 uppercase tracking-widest">
-                  {emptyText}
+      {open && (
+        <div className="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-xl border border-hairline bg-popover shadow-lg">
+          <div className="flex items-center gap-2.5 border-b border-hairline px-4">
+            <Search className="h-4 w-4 shrink-0 text-text-faint" />
+            <input
+              ref={inputRef}
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setHighlight(0);
+              }}
+              onKeyDown={onKeyDown}
+              placeholder={tx('Search')}
+              aria-label={tx('Search')}
+              className="h-11 w-full bg-transparent text-sm text-foreground outline-none placeholder:text-text-faint"
+            />
+          </div>
+          <ul ref={listRef} role="listbox" className="max-h-60 overflow-y-auto p-1.5">
+            {filtered.length === 0 ? (
+              <li className="px-3 py-6 text-center text-sm text-text-muted">{emptyText}</li>
+            ) : (
+              filtered.map((o, i) => (
+                <li
+                  key={o.id}
+                  role="option"
+                  aria-selected={o.id === value}
+                  onMouseEnter={() => setHighlight(i)}
+                  onClick={() => commit(o.id)}
+                  className={cn('flex cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-sm', i === highlight && 'bg-primary/10')}
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium text-foreground">{o.label}</span>
+                    {o.sublabel && <span className="block truncate text-xs text-text-muted">{o.sublabel}</span>}
+                  </span>
+                  {o.id === value && <Check className="h-4 w-4 shrink-0 text-primary" />}
                 </li>
-              ) : (
-                filtered.map((o, i) => {
-                  const isSel = o.id === value;
-                  const isHi = i === highlight;
-                  return (
-                    <li
-                      key={o.id}
-                      role="option"
-                      aria-selected={isSel}
-                      onMouseEnter={() => setHighlight(i)}
-                      onClick={() => commit(o.id)}
-                      className={cn(
-                        'flex items-center gap-3 px-4 py-2.5 cursor-pointer transition-colors',
-                        isHi ? 'bg-primary/15' : 'hover:bg-white/5',
-                      )}
-                    >
-                      <span className="flex-1 min-w-0 truncate">
-                        <span className="text-sm font-bold text-white">
-                          {o.label}
-                        </span>
-                        {o.sublabel && (
-                          <span className="text-[11px] font-bold text-white/30">
-                            {' '}
-                            • {o.sublabel}
-                          </span>
-                        )}
-                      </span>
-                      {isSel && (
-                        <Check className="w-4 h-4 text-primary shrink-0" />
-                      )}
-                    </li>
-                  );
-                })
-              )}
-            </ul>
-
-            {footer && (
-              <div className="border-t border-white/5 p-2">{footer}</div>
+              ))
             )}
-          </motion.div>
-        )}
-      </AnimatePresence>
+          </ul>
+          {footer && <div className="border-t border-hairline p-2">{footer}</div>}
+        </div>
+      )}
     </div>
   );
 }

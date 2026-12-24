@@ -49,8 +49,8 @@ export default function RenterLayout({ children }: { children: React.ReactNode }
             <h1 className="text-xl font-semibold tracking-tight text-foreground">
               {tc('brand')}
             </h1>
-            <Badge variant="outline" className="hidden sm:inline-flex text-[10px]">{tc('portal')}</Badge>
-            {isDemoAccount(user?.email) && <Badge variant="outline" className="inline-flex text-[10px] text-warning border-warning/30">{tn('demoData')}</Badge>}
+            <Badge variant="outline" className="hidden sm:inline-flex text-xs">{tc('portal')}</Badge>
+            {isDemoAccount(user?.email) && <Badge variant="outline" className="inline-flex text-xs text-warning border-warning/30">{tn('demoData')}</Badge>}
           </Link>
 
           <nav className="hidden md:flex items-center gap-8">

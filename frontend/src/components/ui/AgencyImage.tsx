@@ -106,7 +106,7 @@ export function CarPhoto({
         (plate || price) && (
           <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3 bg-gradient-to-t from-[hsl(30_12%_4%)]/85 to-transparent">
             {plate && (
-              <span dir="ltr" className="font-mono text-[11px] font-medium text-cream/90 tracking-wider">
+              <span dir="ltr" className="font-mono text-xs font-medium text-cream/90 ">
                 {plate}
               </span>
             )}

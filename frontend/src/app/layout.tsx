@@ -8,6 +8,8 @@ import { ToastProvider } from "@/lib/contexts/ToastContext";
 import { CommandPalette } from "@/components/CommandPalette";
 import { QueryProvider } from "@/lib/QueryProvider";
 import { dirForLocale, type Locale } from "@/i18n/config";
+import { ThemeSync } from "@/components/ThemeSync";
+import { THEME_SCRIPT } from "@/lib/theme";
 
 // ── CarHub Lux type system (Phase 12) ──────────────────────────────────────────
 // Fraunces = warm editorial serif for marketing display only.
@@ -58,6 +60,7 @@ export default async function RootLayout({
     <html
       lang={locale}
       dir={dir}
+      suppressHydrationWarning
       className={`h-full antialiased dark ${fraunces.variable} ${hanken.variable} ${plexMono.variable} ${notoArabic.variable}`}
     >
       <body
@@ -65,7 +68,9 @@ export default async function RootLayout({
           locale === "ar" ? "font-arabic" : ""
         }`}
       >
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <NextIntlClientProvider messages={messages}>
+          <ThemeSync />
           <QueryProvider>
             <AuthProvider>
               <ToastProvider>

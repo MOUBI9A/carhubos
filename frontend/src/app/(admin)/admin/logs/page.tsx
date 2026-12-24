@@ -143,7 +143,7 @@ export default function AuditLogs() {
                       <span className="flex items-center gap-2.5">
                         <Avatar name={log.actor.name} size={24} />
                         <span className="text-[13px] font-medium text-foreground">{log.actor.name}</span>
-                        <span className="text-[11px] text-text-faint">({log.actor.role})</span>
+                        <span className="text-xs text-text-faint">({log.actor.role})</span>
                       </span>
                     </TableCell>
                     <TableCell className="px-2 py-3 text-[13px] text-text-muted font-mono tabular">
@@ -153,7 +153,7 @@ export default function AuditLogs() {
                       {log.agency?.name ?? '—'}
                     </TableCell>
                     <TableCell className="px-2 py-3">
-                      <span className={cn('inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium', tintFor(log.action))}>
+                      <span className={cn('inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium', tintFor(log.action))}>
                         {log.entityType}
                       </span>
                     </TableCell>

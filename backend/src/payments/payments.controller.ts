@@ -17,6 +17,12 @@ export class PaymentsController {
     return this.paymentsService.findAllPending(user.agencyId);
   }
 
+  @Get('open-invoices')
+  @RequireCapabilities('finance.view')
+  findOpenInvoices(@CurrentUser() user: any) {
+    return this.paymentsService.findOpenInvoices(user.agencyId);
+  }
+
   @Get('recent')
   @RequireCapabilities('finance.view')
   findRecent(@CurrentUser() user: any) {

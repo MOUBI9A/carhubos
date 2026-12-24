@@ -311,7 +311,7 @@ export default function HubPage() {
                         </div>
                         <div className="min-w-0">
                           <p className="truncate text-xs font-medium text-foreground">{listing.agency.name}</p>
-                          <p className="truncate text-[11px] text-text-faint">{listing.agency.city}</p>
+                          <p className="truncate text-xs text-text-faint">{listing.agency.city}</p>
                         </div>
                       </div>
 

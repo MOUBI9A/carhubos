@@ -256,7 +256,7 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
               <p className="eyebrow w-full">{t('customerProfile')}</p>
               <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-foreground">{fullName(customer)}</h1>
               <span className={cn(
-                'text-[11px] font-medium px-2 py-0.5 rounded-md border flex items-center gap-1.5',
+                'text-xs font-medium px-2 py-0.5 rounded-md border flex items-center gap-1.5',
                 statusStyle.chip,
               )}>
                 <span className={cn('w-1.5 h-1.5 rounded-full', statusStyle.dot)} />
@@ -335,7 +335,7 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
                         className="text-sm font-medium text-foreground truncate hover:text-primary transition-colors"
                       >
                         {booking.car.brand} {booking.car.model}
-                        <span className="font-mono tabular text-text-faint text-[11px] ms-2">{booking.car.licensePlate}</span>
+                        <span className="font-mono tabular text-text-faint text-xs ms-2">{booking.car.licensePlate}</span>
                       </Link>
                       <p className="mt-0.5 text-xs text-text-muted">
                         {formatDate(booking.startDate)} → {formatDate(booking.endDate)}
@@ -344,10 +344,10 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
                   </div>
                   <div className="flex items-center gap-4 shrink-0">
                     <p className="text-sm font-mono tabular text-foreground hidden sm:block">
-                      {booking.totalPrice.toLocaleString()} <span className="text-text-faint text-[10px]">MAD</span>
+                      {booking.totalPrice.toLocaleString()} <span className="text-text-faint text-xs">MAD</span>
                     </p>
                     <span className={cn(
-                      'text-[10px] font-medium px-2 py-0.5 rounded-md border',
+                      'text-xs font-medium px-2 py-0.5 rounded-md border',
                       BOOKING_CHIP[booking.status] || BOOKING_CHIP.REQUESTED,
                     )}>
                       {booking.status}
@@ -389,7 +389,7 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
                           {formatDocType(doc.type)}
                         </p>
                         {doc.expiryDate && (
-                          <p className="text-[11px] text-text-faint">
+                          <p className="text-xs text-text-faint">
                             {t('expiresLabel')} {formatDate(doc.expiryDate)}
                           </p>
                         )}
@@ -399,7 +399,7 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
                       href={doc.fileUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-[11px] font-medium text-primary hover:text-primary/80 transition-colors shrink-0"
+                      className="text-xs font-medium text-primary hover:text-primary/80 transition-colors shrink-0"
                     >
                       {t('view')}
                     </a>

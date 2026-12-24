@@ -1,126 +1,167 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { 
-  Command, 
-  Search, 
-  Car, 
-  Users, 
-  TrendingUp, 
-  Settings, 
-  Plus, 
-  FileText,
-  Zap,
-  Navigation
-} from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { ArrowRight, CalendarPlus, Search } from 'lucide-react';
+import { useAuth } from '@/lib/contexts/AuthContext';
+import { isAppPath } from '@/lib/theme';
+import { NAV } from '@/lib/nav';
+import { useTx } from '@/i18n/tx';
 import { cn } from '@/lib/utils';
-import { useTranslations } from 'next-intl';
 
+const OPEN_EVENT = 'carhub:search';
+
+/** Opens the search box from anywhere (menu button, phone header, Ctrl/Cmd + K). */
+export const openCommandPalette = () => window.dispatchEvent(new Event(OPEN_EVENT));
+
+const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+interface Row {
+  id: string;
+  label: string;
+  hint?: string;
+  icon: React.ElementType;
+  href: string;
+}
+
+/** One box to find a page, a car, a client or a booking. Only shows what this person may open. */
 export function CommandPalette() {
   const [isOpen, setIsOpen] = useState(false);
-  const [search, setSearch] = useState('');
+  const [query, setQuery] = useState('');
+  const [cursor, setCursor] = useState(0);
+  const listRef = useRef<HTMLUListElement>(null);
   const router = useRouter();
-  const t = useTranslations('command');
-
-  const toggle = useCallback(() => setIsOpen(open => !isOpen), []);
+  const pathname = usePathname();
+  const { role } = useAuth();
+  const tx = useTx();
+  const enabled = !!role && isAppPath(pathname);
 
   useEffect(() => {
-    const down = (e: KeyboardEvent) => {
-      if (e.key === 'k' && (e.metaKey || e.ctrlKey)) {
+    if (!enabled) return;
+    const show = () => {
+      setQuery('');
+      setCursor(0);
+      setIsOpen(true);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() === 'k' && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
-        setIsOpen((open) => !open);
+        show();
       }
     };
-    document.addEventListener('keydown', down);
-    return () => document.removeEventListener('keydown', down);
-  }, []);
+    window.addEventListener(OPEN_EVENT, show);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener(OPEN_EVENT, show);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [enabled]);
 
-  const commands = [
-    { group: t('navigation'), items: [
-      { name: t('dashboard'), icon: Zap, href: '/dashboard' },
-      { name: t('fleetGuardian'), icon: Car, href: '/dashboard/fleet' },
-      { name: t('financialBrain'), icon: TrendingUp, href: '/dashboard/finance' },
-      { name: t('auditLogs'), icon: FileText, href: '/admin/logs' },
-    ]},
-    { group: t('quickActions'), items: [
-      { name: t('provisionAgency'), icon: Plus, href: '/admin/provision' },
-      { name: t('logRefusal'), icon: Users, href: '/dashboard/waitlist' },
-    ]},
-  ];
+  const rows = useMemo<Row[]>(() => {
+    if (!role) return [];
+    const staff = role === 'OWNER' || role === 'MANAGER';
+    const text = query.trim();
+    const all: Row[] = [
+      ...(staff
+        ? [{ id: 'new-booking', label: tx('New booking'), icon: CalendarPlus, href: '/dashboard/bookings?new=1' }]
+        : []),
+      ...(NAV[role] ?? []).flatMap((s) =>
+        s.pages.map((p) => ({
+          id: p.href,
+          label: tx(p.label),
+          hint: s.pages.length > 1 ? tx(s.label) : undefined,
+          icon: p.icon,
+          href: p.href,
+        })),
+      ),
+    ];
+    const found = text ? all.filter((r) => plain(`${r.label} ${r.hint ?? ''}`).includes(plain(text))) : all;
+    if (staff && text.length >= 2) {
+      found.push({
+        id: 'search',
+        label: `${tx('Search cars, clients and bookings for')} “${text}”`,
+        icon: Search,
+        href: `/dashboard/search?q=${encodeURIComponent(text)}`,
+      });
+    }
+    return found;
+  }, [role, query, tx]);
 
-  if (!isOpen) return null;
+  useEffect(() => setCursor(0), [query]);
+  useEffect(() => {
+    listRef.current?.children[cursor]?.scrollIntoView({ block: 'nearest' });
+  }, [cursor]);
+
+  if (!isOpen || !enabled) return null;
+
+  const close = () => setIsOpen(false);
+  const go = (row?: Row) => {
+    if (!row) return;
+    close();
+    router.push(row.href);
+  };
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape') close();
+    else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setCursor((c) => Math.min(c + 1, rows.length - 1));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setCursor((c) => Math.max(c - 1, 0));
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      go(rows[cursor]);
+    }
+  };
 
   return createPortal(
-    <div className="fixed inset-0 z-[300] flex items-start justify-center pt-[15vh] px-4">
-      <motion.div 
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        className="absolute inset-0 bg-background/60 backdrop-blur-md" 
-        onClick={() => setIsOpen(false)} 
-      />
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95, y: -20 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.95, y: -20 }}
-        className="relative w-full max-w-2xl glass rounded-3xl shadow-2xl overflow-hidden border-white/20"
+    <div className="fixed inset-0 z-[300] flex items-start justify-center px-4 pt-[10vh]" onKeyDown={onKeyDown}>
+      <div className="absolute inset-0 bg-black/40" onClick={close} aria-hidden />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={tx('Search')}
+        className="relative w-full max-w-xl overflow-hidden rounded-2xl border border-hairline bg-surface shadow-xl"
       >
-        <div className="p-6 border-b border-white/10 flex items-center gap-4">
-          <Search className="w-6 h-6 text-white/20" />
-          <input 
+        <div className="flex items-center gap-3 border-b border-hairline px-4">
+          <Search className="h-5 w-5 shrink-0 text-text-faint" />
+          <input
             autoFocus
-            placeholder={t('searchPlaceholder')} 
-            className="bg-transparent border-none outline-none text-xl font-bold text-white w-full placeholder:text-white/10"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            role="combobox"
+            aria-expanded
+            aria-controls="palette-rows"
+            aria-activedescendant={rows[cursor] ? `palette-${cursor}` : undefined}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={tx('Find a page, a car, a client…')}
+            className="h-14 w-full bg-transparent text-base text-foreground outline-none placeholder:text-text-faint"
           />
-          <div className="bg-white/5 border border-white/10 rounded-lg px-2 py-1 flex items-center gap-1">
-             <span className="text-[10px] font-black text-white/40 uppercase">ESC</span>
-          </div>
         </div>
-
-        <div className="p-4 max-h-[50vh] overflow-y-auto">
-          {commands.map((group) => (
-            <div key={group.group} className="mb-6 last:mb-0">
-               <h3 className="text-[10px] font-black text-white/20 uppercase tracking-[0.3em] px-4 mb-3">{group.group}</h3>
-               <div className="space-y-1">
-                  {group.items.map((item) => (
-                    <button
-                      key={item.name}
-                      onClick={() => {
-                        router.push(item.href);
-                        setIsOpen(false);
-                      }}
-                      className="w-full flex items-center gap-4 px-4 py-3 rounded-2xl hover:bg-primary text-white/60 hover:text-white transition-all group text-left"
-                    >
-                      <item.icon className="w-5 h-5 transition-transform group-hover:scale-110" />
-                      <span className="font-bold text-sm">{item.name}</span>
-                      <Navigation className="ml-auto w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
-                    </button>
-                  ))}
-               </div>
-            </div>
+        <ul ref={listRef} id="palette-rows" role="listbox" aria-label={tx('Search')} className="max-h-[55vh] overflow-y-auto p-2">
+          {rows.map((row, i) => (
+            <li
+              key={row.id}
+              id={`palette-${i}`}
+              role="option"
+              aria-selected={i === cursor}
+              onMouseMove={() => setCursor(i)}
+              onClick={() => go(row)}
+              className={cn(
+                'flex min-h-12 cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-sm',
+                i === cursor ? 'bg-primary/10 text-primary' : 'text-foreground',
+              )}
+            >
+              <row.icon className="h-5 w-5 shrink-0" strokeWidth={1.8} />
+              <span className="min-w-0 flex-1 truncate font-medium">{row.label}</span>
+              {row.hint && <span className="shrink-0 text-xs text-text-faint">{row.hint}</span>}
+              <ArrowRight className={cn('h-4 w-4 shrink-0 rtl:rotate-180', i !== cursor && 'invisible')} />
+            </li>
           ))}
-        </div>
-
-        <div className="p-4 bg-white/5 border-t border-white/5 flex items-center justify-between">
-           <div className="flex gap-4">
-              <div className="flex items-center gap-2">
-                 <div className="w-4 h-4 rounded bg-white/5 border border-white/10 flex items-center justify-center text-[8px] font-black text-white/40">↑↓</div>
-                 <span className="text-[10px] font-bold text-white/20 uppercase">{t('navigate')}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                 <div className="w-4 h-4 rounded bg-white/5 border border-white/10 flex items-center justify-center text-[8px] font-black text-white/40">↵</div>
-                 <span className="text-[10px] font-bold text-white/20 uppercase">{t('select')}</span>
-              </div>
-           </div>
-           <p className="text-[10px] font-black text-primary uppercase tracking-widest">{t('universalSearch')}</p>
-        </div>
-      </motion.div>
+          {rows.length === 0 && <li className="px-3 py-8 text-center text-sm text-text-muted">{tx('Nothing found')}</li>}
+        </ul>
+      </div>
     </div>,
-    document.body
+    document.body,
   );
 }

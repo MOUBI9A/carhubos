@@ -8,7 +8,12 @@ export interface ErpData {
   efficiency: { score: number };
   fleetHealth: { percent: number; changePercent: number };
   utilization: { percent: number };
-  monthlyData: Array<{ month: string; revenue: number; expenses: number }>;
+  /** Last 12 months, oldest first. `key` is "2026-12". */
+  monthlyData: Array<{ key: string; month: string; revenue: number; expenses: number }>;
+  costsByCategory: Array<{ category: string; amount: number }>;
+  topCars: Array<{ id: string; name: string; plate: string; revenue: number; rentals: number }>;
+  /** Share of the cars that were with clients, last 30 days. */
+  occupancy: Array<{ date: string; carsOut: number; percent: number }>;
   exceptions: Array<{ id: string; msg: string; severity: string; link: string }>;
   advisor: { message: string; action: string };
   forecast: {
@@ -64,7 +69,7 @@ export function useErpData() {
     const rows = [
       ['Month', 'Revenue (MAD)', 'Expenses (MAD)', 'Net (MAD)'],
       ...data.monthlyData.map((m) => [
-        m.month,
+        m.key,
         money(m.revenue),
         money(m.expenses),
         money(m.revenue - m.expenses),

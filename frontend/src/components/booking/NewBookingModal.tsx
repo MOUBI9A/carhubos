@@ -1,0 +1,416 @@
+"use client";
+
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useFormatter } from 'next-intl';
+import { Check, Loader2, Search, UserPlus } from 'lucide-react';
+import { Modal } from '@/components/ui/Modal';
+import { Button } from '@/components/ui/Button';
+import { Combobox } from '@/components/ui/Combobox';
+import { CarPhoto } from '@/components/ui/AgencyImage';
+import { useToast } from '@/lib/contexts/ToastContext';
+import { useCustomerRisk } from '@/app/(owner)/dashboard/useCustomerRisk';
+import { RiskAssessmentPanel } from '@/app/(owner)/dashboard/components/RiskAssessmentPanel';
+import type { FleetCar } from '@/app/(owner)/dashboard/fleet/types';
+import type { Booking, BookingCustomer } from '@/app/(owner)/dashboard/bookings/types';
+import { useTx, type Tx } from '@/i18n/tx';
+import api from '@/lib/api';
+import { cn } from '@/lib/utils';
+import { addDays, bookingDays, isCarFree, todayIso } from './availability';
+
+const field =
+  'h-12 w-full rounded-xl border border-border bg-surface px-4 text-sm text-foreground outline-none transition-colors placeholder:text-text-faint focus:border-primary';
+
+/** The server answers in technical English; say it in the reader's words. */
+export function bookingErrorText(message: unknown, tx: Tx): string {
+  const text = Array.isArray(message) ? message.join(' ') : String(message ?? '');
+  if (/already booked/i.test(text)) return tx('This car is already booked on these days. The client is now on the waiting list.');
+  if (/Vehicle Hard-Locked/i.test(text)) return tx('A paper of this car has expired. Renew it first.');
+  if (/Renter Hard-Locked/i.test(text)) return tx('This client is on the blacklist. A reason is needed to continue.');
+  if (/plan|quota|limit/i.test(text)) return tx('Your plan has reached its limit of bookings for this month.');
+  return tx('Check the details and try again.');
+}
+
+function Step({ n, title, done, children }: { n: number; title: string; done: boolean; children: React.ReactNode }) {
+  return (
+    <section>
+      <h3 className="mb-3 flex items-center gap-2.5 text-base font-semibold text-foreground">
+        <span
+          className={cn(
+            'flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold',
+            done ? 'bg-success/15 text-success' : 'bg-primary/10 text-primary',
+          )}
+        >
+          {done ? <Check className="h-4 w-4" /> : n}
+        </span>
+        {title}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+/** Who, when, which car, deposit. Only cars that are free on the chosen days are offered. */
+export function NewBookingModal({
+  isOpen,
+  onClose,
+  onCreated,
+  initial,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  onCreated: () => void;
+  initial?: { carId?: string; startDate?: string; newClient?: boolean };
+}) {
+  const tx = useTx();
+  const format = useFormatter();
+  const { showToast } = useToast();
+
+  const [cars, setCars] = useState<FleetCar[] | null>(null);
+  const [clients, setClients] = useState<BookingCustomer[]>([]);
+  const [busy, setBusy] = useState<Booking[] | null>(null);
+  const [customerId, setCustomerId] = useState('');
+  const [start, setStart] = useState('');
+  const [end, setEnd] = useState('');
+  const [carId, setCarId] = useState('');
+  const [carQuery, setCarQuery] = useState('');
+  const [deposit, setDeposit] = useState('');
+  const [depositMethod, setDepositMethod] = useState('CASH');
+  const [reason, setReason] = useState('');
+  const [adding, setAdding] = useState(false);
+  const [person, setPerson] = useState({ firstName: '', lastName: '', phone: '', identityNumber: '' });
+  const [saving, setSaving] = useState<'client' | 'booking' | null>(null);
+
+  const risk = useCustomerRisk(isOpen && customerId ? customerId : null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const first = initial?.startDate && initial.startDate >= todayIso() ? initial.startDate : todayIso();
+    setStart(first);
+    setEnd(addDays(first, 3));
+    setCarId(initial?.carId ?? '');
+    setCarQuery('');
+    setCustomerId('');
+    setDeposit('');
+    setDepositMethod('CASH');
+    setReason('');
+    setAdding(!!initial?.newClient);
+    setPerson({ firstName: '', lastName: '', phone: '', identityNumber: '' });
+    let live = true;
+    Promise.all([api.get<FleetCar[]>('/cars'), api.get<BookingCustomer[]>('/customers')])
+      .then(([c, p]) => {
+        if (!live) return;
+        setCars(c.data);
+        setClients(p.data);
+      })
+      .catch(() => live && showToast('danger', tx('Connection problem'), tx('Please try again.')));
+    return () => {
+      live = false;
+    };
+  }, [isOpen, initial?.carId, initial?.startDate, initial?.newClient, showToast, tx]);
+
+  const datesOk = !!start && !!end && end > start;
+
+  // Which cars are taken on the chosen days?
+  useEffect(() => {
+    if (!isOpen || !datesOk) return;
+    let live = true;
+    setBusy(null);
+    api
+      .get<Booking[]>('/bookings', { params: { from: `${start}T00:00:00.000Z`, to: `${end}T23:59:59.999Z` } })
+      .then((r) => live && setBusy(r.data))
+      .catch(() => live && setBusy([]));
+    return () => {
+      live = false;
+    };
+  }, [isOpen, datesOk, start, end]);
+
+  const days = datesOk ? bookingDays(start, end) : 0;
+  const offers = useMemo(() => {
+    if (!cars || !busy) return null;
+    const q = carQuery.trim().toLowerCase();
+    return cars
+      .filter((c) => c.status !== 'OUT_OF_SERVICE' && isCarFree(c.id, start, end, busy))
+      .filter((c) => !q || `${c.brand} ${c.model} ${c.licensePlate}`.toLowerCase().includes(q))
+      .map((c) => ({
+        car: c,
+        expired: c.documents?.some((d) => d.isMandatory && (d.status === 'EXPIRED' || new Date(d.expiryDate) < new Date())) ?? false,
+      }))
+      .sort((a, b) => Number(a.expired) - Number(b.expired) || a.car.pricePerDay - b.car.pricePerDay);
+  }, [cars, busy, carQuery, start, end]);
+
+  // A car that is no longer free on the new dates cannot stay chosen.
+  useEffect(() => {
+    if (carId && busy && !isCarFree(carId, start, end, busy)) setCarId('');
+  }, [carId, busy, start, end]);
+
+  const car = cars?.find((c) => c.id === carId);
+  const total = car ? car.pricePerDay * days : 0;
+  const blocked = !!risk.data?.blocked;
+  const ready = !!customerId && datesOk && !!car && (!blocked || !!reason.trim());
+
+  const addClient = useCallback(async () => {
+    const values = Object.fromEntries(Object.entries(person).map(([k, v]) => [k, v.trim()])) as typeof person;
+    if (Object.values(values).some((v) => !v)) {
+      showToast('danger', tx('Something is missing'), tx('Fill in the name, the phone and the ID number.'));
+      return;
+    }
+    setSaving('client');
+    try {
+      const { data } = await api.post<BookingCustomer>('/customers', { ...values, identityType: 'CIN' });
+      setClients((list) => [data, ...list]);
+      setCustomerId(data.id);
+      setAdding(false);
+      showToast('success', tx('Client added'), `${data.firstName} ${data.lastName}`);
+    } catch (err: any) {
+      showToast(
+        'danger',
+        tx('The client was not added'),
+        err?.response?.status === 409 ? tx('This client is already in your list.') : tx('Check the details and try again.'),
+      );
+    } finally {
+      setSaving(null);
+    }
+  }, [person, showToast, tx]);
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!ready || !car) {
+      showToast('danger', tx('Something is missing'), tx('Choose a client, the dates and a car.'));
+      return;
+    }
+    setSaving('booking');
+    try {
+      const amount = Number(deposit);
+      await api.post('/bookings', {
+        customerId,
+        carId: car.id,
+        startDate: start,
+        endDate: end,
+        ...(amount > 0 ? { depositAmount: amount, depositMethod } : {}),
+        ...(blocked ? { overrideReason: reason.trim() } : {}),
+      });
+      showToast('success', tx('Booking saved'), tx('You find it in the calendar.'));
+      onCreated();
+      onClose();
+    } catch (err: any) {
+      showToast('danger', tx('The booking was not saved'), bookingErrorText(err?.response?.data?.message, tx));
+    } finally {
+      setSaving(null);
+    }
+  };
+
+  return (
+    <Modal isOpen={isOpen} onClose={onClose} title={tx('New booking')} description={tx('Four short steps')} size="xl">
+      <form onSubmit={save} className="space-y-8">
+        <Step n={1} title={tx('Who is the client?')} done={!!customerId}>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Combobox
+              className="flex-1"
+              options={clients.map((c) => ({ id: c.id, label: `${c.firstName} ${c.lastName}`, sublabel: c.phone }))}
+              value={customerId}
+              onChange={(id) => {
+                setCustomerId(id);
+                setAdding(false);
+              }}
+              placeholder={tx('Choose a client')}
+              emptyText={tx('No matching client')}
+            />
+            <Button type="button" variant="outline" onClick={() => setAdding((v) => !v)} aria-expanded={adding}>
+              <UserPlus className="h-4 w-4" />
+              {tx('New client')}
+            </Button>
+          </div>
+          {adding && (
+            <div className="mt-3 grid gap-3 rounded-2xl bg-surface-raised p-4 sm:grid-cols-2">
+              {([
+                ['firstName', 'First name'],
+                ['lastName', 'Last name'],
+                ['phone', 'Phone'],
+                ['identityNumber', 'ID card or passport number'],
+              ] as const).map(([key, label]) => (
+                <label key={key} className="block text-sm text-text-muted">
+                  {tx(label)}
+                  <input
+                    value={person[key]}
+                    type={key === 'phone' ? 'tel' : 'text'}
+                    dir={key === 'phone' ? 'ltr' : undefined}
+                    onChange={(e) => setPerson((p) => ({ ...p, [key]: e.target.value }))}
+                    className={cn(field, 'mt-1')}
+                  />
+                </label>
+              ))}
+              <Button type="button" className="sm:col-span-2" onClick={addClient} isLoading={saving === 'client'}>
+                {tx('Save the client')}
+              </Button>
+            </div>
+          )}
+          {customerId && (
+            <div className="mt-3">
+              <RiskAssessmentPanel
+                assessment={risk.data}
+                isLoading={risk.isPending}
+                isError={risk.isError}
+                overrideReason={reason}
+                onOverrideChange={setReason}
+              />
+            </div>
+          )}
+        </Step>
+
+        <Step n={2} title={tx('Which days?')} done={datesOk}>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block text-sm text-text-muted">
+              {tx('The car leaves on')}
+              <input
+                type="date"
+                required
+                min={todayIso()}
+                value={start}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setStart(v);
+                  if (v && (!end || end <= v)) setEnd(addDays(v, Math.max(days, 1)));
+                }}
+                className={cn(field, 'mt-1')}
+              />
+            </label>
+            <label className="block text-sm text-text-muted">
+              {tx('The car comes back on')}
+              <input
+                type="date"
+                required
+                min={start ? addDays(start, 1) : todayIso()}
+                value={end}
+                onChange={(e) => setEnd(e.target.value)}
+                className={cn(field, 'mt-1')}
+              />
+            </label>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            {[1, 3, 7, 14, 30].map((n) => (
+              <button
+                key={n}
+                type="button"
+                disabled={!start}
+                aria-pressed={days === n}
+                onClick={() => setEnd(addDays(start, n))}
+                className={cn(
+                  'h-10 rounded-lg border px-3.5 text-sm font-medium transition-colors',
+                  days === n ? 'border-primary bg-primary/10 text-primary' : 'border-border text-text-muted hover:text-foreground',
+                )}
+              >
+                {n} {tx(n === 1 ? 'day' : 'days')}
+              </button>
+            ))}
+          </div>
+        </Step>
+
+        <Step n={3} title={tx('Which car?')} done={!!car}>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-text-muted">
+              {offers ? `${offers.length} ${tx('cars are free on these days')}` : tx('Looking for free cars…')}
+            </p>
+            <label className="relative w-full sm:w-60">
+              <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-faint" />
+              <input
+                value={carQuery}
+                onChange={(e) => setCarQuery(e.target.value)}
+                placeholder={tx('Search a car')}
+                aria-label={tx('Search a car')}
+                className={cn(field, 'h-10 ps-9')}
+              />
+            </label>
+          </div>
+          {!offers ? (
+            <div className="flex h-32 items-center justify-center">
+              <Loader2 className="h-6 w-6 animate-spin text-primary" />
+            </div>
+          ) : offers.length === 0 ? (
+            <p className="rounded-2xl bg-surface-raised p-6 text-center text-sm text-text-muted">
+              {tx('No car is free on these days. Try other dates.')}
+            </p>
+          ) : (
+            <div role="radiogroup" aria-label={tx('Which car?')} className="grid max-h-80 grid-cols-2 gap-3 overflow-y-auto p-0.5 md:grid-cols-3">
+              {offers.map(({ car: c, expired }) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={carId === c.id}
+                  disabled={expired}
+                  onClick={() => setCarId(c.id)}
+                  className={cn(
+                    'overflow-hidden rounded-xl border text-start transition-colors disabled:opacity-55',
+                    carId === c.id ? 'border-primary ring-2 ring-primary' : 'border-hairline hover:border-primary/50',
+                  )}
+                >
+                  <CarPhoto src={c.imageUrl} alt="" rounded="rounded-none" />
+                  <span className="block p-3">
+                    <span className="block truncate text-sm font-semibold text-foreground">
+                      {c.brand} {c.model}
+                    </span>
+                    <span className="mt-0.5 block text-xs text-text-muted">
+                      {expired ? tx('Papers expired') : `${format.number(c.pricePerDay)} MAD ${tx('per day')}`}
+                    </span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+        </Step>
+
+        <Step n={4} title={tx('Deposit')} done={Number(deposit) > 0}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="block text-sm text-text-muted">
+              {tx('Deposit in dirhams (you can leave it empty)')}
+              <input
+                type="number"
+                min="0"
+                step="100"
+                inputMode="numeric"
+                placeholder="5000"
+                value={deposit}
+                onChange={(e) => setDeposit(e.target.value)}
+                className={cn(field, 'mt-1')}
+              />
+            </label>
+            <label className="block text-sm text-text-muted">
+              {tx('How is it paid?')}
+              <select value={depositMethod} onChange={(e) => setDepositMethod(e.target.value)} className={cn(field, 'mt-1')}>
+                <option value="CASH">{tx('Cash')}</option>
+                <option value="CARD">{tx('Card')}</option>
+                <option value="CHEQUE">{tx('Cheque')}</option>
+                <option value="TRANSFER">{tx('Transfer')}</option>
+              </select>
+            </label>
+          </div>
+        </Step>
+
+        <div className="sticky bottom-0 -mx-5 -mb-5 flex flex-col gap-3 border-t border-hairline bg-surface p-5 sm:-mx-8 sm:-mb-8 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+          <div aria-live="polite">
+            {car && days > 0 ? (
+              <>
+                <p className="text-2xl font-semibold tracking-tight text-foreground">
+                  {format.number(total)} <span className="text-base font-normal text-text-muted">MAD</span>
+                </p>
+                <p className="text-sm text-text-muted">
+                  {days} {tx(days === 1 ? 'day' : 'days')} × {format.number(car.pricePerDay)} MAD, {tx('VAT included')}
+                </p>
+              </>
+            ) : (
+              <p className="text-sm text-text-muted">{tx('The price appears when you choose a car.')}</p>
+            )}
+          </div>
+          <div className="flex gap-3">
+            <Button type="button" variant="outline" onClick={onClose}>
+              {tx('Cancel')}
+            </Button>
+            <Button type="submit" size="lg" variant={blocked ? 'danger' : 'primary'} disabled={!ready} isLoading={saving === 'booking'}>
+              {tx('Save the booking')}
+            </Button>
+          </div>
+        </div>
+      </form>
+    </Modal>
+  );
+}

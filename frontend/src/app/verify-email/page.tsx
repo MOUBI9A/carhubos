@@ -201,8 +201,8 @@ function VerifyEmailContent() {
         {/* ── STATE 2: VERIFICATION SUCCESS ── */}
         {status === 'SUCCESS' && (
           <div className="text-center py-6">
-            <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 mx-auto flex items-center justify-center mb-6">
-              <CheckCircle2 className="w-8 h-8 text-emerald-400" />
+            <div className="w-16 h-16 rounded-2xl bg-success/10 border border-success/30 mx-auto flex items-center justify-center mb-6">
+              <CheckCircle2 className="w-8 h-8 text-success" />
             </div>
             <h1 className="font-display text-2xl md:text-3xl font-semibold text-foreground tracking-tight">
               {tx("Your email is confirmed")}
@@ -251,8 +251,8 @@ function VerifyEmailContent() {
         {/* ── STATE 4: EXPIRED OR INVALID TOKEN ── */}
         {(status === 'EXPIRED' || status === 'INVALID') && (
           <div className="text-center py-6">
-            <div className="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/25 mx-auto flex items-center justify-center mb-6">
-              <MailWarning className="w-8 h-8 text-amber-400" />
+            <div className="w-16 h-16 rounded-2xl bg-warning/10 border border-warning/25 mx-auto flex items-center justify-center mb-6">
+              <MailWarning className="w-8 h-8 text-warning" />
             </div>
             <h1 className="font-display text-2xl font-semibold text-foreground tracking-tight">
               {status === 'EXPIRED' ? tx("This link is too old") : tx("This link does not work")}
@@ -293,7 +293,7 @@ function VerifyEmailContent() {
                 </Button>
               </div>
               {resendSuccess && (
-                <p className="text-xs text-emerald-400 mt-2.5 flex items-center gap-1.5">
+                <p className="text-xs text-success mt-2.5 flex items-center gap-1.5">
                   <CheckCircle2 className="w-3.5 h-3.5" /> {tx("Email sent")}. {tx("Look in your inbox, and in spam too.")}
                 </p>
               )}
@@ -338,7 +338,7 @@ function VerifyEmailContent() {
               </div>
 
               {resendSuccess && (
-                <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-400 flex items-center gap-2">
+                <div className="p-3.5 rounded-xl bg-success/10 border border-success/20 text-xs text-success flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
                   <span>{tx("Email sent")}. {tx("Look in your inbox, and in spam too.")}</span>
                 </div>

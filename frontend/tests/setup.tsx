@@ -26,3 +26,6 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '',
   useSearchParams: () => new URLSearchParams(),
 }));
+
+// jsdom has no layout, so it does not implement scrolling.
+Element.prototype.scrollIntoView ??= () => {};

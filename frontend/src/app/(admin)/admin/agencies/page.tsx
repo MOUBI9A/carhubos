@@ -207,7 +207,7 @@ function ManageModal({
               <button
                 key={p}
                 onClick={() => setPlanKey(p)}
-                className={cn('p-2.5 rounded-xl border text-[10px] font-semibold tracking-wide transition-all',
+                className={cn('p-2.5 rounded-xl border text-xs font-semibold  transition-all',
                   planKey === p ? 'border-primary bg-primary/10 text-foreground' : 'border-hairline bg-surface text-text-muted hover:bg-surface-raised')}
               >
                 {p}
@@ -223,7 +223,7 @@ function ManageModal({
               <button
                 key={s}
                 onClick={() => setStatus(s)}
-                className={cn('px-3 py-1.5 rounded-lg border text-[10px] font-semibold tracking-wide transition-all',
+                className={cn('px-3 py-1.5 rounded-lg border text-xs font-semibold  transition-all',
                   status === s ? 'border-primary bg-primary/10 text-foreground' : 'border-hairline bg-surface text-text-muted hover:bg-surface-raised')}
               >
                 {s}

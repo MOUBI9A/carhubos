@@ -216,13 +216,13 @@ export default function WorkOrdersPage() {
   const priorityColor = (p: string) => {
     switch (p) {
       case 'URGENT':
-        return 'bg-red-500/10 text-red-500 border-red-500/20';
+        return 'bg-danger/10 text-danger border-danger/20';
       case 'HIGH':
-        return 'bg-amber-500/10 text-amber-500 border-amber-500/20';
+        return 'bg-warning/10 text-warning border-warning/20';
       case 'MEDIUM':
-        return 'bg-blue-500/10 text-blue-500 border-blue-500/20';
+        return 'bg-info/10 text-info border-info/20';
       default:
-        return 'bg-zinc-500/10 text-zinc-400 border-zinc-500/20';
+        return 'bg-surface-raised text-text-muted border-hairline';
     }
   };
 
@@ -230,19 +230,19 @@ export default function WorkOrdersPage() {
     switch (s) {
       case 'COMPLETED':
       case 'INVOICED':
-        return 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
+        return 'bg-success/10 text-success border-success/20';
       case 'IN_PROGRESS':
-        return 'bg-blue-500/10 text-blue-400 border-blue-500/20';
+        return 'bg-info/10 text-info border-info/20';
       case 'QUALITY_CHECK':
       case 'READY_FOR_QUALITY_CHECK':
         return 'bg-primary/10 text-primary border-primary/20';
       case 'WAITING_FOR_PARTS':
       case 'BLOCKED':
-        return 'bg-amber-500/10 text-amber-400 border-amber-500/20';
+        return 'bg-warning/10 text-warning border-warning/20';
       case 'CANCELLED':
-        return 'bg-rose-500/10 text-rose-400 border-rose-500/20';
+        return 'bg-danger/10 text-danger border-danger/20';
       default:
-        return 'bg-zinc-500/10 text-zinc-300 border-zinc-500/20';
+        return 'bg-surface-raised text-text-muted border-hairline';
     }
   };
 
@@ -258,7 +258,7 @@ export default function WorkOrdersPage() {
         </div>
         <button
           onClick={() => setIsCreateOpen(true)}
-          className="inline-flex items-center gap-2 rounded-full bg-foreground px-5 py-2.5 text-sm font-medium text-background transition hover:opacity-90 cursor-pointer"
+          className="inline-flex items-center gap-2 rounded-full bg-action px-5 py-2.5 text-sm font-semibold text-action-foreground transition hover:opacity-90 cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           {t('newOrder')}
@@ -272,19 +272,19 @@ export default function WorkOrdersPage() {
           <p className="text-2xl font-semibold mt-1">{orders.length}</p>
         </div>
         <div className="bg-surface border border-hairline rounded-2xl p-5">
-          <p className="text-xs text-blue-400 font-medium">{tx("In progress")}</p>
+          <p className="text-xs text-info font-medium">{tx("In progress")}</p>
           <p className="text-2xl font-semibold mt-1">
             {orders.filter((o) => o.status === 'IN_PROGRESS').length}
           </p>
         </div>
         <div className="bg-surface border border-hairline rounded-2xl p-5">
-          <p className="text-xs text-amber-400 font-medium">{tx("Waiting for parts")}</p>
+          <p className="text-xs text-warning font-medium">{tx("Waiting for parts")}</p>
           <p className="text-2xl font-semibold mt-1">
             {orders.filter((o) => o.status === 'WAITING_FOR_PARTS').length}
           </p>
         </div>
         <div className="bg-surface border border-hairline rounded-2xl p-5">
-          <p className="text-xs text-emerald-400 font-medium">{tx("Finished")}</p>
+          <p className="text-xs text-success font-medium">{tx("Finished")}</p>
           <p className="text-2xl font-semibold mt-1">
             {orders.filter((o) => o.status === 'COMPLETED' || o.status === 'INVOICED').length}
           </p>
@@ -322,7 +322,7 @@ export default function WorkOrdersPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-start text-sm border-collapse">
               <thead>
-                <tr className="border-b border-hairline text-xs text-text-muted uppercase tracking-wider bg-surface/20">
+                <tr className="border-b border-hairline text-xs text-text-muted bg-surface/20">
                   <th className="py-3 px-4">{t('orderNumber')}</th>
                   <th className="py-3 px-4">{t('vehicle')}</th>
                   <th className="py-3 px-4">{t('priority')}</th>
@@ -339,7 +339,7 @@ export default function WorkOrdersPage() {
                     <td className="py-3 px-4 font-mono font-medium text-foreground whitespace-nowrap">
                       {order.orderNumber}
                       {order.dtcCleared && (
-                        <span className="ms-2 inline-flex items-center text-[10px] text-emerald-400 gap-0.5">
+                        <span className="ms-2 inline-flex items-center text-xs text-success gap-0.5">
                           <CheckCircle2 className="w-3 h-3" /> {tx('Fault codes cleared')}
                         </span>
                       )}
@@ -354,7 +354,7 @@ export default function WorkOrdersPage() {
                       )}
                     </td>
                     <td className="py-3 px-4">
-                      <span className={`inline-block px-2 py-0.5 rounded text-[11px] font-semibold border ${priorityColor(order.priority)}`}>
+                      <span className={`inline-block px-2 py-0.5 rounded text-xs font-semibold border ${priorityColor(order.priority)}`}>
                         {tx(PRIORITY_WORD[order.priority] ?? order.priority)}
                       </span>
                     </td>
@@ -377,7 +377,7 @@ export default function WorkOrdersPage() {
                               setTargetStatus('INVOICED');
                               setIsStatusOpen(true);
                             }}
-                            className="px-2.5 py-1 text-xs font-semibold bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 border border-emerald-500/30 rounded-full transition whitespace-nowrap cursor-pointer"
+                            className="px-2.5 py-1 text-xs font-semibold bg-success/20 text-success hover:bg-success/30 border border-success/30 rounded-full transition whitespace-nowrap cursor-pointer"
                           >
                             {tx("Make invoice")}
                           </button>
@@ -448,8 +448,8 @@ export default function WorkOrdersPage() {
                         >
                           {copiedId === order.id ? (
                             <>
-                              <Check className="w-3.5 h-3.5 text-emerald-400" />
-                              <span className="text-emerald-400">{tx("Copied")}</span>
+                              <Check className="w-3.5 h-3.5 text-success" />
+                              <span className="text-success">{tx("Copied")}</span>
                             </>
                           ) : (
                             <>
@@ -576,7 +576,7 @@ export default function WorkOrdersPage() {
                   <button
                     type="button"
                     onClick={handleAddPart}
-                    className="col-span-1 bg-foreground text-background rounded font-bold"
+                    className="col-span-1 bg-action text-action-foreground rounded font-bold"
                   >
                     +
                   </button>
@@ -604,7 +604,7 @@ export default function WorkOrdersPage() {
                 <button
                   type="submit"
                   disabled={createMutation.isPending}
-                  className="px-4 py-2 bg-foreground text-background hover:opacity-90 rounded-lg font-medium"
+                  className="px-4 py-2 bg-action text-action-foreground hover:opacity-90 rounded-lg font-medium"
                 >
                   {createMutation.isPending ? 'Saving…' : t('save')}
                 </button>
@@ -660,7 +660,7 @@ export default function WorkOrdersPage() {
                   type="button"
                   onClick={() => statusMutation.mutate({ id: selectedOrder.id, status: targetStatus, notes: transitionNotes })}
                   disabled={statusMutation.isPending}
-                  className="px-4 py-2 bg-foreground text-background hover:opacity-90 rounded-lg font-medium"
+                  className="px-4 py-2 bg-action text-action-foreground hover:opacity-90 rounded-lg font-medium"
                 >
                   {statusMutation.isPending ? 'Updating…' : t('submitStatus')}
                 </button>
@@ -716,7 +716,7 @@ export default function WorkOrdersPage() {
                   type="button"
                   onClick={() => verifyMutation.mutate({ id: selectedOrder.id, verificationNotes, dtcCleared })}
                   disabled={verifyMutation.isPending || !verificationNotes.trim()}
-                  className="px-4 py-2 bg-foreground text-background hover:opacity-90 rounded-lg text-xs font-medium"
+                  className="px-4 py-2 bg-action text-action-foreground hover:opacity-90 rounded-lg text-xs font-medium"
                 >
                   {verifyMutation.isPending ? 'Verifying…' : t('confirmVerification')}
                 </button>

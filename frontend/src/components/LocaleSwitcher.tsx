@@ -56,7 +56,7 @@ export function LocaleSwitcher({ className, variant = 'compact' }: Props) {
             disabled={pending}
             aria-pressed={code === locale}
             className={cn(
-              'px-2.5 py-1 rounded-full text-[11px] font-semibold tracking-wide transition-colors',
+              'px-2.5 py-1 rounded-full text-xs font-semibold  transition-colors',
               code === locale
                 ? 'bg-primary text-primary-foreground'
                 : 'text-text-muted hover:text-foreground',

@@ -87,7 +87,7 @@ function FounderMetricsBand() {
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-1 mt-3">
             {planEntries.map(([key, count]) => (
-              <span key={key} className="flex items-center gap-1.5 text-[11px] font-medium text-text-muted">
+              <span key={key} className="flex items-center gap-1.5 text-xs font-medium text-text-muted">
                 <span className={`w-2 h-2 rounded-full ${PLAN_COLORS[key] ?? 'bg-primary/15'}`} />
                 {key} · <span className="font-mono tabular">{count}</span>
               </span>
@@ -221,7 +221,7 @@ export default function AdminPulse() {
               </div>
               <div className="text-end">
                 <p className="text-xs font-semibold text-foreground"><span className="font-mono tabular">{agency.totalBookings}</span> {tx('bookings')}</p>
-                <p className={`text-[11px] font-medium ${agency.status === 'ACTIVE' ? 'text-success' : 'text-danger'}`}>{tx(agency.status === 'ACTIVE' ? 'Live' : 'Paused')}</p>
+                <p className={`text-xs font-medium ${agency.status === 'ACTIVE' ? 'text-success' : 'text-danger'}`}>{tx(agency.status === 'ACTIVE' ? 'Live' : 'Paused')}</p>
               </div>
             </div>
           ))}

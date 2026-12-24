@@ -3,10 +3,15 @@
 import React from 'react';
 import { useTranslations } from 'next-intl';
 import { Sidebar } from './Sidebar';
+import { SectionTabs } from './SectionTabs';
+import { BottomBar } from './BottomBar';
+import { BrandMark } from './BrandMark';
+import { openCommandPalette } from './CommandPalette';
+import { useTx } from '@/i18n/tx';
 import { ImpersonationBanner } from './ImpersonationBanner';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { useRouter, usePathname } from 'next/navigation';
-import { Menu } from 'lucide-react';
+import { Search } from 'lucide-react';
 
 // Where to send a signed-in user who lands on an area their role can't access.
 const HOME_BY_ROLE: Record<string, string> = {
@@ -29,6 +34,7 @@ export function DashboardLayout({
   const router = useRouter();
   const pathname = usePathname();
   const tc = useTranslations('common');
+  const tx = useTx();
   const [sidebarOpen, setSidebarOpen] = React.useState(false);
 
   // Close the mobile drawer whenever the route changes.
@@ -59,7 +65,7 @@ export function DashboardLayout({
     return (
       <div className="min-h-screen bg-background text-foreground flex">
         {/* Placeholder sidebar skeleton for immediate layout paint */}
-        <div className="hidden lg:flex w-64 flex-col border-r border-hairline bg-surface/50 p-6 space-y-6">
+        <div className="hidden lg:flex w-64 flex-col border-e border-hairline bg-surface p-6 space-y-6">
           <div className="h-8 w-28 bg-surface-raised rounded-lg animate-pulse" />
           <div className="space-y-3 pt-4">
             <div className="h-9 w-full bg-surface-raised rounded-lg animate-pulse" />
@@ -96,23 +102,32 @@ export function DashboardLayout({
         />
       )}
 
-      {/* Mobile top bar with hamburger */}
-      <header className="lg:hidden sticky top-0 z-30 flex items-center gap-3 h-16 px-4 bg-surface border-b border-hairline">
-        <button
-          onClick={() => setSidebarOpen(true)}
-          aria-label={tc('openMenu')}
-          className="p-2 -ms-2 rounded-lg text-text-muted hover:text-foreground hover:bg-surface-raised transition-colors"
-        >
-          <Menu className="w-6 h-6" />
-        </button>
-        <span className="text-base font-medium tracking-tight text-foreground">
-          {tc('brand')}
+      {/* Phones: brand on top, main pages at the bottom */}
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-hairline bg-surface px-4 lg:hidden">
+        <span className="flex min-w-0 items-center gap-2">
+          <BrandMark className="h-6 w-6 shrink-0 text-primary" />
+          <span className="truncate text-base font-semibold tracking-tight text-foreground">
+            {user?.agencyName || tc('brand')}
+          </span>
         </span>
+        <button
+          type="button"
+          onClick={openCommandPalette}
+          aria-label={tx('Search')}
+          className="-me-2 rounded-lg p-2.5 text-text-muted transition-colors hover:bg-surface-raised hover:text-foreground"
+        >
+          <Search className="h-5 w-5" />
+        </button>
       </header>
 
-      <main className="lg:ms-64 p-4 lg:p-8 min-h-screen relative overflow-x-clip">
-        {children}
+      <main className="relative min-h-screen overflow-x-clip px-4 pb-28 pt-4 lg:ms-64 lg:p-8">
+        <div className="mx-auto max-w-[1440px]">
+          <SectionTabs />
+          {children}
+        </div>
       </main>
+
+      <BottomBar onMenu={() => setSidebarOpen(true)} />
     </div>
   );
 }

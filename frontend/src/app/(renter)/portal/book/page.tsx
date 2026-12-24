@@ -225,7 +225,7 @@ export default function BookCar() {
                 <p className="eyebrow mb-2">{car.year} · {car.agency?.name || t('agency')}</p>
                 <p className="text-xs text-text-faint mb-5">{car.agency?.city || t('casablanca')}</p>
                 <div className="flex items-center justify-between gap-2 pt-4 border-t border-hairline">
-                  <p className="font-mono tabular text-base font-semibold text-foreground">{money(car.pricePerDay)} <span className="font-sans text-[11px] font-normal text-text-faint">{t('perDay')}</span></p>
+                  <p className="font-mono tabular text-base font-semibold text-foreground">{money(car.pricePerDay)} <span className="font-sans text-xs font-normal text-text-faint">{t('perDay')}</span></p>
                   <Button size="sm" className="shrink-0" onClick={() => openRequest(car)}>{t('bookNow')}</Button>
                 </div>
               </div>

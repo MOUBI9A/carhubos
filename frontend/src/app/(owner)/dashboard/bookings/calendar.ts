@@ -1,0 +1,45 @@
+import { addDays, isoDay } from '@/components/booking/availability';
+import type { Booking } from './types';
+
+export type CalendarView = 'cars' | 'month' | 'list';
+
+/** Monday of the week that holds `day`. */
+export function mondayOf(day: string): string {
+  const weekday = (new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7;
+  return addDays(day, -weekday);
+}
+
+/** The weeks shown for a month: whole weeks, Monday to Sunday. */
+export function monthGrid(day: string): string[] {
+  const first = `${day.slice(0, 7)}-01`;
+  const start = mondayOf(first);
+  const last = addDays(shiftMonth(first, 1), -1);
+  const weeks = Math.ceil((Date.parse(last) - Date.parse(start)) / 86_400_000 / 7 + 0.01);
+  return Array.from({ length: weeks * 7 }, (_, i) => addDays(start, i));
+}
+
+export function shiftMonth(day: string, months: number): string {
+  const [y, m] = day.split('-').map(Number);
+  return isoDay(new Date(y, m - 1 + months, 1));
+}
+
+export const firstDay = (b: Pick<Booking, 'startDate'>) => b.startDate.slice(0, 10);
+export const lastDay = (b: Pick<Booking, 'endDate'>) => b.endDate.slice(0, 10);
+
+/** Does this booking keep the car on `day`? The day it comes back does not count. */
+export function keepsCar(b: Pick<Booking, 'startDate' | 'endDate'>, day: string): boolean {
+  const from = firstDay(b);
+  const back = lastDay(b);
+  return from <= day && (day < back || from === back);
+}
+
+/** Where a bar starts and how long it is, in days, inside the shown window. */
+export function placeBar(b: Pick<Booking, 'startDate' | 'endDate'>, first: string, count: number) {
+  const diff = (d: string) => Math.round((Date.parse(d) - Date.parse(first)) / 86_400_000);
+  const from = diff(firstDay(b));
+  const until = Math.max(diff(lastDay(b)), from + 1);
+  const start = Math.max(from, 0);
+  const end = Math.min(until, count);
+  if (end <= start) return null;
+  return { start, span: end - start, cutStart: from < 0, cutEnd: until > count };
+}

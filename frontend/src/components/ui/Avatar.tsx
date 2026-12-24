@@ -30,12 +30,13 @@ export function Avatar({
       .join('')
       .toUpperCase() || '·';
 
-  // Deterministic warm hue from the name so avatars vary but stay on-palette.
-  const warmHues = [22, 30, 38, 44, 16, 50, 12];
+  // The same person always gets the same colour.
+  const hues = [262, 210, 28, 160, 340, 44, 190];
   let h = 0;
   for (let i = 0; i < label.length; i++) h = (h * 31 + label.charCodeAt(i)) >>> 0;
-  const hue = warmHues[h % warmHues.length];
-  const bg = `hsl(${hue} 26% 16%)`;
+  const hue = hues[h % hues.length];
+  // Pale circle by day, dark circle by night (see --avatar-* in globals.css).
+  const bg = `hsl(${hue} var(--avatar-s, 26%) var(--avatar-l, 16%))`;
 
   return (
     <span
@@ -56,7 +57,7 @@ export function Avatar({
         />
       ) : (
         <span
-          className="w-full h-full flex items-center justify-center font-sans font-semibold text-cream select-none"
+          className="w-full h-full flex items-center justify-center font-sans font-semibold select-none text-[var(--avatar-ink,var(--color-cream))]"
           style={{ background: bg, fontSize: Math.round(size * 0.38) }}
         >
           {initials}

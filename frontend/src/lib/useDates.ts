@@ -1,0 +1,27 @@
+"use client";
+
+import { useMemo } from 'react';
+import { useLocale } from 'next-intl';
+import { isLocale, localeToBcp47 } from '@/i18n/config';
+
+/** Dates in the reader's language. `day` is a calendar day such as "2026-12-24". */
+export function useDates() {
+  const locale = useLocale();
+  return useMemo(() => {
+    const tag = isLocale(locale) ? localeToBcp47[locale] : 'fr-MA';
+    const make = (options: Intl.DateTimeFormatOptions) => {
+      const format = new Intl.DateTimeFormat(tag, { ...options, timeZone: 'UTC' });
+      return (day: string) => format.format(new Date(`${day.slice(0, 10)}T12:00:00Z`));
+    };
+    return {
+      weekday: make({ weekday: 'short' }),
+      dayNumber: (day: string) => String(Number(day.slice(8, 10))),
+      short: make({ day: 'numeric', month: 'short' }),
+      medium: make({ weekday: 'short', day: 'numeric', month: 'short' }),
+      long: make({ weekday: 'long', day: 'numeric', month: 'long' }),
+      full: make({ day: 'numeric', month: 'short', year: 'numeric' }),
+      month: make({ month: 'long', year: 'numeric' }),
+      monthShort: make({ month: 'short' }),
+    };
+  }, [locale]);
+}

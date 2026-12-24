@@ -130,7 +130,7 @@ export default function TaskBoard() {
                   <h2 className="eyebrow">{t(column.key)}</h2>
                   <Badge
                     variant="outline"
-                    className={cn('text-[10px] font-semibold tabular-nums', statusTone[column.status])}
+                    className={cn('text-xs font-semibold tabular-nums', statusTone[column.status])}
                   >
                     {columnTasks.length}
                   </Badge>
@@ -168,17 +168,17 @@ export default function TaskBoard() {
                         </div>
                       </div>
                       <h4 className="text-sm font-semibold text-foreground mb-1">{task.title}</h4>
-                      {task.description && <p className="text-[11px] font-medium text-text-muted mb-4">{task.description}</p>}
+                      {task.description && <p className="text-xs font-medium text-text-muted mb-4">{task.description}</p>}
                       <div className="flex items-center justify-between gap-2 pt-3 border-t border-hairline">
                         {task.assignee?.name ? (
                           <span className="flex items-center gap-1.5 min-w-0">
                             <Avatar name={task.assignee.name} size={20} />
-                            <span className="text-[10px] font-medium text-text-muted truncate">{task.assignee.name}</span>
+                            <span className="text-xs font-medium text-text-muted truncate">{task.assignee.name}</span>
                           </span>
                         ) : (
-                          <span className="text-[10px] font-medium text-text-faint">—</span>
+                          <span className="text-xs font-medium text-text-faint">—</span>
                         )}
-                        <span className="text-[9px] font-medium text-text-faint shrink-0">
+                        <span className="text-xs font-medium text-text-faint shrink-0">
                           {dateTime(task.dueDate || task.createdAt)}
                         </span>
                       </div>
@@ -220,7 +220,7 @@ export default function TaskBoard() {
               {(['LOW', 'MEDIUM', 'HIGH', 'URGENT'] as TaskPriority[]).map((priority) => (
                 <label key={priority} className="cursor-pointer">
                   <input type="radio" name="priority" value={priority} defaultChecked={priority === 'MEDIUM'} className="sr-only peer" />
-                  <span className="block p-3 rounded-xl border border-hairline bg-surface-raised text-center peer-checked:border-primary peer-checked:bg-violet-soft transition-all text-[11px] font-semibold text-text-muted peer-checked:text-foreground">
+                  <span className="block p-3 rounded-xl border border-hairline bg-surface-raised text-center peer-checked:border-primary peer-checked:bg-violet-soft transition-all text-xs font-semibold text-text-muted peer-checked:text-foreground">
                     {t(priority.toLowerCase() as 'low' | 'medium' | 'high' | 'urgent')}
                   </span>
                 </label>

@@ -135,7 +135,7 @@ export function VaultFileAttachment({
           <>
             <UploadCloud className="w-6 h-6 text-text-faint mx-auto mb-2" />
             <p className="text-xs font-medium text-foreground">Drag & drop a file, or click to browse</p>
-            <p className="mt-1 text-[11px] text-text-faint">
+            <p className="mt-1 text-xs text-text-faint">
               PDF, JPEG, PNG or WebP — up to {VAULT_MAX_FILE_SIZE_BYTES / (1024 * 1024)}MB (optional)
             </p>
           </>

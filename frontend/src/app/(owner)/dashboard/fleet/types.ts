@@ -103,6 +103,14 @@ export const CAR_STATUSES: CarStatus[] = [
   'OUT_OF_SERVICE',
 ];
 
+/** The words people see. The same ones everywhere: home, cars, calendar, search. */
+export const CAR_STATUS_LABEL: Record<CarStatus, string> = {
+  AVAILABLE: 'Free',
+  RENTED: 'On rent',
+  MAINTENANCE: 'In repair',
+  OUT_OF_SERVICE: 'Out of service',
+};
+
 /** Static Tailwind class maps — never build class names dynamically. */
 export const STATUS_STYLES: Record<
   CarStatus,

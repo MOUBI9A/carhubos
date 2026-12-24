@@ -108,12 +108,12 @@ export function DiagnosticSessionView({ session, scenarios, scenariosError, retr
               variant="outline"
               size="sm"
               onClick={() => setCopilotOpen(true)}
-              className="gap-1.5 border-amber-500/40 text-amber-300 hover:bg-amber-500/10 text-xs font-semibold"
+              className="gap-1.5 border-warning/40 text-warning hover:bg-warning/10 text-xs font-semibold"
             >
-              <Wrench className="w-3.5 h-3.5 text-amber-400" />
+              <Wrench className="w-3.5 h-3.5 text-warning" />
               AI Copilot
               {session.dtcs.length > 0 && (
-                <span className="ml-1 px-1.5 py-0.5 rounded-full bg-amber-500/20 text-[10px] font-mono">
+                <span className="ml-1 px-1.5 py-0.5 rounded-full bg-warning/20 text-xs font-mono">
                   {session.dtcs.length} DTC
                 </span>
               )}

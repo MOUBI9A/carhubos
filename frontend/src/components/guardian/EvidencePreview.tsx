@@ -85,7 +85,7 @@ export function EvidencePreview({
           {error}
         </p>
       )}
-      <p className="text-[10px] text-text-faint font-mono truncate">
+      <p className="text-xs text-text-faint font-mono truncate">
         Original SHA-256: {evidence.sha256?.slice(0, 16)}…
       </p>
     </div>

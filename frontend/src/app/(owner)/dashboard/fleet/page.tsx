@@ -15,7 +15,7 @@ import {
   Plus,
   Search,
   RefreshCw,
-  TrendingUp,
+  ShieldCheck,
   SearchX,
   ChevronLeft,
   ChevronRight,
@@ -26,6 +26,7 @@ import api from '@/lib/api';
 import { useFleet } from './useFleet';
 import {
   CAR_STATUSES,
+  CAR_STATUS_LABEL,
   STATUS_STYLES,
   HEALTH_STYLES,
   complianceScore,
@@ -45,22 +46,7 @@ const INITIAL_FORM = {
   gearbox: 'MANUAL',
 };
 
-const STATUS_WORD: Record<CarStatus, string> = {
-  AVAILABLE: 'available',
-  RENTED: 'rented',
-  MAINTENANCE: 'in repair',
-  OUT_OF_SERVICE: 'out of service',
-};
-
-const FILTERS: Array<{ value: CarStatus | 'ALL'; label: string }> = [
-  { value: 'ALL', label: 'All assets' },
-  { value: 'AVAILABLE', label: 'Available' },
-  { value: 'RENTED', label: 'Rented' },
-  { value: 'MAINTENANCE', label: 'Maintenance' },
-  { value: 'OUT_OF_SERVICE', label: 'Out of service' },
-];
-
-export default function FleetGuardian() {
+export default function CarsPage() {
   const t = useTranslations('ownerPages');
   const tx = useTx();
   const { showToast } = useToast();
@@ -199,33 +185,32 @@ export default function FleetGuardian() {
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-          <div className="rounded-2xl bg-surface border border-hairline p-4">
-            <p className="text-2xl font-semibold text-foreground font-mono tabular">{stats.total}</p>
-            <p className="eyebrow mt-1">{tx("All cars")}</p>
-          </div>
-          {CAR_STATUSES.map((s) => (
+        <div role="group" aria-label={tx('Show only')} className="grid grid-cols-2 gap-3 md:grid-cols-5">
+          {(['ALL', ...CAR_STATUSES] as const).map((s) => (
             <button
               key={s}
+              type="button"
+              aria-pressed={statusFilter === s}
               onClick={() => setStatusFilter(statusFilter === s ? 'ALL' : s)}
               className={cn(
-                'rounded-2xl bg-surface border border-hairline p-4 text-start transition-all hover:bg-surface-raised',
-                statusFilter === s && 'ring-1 ring-primary/40',
+                'rounded-2xl border bg-surface p-4 text-start transition-colors hover:border-primary/50',
+                s === 'ALL' && 'col-span-2 md:col-span-1',
+                statusFilter === s ? 'border-primary ring-1 ring-primary' : 'border-hairline',
               )}
             >
-              <p className="text-2xl font-semibold text-foreground font-mono tabular">{stats[s]}</p>
-              <p className="eyebrow mt-1 flex items-center gap-1.5">
-                <span className={cn('w-1.5 h-1.5 rounded-full', STATUS_STYLES[s].dot)} />
-                {tx(STATUS_WORD[s])}
-              </p>
+              <span className="block text-2xl font-semibold tabular text-foreground">{s === 'ALL' ? stats.total : stats[s]}</span>
+              <span className="mt-1 flex items-center gap-2 text-sm text-text-muted">
+                {s !== 'ALL' && <span className={cn('h-2 w-2 rounded-full', STATUS_STYLES[s].dot)} />}
+                {s === 'ALL' ? tx('All cars') : tx(CAR_STATUS_LABEL[s])}
+              </span>
             </button>
           ))}
         </div>
       )}
 
       {/* ═══════ Search + filters ═══════ */}
-      <div className="flex flex-col md:flex-row gap-4">
-        <div className="relative flex-1">
+      <div>
+        <div className="relative max-w-xl">
           <Search className="absolute start-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-faint pointer-events-none" />
           <input
             value={query}
@@ -233,22 +218,6 @@ export default function FleetGuardian() {
             placeholder={tx("Search by brand, model or plate...")}
             className="w-full bg-surface border border-hairline rounded-2xl ps-11 pe-4 py-3.5 text-sm text-foreground outline-none focus:border-primary transition-all placeholder:text-text-faint"
           />
-        </div>
-        <div className="flex gap-2 overflow-x-auto pb-1">
-          {FILTERS.map((f) => (
-            <button
-              key={f.value}
-              onClick={() => setStatusFilter(f.value)}
-              className={cn(
-                'px-4 py-2 rounded-xl text-xs font-medium whitespace-nowrap transition-all border',
-                statusFilter === f.value
-                  ? 'bg-primary text-primary-foreground border-transparent'
-                  : 'bg-surface text-text-muted border-hairline hover:text-foreground',
-              )}
-            >
-              {tx(f.label)}
-            </button>
-          ))}
         </div>
       </div>
 
@@ -316,35 +285,21 @@ export default function FleetGuardian() {
                           className="shrink-0"
                         >
                           <span className={cn('me-1 w-1.5 h-1.5 rounded-full', statusStyle.dot)} />
-                          {tx(STATUS_WORD[car.status])}
+                          {tx(CAR_STATUS_LABEL[car.status])}
                         </Badge>
                         </div>
                       </div>
 
-                      {/* compliance meter */}
-                      <div className="space-y-1.5">
-                        <div className="flex justify-between text-xs">
-                          <span className="text-text-muted">{tx("Papers")}</span>
-                          <span className={cn('font-mono tabular', HEALTH_STYLES[health].text)}>
-                            {car.documents.length === 0 ? tx('No papers') : `${score}%`}
+                      <div className="flex items-center justify-between gap-2 border-t border-hairline pt-3 text-sm">
+                        <span className={cn('flex items-center gap-1.5', health === 'success' ? 'text-success' : HEALTH_STYLES[health].text)}>
+                          {score === 100 && car.documents.length > 0 ? <ShieldCheck className="h-4 w-4" /> : <AlertTriangle className="h-4 w-4" />}
+                          {car.documents.length === 0 ? tx('No papers') : score === 100 ? tx('Papers are valid') : tx('Papers to renew')}
+                        </span>
+                        {car.currentRoi !== 0 && (
+                          <span className="text-text-muted" title={tx('What is left after repairs, for each 100 dirhams earned')}>
+                            {tx('margin')} {Math.round(car.currentRoi)}%
                           </span>
-                        </div>
-                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-raised">
-                          <div
-                            className={cn('h-full transition-all duration-700', HEALTH_STYLES[health].bar)}
-                            style={{ width: `${score}%` }}
-                          />
-                        </div>
-                      </div>
-
-                      <div className="flex items-center justify-between border-t border-hairline pt-3">
-                        <span className={cn('flex items-center gap-1 text-xs font-mono tabular', car.currentRoi >= 0 ? 'text-success' : 'text-danger')}>
-                          <TrendingUp className="w-3.5 h-3.5" />
-                          {car.currentRoi === 0 ? tx('No rentals yet') : `${Math.round(car.currentRoi)}% ${tx('margin')}`}
-                        </span>
-                        <span className="text-xs text-primary opacity-0 transition-opacity group-hover:opacity-100">
-                          {tx("Open →")}
-                        </span>
+                        )}
                       </div>
                     </div>
                   </Card>

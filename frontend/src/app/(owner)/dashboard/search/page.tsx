@@ -111,11 +111,17 @@ export default function SearchPage() {
     debounceRef.current = setTimeout(() => performSearch(val), 400);
   };
 
+  // Opened from the search box in the menu: /dashboard/search?q=…
   useEffect(() => {
+    const asked = new URLSearchParams(window.location.search).get('q');
+    if (asked) {
+      setQuery(asked);
+      void performSearch(asked);
+    }
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
-  }, []);
+  }, [performSearch]);
 
   // Compute displayed results based on activeCategory
   const displayedCars = (activeCategory === 'all' || activeCategory === 'cars') ? (results?.cars ?? []) : [];

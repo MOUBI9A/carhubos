@@ -16,6 +16,7 @@ import { TrustService } from '../trust/trust.service';
 import { EntitlementsService } from '../entitlements/entitlements.service';
 import { AutomationEngine } from '../automations/automation-engine.service';
 import { RentalPricingEngine } from './pricing/rental-pricing.engine';
+import { sameDaysWhere } from './overlap';
 
 @Injectable()
 export class BookingsService {
@@ -148,7 +149,7 @@ export class BookingsService {
       where: {
         carId,
         status: { in: ['REQUESTED', 'APPROVED', 'ACTIVE', 'OVERDUE'] },
-        OR: [{ startDate: { lte: end }, endDate: { gte: start } }],
+        ...sameDaysWhere(start, end),
       },
     });
 
@@ -351,12 +352,7 @@ export class BookingsService {
             carId: booking.carId,
             id: { not: booking.id },
             status: { in: ['REQUESTED', 'APPROVED', 'ACTIVE', 'OVERDUE'] },
-            OR: [
-              {
-                startDate: { lte: booking.endDate },
-                endDate: { gte: booking.startDate },
-              },
-            ],
+            ...sameDaysWhere(booking.startDate, booking.endDate),
           },
         });
         if (conflictingBooking) {

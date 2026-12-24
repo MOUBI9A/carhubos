@@ -374,7 +374,7 @@ export default function OnboardingPage() {
                     isActive
                       ? 'bg-surface border-primary shadow-sm'
                       : isDone
-                        ? 'bg-surface/50 border-emerald-500/30'
+                        ? 'bg-surface/50 border-success/30'
                         : 'bg-surface/20 border-hairline opacity-60'
                   }`}
                 >
@@ -382,7 +382,7 @@ export default function OnboardingPage() {
                     <div
                       className={`w-6 h-6 rounded-lg flex items-center justify-center text-xs font-semibold ${
                         isDone
-                          ? 'bg-emerald-500/20 text-emerald-400'
+                          ? 'bg-success/20 text-success'
                           : isActive
                             ? 'bg-primary text-white'
                             : 'bg-surface-raised text-text-muted'
@@ -397,7 +397,7 @@ export default function OnboardingPage() {
                   <div
                     className={`h-1 w-full rounded-full ${
                       isDone
-                        ? 'bg-emerald-500'
+                        ? 'bg-success'
                         : isActive
                           ? 'bg-primary'
                           : 'bg-surface-raised'
@@ -541,7 +541,7 @@ export default function OnboardingPage() {
                     value={`${currency} (${tx("Moroccan dirham")})`}
                     className="w-full bg-surface-raised/50 border border-hairline rounded-xl px-4 py-3 text-sm text-text-muted outline-none cursor-not-allowed"
                   />
-                  <p className="text-[11px] text-text-faint mt-1">
+                  <p className="text-xs text-text-faint mt-1">
                     {tx("Contracts and invoices are in dirhams.")}
                   </p>
                 </div>
@@ -558,7 +558,7 @@ export default function OnboardingPage() {
                     onChange={(e) => setDefaultDeposit(Number(e.target.value))}
                     className="w-full bg-surface-raised border border-hairline rounded-xl px-4 py-3 text-sm text-foreground outline-none focus:border-primary"
                   />
-                  <p className="text-[11px] text-text-faint mt-1">
+                  <p className="text-xs text-text-faint mt-1">
                     {tx("The amount you usually ask clients to leave. You choose the real amount in each booking.")}
                   </p>
                 </div>
@@ -586,7 +586,7 @@ export default function OnboardingPage() {
 
               <div className="p-4 rounded-2xl bg-surface-raised/60 border border-hairline text-xs text-text-muted space-y-2">
                 <div className="flex items-center gap-2 font-medium text-foreground">
-                  <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                  <ShieldCheck className="w-4 h-4 text-success" />
                   {tx("Already done for you")}
                 </div>
                 <p>• {tx("Your prices include 20% VAT.")}</p>
@@ -632,15 +632,15 @@ export default function OnboardingPage() {
 
               {/* Status Banner */}
               {carsList.length === 0 ? (
-                <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/25 flex items-start gap-3">
-                  <AlertCircle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
-                  <div className="text-xs text-amber-300 leading-relaxed">
+                <div className="p-4 rounded-2xl bg-warning/10 border border-warning/25 flex items-start gap-3">
+                  <AlertCircle className="w-5 h-5 text-warning shrink-0 mt-0.5" />
+                  <div className="text-xs text-warning leading-relaxed">
                     {tx("No car yet. Click “Add car” to add your first one.")}
                   </div>
                 </div>
               ) : (
-                <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-between">
-                  <span className="text-xs font-medium text-emerald-400 flex items-center gap-1.5">
+                <div className="p-3.5 rounded-xl bg-success/10 border border-success/20 flex items-center justify-between">
+                  <span className="text-xs font-medium text-success flex items-center gap-1.5">
                     <CheckCircle2 className="w-4 h-4" />
                     {tx("Cars added")}: {carsList.length}
                   </span>
@@ -651,7 +651,7 @@ export default function OnboardingPage() {
               {showCsvImport && (
                 <div className="p-5 rounded-2xl bg-surface-raised border border-hairline space-y-3">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-xs font-semibold uppercase tracking-wider text-text-muted">
+                    <h3 className="text-xs font-semibold text-text-muted">
                       {tx("One car per line")}
                     </h3>
                     <button
@@ -709,7 +709,7 @@ export default function OnboardingPage() {
 
                   <form onSubmit={handleAddCar} className="grid grid-cols-2 md:grid-cols-4 gap-3">
                     <div>
-                      <label className="text-[11px] text-text-muted block mb-1">{tx("Brand")}</label>
+                      <label className="text-xs text-text-muted block mb-1">{tx("Brand")}</label>
                       <input
                         type="text"
                         required
@@ -721,7 +721,7 @@ export default function OnboardingPage() {
                     </div>
 
                     <div>
-                      <label className="text-[11px] text-text-muted block mb-1">{tx("Model")}</label>
+                      <label className="text-xs text-text-muted block mb-1">{tx("Model")}</label>
                       <input
                         type="text"
                         required
@@ -733,7 +733,7 @@ export default function OnboardingPage() {
                     </div>
 
                     <div>
-                      <label className="text-[11px] text-text-muted block mb-1">{tx("Year")}</label>
+                      <label className="text-xs text-text-muted block mb-1">{tx("Year")}</label>
                       <input
                         type="number"
                         min="2000"
@@ -745,7 +745,7 @@ export default function OnboardingPage() {
                     </div>
 
                     <div>
-                      <label className="text-[11px] text-text-muted block mb-1">
+                      <label className="text-xs text-text-muted block mb-1">
                         {tx("Plate")} <span className="text-danger">*</span>
                       </label>
                       <input
@@ -759,7 +759,7 @@ export default function OnboardingPage() {
                     </div>
 
                     <div>
-                      <label className="text-[11px] text-text-muted block mb-1">
+                      <label className="text-xs text-text-muted block mb-1">
                         {tx("Price per day (MAD)")}
                       </label>
                       <input
@@ -772,7 +772,7 @@ export default function OnboardingPage() {
                     </div>
 
                     <div>
-                      <label className="text-[11px] text-text-muted block mb-1">{tx("Fuel")}</label>
+                      <label className="text-xs text-text-muted block mb-1">{tx("Fuel")}</label>
                       <select
                         value={carFuel}
                         onChange={(e) => setCarFuel(e.target.value)}
@@ -785,7 +785,7 @@ export default function OnboardingPage() {
                     </div>
 
                     <div>
-                      <label className="text-[11px] text-text-muted block mb-1">{tx("Gearbox")}</label>
+                      <label className="text-xs text-text-muted block mb-1">{tx("Gearbox")}</label>
                       <select
                         value={carGearbox}
                         onChange={(e) => setCarGearbox(e.target.value)}
@@ -843,7 +843,7 @@ export default function OnboardingPage() {
                       <span className="text-sm font-semibold text-foreground">
                         {car.pricePerDay} MAD
                       </span>
-                      <span className="text-[11px] text-text-muted block">{tx("per day")}</span>
+                      <span className="text-xs text-text-muted block">{tx("per day")}</span>
                     </div>
                   </div>
                 ))}
@@ -867,7 +867,7 @@ export default function OnboardingPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* Agency Summary */}
                 <div className="p-4 rounded-2xl bg-surface-raised border border-hairline space-y-3">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-text-muted uppercase tracking-wider">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-text-muted ">
                     <Building2 className="w-4 h-4 text-primary" />
                     {tx("Your agency")}
                   </div>
@@ -895,7 +895,7 @@ export default function OnboardingPage() {
 
                 {/* Financial Summary */}
                 <div className="p-4 rounded-2xl bg-surface-raised border border-hairline space-y-3">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-text-muted uppercase tracking-wider">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-text-muted ">
                     <Coins className="w-4 h-4 text-primary" />
                     {tx("Money")}
                   </div>
@@ -922,7 +922,7 @@ export default function OnboardingPage() {
                 {/* Fleet Summary */}
                 <div className="md:col-span-2 p-4 rounded-2xl bg-surface-raised border border-hairline space-y-3">
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-text-muted uppercase tracking-wider">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-text-muted ">
                       <Car className="w-4 h-4 text-primary" />
                       {tx("Your cars")} ({carsList.length})
                     </div>
@@ -955,9 +955,9 @@ export default function OnboardingPage() {
               </div>
 
               {/* Ready Banner */}
-              <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 flex items-center gap-3">
-                <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
-                <div className="text-xs text-emerald-300 leading-relaxed">
+              <div className="p-4 rounded-2xl bg-success/10 border border-success/25 flex items-center gap-3">
+                <CheckCircle2 className="w-5 h-5 text-success shrink-0" />
+                <div className="text-xs text-success leading-relaxed">
                   {tx("Everything is ready. Click “Open my agency” to start.")}
                 </div>
               </div>

@@ -330,7 +330,7 @@ export default function GuardianVault() {
         <div className="space-y-6">
            <div className="document relative aspect-[3/4] rounded-2xl flex items-center justify-center">
               <FileText className="w-16 h-16 opacity-10" />
-              <p className="absolute text-xs font-medium tracking-wide opacity-50">
+              <p className="absolute text-xs font-medium opacity-50">
                 {selectedDoc?.fileUrl ? 'Document preview' : 'No file attached'}
               </p>
            </div>
