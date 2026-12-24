@@ -8,7 +8,7 @@ const PLAN_CATALOG = [
     key: 'BETA',
     name: 'Beta Access',
     description:
-      'Full access during the Fider beta — every feature unlocked, no limits, free.',
+      'Full access during the CarHub beta — every feature unlocked, no limits, free.',
     priceMonthly: 0,
     maxCars: null,
     maxStaff: null,

@@ -14,7 +14,7 @@ Current production deployment evidence:
 - deployed source commit before this documentation-only refresh: `ecc257c7e4991e063c007d3bb90b2eb5e2b2bf2d`
 - deployment state: **READY**
 - `GET /api/health` → **200 OK**
-- service response identifies `fider-api`
+- service response identifies `carhub-api`
 - fresh cold start completed successfully
 - fresh one-hour Vercel error-group check reported no runtime errors
 - fresh 30-minute `error`/`fatal` log check reported no matching logs

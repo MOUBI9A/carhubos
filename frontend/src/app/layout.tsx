@@ -9,7 +9,7 @@ import { CommandPalette } from "@/components/CommandPalette";
 import { QueryProvider } from "@/lib/QueryProvider";
 import { dirForLocale, type Locale } from "@/i18n/config";
 
-// ── Fider Lux type system (Phase 12) ──────────────────────────────────────────
+// ── CarHub Lux type system (Phase 12) ──────────────────────────────────────────
 // Fraunces = warm editorial serif for marketing display only.
 // Hanken Grotesk = humanist grotesque for all UI/body (replaces cold Inter).
 // IBM Plex Mono = tabular figures for money (MAD), plates, CIN/contract IDs.

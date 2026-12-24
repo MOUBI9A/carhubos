@@ -81,7 +81,7 @@ async function main() {
         status: 'ACTIVE', // free during beta — operate immediately, no dunning
         trialEndsAt,
         currentPeriodStart: now,
-        note: 'Auto-provisioned on the Fider beta plan.',
+        note: 'Auto-provisioned on the CarHub beta plan.',
       },
     });
     await prisma.agency.update({

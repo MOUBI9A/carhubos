@@ -262,7 +262,7 @@ export class OnboardingService {
 
     return {
       success: true,
-      message: 'Onboarding complete! Welcome to Fider OS.',
+      message: 'Onboarding complete! Welcome to CarHub.',
       agency: updated,
       ...session,
     };

@@ -28,7 +28,7 @@ export class PublicService {
       if (process.env.NODE_ENV === 'production') {
         throw new Error('JWT_SECRET must be configured for estimate token signing');
       }
-      return 'fider-estimate-approval-dev-secret-key-32b';
+      return 'carhub-estimate-approval-dev-secret-key-32b';
     }
     return key;
   }

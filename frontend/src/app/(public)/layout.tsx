@@ -3,9 +3,9 @@
 import React from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { Car } from 'lucide-react';
 import PublicNav from './_components/PublicNav';
 import { LocaleSwitcher } from '@/components/LocaleSwitcher';
+import { BrandMark } from '@/components/BrandMark';
 
 export default function PublicLayout({
   children,
@@ -31,7 +31,7 @@ export default function PublicLayout({
             <div className="sm:col-span-2">
                <Link href="/landing" className="flex items-center gap-2 mb-6">
                 <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-raised border border-hairline">
-                  <Car className="h-4 w-4 text-metal" strokeWidth={1.75} />
+                  <BrandMark className="h-6 w-6 text-metal" />
                 </div>
                 <span className="font-display text-lg text-foreground">{tc('brand')}</span>
               </Link>

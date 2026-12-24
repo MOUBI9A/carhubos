@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/Button';
 import { LocaleSwitcher } from '@/components/LocaleSwitcher';
-import { Car, Menu, X } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
+import { BrandMark } from '@/components/BrandMark';
 
 export default function PublicNav() {
   const [open, setOpen] = useState(false);
@@ -25,7 +26,7 @@ export default function PublicNav() {
       <div className="mx-auto max-w-6xl px-6 h-20 flex items-center justify-between">
         <Link href="/landing" onClick={close} className="flex items-center gap-2.5">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-surface-raised border border-hairline">
-            <Car className="h-5 w-5 text-metal" strokeWidth={1.75} />
+            <BrandMark className="h-7 w-7 text-metal" />
           </div>
           <span className="font-display text-lg text-foreground">{tc('brand')}</span>
         </Link>

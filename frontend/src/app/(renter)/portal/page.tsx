@@ -590,7 +590,7 @@ export default function RenterPortal() {
           <div className="space-y-6 flex flex-col items-center">
             <div className="document w-full p-8 rounded-[2rem] flex flex-col items-center gap-4 text-center">
               <div className="flex items-center justify-between w-full">
-                <span className="text-[10px] font-semibold uppercase tracking-wide opacity-50">{t('fiderTrustVault')}</span>
+                <span className="text-[10px] font-semibold uppercase tracking-wide opacity-50">{t('brandTrustVault')}</span>
                 <TrustSeal size={32} label={t('identityVerified')} />
               </div>
               <QrCode className="w-16 h-16" strokeWidth={1.5} />

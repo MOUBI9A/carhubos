@@ -123,7 +123,7 @@ export default function AgentScannerScreen() {
                   <View style={[styles.corner, styles.cornerBR]} />
                 </View>
                 <Text style={styles.scanInstruction}>
-                  Cadrez le QR code du locataire (Profil Fider ou Réservation)
+                  Cadrez le QR code du locataire (Profil CarHub ou Réservation)
                 </Text>
               </View>
             </CameraView>
@@ -222,7 +222,7 @@ export default function AgentScannerScreen() {
 
             <TextInput
               style={styles.modalInput}
-              placeholder="Ex: FIDER-784920"
+              placeholder="Ex: CARHUB-784920"
               placeholderTextColor={Colors.textMuted}
               value={manualCode}
               onChangeText={setManualCode}

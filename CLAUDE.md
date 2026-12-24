@@ -1,5 +1,8 @@
 # CLAUDE.md — Fider
 
+> **Name (decided by the owner, 24 Dec 2026): the public name is CarHub.** It replaces "Fider" on the site, in emails, PDFs and the phone app.
+> Older notes may still say Fider: do not bring that name back.
+
 Multi-tenant SaaS ERP for car-rental agencies, localized for **Morocco** (currency **MAD**, **20% VAT**).
 **Public brand = "Fider"** (tagline *"the trust layer for mobility"*) — rebranded from "Infinity"/"CarHub" across the frontend (nav, footer, login, `/signup`, metadata). The repo dir is still `carhubos`; internal-only CSS class names (`.btn-infinity`) are unchanged.
 Being taken from demo → market-ready. **Execution source of truth:** [AGENTS.md](AGENTS.md) → [master plan](docs/operations/PLATFORM_READINESS_MASTER_PLAN_20261117.md) → [execution board](docs/progress/EXECUTION_BOARD.md) → [.agents/state/CURRENT.md](.agents/state/CURRENT.md). This file documents technical conventions and architecture; its historical phase narrative must not be used to select new work when it disagrees with the execution board. [docs/AUDIT_BACKLOG.md](docs/AUDIT_BACKLOG.md), [docs/DESIGN_VISION.md](docs/DESIGN_VISION.md), and `PROGRESS.md` remain supporting context. Older docs (`docs/README.md`, `docs/PRODUCTION_READINESS_REPORT.md`, the dossiers) may be stale.

@@ -151,7 +151,7 @@ export default function AccountDeletionPage() {
                 Vous n'êtes pas connecté ?
               </h3>
               <p className="text-sm text-text-muted leading-relaxed">
-                Pour supprimer votre compte en direct, vous pouvez <Link href="/login" className="text-primary underline">vous connecter</Link> puis revenir sur cette page ou utiliser l'application mobile Fider (<em>Paramètres &gt; Supprimer mon compte</em>).
+                Pour supprimer votre compte en direct, vous pouvez <Link href="/login" className="text-primary underline">vous connecter</Link> puis revenir sur cette page ou utiliser l'application mobile CarHub (<em>Paramètres &gt; Supprimer mon compte</em>).
               </p>
               <p className="text-sm text-text-muted leading-relaxed">
                 Si vous n'avez plus accès à vos identifiants, vous pouvez également transmettre une demande manuelle de suppression par email à <a href="mailto:privacy@carhub.codes" className="text-primary underline">privacy@carhub.codes</a> en précisant l'adresse email associée à votre compte. Notre équipe traitera votre demande sous 48 heures ouvrées.

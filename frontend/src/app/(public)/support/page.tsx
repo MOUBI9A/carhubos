@@ -21,7 +21,7 @@ export default function SupportPage() {
           <span>SUPPORT CLIENT & ASSISTANCE TECHNIQUE</span>
         </div>
         <h1 className="font-display text-3xl md:text-5xl text-foreground mb-4">
-          Centre d'Assistance Fider
+          Centre d'Assistance CarHub
         </h1>
         <p className="text-text-muted text-sm font-mono">
           Assistance opérationnelle pour agences et conducteurs au Maroc

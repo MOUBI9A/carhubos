@@ -329,11 +329,11 @@ export class PaymentsService {
       throw new NotFoundException('Subscription not found for this agency.');
     }
 
-    // Sequential-ish human invoice number: FIDER-<year>-<seq> — same scheme
+    // Sequential-ish human invoice number: CARHUB-<year>-<seq> — same scheme
     // as SaasAdminService.issueInvoice's manual invoices.
     const year = new Date().getFullYear();
     const count = await tx.platformInvoice.count();
-    const number = `FIDER-${year}-${String(count + 1).padStart(4, '0')}`;
+    const number = `CARHUB-${year}-${String(count + 1).padStart(4, '0')}`;
     const periodStart = new Date();
     const periodEnd = new Date(periodStart);
     periodEnd.setMonth(periodEnd.getMonth() + 1);

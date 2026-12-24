@@ -562,7 +562,7 @@ export class WorkOrdersService {
   </div>
 
   <footer>
-    Fider / CarHub OS · Système d'Exploitation Automobile & Gestion d'Atelier · Document généré le ${new Date().toLocaleString('fr-FR')} · ID: ${order.id}
+    CarHub · Système d'Exploitation Automobile & Gestion d'Atelier · Document généré le ${new Date().toLocaleString('fr-FR')} · ID: ${order.id}
   </footer>
 </body>
 </html>`;

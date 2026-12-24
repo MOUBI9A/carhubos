@@ -121,7 +121,7 @@ export default function SignupPage() {
         </form>
 
         <p className="text-center mt-8 text-text-faint text-xs">
-          {t('alreadyOnFider')}{' '}
+          {t('alreadyOnBrand')}{' '}
           <Link href="/login" className="text-primary font-semibold hover:underline">{t('signIn')}</Link>
         </p>
         </motion.div>

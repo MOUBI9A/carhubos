@@ -43,7 +43,7 @@ export default function SolutionsSection() {
             {tx('Now you can know.')}
           </h2>
           <p className="text-lg leading-relaxed text-text-muted">
-            {tx('Today an agency gives a car to a stranger and hopes. With Fider, agencies help each other: a client who damages cars or does not pay is known before the next rental.')}
+            {tx('Today an agency gives a car to a stranger and hopes. With CarHub, agencies help each other: a client who damages cars or does not pay is known before the next rental.')}
           </p>
         </div>
 

@@ -275,7 +275,7 @@ export default function OwnerDashboard() {
           <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-foreground">{t('commandCenter')}</h1>
           <p className="mt-1.5 flex items-center gap-2 eyebrow">
             <span className={cn("w-1.5 h-1.5 rounded-full", healthColor)} />
-            {user?.agencyName || 'Fider'} · {data.guardianBlocks.length === 0 ? tx('All car papers are valid') : `${data.guardianBlocks.length} ${tx('to renew')}`}
+            {user?.agencyName || 'CarHub'} · {data.guardianBlocks.length === 0 ? tx('All car papers are valid') : `${data.guardianBlocks.length} ${tx('to renew')}`}
           </p>
         </div>
         <div className="flex gap-3">

@@ -266,13 +266,13 @@ export default function TrustConsole() {
         })}
       </div>
 
-      {/* FIDER switch */}
+      {/* CARHUB switch */}
       <div className="relative flex items-center justify-between rounded-xl bg-surface-raised border border-hairline px-4 py-2.5 mb-4">
-        <span className="eyebrow">{tx('With Fider')}</span>
+        <span className="eyebrow">{tx('With CarHub')}</span>
         <button
           role="switch"
           aria-checked={networkOn}
-          aria-label="Toggle the Fider trust network"
+          aria-label="Toggle the CarHub trust network"
           onClick={() => {
             setAutoplay(false);
             setNetworkOn((v) => !v);
@@ -342,7 +342,7 @@ function BlindCard() {
       <p className="text-base font-semibold text-text-muted blur-[1px] select-none">{tx('New client')}</p>
       <p className="eyebrow text-text-faint mt-1">{tx('Nothing is known')}</p>
       <p className="text-xs text-text-muted mt-4 max-w-xs leading-relaxed">
-        {tx('Without Fider, all clients look the same. You would give the keys to all four.')}
+        {tx('Without CarHub, all clients look the same. You would give the keys to all four.')}
       </p>
     </div>
   );

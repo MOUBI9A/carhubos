@@ -79,7 +79,7 @@ export class SaasAdminService {
                 now.getTime() + TRIAL_DAYS * 24 * 60 * 60 * 1000,
               ),
               currentPeriodStart: now,
-              note: 'Founder-provisioned (Fider beta).',
+              note: 'Founder-provisioned (CarHub beta).',
             },
           });
         }
@@ -328,10 +328,10 @@ export class SaasAdminService {
       select: { id: true },
     });
 
-    // Sequential-ish human invoice number: FIDER-<year>-<seq>.
+    // Sequential-ish human invoice number: CARHUB-<year>-<seq>.
     const year = new Date().getFullYear();
     const count = await this.prisma.platformInvoice.count();
-    const number = `FIDER-${year}-${String(count + 1).padStart(4, '0')}`;
+    const number = `CARHUB-${year}-${String(count + 1).padStart(4, '0')}`;
 
     const invoice = await this.prisma.platformInvoice.create({
       data: {

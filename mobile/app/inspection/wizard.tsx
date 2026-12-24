@@ -161,7 +161,7 @@ export default function InspectionWizardScreen() {
       if (result.success) {
         Alert.alert(
           'État des Lieux Certifié',
-          'Le constat contradictoire a été certifié, horodaté et enregistré avec succès dans le système Fider.',
+          'Le constat contradictoire a été certifié, horodaté et enregistré avec succès dans le système CarHub.',
           [{ text: 'Continuer', onPress: () => router.back() }]
         );
       } else {

@@ -51,7 +51,7 @@ function scopeLabel(type: string): string {
 }
 
 function storageKey(customerId: string): string {
-  return `fider:vault-consent-renter:${customerId}`;
+  return `carhub:vault-consent-renter:${customerId}`;
 }
 
 /**
@@ -259,7 +259,7 @@ export function VaultAccessPanel({
       <div className="flex items-start gap-2.5 p-3 mb-4 rounded-xl bg-warning/10 border border-warning/20">
         <AlertTriangle className="w-4 h-4 text-warning shrink-0 mt-0.5" />
         <p className="text-[11px] text-warning leading-relaxed">
-          Fider cannot verify a Trust Vault code belongs to this client — confirm the renter's identity matches{' '}
+          CarHub cannot verify a Trust Vault code belongs to this client — confirm the renter's identity matches{' '}
           <strong className="font-semibold">{customerName}</strong> ({customerIdentity}) in person before relying on
           any documents shown below.
         </p>

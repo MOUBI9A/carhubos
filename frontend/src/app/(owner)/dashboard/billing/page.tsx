@@ -65,7 +65,7 @@ export default function BillingPage() {
             {t('billing')}
           </h1>
           <p className="mt-1.5 text-sm text-text-muted">
-            Your Fider subscription, usage &amp; invoices
+            Your CarHub subscription, usage &amp; invoices
           </p>
         </div>
       </header>
@@ -104,7 +104,7 @@ function BillingBody({ data }: { data: BillingSnapshot }) {
         <div className="flex items-start gap-3">
           <Sparkles className="w-5 h-5 text-info shrink-0 mt-0.5" />
           <p className="text-sm text-text-muted leading-relaxed">
-            You&apos;re on the <span className="font-semibold text-foreground">Fider beta</span> — every plan is
+            You&apos;re on the <span className="font-semibold text-foreground">CarHub beta</span> — every plan is
             free while we build. Your plan limits and features below are already live; billing starts
             when the beta ends. To change your plan, just reach out.
           </p>

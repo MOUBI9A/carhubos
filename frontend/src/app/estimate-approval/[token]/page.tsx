@@ -407,7 +407,7 @@ export default function EstimateApprovalPage() {
 
         {/* Footer */}
         <div className="text-center text-[11px] text-zinc-600 pt-4">
-          <p>Fider · Logiciel de location et d’atelier</p>
+          <p>CarHub · Logiciel de location et d’atelier</p>
           <p className="mt-1">Connexion sécurisée</p>
         </div>
 

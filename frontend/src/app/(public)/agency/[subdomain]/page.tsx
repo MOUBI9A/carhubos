@@ -102,7 +102,7 @@ export default function AgencyPublicPage() {
             <p className="flex items-center gap-2 text-text-muted text-sm"><MapPin className="w-4 h-4 text-text-faint" strokeWidth={1.5} />{agency.city || 'Morocco'}</p>
           </div>
           <div className="flex items-center gap-4">
-            <div className="text-end hidden md:block"><p className="eyebrow mb-1">{t('poweredBy')}</p><p className="font-display text-lg text-foreground">Fider</p></div>
+            <div className="text-end hidden md:block"><p className="eyebrow mb-1">{t('poweredBy')}</p><p className="font-display text-lg text-foreground">CarHub</p></div>
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-surface-raised border border-hairline"><ShieldCheck className="w-6 h-6 text-text-muted" strokeWidth={1.5} /></div>
           </div>
         </div>
@@ -121,7 +121,7 @@ export default function AgencyPublicPage() {
           {fleet.map((car) => (
             <Card key={car.id} padding="none" className="group h-full overflow-hidden">
               <div className="p-6 md:p-8">
-                <CarPhoto src={car.imageUrl} alt={`${car.brand} ${car.model}`} plate={car.fuelType || 'FIDER'} price={money(car.pricePerDay)} rounded="rounded-2xl" className="mb-6 transition-transform duration-700 group-hover:scale-[1.01]" />
+                <CarPhoto src={car.imageUrl} alt={`${car.brand} ${car.model}`} plate={car.fuelType || 'CARHUB'} price={money(car.pricePerDay)} rounded="rounded-2xl" className="mb-6 transition-transform duration-700 group-hover:scale-[1.01]" />
                 <div className="flex justify-between items-start gap-4 mb-6">
                   <div><p className="eyebrow mb-2">{car.fuelType || '—'}</p><h3 className="text-2xl font-semibold text-foreground leading-tight">{car.brand} {car.model}</h3></div>
                   <Badge variant="secondary" className="shrink-0">{car.year}</Badge>

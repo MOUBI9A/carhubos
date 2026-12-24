@@ -26,7 +26,7 @@ export default function PrivacyPolicyPage() {
           Politique de Confidentialité
         </h1>
         <p className="text-text-muted text-sm font-mono">
-          Dernière mise à jour : {lastUpdated} · Fider Technologies SARL
+          Dernière mise à jour : {lastUpdated} · CarHub
         </p>
       </div>
 
@@ -36,10 +36,10 @@ export default function PrivacyPolicyPage() {
             <span className="text-primary font-mono text-lg">01.</span> Introduction et Portée
           </h2>
           <p className="text-text-muted">
-            La présente Politique de Confidentialité régit la collecte, le traitement et la conservation des données à caractère personnel effectuées par la plateforme <strong>Fider</strong> (ci-après « la Plateforme », « l'Application »), exploitée par CarHub OS / Fider Mobility, accessible sur <code>https://www.carhub.codes</code> et via ses applications mobiles natives iOS et Android.
+            La présente Politique de Confidentialité régit la collecte, le traitement et la conservation des données à caractère personnel effectuées par la plateforme <strong>CarHub</strong> (ci-après « la Plateforme », « l'Application »), accessible sur <code>https://www.carhub.codes</code> et via ses applications mobiles natives iOS et Android.
           </p>
           <p className="text-text-muted">
-            Fider s'engage formellement à respecter la législation marocaine en vigueur, notamment la <strong>Loi n° 09-08</strong> relative à la protection des personnes physiques à l'égard du traitement des données à caractère personnel, ainsi que les directives de la Commission Nationale de contrôle de la protection des Données à caractère Personnel (<strong>CNDP</strong>).
+            CarHub s'engage formellement à respecter la législation marocaine en vigueur, notamment la <strong>Loi n° 09-08</strong> relative à la protection des personnes physiques à l'égard du traitement des données à caractère personnel, ainsi que les directives de la Commission Nationale de contrôle de la protection des Données à caractère Personnel (<strong>CNDP</strong>).
           </p>
         </section>
 
@@ -119,7 +119,7 @@ export default function PrivacyPolicyPage() {
             Vous pouvez à tout moment demander la <strong>suppression intégrale de votre compte et de vos données personnelles</strong> :
           </p>
           <ul className="list-disc ps-6 space-y-2 text-text-muted">
-            <li>Directement depuis l'application mobile Fider via l'onglet <em>Paramètres &gt; Supprimer mon compte</em>.</li>
+            <li>Directement depuis l'application mobile CarHub via l'onglet <em>Paramètres &gt; Supprimer mon compte</em>.</li>
             <li>En ligne sur notre portail dédié : <Link href="/account-deletion" className="text-primary underline">https://www.carhub.codes/account-deletion</Link>.</li>
             <li>Par courrier électronique à notre Délégué à la Protection des Données : <a href="mailto:privacy@carhub.codes" className="text-primary underline">privacy@carhub.codes</a>.</li>
           </ul>
@@ -131,7 +131,7 @@ export default function PrivacyPolicyPage() {
           </h2>
           <p className="text-text-muted">
             Pour toute question concernant cette politique ou pour exercer vos droits :<br />
-            <strong>Fider Technologies — DPO</strong><br />
+            <strong>CarHub — Protection des données</strong><br />
             Boulevard de la Corniche, Anfa, Casablanca, Maroc<br />
             Email : <a href="mailto:privacy@carhub.codes" className="text-primary">privacy@carhub.codes</a> · Support : <a href="mailto:support@carhub.codes" className="text-primary">support@carhub.codes</a>
           </p>

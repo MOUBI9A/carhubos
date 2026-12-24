@@ -26,7 +26,7 @@ export default function TermsOfServicePage() {
           Conditions Générales d'Utilisation
         </h1>
         <p className="text-text-muted text-sm font-mono">
-          Dernière mise à jour : {lastUpdated} · Fider ERP / CarHub OS
+          Dernière mise à jour : {lastUpdated} · CarHub
         </p>
       </div>
 
@@ -36,10 +36,10 @@ export default function TermsOfServicePage() {
             <span className="text-primary font-mono text-lg">01.</span> Objet du Service
           </h2>
           <p className="text-text-muted">
-            La plateforme <strong>Fider</strong> fournit aux agences de location de véhicules au Maroc une solution SaaS de gestion de flotte, de suivi des contrats, de réalisation des états des lieux contradictoires et de sécurisation des dossiers locataires.
+            La plateforme <strong>CarHub</strong> fournit aux agences de location de véhicules au Maroc une solution SaaS de gestion de flotte, de suivi des contrats, de réalisation des états des lieux contradictoires et de sécurisation des dossiers locataires.
           </p>
           <p className="text-text-muted">
-            L'utilisation du service web et de l'application mobile Fider implique l'acceptation pleine et entière des présentes Conditions Générales d'Utilisation.
+            L'utilisation du service web et de l'application mobile CarHub implique l'acceptation pleine et entière des présentes Conditions Générales d'Utilisation.
           </p>
         </section>
 
@@ -59,7 +59,7 @@ export default function TermsOfServicePage() {
             <span className="text-primary font-mono text-lg">03.</span> États des Lieux & Force Probante
           </h2>
           <p className="text-text-muted">
-            Les états des lieux de départ et de retour réalisés sur l'application mobile Fider comportent un horodatage cryptographique certifié, un relevé kilométrique contradictoire et des photographies géolocalisées avec signature électronique des parties.
+            Les états des lieux de départ et de retour réalisés sur l'application mobile CarHub comportent un horodatage cryptographique certifié, un relevé kilométrique contradictoire et des photographies géolocalisées avec signature électronique des parties.
           </p>
           <div className="p-4 rounded-xl bg-surface border border-hairline flex gap-3">
             <CheckCircle2 className="w-5 h-5 text-success shrink-0 mt-0.5" />
@@ -74,12 +74,12 @@ export default function TermsOfServicePage() {
             <span className="text-primary font-mono text-lg">04.</span> Responsabilité & Disponibilité
           </h2>
           <p className="text-text-muted">
-            Fider s'efforce d'assurer une disponibilité du service 24h/24 et 7j/7 avec un engagement de service de 99.8%. Des opérations de maintenance programmées peuvent occasionner de brèves interruptions, notifiées à l'avance.
+            CarHub s'efforce d'assurer une disponibilité du service 24h/24 et 7j/7 avec un engagement de service de 99.8%. Des opérations de maintenance programmées peuvent occasionner de brèves interruptions, notifiées à l'avance.
           </p>
           <div className="p-4 rounded-xl bg-surface border border-hairline flex gap-3">
             <AlertTriangle className="w-5 h-5 text-warning shrink-0 mt-0.5" />
             <p className="text-xs text-text-muted">
-              Fider n'est pas partie prenante aux contrats de location conclus entre les agences partenaires et leurs clients finaux et décline toute responsabilité quant aux manquements contractuels des conducteurs ou des loueurs.
+              CarHub n'est pas partie prenante aux contrats de location conclus entre les agences partenaires et leurs clients finaux et décline toute responsabilité quant aux manquements contractuels des conducteurs ou des loueurs.
             </p>
           </div>
         </section>

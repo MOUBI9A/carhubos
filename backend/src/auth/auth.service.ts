@@ -84,7 +84,7 @@ export class AuthService {
                 now.getTime() + TRIAL_DAYS * 24 * 60 * 60 * 1000,
               ),
               currentPeriodStart: now,
-              note: 'Auto-provisioned on signup (Fider beta).',
+              note: 'Auto-provisioned on signup (CarHub beta).',
             },
           });
         }
@@ -587,7 +587,7 @@ export class AuthService {
 
       // 6. Scrub personal PII from User record while preserving relational integrity
       // for forensic/accounting records
-      const scrubbedEmail = `deleted_${user.id}_${Date.now()}@anonymized.fider`;
+      const scrubbedEmail = `deleted_${user.id}_${Date.now()}@anonymized.carhub`;
       const randomizedPassword = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10);
 
       await tx.user.update({

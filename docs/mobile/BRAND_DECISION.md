@@ -1,5 +1,8 @@
 # Fider — Canonical Branding & Mobile Identity Decision
 
+> **Name (decided by the owner, 24 Dec 2026): the public name is CarHub.** It replaces "Fider" on the site, in emails, PDFs and the phone app.
+> Older notes may still say Fider: do not bring that name back.
+
 **Document:** `docs/mobile/BRAND_DECISION.md`  
 **Status:** Approved Architectural Standard  
 **Date:** October 2026  

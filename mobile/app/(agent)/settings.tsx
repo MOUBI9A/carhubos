@@ -216,9 +216,9 @@ export default function AgentSettingsScreen() {
 
         {/* App Version Footer */}
         <View style={styles.versionFooter}>
-          <Text style={styles.versionText}>Fider Mobile v1.0.0 (Build 1)</Text>
+          <Text style={styles.versionText}>CarHub Mobile v1.0.0 (Build 1)</Text>
           <Text style={styles.copyrightText}>
-            Plateforme certifiée Fider OS · Tous droits réservés
+            Plateforme certifiée CarHub · Tous droits réservés
           </Text>
         </View>
       </ScrollView>

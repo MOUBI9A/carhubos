@@ -23,7 +23,7 @@ export class CheckoutController {
   constructor(private readonly checkout: CheckoutService) {}
 
   /**
-   * Agency owner starts an online checkout to upgrade their Fider plan →
+   * Agency owner starts an online checkout to upgrade their CarHub plan →
    * returns the hosted redirect URL. Gated on billing.manage (OWNER-only).
    * MUST stay registered before `checkout/:invoiceId` below — Nest/Express
    * matches routes in declaration order, and `:invoiceId` would otherwise

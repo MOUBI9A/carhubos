@@ -47,7 +47,7 @@ async function mockCustomerApi(page: Page) {
 
 async function clearVaultLocalStorage(page: Page) {
   await page.addInitScript((customerId) => {
-    window.localStorage.removeItem(`fider:vault-consent-renter:${customerId}`);
+    window.localStorage.removeItem(`carhub:vault-consent-renter:${customerId}`);
   }, CUSTOMER_ID);
 }
 
@@ -117,7 +117,7 @@ test.describe('Customer detail — Digital vault access panel', () => {
 
     await page.addInitScript(
       ({ customerId, renterUserId }) => {
-        window.localStorage.setItem(`fider:vault-consent-renter:${customerId}`, renterUserId);
+        window.localStorage.setItem(`carhub:vault-consent-renter:${customerId}`, renterUserId);
       },
       { customerId: CUSTOMER_ID, renterUserId: RENTER_USER_ID },
     );
@@ -176,7 +176,7 @@ test.describe('Customer detail — Digital vault access panel', () => {
     await mockCustomerApi(page);
     await page.addInitScript(
       ({ customerId, renterUserId }) => {
-        window.localStorage.setItem(`fider:vault-consent-renter:${customerId}`, renterUserId);
+        window.localStorage.setItem(`carhub:vault-consent-renter:${customerId}`, renterUserId);
       },
       { customerId: CUSTOMER_ID, renterUserId: RENTER_USER_ID },
     );
@@ -191,7 +191,7 @@ test.describe('Customer detail — Digital vault access panel', () => {
     await expect(page.getByPlaceholder('Scan or paste the code')).toBeVisible();
 
     const stored = await page.evaluate(
-      (customerId) => window.localStorage.getItem(`fider:vault-consent-renter:${customerId}`),
+      (customerId) => window.localStorage.getItem(`carhub:vault-consent-renter:${customerId}`),
       CUSTOMER_ID,
     );
     expect(stored).toBeNull();

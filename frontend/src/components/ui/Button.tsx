@@ -8,7 +8,7 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 /**
- * Fider Lux button (Phase 12). API unchanged; only styling.
+ * CarHub Lux button (Phase 12). API unchanged; only styling.
  * - primary = cream fill + graphite text (the everyday workhorse, so violet
  *   stays rare — violet only appears as the focus ring / active tab).
  * - premium = brass gradient, reserved for a few trust/upgrade moments.

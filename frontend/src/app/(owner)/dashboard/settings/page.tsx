@@ -178,12 +178,12 @@ export default function OwnerSettings() {
 
             <div className="space-y-1.5">
               <p className={labelCls}>{t('subdomain')}</p>
-              <div className="flex group">
-                <div className="flex-1 bg-surface border border-hairline rounded-s-xl px-4 py-3 text-sm font-medium text-text-muted truncate">
-                  {agency?.subdomain || agency?.name.toLowerCase().replace(/\s+/g, '-') || 'my-agency'}
+              <div className="flex">
+                <div className="bg-surface-raised border border-e-0 border-hairline rounded-s-xl px-4 flex items-center text-xs font-medium text-text-faint shrink-0" dir="ltr">
+                  carhub.codes/agency/
                 </div>
-                <div className="bg-surface-raised border border-s-0 border-hairline rounded-e-xl px-4 flex items-center text-xs font-medium text-text-faint shrink-0">
-                  .fider.app
+                <div className="flex-1 bg-surface border border-hairline rounded-e-xl px-4 py-3 text-sm font-medium text-text-muted truncate" dir="ltr">
+                  {agency?.subdomain || '—'}
                 </div>
               </div>
             </div>

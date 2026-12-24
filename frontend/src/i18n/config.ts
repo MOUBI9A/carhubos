@@ -1,5 +1,5 @@
 /**
- * Fider i18n config — Phase 7.
+ * CarHub i18n config — Phase 7.
  * FR is the product default (Morocco). AR is RTL. EN is the third locale.
  * Locale is cookie-based (no URL prefix) so existing routes stay stable.
  */

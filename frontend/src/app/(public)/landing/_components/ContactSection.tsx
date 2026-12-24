@@ -53,14 +53,14 @@ export default function ContactSection({
 
   const quickWhatsappHref = hasWhatsapp
     ? `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(
-        "Hi! I run a car rental agency and I'd like to book a demo / early access on Fider.",
+        "Hi! I run a car rental agency and I'd like to book a demo / early access on CarHub.",
       )}`
     : undefined;
 
   const quickEmailHref = `mailto:${email}?subject=${encodeURIComponent(
-    "Demo request — Fider",
+    "Demo request — CarHub",
   )}&body=${encodeURIComponent(
-    "Hi Fider team,\n\nI'd like to book a demo / early access for my car rental agency.\n\nAgency name:\nCity:\nFleet size:\n\nThanks!",
+    "Hi CarHub team,\n\nI'd like to book a demo / early access for my car rental agency.\n\nAgency name:\nCity:\nFleet size:\n\nThanks!",
   )}`;
 
   function updateField<K extends keyof ContactFormState>(key: K, value: ContactFormState[K]) {
@@ -71,7 +71,7 @@ export default function ContactSection({
     event.preventDefault();
 
     const body = [
-      `New Fider inquiry${form.agencyName ? ` — ${form.agencyName}` : ""}`,
+      `New CarHub inquiry${form.agencyName ? ` — ${form.agencyName}` : ""}`,
       "",
       `Name: ${form.name}`,
       form.agencyName ? `Agency: ${form.agencyName}` : null,
