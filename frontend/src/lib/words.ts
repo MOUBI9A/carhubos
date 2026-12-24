@@ -57,6 +57,8 @@ export const RULE_WHEN: Record<string, string> = {
   RETURN_OVERDUE_2H: 'a car is late',
   RETURN_OVERDUE_1H: 'a car is late',
   DOCUMENT_EXPIRED: 'a paper is out of date',
+  DOCUMENT_EXPIRING_14D: 'a paper ends in 14 days, and again in 3 days',
+  RETURN_IN_2D: 'a client brings the car back in 2 days',
 };
 
 export const RULE_THEN: Record<string, string> = {
@@ -64,6 +66,8 @@ export const RULE_THEN: Record<string, string> = {
   NOTIFY_OWNER: 'tell the owner (bell)',
   HARD_LOCK_ASSET: 'stop new bookings for this car',
   CREATE_URGENT_TASK: 'add an urgent task for the team',
+  EMAIL_OWNER: 'email the owner, with a button to the website that renews it',
+  EMAIL_CLIENT: 'email the client a reminder',
 };
 
 /** What happened, for the activity history. */
@@ -71,6 +75,8 @@ export const EVENT: Record<string, string> = {
   CREATE_BOOKING: 'New booking',
   UPDATE_BOOKING_STATUS: 'Booking changed',
   LATE_FEE_CHARGE: 'Late fee added',
+  EXTEND_BOOKING: 'More days given',
+  REFUSE_EXTENSION: 'More days refused',
   CREATE_CAR: 'Car added',
   UPDATE_CAR: 'Car changed',
   DELETE_CAR: 'Car deleted',

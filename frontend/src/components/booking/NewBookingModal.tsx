@@ -12,6 +12,8 @@ import { useCustomerRisk } from '@/app/(owner)/dashboard/useCustomerRisk';
 import { RiskAssessmentPanel } from '@/app/(owner)/dashboard/components/RiskAssessmentPanel';
 import type { FleetCar } from '@/app/(owner)/dashboard/fleet/types';
 import type { Booking, BookingCustomer } from '@/app/(owner)/dashboard/bookings/types';
+import { LockNotice } from '@/components/LockNotice';
+import { useCarLock } from '@/lib/useCarLock';
 import { useTx, type Tx } from '@/i18n/tx';
 import api from '@/lib/api';
 import { cn } from '@/lib/utils';
@@ -23,6 +25,8 @@ const field =
 /** The server answers in technical English; say it in the reader's words. */
 export function bookingErrorText(message: unknown, tx: Tx): string {
   const text = Array.isArray(message) ? message.join(' ') : String(message ?? '');
+  if (/right now/i.test(text)) return tx('A colleague is booking this car right now. Choose another car, or wait.');
+  if (/already booked for these dates\.$/i.test(text)) return tx('Someone just booked this car on these days. Choose another car.');
   if (/already booked/i.test(text)) return tx('This car is already booked on these days. The client is now on the waiting list.');
   if (/Vehicle Hard-Locked/i.test(text)) return tx('A paper of this car has expired. Renew it first.');
   if (/Renter Hard-Locked/i.test(text)) return tx('This client is on the blacklist. A reason is needed to continue.');
@@ -143,10 +147,13 @@ export function NewBookingModal({
     if (carId && busy && !isCarFree(carId, start, end, busy)) setCarId('');
   }, [carId, busy, start, end]);
 
+  // The chosen car is yours until you save or leave.
+  const lock = useCarLock('booking', isOpen && carId ? carId : null);
+
   const car = cars?.find((c) => c.id === carId);
   const total = car ? car.pricePerDay * days : 0;
   const blocked = !!risk.data?.blocked;
-  const ready = !!customerId && datesOk && !!car && (!blocked || !!reason.trim());
+  const ready = !!customerId && datesOk && !!car && !lock.by && (!blocked || !!reason.trim());
 
   const addClient = useCallback(async () => {
     const values = Object.fromEntries(Object.entries(person).map(([k, v]) => [k, v.trim()])) as typeof person;
@@ -305,7 +312,7 @@ export function NewBookingModal({
           </div>
         </Step>
 
-        <Step n={3} title={tx('Which car?')} done={!!car}>
+        <Step n={3} title={tx('Which car?')} done={!!car && !lock.by}>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-text-muted">
               {offers ? `${offers.length} ${tx(offers.length === 1 ? 'car is free on these days' : 'cars are free on these days')}` : tx('Looking for free cars…')}
@@ -321,6 +328,11 @@ export function NewBookingModal({
               />
             </label>
           </div>
+          {lock.by && (
+            <div className="mb-3">
+              <LockNotice by={lock.by} kind="booking" />
+            </div>
+          )}
           {!offers ? (
             <div className="flex h-32 items-center justify-center">
               <Loader2 className="h-6 w-6 animate-spin text-primary" />
@@ -388,7 +400,9 @@ export function NewBookingModal({
 
         <div className="sticky -bottom-5 z-10 -mx-5 -mb-5 flex flex-col gap-3 border-t border-hairline bg-surface p-5 sm:-bottom-8 sm:-mx-8 sm:-mb-8 sm:flex-row sm:items-center sm:justify-between sm:px-8">
           <div aria-live="polite">
-            {car && days > 0 ? (
+            {lock.by ? (
+              <p className="max-w-xs text-sm font-medium text-foreground">{tx('{name} is booking this car right now.').replace('{name}', lock.by)}</p>
+            ) : car && days > 0 ? (
               <>
                 <p className="text-2xl font-semibold tracking-tight text-foreground">
                   {format.number(total)} <span className="text-base font-normal text-text-muted">MAD</span>

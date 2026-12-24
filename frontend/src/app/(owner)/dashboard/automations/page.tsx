@@ -23,6 +23,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useToast } from '@/lib/contexts/ToastContext';
 import api from '@/lib/api';
+import { EmailSettings } from './EmailSettings';
 import { useTx } from '@/i18n/tx';
 import { RULE_THEN, RULE_WHEN, word } from '@/lib/words';
 
@@ -73,6 +74,22 @@ const SYSTEM_RULES: Automation[] = [
     action: 'CREATE_MAINTENANCE_TASK',
     isActive: true,
     type: 'SYSTEM',
+  },
+  {
+    id: 'sys-4',
+    name: 'Email before a paper ends',
+    trigger: 'DOCUMENT_EXPIRING_14D',
+    action: 'EMAIL_OWNER',
+    isActive: true,
+    type: 'SYSTEM',
+  },
+  {
+    id: 'sys-5',
+    name: 'Email before the car comes back',
+    trigger: 'RETURN_IN_2D',
+    action: 'EMAIL_CLIENT',
+    isActive: true,
+    type: 'CRM',
   },
 ];
 
@@ -297,6 +314,7 @@ export default function AutomationHub() {
 
         {/* Sidebar */}
         <div className="lg:col-span-1 space-y-8 pt-10">
+          <EmailSettings />
           <Card>
             <CardHeader>
               <CardTitle>{t('executionMetrics')}</CardTitle>

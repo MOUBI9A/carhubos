@@ -44,6 +44,8 @@ function currentLocale(): Locale {
  * French or Arabic get a plain sentence instead; English readers see the detail.
  */
 function readable(type: ToastType, text: string, locale: Locale): string {
+  const locked = /^(.+) is currently editing this car\.$/.exec(text ?? '');
+  if (locked) return translate('{name} is currently editing this car.', locale).replace('{name}', locked[1]);
   if (!text || isOurText(text)) return translate(text, locale);
   const raw = type === 'danger' && locale !== 'en' && /^[\x20-\x7e]+$/.test(text) && /[a-z]{3,} [a-z]{2,}/i.test(text);
   return raw ? translate('Check the details and try again.', locale) : text;

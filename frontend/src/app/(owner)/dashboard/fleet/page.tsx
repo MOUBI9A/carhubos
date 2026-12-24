@@ -59,6 +59,10 @@ export default function CarsPage() {
   const [statusFilter, setStatusFilter] = useState<CarStatus | 'ALL'>('ALL');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // "Add" buttons on other pages open the window here.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('add') === '1') setIsAddModalOpen(true);
+  }, []);
   const [form, setForm] = useState(INITIAL_FORM);
 
   const setField = (key: keyof typeof INITIAL_FORM) =>

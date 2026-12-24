@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useFormatter } from 'next-intl';
 import { useQueryClient } from '@tanstack/react-query';
 import {
-  AlertTriangle, ArrowDownLeft, ArrowUpRight, BellRing, CheckCircle2, ChevronRight, Clock, FileWarning, Phone, Plus,
+  AlertTriangle, ArrowDownLeft, ArrowUpRight, BellRing, Car, CheckCircle2, ChevronRight, Clock, FileWarning, Phone, Plus,
   RefreshCw, UserPlus, Users, Wallet, X,
 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
@@ -25,7 +25,11 @@ import api from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { commandCentreKeys, useCommandCentre, type CommandCentreData } from './useCommandCentre';
 import { Heading, link, TodayCard, TodoTile } from '@/components/today/Today';
+import { Can } from '@/components/Can';
 import { AutomotiveOperationalPulse } from './components/AutomotiveOperationalPulse';
+
+const quick =
+  'inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 text-sm font-semibold text-foreground transition-colors hover:border-primary/50';
 
 const PAPER_WORD: Record<string, string> = {
   INSURANCE: 'Insurance',
@@ -196,10 +200,22 @@ export default function HomePage() {
           </h1>
           <p className="mt-1 text-sm text-text-muted first-letter:uppercase">{today && dates.long(today)}</p>
         </div>
-        <Button size="lg" onClick={() => setBooking({})}>
-          <Plus className="h-5 w-5" />
-          {tx('New booking')}
-        </Button>
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:gap-3">
+          <Can right="customer.manage">
+            <Link href="/dashboard/customers?add=1" className={quick}>
+              <UserPlus className="h-4 w-4" /> {tx('Add client')}
+            </Link>
+          </Can>
+          <Can right="fleet.manage">
+            <Link href="/dashboard/fleet?add=1" className={quick}>
+              <Car className="h-4 w-4" /> {tx('Add car')}
+            </Link>
+          </Can>
+          <Button size="lg" className="order-first col-span-2 sm:order-none" onClick={() => setBooking({})}>
+            <Plus className="h-5 w-5" />
+            {tx('New booking')}
+          </Button>
+        </div>
       </header>
 
       {welcome && isNew && (

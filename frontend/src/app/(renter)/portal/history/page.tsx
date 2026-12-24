@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils';
 import api from '@/lib/api';
 import { useTranslations } from 'next-intl';
 import { useFormat } from '@/lib/useFormat';
+import { MoreDays } from './MoreDays';
 import { BOOKING_STATUS_STYLES, BOOKING_STATUS_KEYS, type PortalBooking } from '../types';
 
 function errMessage(err: any, fallback: string): string {
@@ -118,10 +119,8 @@ export default function RentalHistory() {
           {bookings.map((item) => {
             const style = BOOKING_STATUS_STYLES[item.status];
             return (
-              <Card
-                key={item.id}
-                className="flex flex-col md:flex-row md:items-center justify-between gap-6"
-              >
+              <Card key={item.id} className="space-y-5">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                 <div className="flex items-center gap-5 min-w-0">
                   <CarPhoto
                     src={item.car.imageUrl}
@@ -162,6 +161,8 @@ export default function RentalHistory() {
                     <p className="text-lg font-semibold font-mono tabular text-foreground mt-0.5">{money(item.totalPrice)}</p>
                   </div>
                 </div>
+              </div>
+              <MoreDays booking={item} onAsked={refetch} />
               </Card>
             );
           })}

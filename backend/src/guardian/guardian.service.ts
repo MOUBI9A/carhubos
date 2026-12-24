@@ -405,7 +405,8 @@ export class GuardianService {
     const mp4 = file.buffer.toString('ascii', 4, 8) === 'ftyp';
     const valid =
       kind === 'VIDEO'
-        ? file.mimetype === 'video/mp4' && mp4
+        ? // iPhones save the same kind of file under the name "quicktime".
+          ['video/mp4', 'video/quicktime'].includes(file.mimetype) && mp4
         : (file.mimetype === 'image/jpeg' && jpeg) ||
           (file.mimetype === 'image/png' && png) ||
           (file.mimetype === 'image/webp' && webp);
@@ -490,7 +491,8 @@ export class GuardianService {
       report.id,
       randomUUID() + '.' + ext,
     ].join('/');
-    await this.storage.upload(storagePath, file.buffer, file.mimetype);
+    const contentType = kind === 'VIDEO' ? 'video/mp4' : file.mimetype;
+    await this.storage.upload(storagePath, file.buffer, contentType);
     try {
       const evidence = await this.prisma.guardianEvidence.create({
         data: {
@@ -499,7 +501,7 @@ export class GuardianService {
           storagePath,
           sha256,
           filename: file.originalname.slice(0, 160),
-          mimeType: file.mimetype,
+          mimeType: contentType,
           sizeBytes: file.size,
           uploadedById: actorId,
           uploadedByRole: side,
@@ -507,8 +509,10 @@ export class GuardianService {
       });
       // Repairs append lifecycle evidence to the sealed baseline. Every other
       // upload changes the snapshot, so approvals of its old revision expire.
+      // A client who films the car only adds proof; what the agency wrote stays the
+      // same, so its approval stays too and the client can agree right after.
       const changed =
-        kind === 'REPAIR'
+        kind === 'REPAIR' || (side === 'CUSTOMER' && kind === 'VIDEO')
           ? report
           : await this.prisma.guardianReport.update({
               where: { id: report.id },

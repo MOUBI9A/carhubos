@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from 'next-intl';
-import React, { useState, use } from 'react';
+import React, { useCallback, useEffect, useState, use } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
@@ -58,6 +58,8 @@ import {
 import { useTx } from '@/i18n/tx';
 import { PAPER, word } from '@/lib/words';
 import { Can } from '@/components/Can';
+import { LockNotice } from '@/components/LockNotice';
+import { useCarLock } from '@/lib/useCarLock';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { StatusChip } from '../../bookings/BookingRow';
 import type { BookingStatus } from '../../bookings/types';
@@ -98,6 +100,19 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
   const { data: car, isLoading, error, refetch } = useCarDetail(id);
 
   const [activeTab, setActiveTab] = useState<TabId>('overview');
+  // One person at a time: opening the page keeps the car for you.
+  const lock = useCarLock('car', id, {
+    canTake: can('fleet.manage'),
+    onFree: useCallback(() => {
+      refetch();
+      showToast('success', tx('This car is free again'), tx('You can change it now.'));
+    }, [refetch, showToast, tx]),
+  });
+  const locked = !!lock.by;
+  // The button in the reminder email opens the papers directly.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('tab') === 'papers') setActiveTab('guardian');
+  }, []);
   const [isMaintenanceModalOpen, setIsMaintenanceModalOpen] = useState(false);
   const [isStatusModalOpen, setIsStatusModalOpen] = useState(false);
   const [isDocModalOpen, setIsDocModalOpen] = useState(false);
@@ -350,20 +365,22 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
           <span className="eyebrow">{tx("Fleet")}</span>
         </Link>
         <div className="flex gap-3 flex-wrap">
-          <Can right="fleet.manage"><Button variant="ghost" size="sm" onClick={() => setIsDeleteModalOpen(true)}>
+          <Can right="fleet.manage"><Button disabled={locked} variant="ghost" size="sm" onClick={() => setIsDeleteModalOpen(true)}>
             <Trash2 className="w-4 h-4 me-2 text-danger" />
             <span className="text-danger">{tx("Remove car")}</span>
           </Button></Can>
-          <Can right="fleet.manage"><Button variant="outline" size="sm" onClick={() => setIsStatusModalOpen(true)}>
+          <Can right="fleet.manage"><Button disabled={locked} variant="outline" size="sm" onClick={() => setIsStatusModalOpen(true)}>
             <Zap className="w-4 h-4 me-2" />
             {tx("Change status")}
           </Button></Can>
-          <Can right="fleet.manage"><Button size="sm" onClick={() => setIsMaintenanceModalOpen(true)}>
+          <Can right="fleet.manage"><Button disabled={locked} size="sm" onClick={() => setIsMaintenanceModalOpen(true)}>
             <Plus className="w-4 h-4 me-2" />
             {tx("Add repair")}
           </Button></Can>
         </div>
       </div>
+
+      {lock.by && <LockNotice by={lock.by} kind="car" />}
 
       {/* ═══════ Hero Card ═══════ */}
       <Card padding="none" className="overflow-hidden">
@@ -552,7 +569,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                 <CardTitle>{tx("Car papers")}</CardTitle>
                 <CardDescription className="mt-1">{tx("With the date each paper ends")}</CardDescription>
               </div>
-              <Can right="fleet.manage"><Button size="sm" onClick={() => setIsDocModalOpen(true)}>
+              <Can right="fleet.manage"><Button disabled={locked} size="sm" onClick={() => setIsDocModalOpen(true)}>
                 <Plus className="w-4 h-4 me-2" />
                 {tx("Add paper")}
               </Button></Can>
@@ -563,7 +580,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                 title={tx("No papers yet")}
                 description={tx("Add insurance, registration, inspection and tax sticker. A car with expired papers cannot be booked.")}
                 action={
-                  <Can right="fleet.manage"><Button size="sm" onClick={() => setIsDocModalOpen(true)}>
+                  <Can right="fleet.manage"><Button disabled={locked} size="sm" onClick={() => setIsDocModalOpen(true)}>
                     <Plus className="w-4 h-4 me-2" /> {tx("Add the first paper")}
                   </Button></Can>
                 }
@@ -610,7 +627,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                               )}
                             </Button>
                           )}
-                          <Can right="fleet.manage"><Button variant="ghost" size="sm" onClick={() => setRenewingDoc(doc)}>
+                          <Can right="fleet.manage"><Button disabled={locked} variant="ghost" size="sm" onClick={() => setRenewingDoc(doc)}>
                             <RefreshCw className="w-3.5 h-3.5 me-1.5" />
                             {tx("Renew")}
                           </Button></Can>
@@ -649,7 +666,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                 title={tx("No repairs yet")}
                 description={tx("Repairs will show here. Adding them keeps the margin correct.")}
                 action={
-                  <Can right="fleet.manage"><Button size="sm" onClick={() => setIsMaintenanceModalOpen(true)}>
+                  <Can right="fleet.manage"><Button disabled={locked} size="sm" onClick={() => setIsMaintenanceModalOpen(true)}>
                     <Plus className="w-4 h-4 me-2" /> {tx("Add the first repair")}
                   </Button></Can>
                 }

@@ -23,6 +23,7 @@ interface Message {
 /** Words for the messages CarHub writes itself. A rule of the agency keeps the name its owner gave it. */
 const TITLE: Record<string, string> = {
   BOOKING_REQUEST: 'New booking request',
+  EXTENSION_REQUEST: 'A client asks for more days',
   CONSENT_APPROVED: 'A client shared documents with you',
   CONSENT_REVOKED: 'A client stopped sharing documents',
   REPAIR_ACCEPTED: 'A client accepted a repair price',

@@ -41,6 +41,8 @@ export interface Booking {
   customerId: string;
   car: BookingCar;
   customer: BookingCustomer;
+  /** The client asks to keep the car longer; empty when nobody asked. */
+  extensions?: { id: string; newEndDate: string; extraPrice: number }[];
 }
 
 // ── Lifecycle ─────────────────────────────────────────────────────────

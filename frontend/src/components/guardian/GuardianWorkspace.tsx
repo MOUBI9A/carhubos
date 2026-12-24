@@ -1,228 +1,301 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { ShieldCheck, Camera, RefreshCw } from "lucide-react";
-import api from "@/lib/api";
-import { useDates } from '@/lib/useDates';
-import { useTx } from "@/i18n/tx";
-import { Button } from "@/components/ui/Button";
-import { EvidencePreview } from "./EvidencePreview";
-import { ReportActions } from "./ReportActions";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  CAR_ZONES,
-  guardianError,
-  niceLabel,
-  type EvidenceKind,
-  type GuardianFinding,
-  type GuardianReport,
-} from "./types";
+  AlertTriangle,
+  Check,
+  ChevronDown,
+  Columns2,
+  Film,
+  Fuel,
+  Loader2,
+  MessageCircle,
+  Plus,
+  Send,
+  ShieldCheck,
+  Wrench,
+} from "lucide-react";
+import { useFormatter } from "next-intl";
+import api from "@/lib/api";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Modal } from "@/components/ui/Modal";
+import { CarPhoto } from "@/components/ui/AgencyImage";
+import { useDates } from "@/lib/useDates";
+import { cn } from "@/lib/utils";
+import { useTx } from "@/i18n/tx";
+import { Can } from "@/components/Can";
+import { Compare } from "./Compare";
+import { ReportActions } from "./ReportActions";
+import { CaptureTile, IMAGE_TYPES, KIND_LABEL, Media, sizeProblem } from "./media";
+import { CAR_ZONES, guardianError, niceLabel, type EvidenceKind, type GuardianFinding, type GuardianReport } from "./types";
 
 const field =
-  "w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary";
-const panel =
-  "rounded-2xl border border-hairline bg-surface p-5 md:p-6 space-y-4";
-type ActiveFinding = GuardianFinding & {
-  report: { id: string; bookingId: string; phase: string };
-};
-type BookingOption = {
+  "h-12 w-full rounded-xl border border-border bg-surface px-4 text-sm text-foreground outline-none transition-colors placeholder:text-text-faint focus:border-primary";
+
+type Phase = GuardianReport["phase"];
+
+interface BookingOption {
   id: string;
   status: string;
   startDate: string;
   endDate: string;
-  car?: { brand: string; model: string; licensePlate: string };
-  customer?: { firstName: string; lastName: string };
+  customer?: { firstName?: string; lastName?: string; phone?: string };
+  car?: { brand?: string; model?: string; licensePlate?: string; imageUrl?: string | null; mileage?: number };
+}
+
+interface ActiveFinding extends GuardianFinding {
+  report: { id: string };
+}
+
+const PHASE: Record<Phase, { title: string; help: string }> = {
+  OUT: { title: "Before the rental", help: "When you give the car to the client" },
+  IN: { title: "After the rental", help: "When the car comes back" },
 };
 
-/** Both staff routes share one workspace; the server remains the permission boundary. */
-export function GuardianWorkspace({
-  customer = false,
-}: {
-  customer?: boolean;
-}) {
+const STATUS: Record<GuardianReport["status"], { label: string; tone: string }> = {
+  DRAFT: { label: "Not finished", tone: "bg-surface-raised text-text-muted" },
+  CUSTOMER_REVIEW: { label: "Waiting for the client", tone: "bg-info/10 text-info" },
+  CORRECTIONS_PENDING: { label: "The client added something", tone: "bg-warning/10 text-warning" },
+  DISPUTED: { label: "The client does not agree", tone: "bg-danger/10 text-danger" },
+  MUTUALLY_APPROVED: { label: "Both agree", tone: "bg-success/10 text-success" },
+};
+
+const DAMAGE = ["Scratch", "Dent", "Broken", "Stain", "Missing part"];
+
+const WHAT_HAPPENED: Record<string, string> = {
+  CREATED: "Check started",
+  EVIDENCE_UPLOADED: "Photo or video added",
+  FINDING_ADDED: "Damage added",
+  CORRECTION_ACCEPT: "The agency accepted",
+  CORRECTION_ACCEPTED: "The agency accepted",
+  CORRECTION_DISPUTE: "The agency said no",
+  CORRECTION_DISPUTED: "The agency said no",
+  PUBLISHED: "Sent to the client",
+  APPROVED: "The client agreed",
+  DISPUTED: "The client did not agree",
+  REOPENED: "Opened again",
+  REPAIR_VERIFIED: "Repair added",
+};
+
+function StatusBadge({ status }: { status: GuardianReport["status"] }) {
+  const tx = useTx();
+  return <span className={cn("rounded-full px-3 py-1 text-xs font-semibold", STATUS[status].tone)}>{tx(STATUS[status].label)}</span>;
+}
+
+/**
+ * Photos and videos of the car before and after a rental, agreed by the agency and
+ * the client. Staff and clients share this page; the server decides who may do what.
+ */
+export function GuardianWorkspace({ customer = false }: { customer?: boolean }) {
   const side = customer ? "customer" : "staff";
-  const base = "/guardian/" + side;
+  const base = `/guardian/${side}`;
   const tx = useTx();
   const dates = useDates();
+  const format = useFormatter();
+  const [bookings, setBookings] = useState<BookingOption[] | null>(null);
   const [bookingId, setBookingId] = useState("");
-  const [bookingOptions, setBookingOptions] = useState<BookingOption[]>([]);
-  const [lookupId, setLookupId] = useState("");
   const [reports, setReports] = useState<GuardianReport[]>([]);
   const [report, setReport] = useState<GuardianReport | null>(null);
+  const [starting, setStarting] = useState<Phase | null>(null);
+  const [comparing, setComparing] = useState<{ before: GuardianReport; after: GuardianReport } | null>(null);
   const [active, setActive] = useState<ActiveFinding[]>([]);
-  const [busy, setBusy] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [loaded, setLoaded] = useState(false);
+  const [damageOpen, setDamageOpen] = useState(false);
+  const panel = useRef<HTMLDivElement>(null);
 
-  // A refresh failure is surfaced separately: a successful write must never be reported as a failed write.
-  async function refresh(id?: string, booking = lookupId) {
-    if (customer)
-      setReports((await api.get<GuardianReport[]>(base + "/reports")).data);
-    else if (booking)
-      setReports(
-        (
-          await api.get<GuardianReport[]>(
-            base + "/booking/" + encodeURIComponent(booking),
-          )
-        ).data,
-      );
-    if (id) {
-      const current = (await api.get<GuardianReport>(base + "/reports/" + id))
-        .data;
-      setReport(current);
-      if (!customer)
-        setActive(
-          (
-            await api.get<ActiveFinding[]>(
-              base + "/cars/" + current.carId + "/active-damage",
-            )
-          ).data,
-        );
-    }
-    setLoaded(true);
-  }
-  async function run(work: () => Promise<void>) {
-    setBusy(true);
-    setError("");
-    setNotice("");
-    try {
-      await work();
-    } catch (e) {
-      setError(guardianError(e));
-    } finally {
-      setBusy(false);
-    }
-  }
+  const run = useCallback(
+    async (what: string, work: () => Promise<void>) => {
+      setBusy(what);
+      setError("");
+      setNotice("");
+      try {
+        await work();
+      } catch (e) {
+        setError(guardianError(e));
+      } finally {
+        setBusy(null);
+      }
+    },
+    [],
+  );
+
+  const loadList = useCallback(
+    async (booking: string) => {
+      const { data } = await api.get<GuardianReport[]>(customer ? `${base}/reports` : `${base}/booking/${encodeURIComponent(booking)}`);
+      setReports(data);
+      setLoaded(true);
+      return data;
+    },
+    [base, customer],
+  );
+
+  const open = useCallback(
+    async (id: string) => {
+      const { data } = await api.get<GuardianReport>(`${base}/reports/${id}`);
+      setReport(data);
+      setStarting(null);
+      if (!customer) {
+        api
+          .get<ActiveFinding[]>(`${base}/cars/${data.carId}/active-damage`)
+          .then((r) => setActive(r.data))
+          .catch(() => setActive([]));
+      }
+    },
+    [base, customer],
+  );
+
+  // A client can arrive from a message with the number of the report in the address.
   useEffect(() => {
-    if (customer) {
-      const linkedReport = new URLSearchParams(window.location.search).get(
-        "reportId",
-      );
-      void run(() => refresh(linkedReport || undefined));
-    }
-  }, [customer]);
+    if (!customer) return;
+    const linked = new URLSearchParams(window.location.search).get("reportId");
+    void run("load", async () => {
+      const list = await loadList("");
+      const first = linked ?? (list.length === 1 ? list[0].id : null);
+      if (first) await open(first);
+    });
+  }, [customer, loadList, open, run]);
+
+  const chooseBooking = useCallback(
+    (id: string) => {
+      setBookingId(id);
+      setReport(null);
+      setStarting(null);
+      setReports([]);
+      setLoaded(false);
+      void run("load", async () => {
+        await loadList(id);
+      });
+    },
+    [loadList, run],
+  );
+
   // Staff pick a booking from a list; nobody has to know a booking number.
   useEffect(() => {
     if (customer) return;
     let live = true;
     api
-      .get<BookingOption[] | { items: BookingOption[] }>(
-        "/bookings?page=1&pageSize=200",
-      )
+      .get<BookingOption[] | { items: BookingOption[] }>("/bookings?page=1&pageSize=200")
       .then(({ data }) => {
         if (!live) return;
-        // Cars that leave or come back around now are the ones to check.
-        const near = (b: BookingOption) =>
-          Math.min(...[b.startDate, b.endDate].map((d) => Math.abs(Date.parse(d) - Date.now())));
-        setBookingOptions(
-          (Array.isArray(data) ? data : (data.items ?? []))
-            .filter((b) => !["REQUESTED", "CANCELLED"].includes(b.status))
-            .sort((a, b) => near(a) - near(b)),
-        );
+        const near = (b: BookingOption) => Math.min(...[b.startDate, b.endDate].map((d) => Math.abs(Date.parse(d) - Date.now())));
+        const list = (Array.isArray(data) ? data : (data.items ?? []))
+          .filter((b) => !["REQUESTED", "CANCELLED"].includes(b.status))
+          .sort((a, b) => near(a) - near(b));
+        setBookings(list);
+        const linked = new URLSearchParams(window.location.search).get("booking");
+        if (linked && list.some((b) => b.id === linked)) chooseBooking(linked);
       })
-      .catch(() => {
-        if (live) setBookingOptions([]);
-      });
+      .catch(() => live && setBookings([]));
     return () => {
       live = false;
     };
-  }, [customer]);
-  const openBooking = (id: string) =>
-    void run(async () => {
-      setReport(null);
-      setActive([]);
-      setReports([]);
-      setLoaded(false);
-      await refresh(undefined, id);
-      setLookupId(id);
-    });
-  async function mutate(path: string, data: unknown, message: string) {
-    if (!report) return;
-    await api.post(base + "/reports/" + report.id + path, {
-      ...(data as Record<string, unknown>),
-      revision: report.revision,
-    });
-    setNotice(message);
-    try {
+  }, [customer, chooseBooking]);
+
+  const refresh = async (id: string) => {
+    await open(id);
+    await loadList(bookingId);
+  };
+
+  const booking = bookings?.find((b) => b.id === bookingId);
+  const editable = !!report && (customer ? ["CUSTOMER_REVIEW", "CORRECTIONS_PENDING", "DISPUTED"].includes(report.status) : ["DRAFT", "CORRECTIONS_PENDING"].includes(report.status));
+  const needed: EvidenceKind[] = report?.mode === "QUICK" ? ["OVERVIEW", "ODOMETER", "FUEL"] : ["VIDEO", "OVERVIEW", "ODOMETER", "FUEL"];
+  const missing = report ? needed.filter((k) => !report.evidence.some((e) => e.kind === k && e.uploadedByRole === "AGENCY")) : [];
+  const waitingAnswers = report?.findings.filter((f) => ["PROPOSED", "DISPUTED"].includes(f.status)) ?? [];
+
+  const pair = useMemo(() => {
+    if (!report && customer) return null;
+    const all = customer ? reports.filter((r) => r.bookingId === report?.bookingId) : reports;
+    const before = all.find((r) => r.phase === "OUT");
+    const after = all.find((r) => r.phase === "IN");
+    return before && after ? { before, after } : null;
+  }, [customer, report, reports]);
+
+  const upload = async (r: GuardianReport, kind: EvidenceKind, file: File) => {
+    const problem = sizeProblem(file, kind);
+    if (problem) throw new Error(problem);
+    const body = new FormData();
+    body.append("kind", kind);
+    body.append("file", file);
+    body.append("revision", String(r.revision));
+    const { data } = await api.post<{ id: string; revision: number }>(`${base}/reports/${r.id}/evidence`, body, { timeout: 180_000 });
+    return data;
+  };
+
+  const act = (what: string, path: string, body: Record<string, unknown>, done: string) =>
+    run(what, async () => {
+      if (!report) return;
+      await api.post(`${base}/reports/${report.id}${path}`, { ...body, revision: report.revision });
+      setNotice(done);
       await refresh(report.id);
-    } catch (e) {
-      setError("Saved, but refresh failed: " + guardianError(e));
-    }
-  }
-  const reviewOpen =
-    report &&
-    ["CUSTOMER_REVIEW", "CORRECTIONS_PENDING", "DISPUTED"].includes(
-      report.status,
-    );
-  const canAdd =
-    report &&
-    (customer
-      ? reviewOpen
-      : ["DRAFT", "CORRECTIONS_PENDING"].includes(report.status));
+    });
+
+  const addDamage = (zone: string, kind: string, description: string, file: File) =>
+    run("damage", async () => {
+      if (!report) return;
+      const photo = await upload(report, "DAMAGE", file);
+      await api.post(`${base}/reports/${report.id}/findings`, { zone, kind, description, photoId: photo.id, revision: photo.revision });
+      setDamageOpen(false);
+      setNotice(customer ? "Sent. The agency looks at it and answers." : "The damage is saved.");
+      await refresh(report.id);
+    });
+
+  const clientPhone = booking?.customer?.phone?.replace(/\D/g, "").replace(/^0(?=\d{9}$)/, "212");
+  const whatsapp =
+    !customer && report && report.status === "CUSTOMER_REVIEW" && clientPhone
+      ? `https://wa.me/${clientPhone}?text=${encodeURIComponent(
+          `${tx("Hello, please look at the photos and the video of the car, and tell us if you agree:")} ${typeof window === "undefined" ? "" : window.location.origin}/portal/inspections?reportId=${report.id}`,
+        )}`
+      : null;
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto pb-12">
-      <header className="rounded-3xl border border-hairline bg-gradient-to-br from-surface-raised to-background p-6 md:p-9 flex gap-5 items-start">
-        <span className="p-3 rounded-2xl bg-primary/10 text-primary">
-          <ShieldCheck size={30} aria-hidden="true" />
-        </span>
-        <div>
-          <h1 className="text-2xl md:text-3xl font-semibold tracking-tight">{tx("Condition reports")}</h1>
-          <p className="text-text-muted mt-3 max-w-xl">
-            {customer
-              ? tx("Look at the car together. Add what is missing, then accept the report.")
-              : tx("Photos of the car before and after each rental. The client checks them and accepts.")}
-          </p>
-          <p className="text-xs text-text-faint mt-3">{tx("Photos up to 8 MB, video up to 32 MB")}</p>
-        </div>
+    <div className="space-y-6 pb-12">
+      <header>
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">{tx("Photos and videos of the car")}</h1>
+        <p className="mt-1.5 max-w-2xl text-sm text-text-muted">
+          {customer
+            ? tx("Look at the car together with the agency. If something is missing, add it. Then say if you agree.")
+            : tx("Film the car before and after each rental. If there is a new scratch, everybody can see when it happened.")}
+        </p>
       </header>
-      <div aria-live="polite" className="space-y-2">
-        {busy && (
-          <p role="status" className="text-sm text-text-muted">
-            {tx("Working…")}
-          </p>
-        )}
+
+      <div aria-live="polite" className="space-y-2 empty:hidden">
         {error && (
-          <p
-            role="alert"
-            className="border border-danger/30 rounded-xl bg-danger/10 p-4 text-danger break-words"
-          >
-            {error}
+          <p role="alert" className="flex items-center gap-2 rounded-xl bg-danger/10 p-4 text-sm text-danger">
+            <AlertTriangle className="h-4 w-4 shrink-0" /> {tx(error)}
           </p>
         )}
         {notice && (
-          <p
-            role="status"
-            className="border border-primary/30 rounded-xl p-4 text-foreground"
-          >
-            {notice}
+          <p role="status" className="flex items-center gap-2 rounded-xl bg-success/10 p-4 text-sm text-foreground">
+            <Check className="h-4 w-4 shrink-0 text-success" /> {tx(notice)}
           </p>
         )}
       </div>
-      <fieldset disabled={busy} className="space-y-6 min-w-0">
-        {!customer && (
-          <section className={panel}>
-            <h2 className="font-display text-xl">{tx("Find a booking")}</h2>
-            {bookingOptions.length > 0 ? (
-              <label className="block text-sm">
-                {tx("Choose a recent reservation")}
-                <select
-                  className={field + " mt-2"}
-                  value={bookingOptions.some((b) => b.id === bookingId) ? bookingId : ""}
-                  onChange={(e) => {
-                    setBookingId(e.target.value);
-                    if (e.target.value) openBooking(e.target.value);
-                  }}
-                >
+
+      {!customer && (
+        <Card className="p-5 sm:p-6">
+          {bookings === null ? (
+            <Loader2 className="h-5 w-5 animate-spin text-primary" />
+          ) : bookings.length === 0 ? (
+            <p className="text-sm text-text-muted">{tx("No booking yet. Make a booking first, then check the car here.")}</p>
+          ) : (
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+              {booking && <CarPhoto src={booking.car?.imageUrl} alt="" className="w-32 shrink-0" rounded="rounded-xl" />}
+              <label className="flex-1 text-sm font-medium text-foreground">
+                {tx("Which rental?")}
+                <select className={cn(field, "mt-2")} value={bookingId} onChange={(e) => e.target.value && chooseBooking(e.target.value)}>
                   <option value="" disabled>
                     {tx("Choose…")}
                   </option>
-                  {bookingOptions.map((b) => (
+                  {bookings.map((b) => (
                     <option key={b.id} value={b.id}>
                       {[
                         `${b.customer?.firstName ?? ""} ${b.customer?.lastName ?? ""}`.trim(),
                         `${b.car?.brand ?? ""} ${b.car?.model ?? ""}`.trim(),
-                        b.startDate && b.endDate ? `${dates.short(b.startDate)} – ${dates.short(b.endDate)}` : "",
+                        `${dates.short(b.startDate)} – ${dates.short(b.endDate)}`,
                       ]
                         .filter(Boolean)
                         .join(", ")}
@@ -230,841 +303,633 @@ export function GuardianWorkspace({
                   ))}
                 </select>
               </label>
-            ) : (
-              <p className="text-sm text-text-muted">{tx("No booking yet. Make a booking first, then check the car here.")}</p>
-            )}
-          </section>
-        )}
-        {customer && (
-          <Button
-            variant="outline"
-            onClick={() => void run(() => refresh(report?.id))}
-          >
-            <RefreshCw size={15} /> {tx("Refresh reports")}
-          </Button>
-        )}
-        {loaded && (
-          <section className={panel}>
-            <h2 className="font-display text-xl">
-              {customer ? tx("Your inspections") : tx("Booking inspections")}
-            </h2>
-            {reports.length === 0 && (
-              <p className="text-text-muted text-sm">
-                {customer
-                  ? tx("No published inspections are available for your bookings.")
-                  : tx("No inspection created for this booking yet.")}
-              </p>
-            )}
-            <div className="grid sm:grid-cols-2 gap-3">
-              {reports.map((r) => (
+            </div>
+          )}
+        </Card>
+      )}
+
+      {customer && loaded && reports.length === 0 && (
+        <Card className="p-8 text-center">
+          <Film className="mx-auto h-8 w-8 text-text-faint" />
+          <p className="mt-3 text-base font-semibold text-foreground">{tx("Nothing to look at yet")}</p>
+          <p className="mt-1 text-sm text-text-muted">{tx("The agency makes a check when you take the car. You will see it here.")}</p>
+        </Card>
+      )}
+
+      {loaded && (!customer || reports.length > 0) && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          {(customer ? reports.map((r) => ({ phase: r.phase, r })) : (["OUT", "IN"] as Phase[]).map((phase) => ({ phase, r: reports.find((x) => x.phase === phase) }))).map(
+            ({ phase, r }) => {
+              const chosen = r ? r.id === report?.id : starting === phase;
+              return (
                 <button
+                  key={r?.id ?? phase}
                   type="button"
-                  key={r.id}
-                  onClick={() => void run(() => refresh(r.id))}
-                  className={
-                    "text-start rounded-xl border p-4 hover:border-primary " +
-                    (r.id === report?.id
-                      ? "border-primary bg-primary/5"
-                      : "border-border")
-                  }
-                >
-                  <span className="text-sm font-semibold">
-                    {r.phase === "OUT" ? tx("Departure") : tx("Return")} ·{" "}
-                    {niceLabel(r.status)}
-                  </span>
-                  {r.car && (
-                    <span className="block text-sm mt-1">
-                      {r.car.brand} {r.car.model} · {r.car.licensePlate}
-                    </span>
+                  aria-pressed={chosen}
+                  onClick={() => {
+                    setNotice("");
+                    if (r) void run("open", () => open(r.id));
+                    else {
+                      setReport(null);
+                      setStarting(phase);
+                    }
+                    setTimeout(() => panel.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 150);
+                  }}
+                  className={cn(
+                    "rounded-2xl border bg-surface p-5 text-start transition-colors",
+                    chosen ? "border-primary ring-2 ring-primary/30" : "border-hairline hover:border-primary/50",
                   )}
-                  <span className="block text-xs text-text-muted mt-2">
-                    {tx("Revision")} {r.revision} · {r.mileage.toLocaleString()} {tx("km · Fuel")} {r.fuelLevel}/8
+                >
+                  <span className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-lg font-semibold text-foreground">{tx(PHASE[phase].title)}</span>
+                    {r ? (
+                      <StatusBadge status={r.status} />
+                    ) : (
+                      <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">{tx("Start")}</span>
+                    )}
+                  </span>
+                  <span className="mt-1 block text-sm text-text-muted">
+                    {customer && r?.car
+                      ? `${r.car.brand} ${r.car.model}`
+                      : r
+                        ? `${format.number(r.mileage)} km, ${tx("fuel")} ${r.fuelLevel}/8`
+                        : tx(PHASE[phase].help)}
                   </span>
                 </button>
-              ))}
-            </div>
-            {!customer && lookupId && (
-              <CreateReport
-                bookingId={lookupId}
-                existing={reports}
-                onCreate={(data) =>
-                  run(async () => {
-                    const created = (
-                      await api.post<GuardianReport>(base + "/reports", data)
-                    ).data;
-                    setNotice(
-                      "Inspection created. Add evidence before publishing.",
-                    );
-                    await refresh(created.id);
-                  })
-                }
-              />
-            )}
-          </section>
+              );
+            },
+          )}
+        </div>
+      )}
+
+      {pair && (
+        <Button
+          variant="outline"
+          isLoading={busy === "compare"}
+          onClick={() =>
+            void run("compare", async () => {
+              const [before, after] = await Promise.all(
+                [pair.before, pair.after].map(async (r) => (await api.get<GuardianReport>(`${base}/reports/${r.id}`)).data),
+              );
+              setComparing({ before, after });
+            })
+          }
+        >
+          <Columns2 className="h-4 w-4" /> {tx("Compare before and after")}
+        </Button>
+      )}
+
+      <div ref={panel} className="scroll-mt-6 space-y-6">
+        {!customer && starting && bookingId && (
+          <StartCheck
+            phase={starting}
+            startKm={reports.find((r) => r.phase === "OUT")?.mileage ?? booking?.car?.mileage}
+            busy={busy === "create"}
+            onStart={(data) =>
+              void run("create", async () => {
+                const { data: made } = await api.post<GuardianReport>(`${base}/reports`, { bookingId, phase: starting, ...data });
+                await loadList(bookingId);
+                await open(made.id);
+              })
+            }
+          />
         )}
+
         {report && (
-          <>
-            <section className={panel}>
-              <div className="flex flex-wrap justify-between items-start gap-3">
-                <div>
-                  <p className="eyebrow text-primary">
-                    {niceLabel(report.mode)} {tx("inspection · Revision")}{" "}
-                    {report.revision}
-                  </p>
-                  <h2 className="font-display text-2xl mt-2">
-                    {report.phase === "OUT" ? tx("Departure") : tx("Return")} {tx("condition record")}
-                  </h2>
-                </div>
-                <span className="rounded-full border border-primary/30 px-3 py-1 text-xs">
-                  {niceLabel(report.status)}
-                </span>
+          <Card className="space-y-8 p-5 sm:p-7">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="text-xl font-semibold text-foreground">{tx(PHASE[report.phase].title)}</h2>
+                <p className="mt-1 flex items-center gap-1.5 text-sm text-text-muted">
+                  {format.number(report.mileage)} km <Fuel className="ms-2 h-4 w-4" /> {report.fuelLevel}/8
+                </p>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
-                <div>
-                  <p className="text-text-muted">{tx("Mileage")}</p>
-                  <p className="font-mono mt-1">
-                    {report.mileage.toLocaleString()} km
-                  </p>
-                </div>
-                <div>
-                  <p className="text-text-muted">{tx("Fuel")}</p>
-                  <p className="font-mono mt-1">{report.fuelLevel}/8</p>
-                </div>
-                <div>
-                  <p className="text-text-muted">{tx("Agency approval")}</p>
-                  <p className="mt-1">
-                    {report.agencyApprovedRevision
-                      ? "Revision " + report.agencyApprovedRevision
-                      : tx("Pending")}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-text-muted">{tx("Customer approval")}</p>
-                  <p className="mt-1">
-                    {report.customerApprovedRevision
-                      ? `${tx("Version")} ${report.customerApprovedRevision}`
-                      : tx("Pending")}
-                  </p>
-                </div>
-              </div>
-              <p className="text-xs text-text-faint break-all">
-                {tx("Report number")} {report.id.slice(0, 8)}
-              </p>
-              <Button
-                variant="outline"
-                onClick={() => void run(() => refresh(report.id))}
-              >
-                <RefreshCw size={15} /> {tx("Refresh this report")}
-              </Button>
-              <ReportActions
-                key={`${report.id}-${report.revision}-${report.status}`}
-                report={report}
-                customer={customer}
-              />
-            </section>
-            <section className={panel}>
-              <h2 className="font-display text-xl">{tx("Evidence locker")}</h2>
-              <p className="text-sm text-text-muted">
-                {customer
-                  ? tx("Open each photo or video to review the originals.")
-                  : tx("Overview, odometer and fuel photos are required. Full mode also requires a walkaround MP4. Close-ups support individual findings.")}
-              </p>
-              {((!customer && report.status === "DRAFT") ||
-                canAdd ||
-                (!customer && report.status === "MUTUALLY_APPROVED")) && (
-                <UploadEvidence
-                  kinds={
-                    customer
-                      ? ["DAMAGE"]
-                      : report.status === "MUTUALLY_APPROVED"
-                        ? ["REPAIR"]
-                        : report.status === "DRAFT"
-                          ? ["OVERVIEW", "ODOMETER", "FUEL", "DAMAGE", "VIDEO"]
-                          : ["DAMAGE"]
-                  }
-                  upload={(kind, file) =>
-                    run(async () => {
-                      const data = new FormData();
-                      data.append("kind", kind);
-                      data.append("file", file);
-                      data.append("revision", String(report.revision));
-                      await api.post(
-                        base + "/reports/" + report.id + "/evidence",
-                        data,
-                        { timeout: 120000 },
-                      );
-                      setNotice(
-                        "Evidence uploaded. Link a close-up to a finding below.",
-                      );
-                      try {
-                        await refresh(report.id);
-                      } catch (e) {
-                        setError(
-                          "Uploaded, but refresh failed: " + guardianError(e),
-                        );
-                      }
-                    })
+              <StatusBadge status={report.status} />
+            </div>
+
+            <section aria-label={tx("Photos and videos")} className="grid gap-5 sm:grid-cols-2">
+              {needed.map((kind) => (
+                <CaptureTile
+                  key={kind}
+                  kind={kind}
+                  items={report.evidence.filter((e) => e.kind === kind && e.uploadedByRole === "AGENCY")}
+                  reportId={report.id}
+                  side={side}
+                  busy={!!busy}
+                  onFile={
+                    !customer && report.status === "DRAFT"
+                      ? (file) =>
+                          void run("upload", async () => {
+                            await upload(report, kind, file);
+                            await refresh(report.id);
+                          })
+                      : undefined
                   }
                 />
-              )}
-              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {report.evidence.map((media) => (
-                  <EvidencePreview
-                    key={media.id}
-                    evidence={media}
-                    reportId={report.id}
-                    side={side}
-                  />
-                ))}
-              </div>
-              {!report.evidence.length && (
-                <p className="text-sm text-text-muted">{tx("No evidence uploaded.")}</p>
-              )}
-            </section>
-            <section className={panel}>
-              <h2 className="font-display text-xl">
-                {tx("Findings & customer proposals")}
-              </h2>
-              {canAdd && (
-                <FindingForm
-                  report={report}
-                  customer={customer}
-                  submit={(data) =>
-                    run(() =>
-                      mutate(
-                        "/findings",
-                        data,
-                        customer
-                          ? "Finding proposed. Agency review is required."
-                          : "Finding added.",
-                      ),
-                    )
-                  }
-                />
-              )}
-              {!report.findings.length && (
-                <p className="text-sm text-text-muted">{tx("No findings recorded.")}</p>
-              )}
-              {report.findings.map((f) => (
-                <article
-                  className="border border-border rounded-xl p-4 space-y-3"
-                  key={f.id}
-                >
-                  <div className="flex flex-wrap gap-2 justify-between">
-                    <h3 className="font-semibold">
-                      {niceLabel(f.zone)} · {f.kind}
-                    </h3>
-                    <span className="text-xs text-primary">
-                      {niceLabel(f.status)} · {niceLabel(f.source)}
-                    </span>
-                  </div>
-                  <p className="text-sm text-text-muted whitespace-pre-wrap">
-                    {f.description}
-                  </p>
-                  {f.agencyNote && (
-                    <p className="text-sm">{tx("Agency reason:")} {f.agencyNote}</p>
-                  )}
-                  <div className="grid sm:grid-cols-2 gap-3">
-                    {f.photo && (
-                      <EvidencePreview
-                        evidence={f.photo}
-                        reportId={report.id}
-                        side={side}
-                      />
-                    )}
-                    {f.repairPhoto && (
-                      <EvidencePreview
-                        evidence={f.repairPhoto}
-                        reportId={report.id}
-                        side={side}
-                      />
-                    )}
-                  </div>
-                  {f.video && (
-                    <>
-                      <p className="text-xs text-text-muted">
-                        {tx("Walkaround reference:")} {f.videoOffsetSec ?? 0} {tx("seconds")}
-                      </p>
-                      <EvidencePreview
-                        evidence={f.video}
-                        reportId={report.id}
-                        side={side}
-                      />
-                    </>
-                  )}
-                  {!customer &&
-                    f.source === "CUSTOMER" &&
-                    ["PROPOSED", "DISPUTED"].includes(f.status) &&
-                    ["CORRECTIONS_PENDING", "DISPUTED"].includes(
-                      report.status,
-                    ) && (
-                      <DecisionForm
-                        submit={(decision, note) =>
-                          run(() =>
-                            mutate(
-                              "/findings/" + f.id + "/decision",
-                              { decision, note },
-                              "Proposal decision recorded.",
-                            ),
-                          )
-                        }
-                      />
-                    )}
-                  {!customer &&
-                    f.status === "ACCEPTED" &&
-                    !f.repairedAt &&
-                    report.status === "MUTUALLY_APPROVED" && (
-                      <RepairForm
-                        report={report}
-                        submit={(photoId) =>
-                          run(() =>
-                            mutate(
-                              "/findings/" + f.id + "/repair",
-                              { photoId },
-                              "Repair evidence recorded. This defect is no longer active.",
-                            ),
-                          )
-                        }
-                      />
-                    )}
-                  {f.repairedAt && (
-                    <p className="text-xs text-text-muted">
-                      {tx("Repair recorded")} {new Date(f.repairedAt).toLocaleString()}
-                    </p>
-                  )}
-                </article>
               ))}
+              {(customer || report.evidence.some((e) => e.kind === "VIDEO" && e.uploadedByRole === "CUSTOMER")) && (
+                <CaptureTile
+                  kind="VIDEO"
+                  label={customer ? "Your own video" : "Video from the client"}
+                  items={report.evidence.filter((e) => e.kind === "VIDEO" && e.uploadedByRole === "CUSTOMER")}
+                  reportId={report.id}
+                  side={side}
+                  busy={!!busy}
+                  onFile={
+                    customer && editable
+                      ? (file) =>
+                          void run("upload", async () => {
+                            await upload(report, "VIDEO", file);
+                            setNotice("Your video is saved. The agency can see it too.");
+                            await refresh(report.id);
+                          })
+                      : undefined
+                  }
+                />
+              )}
             </section>
-            <section className={panel}>
-              <h2 className="font-display text-xl">{tx("Mutual review")}</h2>
-              <p className="text-sm text-text-muted">
-                {tx("Approval applies to revision")} {report.revision}{tx(". New findings invalidate previous approvals. Review all evidence before continuing.")}
+            {busy === "upload" && (
+              <p role="status" className="flex items-center gap-2 text-sm text-text-muted">
+                <Loader2 className="h-4 w-4 animate-spin" /> {tx("Sending the file. A video can take a minute.")}
               </p>
-              {!customer &&
-                ["DRAFT", "CORRECTIONS_PENDING"].includes(report.status) && (
-                  <Button
-                    onClick={() =>
-                      void run(() =>
-                        mutate(
-                          "/publish",
-                          { revision: report.revision },
-                          "Published for customer review.",
-                        ),
-                      )
-                    }
-                  >
-                    {tx("Publish & approve revision")} {report.revision}
+            )}
+
+            <section>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <h3 className="text-base font-semibold text-foreground">{tx("Damage on the car")}</h3>
+                {editable && (
+                  <Button variant="outline" onClick={() => setDamageOpen(true)}>
+                    <Plus className="h-4 w-4" /> {customer ? tx("Something is missing") : tx("Add damage")}
                   </Button>
                 )}
-              {!customer && report.status === "DISPUTED" && (
-                <ReasonForm
-                  label={tx("Resolution / next review steps")}
-                  button="Reopen for corrections"
-                  submit={(note) =>
-                    run(() =>
-                      mutate(
-                        "/reopen",
-                        { note, revision: report.revision },
-                        "Reopened for corrections. Resolve proposals and publish again.",
-                      ),
-                    )
-                  }
-                />
-              )}
-              {customer && report.status === "CUSTOMER_REVIEW" && (
-                <div className="space-y-4">
-                  <ApprovalForm
-                    key={`${report.id}-${report.revision}`}
-                    revision={report.revision}
-                    submit={() =>
-                      run(() =>
-                        mutate(
-                          "/approve",
-                          { revision: report.revision },
-                          "You approved this revision. The inspection is mutually approved.",
-                        ),
-                      )
-                    }
-                  />
-                  <ReasonForm
-                    label={tx("Dispute reason")}
-                    button="Dispute report"
-                    submit={(note) =>
-                      run(() =>
-                        mutate(
-                          "/dispute",
-                          { note, revision: report.revision },
-                          "Dispute recorded. Agency review is required.",
-                        ),
-                      )
-                    }
-                  />
+              </div>
+              {report.findings.length === 0 ? (
+                <p className="rounded-2xl bg-surface-raised p-4 text-sm text-text-muted">{tx("No damage on this check.")}</p>
+              ) : (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {report.findings.map((f) => (
+                    <Damage
+                      key={f.id}
+                      finding={f}
+                      report={report}
+                      side={side}
+                      busy={!!busy}
+                      onAnswer={
+                        !customer && f.source === "CUSTOMER" && ["PROPOSED", "DISPUTED"].includes(f.status) && ["CORRECTIONS_PENDING", "DISPUTED"].includes(report.status)
+                          ? (decision, note) => void act("answer", `/findings/${f.id}/decision`, { decision, ...(note ? { note } : {}) }, "Your answer is saved.")
+                          : undefined
+                      }
+                      onRepaired={
+                        !customer && f.status === "ACCEPTED" && !f.repairedAt && report.status === "MUTUALLY_APPROVED"
+                          ? (file) =>
+                              void run("repair", async () => {
+                                const photo = await upload(report, "REPAIR", file);
+                                await api.post(`${base}/reports/${report.id}/findings/${f.id}/repair`, { photoId: photo.id, revision: photo.revision });
+                                setNotice("The repair is saved.");
+                                await refresh(report.id);
+                              })
+                          : undefined
+                      }
+                    />
+                  ))}
                 </div>
               )}
-              {report.status === "MUTUALLY_APPROVED" && (
-                <p className="text-primary">
-                  {tx("Both parties approved revision")} {report.revision}{tx(". The condition baseline is sealed.")}
-                </p>
-              )}
-              {["CORRECTIONS_PENDING", "DISPUTED"].includes(report.status) && (
-                <p className="text-sm text-text-muted">
-                  {tx("Corrections or a dispute are pending. Approval is unavailable until the agency republishes.")}
-                </p>
-              )}
             </section>
-            {!customer && (
-              <section className={panel}>
-                <h2 className="font-display text-xl">
-                  {tx("Accepted active defects · vehicle history")}
-                </h2>
-                <p className="text-sm text-text-muted">
-                  {tx("Unrepaired findings from mutually approved reports across this vehicle’s bookings.")}
-                </p>
-                {!active.length && (
-                  <p className="text-sm">{tx("No active accepted defects.")}</p>
-                )}
-                {active.map((f) => (
-                  <div
-                    key={f.id}
-                    className="border border-border rounded-xl p-3 flex flex-wrap justify-between gap-2"
-                  >
-                    <span>
-                      {niceLabel(f.zone)} · {f.kind}
-                    </span>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => void run(() => refresh(f.report.id))}
-                    >
-                      {tx("Open report to review / repair")}
-                    </Button>
-                  </div>
-                ))}
-              </section>
-            )}
-            <section className={panel}>
-              <h2 className="font-display text-xl">{tx("Review history")}</h2>
-              <ol className="space-y-3">
+
+            <NextStep
+              report={report}
+              customer={customer}
+              missing={missing}
+              unanswered={waitingAnswers.length}
+              busy={busy}
+              whatsapp={whatsapp}
+              onSend={() => void act("send", "/publish", {}, "Sent. The client can look at it now.")}
+              onReopen={() => void act("reopen", "/reopen", { note: tx("The agency looks at it again.") }, "You can correct the check now, then send it again.")}
+              onAgree={() => void act("agree", "/approve", {}, "Thank you. You and the agency agree.")}
+              onDisagree={(note) => void act("disagree", "/dispute", { note }, "The agency knows that you do not agree. They will contact you.")}
+            />
+
+            <div className="flex flex-wrap items-center gap-3 border-t border-hairline pt-5">
+              <ReportActions key={`${report.id}-${report.revision}`} report={report} customer={customer} pdfOnly />
+            </div>
+
+            <details className="group">
+              <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium text-text-muted hover:text-foreground">
+                <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" /> {tx("What happened, step by step")}
+              </summary>
+              <ol className="mt-4 space-y-3 border-s-2 border-hairline ps-4">
                 {report.events.map((event) => (
-                  <li
-                    key={event.id}
-                    className="border-s-2 border-primary/30 ps-4 text-sm"
-                  >
-                    <p>
-                      {niceLabel(event.action)} · {niceLabel(event.actorRole)} {tx("· Revision")} {event.revision}
-                    </p>
-                    <p className="text-xs text-text-muted mt-1">
-                      {new Date(event.createdAt).toLocaleString()}
-                    </p>
-                    {event.details?.note && (
-                      <p className="text-text-muted mt-1 whitespace-pre-wrap">
-                        {event.details.note}
-                      </p>
-                    )}
+                  <li key={event.id} className="text-sm">
+                    <span className="font-medium text-foreground">{tx(WHAT_HAPPENED[event.action] ?? niceLabel(event.action))}</span>
+                    <span className="text-text-muted">
+                      , {tx(event.actorRole === "CUSTOMER" ? "client" : "agency")}, {dates.medium(event.createdAt)}
+                    </span>
+                    {event.details?.note && <p className="mt-0.5 whitespace-pre-wrap text-text-muted">{event.details.note}</p>}
                   </li>
                 ))}
               </ol>
-            </section>
-          </>
+            </details>
+          </Card>
         )}
-      </fieldset>
+
+        {!customer && report && active.length > 0 && (
+          <Card className="p-5 sm:p-6">
+            <h2 className="flex items-center gap-2 text-base font-semibold text-foreground">
+              <Wrench className="h-4 w-4 text-warning" /> {tx("Damage that is not repaired yet")}
+            </h2>
+            <ul className="mt-3 divide-y divide-hairline">
+              {active.map((f) => (
+                <li key={f.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+                  <span className="text-foreground">
+                    {tx(niceLabel(f.zone))}, {tx(f.kind)}
+                  </span>
+                  {f.report.id !== report.id && (
+                    <Button size="sm" variant="ghost" onClick={() => void run("open", () => open(f.report.id))}>
+                      {tx("Open")}
+                    </Button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
+      </div>
+
+      <DamageForm isOpen={damageOpen} customer={customer} busy={busy === "damage"} onClose={() => setDamageOpen(false)} onSave={addDamage} />
+
+      <Modal isOpen={!!comparing} onClose={() => setComparing(null)} title={tx("Before and after")} description={tx("Look for new damage")} size="xl">
+        {comparing && <Compare before={comparing.before} after={comparing.after} side={side} />}
+      </Modal>
     </div>
   );
 }
 
-function CreateReport({
-  bookingId,
-  existing,
-  onCreate,
+function StartCheck({
+  phase,
+  startKm,
+  busy,
+  onStart,
 }: {
-  bookingId: string;
-  existing: GuardianReport[];
-  onCreate: (data: unknown) => Promise<void>;
+  phase: Phase;
+  startKm?: number;
+  busy: boolean;
+  onStart: (data: { mode: GuardianReport["mode"]; mileage: number; fuelLevel: number }) => void;
 }) {
   const tx = useTx();
+  const [km, setKm] = useState(startKm ? String(startKm) : "");
+  const [fuel, setFuel] = useState(8);
+  const [film, setFilm] = useState(true);
   return (
-    <form
-      className="border-t border-hairline pt-4 space-y-4"
-      onSubmit={(e) => {
-        e.preventDefault();
-        const data = new FormData(e.currentTarget);
-        void onCreate({
-          bookingId,
-          phase: data.get("phase"),
-          mode: data.get("mode"),
-          mileage: Number(data.get("mileage")),
-          fuelLevel: Number(data.get("fuel")),
-        });
-      }}
-    >
-      <h3 className="font-semibold">{tx("Create condition record")}</h3>
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <label className="text-sm">
-          {tx("Phase")}
-          <select name="phase" className={field}>
-            {["OUT", "IN"].map((p) => (
-              <option
-                key={p}
-                disabled={existing.some((r) => r.phase === p)}
-                value={p}
+    <Card className="p-5 sm:p-7">
+      <h2 className="text-xl font-semibold text-foreground">{tx(PHASE[phase].title)}</h2>
+      <form
+        className="mt-5 space-y-6"
+        onSubmit={(e) => {
+          e.preventDefault();
+          onStart({ mode: film ? "FULL" : "QUICK", mileage: Number(km), fuelLevel: fuel });
+        }}
+      >
+        <label className="block text-sm font-medium text-foreground">
+          {tx("How many kilometers?")}
+          <input required type="number" min="0" max="2147483647" step="1" inputMode="numeric" placeholder="45000" value={km} onChange={(e) => setKm(e.target.value)} className={cn(field, "mt-2 block sm:max-w-xs")} />
+        </label>
+        <div>
+          <p className="text-sm font-medium text-foreground">{tx("How much fuel?")}</p>
+          <div role="radiogroup" aria-label={tx("How much fuel?")} className="mt-2 grid grid-cols-9 gap-1.5 sm:max-w-md">
+            {Array.from({ length: 9 }, (_, n) => (
+              <button
+                key={n}
+                type="button"
+                role="radio"
+                aria-checked={fuel === n}
+                aria-label={`${n}/8`}
+                onClick={() => setFuel(n)}
+                className={cn("h-11 rounded-lg text-sm font-semibold transition-colors", n <= fuel ? "bg-primary text-primary-foreground" : "bg-surface-raised text-text-muted")}
               >
-                {p === "OUT" ? tx("Departure (OUT)") : tx("Return (IN)")}
-              </option>
+                {n}
+              </button>
             ))}
-          </select>
+          </div>
+          <p className="mt-1.5 text-sm text-text-muted">{fuel === 0 ? tx("Empty") : fuel === 8 ? tx("Full") : `${fuel}/8`}</p>
+        </div>
+        <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-surface-raised p-4 text-sm">
+          <input type="checkbox" checked={film} onChange={(e) => setFilm(e.target.checked)} className="mt-0.5 h-5 w-5 accent-[var(--color-primary)]" />
+          <span>
+            <span className="block font-semibold text-foreground">{tx("With a video")}</span>
+            <span className="text-text-muted">{tx("Walk slowly around the car for about 20 seconds.")}</span>
+          </span>
         </label>
-        <label className="text-sm">
-          {tx("Capture mode")}
-          <select name="mode" className={field}>
-            <option value="FULL">{tx("Full · with video")}</option>
-            <option value="QUICK">{tx("Quick · photos only")}</option>
-          </select>
-        </label>
-        <label className="text-sm">
-          {tx("Mileage (km)")}
-          <input
-            name="mileage"
-            type="number"
-            min="0"
-            max="2147483647"
-            step="1"
-            required
-            className={field}
-          />
-        </label>
-        <label className="text-sm">
-          {tx("Fuel (eighths)")}
-          <input
-            name="fuel"
-            type="number"
-            min="0"
-            max="8"
-            step="1"
-            required
-            className={field}
-          />
-        </label>
-      </div>
-      <Button disabled={existing.length >= 2}>{tx("Create inspection")}</Button>
-    </form>
+        <Button type="submit" size="lg" isLoading={busy}>
+          {tx("Start the check")}
+        </Button>
+      </form>
+    </Card>
   );
 }
-function UploadEvidence({
-  kinds,
-  upload,
-}: {
-  kinds: EvidenceKind[];
-  upload: (kind: EvidenceKind, file: File) => Promise<void>;
-}) {
-  const tx = useTx();
-  const [kind, setKind] = useState<EvidenceKind>(kinds[0]);
-  const selected = kinds.includes(kind) ? kind : kinds[0];
-  const [file, setFile] = useState<File | null>(null);
-  const [error, setError] = useState("");
-  return (
-    <form
-      className="rounded-xl border border-dashed border-border p-4 space-y-3"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (!file) return;
-        if (file.size > (selected === "VIDEO" ? 32 : 8) * 1048576) {
-          setError("File exceeds the pilot limit. Choose a smaller file.");
-          return;
-        }
-        setError("");
-        void upload(selected, file);
-      }}
-    >
-      <div className="grid sm:grid-cols-2 gap-3">
-        <label className="text-sm">
-          {tx("Evidence type")}
-          <select
-            className={field}
-            value={selected}
-            onChange={(e) => {
-              setKind(e.target.value as EvidenceKind);
-              setFile(null);
-            }}
-          >
-            {kinds.map((k) => (
-              <option key={k}>{k}</option>
-            ))}
-          </select>
-        </label>
-        <label className="text-sm">
-          {tx("Capture or choose file")}
-          <input
-            key={selected}
-            type="file"
-            required
-            accept={
-              selected === "VIDEO"
-                ? "video/mp4"
-                : "image/jpeg,image/png,image/webp"
-            }
-            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-            className={field}
-          />
-        </label>
-      </div>
-      <p className="text-xs text-text-muted">
-        {tx("On mobile, choose the camera when your device offers it. Video must be MP4; convert other formats before uploading.")}
-      </p>
-      {error && (
-        <p role="alert" className="text-danger text-sm">
-          {error}
-        </p>
-      )}
-      <Button variant="outline">
-        <Camera size={16} /> {tx("Upload evidence")}
-      </Button>
-    </form>
-  );
-}
-function FindingForm({
+
+/** What to do now, in one sentence with one main button. */
+function NextStep({
   report,
   customer,
-  submit,
+  missing,
+  unanswered,
+  busy,
+  whatsapp,
+  onSend,
+  onReopen,
+  onAgree,
+  onDisagree,
 }: {
   report: GuardianReport;
   customer: boolean;
-  submit: (data: unknown) => Promise<void>;
+  missing: EvidenceKind[];
+  unanswered: number;
+  busy: string | null;
+  whatsapp: string | null;
+  onSend: () => void;
+  onReopen: () => void;
+  onAgree: () => void;
+  onDisagree: (note: string) => void;
 }) {
   const tx = useTx();
+  const [saysNo, setSaysNo] = useState(false);
+  const [note, setNote] = useState("");
+  // A new version of the check needs a new answer.
+  useEffect(() => {
+    setSaysNo(false);
+    setNote("");
+  }, [report.id, report.revision]);
+
+  const box = (tone: string, icon: React.ReactNode, title: string, text: string | null, actions?: React.ReactNode) => (
+    <section aria-label={tx("Next step")} className={cn("rounded-2xl p-5", tone)}>
+      <p className="flex items-center gap-2 text-base font-semibold text-foreground">
+        {icon} {title}
+      </p>
+      {text && <p className="mt-1 text-sm text-text-muted">{text}</p>}
+      {actions && <div className="mt-4 flex flex-wrap gap-3">{actions}</div>}
+    </section>
+  );
+
+  if (report.status === "MUTUALLY_APPROVED")
+    return box("bg-success/10", <ShieldCheck className="h-5 w-5 text-success" />, tx("You both agree"), tx("Nobody can change this check now. It protects the agency and the client."));
+
+  if (customer) {
+    if (report.status !== "CUSTOMER_REVIEW")
+      return box("bg-warning/10", <Loader2 className="h-5 w-5 text-warning" />, tx("The agency is looking at it"), tx("You can agree when the agency has answered."));
+    return (
+      <section aria-label={tx("Next step")} className="rounded-2xl bg-primary/5 p-5">
+        <p className="text-base font-semibold text-foreground">{tx("Is everything right?")}</p>
+        <p className="mt-1 text-sm text-text-muted">{tx("Look at the photos, the video and the damage. Then answer.")}</p>
+        {saysNo ? (
+          <form
+            className="mt-4 space-y-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              onDisagree(note.trim());
+            }}
+          >
+            <label className="block text-sm font-medium text-foreground">
+              {tx("What is wrong?")}
+              <textarea required minLength={5} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} className={cn(field, "mt-2 h-24 py-3")} />
+            </label>
+            <div className="flex flex-wrap gap-3">
+              <Button type="button" variant="outline" onClick={() => setSaysNo(false)}>
+                {tx("Back")}
+              </Button>
+              <Button type="submit" variant="danger" isLoading={busy === "disagree"}>
+                {tx("Send to the agency")}
+              </Button>
+            </div>
+          </form>
+        ) : (
+          <div className="mt-4 flex flex-wrap gap-3">
+            <Button size="lg" isLoading={busy === "agree"} disabled={!!busy} onClick={onAgree}>
+              <Check className="h-5 w-5" /> {tx("Yes, I agree")}
+            </Button>
+            <Button size="lg" variant="outline" disabled={!!busy} onClick={() => setSaysNo(true)}>
+              {tx("No, something is wrong")}
+            </Button>
+          </div>
+        )}
+      </section>
+    );
+  }
+
+  if (report.status === "CUSTOMER_REVIEW")
+    return box(
+      "bg-info/10",
+      <Send className="h-5 w-5 text-info" />,
+      tx("Now it is the turn of the client"),
+      tx("The client sees the photos and the video in their account, can add their own video, and says if they agree."),
+      whatsapp && (
+        <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center gap-2 rounded-xl border border-border bg-surface px-4 text-sm font-semibold text-foreground hover:border-primary/50">
+          <MessageCircle className="h-4 w-4" /> {tx("Send the link on WhatsApp")}
+        </a>
+      ),
+    );
+
+  if (report.status === "DISPUTED")
+    return box(
+      "bg-danger/10",
+      <AlertTriangle className="h-5 w-5 text-danger" />,
+      tx("The client does not agree"),
+      tx("Read the reason below, then open the check again to correct it."),
+      <Can right="inspection.perform">
+        <Button isLoading={busy === "reopen"} onClick={onReopen}>
+          {tx("Open the check again")}
+        </Button>
+      </Can>,
+    );
+
+  const ready = missing.length === 0 && unanswered === 0;
+  return box(
+    "bg-primary/5",
+    <Send className="h-5 w-5 text-primary" />,
+    tx(ready ? "Everything is ready" : "Before you send it to the client"),
+    unanswered > 0
+      ? tx("Answer the client first: accept or refuse what they added.")
+      : missing.length > 0
+        ? `${tx("Still missing:")} ${missing.map((k) => tx(KIND_LABEL[k]).toLowerCase()).join(", ")}.`
+        : tx("The client looks at it and says if they agree."),
+    <Can right="inspection.perform">
+      <Button size="lg" disabled={!ready} isLoading={busy === "send"} onClick={onSend}>
+        {tx("Send to the client")}
+      </Button>
+    </Can>,
+  );
+}
+
+function Damage({
+  finding: f,
+  report,
+  side,
+  busy,
+  onAnswer,
+  onRepaired,
+}: {
+  finding: GuardianFinding;
+  report: GuardianReport;
+  side: "staff" | "customer";
+  busy: boolean;
+  onAnswer?: (decision: "ACCEPT" | "DISPUTE", note?: string) => void;
+  onRepaired?: (file: File) => void;
+}) {
+  const tx = useTx();
+  const [refusing, setRefusing] = useState(false);
+  const [note, setNote] = useState("");
+  const state = f.repairedAt ? "Repaired" : f.status === "PROPOSED" ? "Waiting for the agency" : f.status === "DISPUTED" ? "The agency said no" : null;
   return (
-    <form
-      className="space-y-3 border border-dashed border-border p-4 rounded-xl"
-      onSubmit={(e) => {
-        e.preventDefault();
-        const data = new FormData(e.currentTarget);
-        void submit({
-          zone: data.get("zone"),
-          kind: data.get("kind"),
-          description: data.get("description"),
-          photoId: data.get("photoId"),
-          ...(data.get("videoId")
-            ? {
-                videoId: data.get("videoId"),
-                videoOffsetSec: Number(data.get("offset") || 0),
-              }
-            : {}),
-        });
-      }}
-    >
-      <h3 className="font-semibold text-sm">
-        {customer ? tx("Add a missing finding") : tx("Add a damage item")}
-      </h3>
-      <div className="grid sm:grid-cols-2 gap-3">
-        <label className="text-sm">
-          {tx("Vehicle zone")}
-          <select name="zone" className={field}>
+    <article className="overflow-hidden rounded-2xl border border-hairline">
+      {f.photo && <Media evidence={f.photo} reportId={report.id} side={side} className="rounded-none" />}
+      <div className="space-y-2 p-4">
+        <p className="text-base font-semibold text-foreground">
+          {tx(f.kind)}, {tx(niceLabel(f.zone))}
+        </p>
+        <p className="flex flex-wrap gap-2 text-xs">
+          <span className="rounded-full bg-surface-raised px-2.5 py-1 text-text-muted">{tx(f.source === "CUSTOMER" ? "Added by the client" : "Added by the agency")}</span>
+          {state && <span className={cn("rounded-full px-2.5 py-1 font-semibold", f.repairedAt ? "bg-success/10 text-success" : "bg-warning/10 text-warning")}>{tx(state)}</span>}
+        </p>
+        {f.description && <p className="whitespace-pre-wrap text-sm text-text-muted">{f.description}</p>}
+        {f.agencyNote && (
+          <p className="text-sm text-foreground">
+            {tx("Agency:")} {f.agencyNote}
+          </p>
+        )}
+        {f.repairPhoto && <Media evidence={f.repairPhoto} reportId={report.id} side={side} />}
+        {onAnswer &&
+          (refusing ? (
+            <div className="space-y-2 pt-1">
+              <textarea aria-label={tx("Why not?")} placeholder={tx("Why not?")} value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} className={cn(field, "h-20 py-3")} />
+              <div className="flex gap-2">
+                <Button size="sm" variant="outline" onClick={() => setRefusing(false)}>
+                  {tx("Back")}
+                </Button>
+                <Button size="sm" variant="danger" disabled={busy || !note.trim()} onClick={() => onAnswer("DISPUTE", note.trim())}>
+                  {tx("Refuse")}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex gap-2 pt-1">
+              <Button size="sm" disabled={busy} onClick={() => onAnswer("ACCEPT")}>
+                {tx("Accept")}
+              </Button>
+              <Button size="sm" variant="outline" disabled={busy} onClick={() => setRefusing(true)}>
+                {tx("Refuse")}
+              </Button>
+            </div>
+          ))}
+        {onRepaired && (
+          <Can right="fleet.manage">
+            <label className="inline-flex cursor-pointer items-center gap-1.5 pt-1 text-sm font-medium text-primary hover:underline">
+              <input
+                type="file"
+                className="sr-only"
+                accept={IMAGE_TYPES}
+                capture="environment"
+                disabled={busy}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (file) onRepaired(file);
+                }}
+              />
+              <Wrench className="h-4 w-4" /> {tx("It is repaired: add a photo")}
+            </label>
+          </Can>
+        )}
+      </div>
+    </article>
+  );
+}
+
+function DamageForm({
+  isOpen,
+  customer,
+  busy,
+  onClose,
+  onSave,
+}: {
+  isOpen: boolean;
+  customer: boolean;
+  busy: boolean;
+  onClose: () => void;
+  onSave: (zone: string, kind: string, description: string, file: File) => void;
+}) {
+  const tx = useTx();
+  const [kind, setKind] = useState(DAMAGE[0]);
+  const [zone, setZone] = useState("");
+  const [text, setText] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState("");
+  useEffect(() => {
+    if (!isOpen) return;
+    setKind(DAMAGE[0]);
+    setZone("");
+    setText("");
+    setFile(null);
+  }, [isOpen]);
+  useEffect(() => {
+    if (!file) return setPreview("");
+    const url = URL.createObjectURL(file);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+  return (
+    <Modal isOpen={isOpen} onClose={onClose} title={customer ? tx("Something is missing") : tx("Add damage")} description={tx("One photo for each scratch or dent")}>
+      <form
+        className="space-y-5"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (file && zone) onSave(zone, kind, text.trim(), file);
+        }}
+      >
+        <label className="flex aspect-video w-full cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-2xl border-2 border-dashed border-primary/40 bg-primary/5 text-primary hover:bg-primary/10 focus-within:ring-2 focus-within:ring-primary">
+          <input type="file" className="sr-only" accept={IMAGE_TYPES} capture="environment" aria-label={tx("Take a photo of the damage")} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+          {preview ? (
+            <img src={preview} alt="" className="h-full w-full object-cover" />
+          ) : (
+            <span className="text-sm font-semibold">{tx("Take a photo of the damage")}</span>
+          )}
+        </label>
+        <div>
+          <p className="text-sm font-medium text-foreground">{tx("What is it?")}</p>
+          <div role="radiogroup" aria-label={tx("What is it?")} className="mt-2 flex flex-wrap gap-2">
+            {DAMAGE.map((d) => (
+              <button
+                key={d}
+                type="button"
+                role="radio"
+                aria-checked={kind === d}
+                onClick={() => setKind(d)}
+                className={cn("h-10 rounded-lg border px-3.5 text-sm font-medium transition-colors", kind === d ? "border-primary bg-primary/10 text-primary" : "border-border text-text-muted hover:text-foreground")}
+              >
+                {tx(d)}
+              </button>
+            ))}
+          </div>
+        </div>
+        <label className="block text-sm font-medium text-foreground">
+          {tx("Where on the car?")}
+          <select required value={zone} onChange={(e) => setZone(e.target.value)} className={cn(field, "mt-2")}>
+            <option value="" disabled>
+              {tx("Choose…")}
+            </option>
             {CAR_ZONES.map((z) => (
               <option key={z} value={z}>
-                {niceLabel(z)}
+                {tx(niceLabel(z))}
               </option>
             ))}
           </select>
         </label>
-        <label className="text-sm">
-          {tx("Damage type")}
-          <input
-            name="kind"
-            required
-            minLength={2}
-            maxLength={60}
-            placeholder={tx("e.g. Scratch")}
-            className={field}
-          />
+        <label className="block text-sm font-medium text-foreground">
+          {tx("More details (optional)")}
+          <textarea value={text} maxLength={1000} onChange={(e) => setText(e.target.value)} className={cn(field, "mt-2 h-20 py-3")} />
         </label>
-        <label className="text-sm">
-          {tx("Linked close-up photo")}
-          <select name="photoId" required className={field} defaultValue="">
-            <option value="" disabled>
-              {tx("Choose your uploaded damage photo")}
-            </option>
-            {report.evidence
-              .filter(
-                (e) =>
-                  e.kind === "DAMAGE" &&
-                  e.uploadedByRole === (customer ? "CUSTOMER" : "AGENCY") &&
-                  !report.findings.some((f) => f.photoId === e.id),
-              )
-              .map((e) => (
-                <option key={e.id} value={e.id}>
-                  {e.filename} · {e.id.slice(0, 8)}
-                </option>
-              ))}
-          </select>
-        </label>
-        <label className="text-sm">
-          {tx("Walkaround video (optional)")}
-          <select name="videoId" className={field}>
-            <option value="">{tx("No video reference")}</option>
-            {report.evidence
-              .filter((e) => e.kind === "VIDEO")
-              .map((e) => (
-                <option key={e.id} value={e.id}>
-                  {e.filename}
-                </option>
-              ))}
-          </select>
-        </label>
-        <label className="text-sm">
-          {tx("Video timestamp (seconds)")}
-          <input
-            name="offset"
-            type="number"
-            min="0"
-            step="1"
-            max="2147483647"
-            className={field}
-          />
-        </label>
-        <label className="text-sm">
-          {tx("Description")}
-          <textarea name="description" maxLength={1000} className={field} />
-        </label>
-      </div>
-      <Button variant="outline">
-        {customer ? tx("Propose finding") : tx("Add finding")}
-      </Button>
-    </form>
-  );
-}
-function DecisionForm({
-  submit,
-}: {
-  submit: (decision: string, note?: string) => Promise<void>;
-}) {
-  const tx = useTx();
-  const [note, setNote] = useState("");
-  return (
-    <div className="space-y-3">
-      <label className="block text-sm">
-        {tx("Agency review reason")}
-        <textarea
-          value={note}
-          maxLength={2000}
-          onChange={(e) => setNote(e.target.value)}
-          className={field}
-        />
-      </label>
-      <div className="flex gap-3">
-        <Button
-          type="button"
-          size="sm"
-          onClick={() => void submit("ACCEPT", note)}
-        >
-          {tx("Accept proposal")}
+        <Button type="submit" size="lg" className="w-full" disabled={!file || !zone} isLoading={busy}>
+          {tx("Save the damage")}
         </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          disabled={!note.trim()}
-          onClick={() => void submit("DISPUTE", note)}
-        >
-          {tx("Dispute proposal")}
-        </Button>
-      </div>
-    </div>
-  );
-}
-function ReasonForm({
-  label,
-  button,
-  submit,
-}: {
-  label: string;
-  button: string;
-  submit: (note: string) => Promise<void>;
-}) {
-  return (
-    <form
-      className="space-y-3"
-      onSubmit={(e) => {
-        e.preventDefault();
-        void submit(String(new FormData(e.currentTarget).get("reason")).trim());
-      }}
-    >
-      <label className="block text-sm">
-        {label}
-        <textarea
-          name="reason"
-          required
-          minLength={5}
-          maxLength={2000}
-          className={field}
-        />
-      </label>
-      <Button variant="outline">{button}</Button>
-    </form>
-  );
-}
-function ApprovalForm({
-  revision,
-  submit,
-}: {
-  revision: number;
-  submit: () => Promise<void>;
-}) {
-  const tx = useTx();
-  const [checked, setChecked] = useState(false);
-  return (
-    <div className="space-y-3">
-      <label className="flex gap-3 text-sm items-start">
-        <input
-          type="checkbox"
-          checked={checked}
-          onChange={(e) => setChecked(e.target.checked)}
-          className="mt-1"
-        />
-        {tx("I reviewed the evidence and findings for revision")} {revision} {tx("and agree with this condition record.")}
-      </label>
-      <Button disabled={!checked} onClick={() => void submit()}>
-        {tx("Approve revision")} {revision}
-      </Button>
-    </div>
-  );
-}
-function RepairForm({
-  report,
-  submit,
-}: {
-  report: GuardianReport;
-  submit: (id: string) => Promise<void>;
-}) {
-  const tx = useTx();
-  return (
-    <form
-      className="flex flex-col sm:flex-row gap-3"
-      onSubmit={(e) => {
-        e.preventDefault();
-        void submit(String(new FormData(e.currentTarget).get("photo")));
-      }}
-    >
-      <label className="text-sm flex-1">
-        {tx("Repair evidence photo")}
-        <select name="photo" required defaultValue="" className={field}>
-          <option value="" disabled>
-            {tx("Upload a REPAIR photo, then select it")}
-          </option>
-          {report.evidence
-            .filter(
-              (e) =>
-                e.kind === "REPAIR" &&
-                !report.findings.some((f) => f.repairPhotoId === e.id),
-            )
-            .map((e) => (
-              <option key={e.id} value={e.id}>
-                {e.filename} · {e.id.slice(0, 8)}
-              </option>
-            ))}
-        </select>
-      </label>
-      <Button className="sm:self-end" variant="outline">
-        {tx("Record repair")}
-      </Button>
-    </form>
+      </form>
+    </Modal>
   );
 }

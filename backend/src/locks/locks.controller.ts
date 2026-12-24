@@ -1,4 +1,4 @@
-import { Controller, Delete, Get, Param, Post, UseGuards } from '@nestjs/common';
+import { Controller, Get, HttpCode, Param, Post, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../auth/auth.guard';
 import { CapabilitiesGuard } from '../common/guards/capabilities.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
@@ -22,7 +22,9 @@ export class LocksController {
     return this.locks.take(user, carId, 'edit');
   }
 
-  @Delete('car/:carId')
+  // POST, because a closing browser tab can only send a "beacon", and that is always a POST.
+  @Post('car/:carId/release')
+  @HttpCode(200)
   @RequireCapabilities('fleet.manage')
   releaseCar(@CurrentUser() user: any, @Param('carId') carId: string) {
     return this.locks.release(user, carId, 'edit');
@@ -34,7 +36,8 @@ export class LocksController {
     return this.locks.take(user, carId, 'booking');
   }
 
-  @Delete('booking/:carId')
+  @Post('booking/:carId/release')
+  @HttpCode(200)
   @RequireCapabilities('booking.create')
   releaseBooking(@CurrentUser() user: any, @Param('carId') carId: string) {
     return this.locks.release(user, carId, 'booking');

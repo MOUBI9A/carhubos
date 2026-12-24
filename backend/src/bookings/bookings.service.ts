@@ -328,7 +328,12 @@ export class BookingsService {
   async findOne(agencyId: string, id: string) {
     const booking = await this.prisma.booking.findFirst({
       where: { id, agencyId },
-      include: { car: true, customer: true, invoices: true },
+      include: {
+        car: true,
+        customer: true,
+        invoices: true,
+        extensions: { where: { status: 'PENDING' }, select: { id: true, newEndDate: true, extraPrice: true } },
+      },
     });
     if (!booking) {
       throw new NotFoundException('Booking not found');

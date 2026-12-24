@@ -89,6 +89,7 @@ export interface PortalBookingCar {
   imageUrl?: string | null;
   year: number;
   licensePlate: string;
+  pricePerDay?: number;
 }
 
 /** GET /portal/bookings item. */
@@ -100,6 +101,8 @@ export interface PortalBooking {
   totalPrice: number;
   createdAt: string;
   car: PortalBookingCar;
+  /** The latest "more days" request of this rental. */
+  extensions?: { id: string; status: 'PENDING' | 'ACCEPTED' | 'REFUSED'; newEndDate: string; extraPrice: number }[];
 }
 
 // ── Style maps ──────────────────────────────────────────────────────────────

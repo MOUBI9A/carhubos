@@ -36,6 +36,7 @@ import { VaultAccessPanel } from './VaultAccessPanel';
 import {
   CUSTOMER_STATUS_STYLES,
   fullName,
+  type CustomerDetail,
 } from '../types';
 import { StatusChip } from '../../bookings/BookingRow';
 import type { BookingStatus } from '../../bookings/types';
@@ -46,6 +47,40 @@ import { Can } from '@/components/Can';
 
 const inputCls =
   'w-full bg-surface border border-hairline rounded-2xl px-4 py-3.5 text-sm text-foreground outline-none focus:border-primary transition-all placeholder:text-text-faint';
+
+/** Accidents and damage on earlier rentals. The desk reads this before giving the next car. */
+function PastProblems({ bookings }: { bookings: CustomerDetail['bookings'] }) {
+  const tx = useTx();
+  const dates = useDates();
+  const problems = bookings.flatMap((b) => (b.accidents ?? []).map((a) => ({ ...a, car: b.car })));
+  if (problems.length === 0) {
+    return (
+      <p className="flex items-center gap-2.5 rounded-2xl bg-success/10 p-4 text-sm text-foreground">
+        <ShieldCheck className="h-5 w-5 shrink-0 text-success" />
+        {tx(bookings.length ? 'No accident on past rentals.' : 'First rental: nothing to report yet.')}
+      </p>
+    );
+  }
+  return (
+    <section className="rounded-2xl border border-warning/40 bg-warning/10 p-5">
+      <h2 className="flex items-center gap-2 text-base font-semibold text-foreground">
+        <AlertTriangle className="h-5 w-5 text-warning" />
+        {tx('Accidents on past rentals')} ({problems.length})
+      </h2>
+      <ul className="mt-3 space-y-3">
+        {problems.map((p) => (
+          <li key={p.id} className="text-sm">
+            <p className="font-medium text-foreground">
+              {p.car.brand} {p.car.model}, {dates.full(p.occurredAt)}
+              {p.estimatedCost ? `, ${Number(p.estimatedCost).toLocaleString()} MAD` : ''}
+            </p>
+            <p className="text-text-muted">{p.description}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 export default function CustomerProfile({ params }: { params: Promise<{ id: string }> }) {
   const tx = useTx();
@@ -290,6 +325,7 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Rental history */}
         <div className="lg:col-span-2 space-y-6">
+          <PastProblems bookings={customer.bookings} />
           <CardHeader className="px-0">
             <div>
               <CardTitle>{t('rentalHistory')}</CardTitle>

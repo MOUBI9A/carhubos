@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from 'next-intl';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   Search,
@@ -59,6 +59,10 @@ export default function CustomersPage() {
   const [statusFilter, setStatusFilter] = useState<CustomerStatus | 'ALL'>('ALL');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // "Add" buttons on other pages open the window here.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('add') === '1') setIsAddModalOpen(true);
+  }, []);
   const [form, setForm] = useState(INITIAL_FORM);
 
   const setField = (key: keyof typeof INITIAL_FORM) =>

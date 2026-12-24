@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { useFormatter } from 'next-intl';
-import { ArrowRight, Download, Phone, Star } from 'lucide-react';
+import { ArrowRight, CalendarPlus, Download, Phone, Star } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Avatar } from '@/components/ui/Avatar';
@@ -73,7 +73,7 @@ export function BookingDetails({
       showToast(
         'danger',
         tx(failed),
-        /overlapping|already booked/i.test(text)
+        /overlapping|already booked|Another client has/i.test(text)
           ? tx('Another booking already uses this car on these days.')
           : tx('Please try again.'),
       );
@@ -108,6 +108,22 @@ export function BookingDetails({
       showToast('success', tx('Deposit'), tx(action === 'HOLD' ? 'You have it' : action === 'RETURN' ? 'Given back' : 'Kept'));
       onChanged();
     }, 'The deposit was not changed');
+
+  const answerMoreDays = (b: Booking, accept: boolean) =>
+    run(async () => {
+      const { data } = await api.patch(`/bookings/${b.id}/extension`, { accept });
+      setCurrent({
+        ...b,
+        extensions: [],
+        ...(accept ? { endDate: data.endDate, totalPrice: Number(data.totalPrice), status: data.status } : {}),
+      });
+      showToast(
+        'success',
+        tx(accept ? 'The client keeps the car longer' : 'You said no'),
+        tx('The client sees your answer in their account.'),
+      );
+      onChanged();
+    }, 'The answer was not saved');
 
   const takeDeposit = (b: Booking) => {
     const value = Number(amount);
@@ -218,6 +234,29 @@ export function BookingDetails({
                 </dd>
               </div>
             </dl>
+
+            {b.extensions?.[0] && (
+              <section className="rounded-2xl border border-primary/40 bg-primary/5 p-4 sm:p-5">
+                <h3 className="flex items-center gap-2 text-base font-semibold text-foreground">
+                  <CalendarPlus className="h-5 w-5 text-primary" /> {tx('The client asks for more days')}
+                </h3>
+                <p className="mt-2 text-sm text-foreground">
+                  {tx('New last day:')} <strong>{dates.medium(b.extensions[0].newEndDate.slice(0, 10))}</strong>,{' '}
+                  <strong className="whitespace-nowrap">+{format.number(Number(b.extensions[0].extraPrice))} MAD</strong>
+                </p>
+                <p className="mt-1 text-sm text-text-muted">{tx('The car is free on these days.')}</p>
+                <Can right="booking.manage">
+                  <div className="mt-4 grid grid-cols-2 gap-2">
+                    <Button variant="outline" disabled={busy} onClick={() => answerMoreDays(b, false)}>
+                      {tx('No')}
+                    </Button>
+                    <Button isLoading={busy} onClick={() => answerMoreDays(b, true)}>
+                      {tx('Yes, give more days')}
+                    </Button>
+                  </div>
+                </Can>
+              </section>
+            )}
 
             {next && (
               <Can right="booking.manage"><Button size="lg" className="w-full" isLoading={busy} onClick={() => move(b, next.to)}>

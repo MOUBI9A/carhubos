@@ -52,7 +52,7 @@ export default function RenterLayout({ children }: { children: React.ReactNode }
               {tc('brand')}
             </h1>
             <Badge variant="outline" className="hidden sm:inline-flex text-xs">{tc('portal')}</Badge>
-            {isDemoAccount(user?.email) && <Badge variant="outline" className="inline-flex text-xs text-warning border-warning/30">{tn('demoData')}</Badge>}
+            {isDemoAccount(user?.email) && <Badge variant="outline" className="hidden text-xs sm:inline-flex text-warning border-warning/30">{tn('demoData')}</Badge>}
           </Link>
 
           <nav className="hidden md:flex items-center gap-8">
