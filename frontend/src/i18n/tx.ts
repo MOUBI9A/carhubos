@@ -1890,6 +1890,7 @@ const TX: Record<string, [en: string, fr: string, ar: string]> = {
   "Rear Right Wheel": ["Rear right wheel", "Roue arrière droite", "العجلة الخلفية اليمنى"],
   "Interior": ["Interior", "Intérieur", "الداخل"],
   "No": ["No", "Non", "لا"],
+  "Last checks": ["Last checks", "Derniers contrôles", "آخر الفحوصات"],
 };
 
 export type Tx = (text: string) => string;

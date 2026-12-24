@@ -44,6 +44,16 @@ interface BookingOption {
   car?: { brand?: string; model?: string; licensePlate?: string; imageUrl?: string | null; mileage?: number };
 }
 
+interface RecentCheck {
+  id: string;
+  bookingId: string;
+  phase: Phase;
+  status: GuardianReport["status"];
+  car: { brand: string; model: string; imageUrl?: string | null };
+  booking: { startDate: string; endDate: string; customer: { firstName: string; lastName: string } };
+  _count: { findings: number };
+}
+
 interface ActiveFinding extends GuardianFinding {
   report: { id: string };
 }
@@ -99,6 +109,7 @@ export function GuardianWorkspace({ customer = false }: { customer?: boolean }) 
   const [report, setReport] = useState<GuardianReport | null>(null);
   const [starting, setStarting] = useState<Phase | null>(null);
   const [comparing, setComparing] = useState<{ before: GuardianReport; after: GuardianReport } | null>(null);
+  const [recent, setRecent] = useState<RecentCheck[]>([]);
   const [active, setActive] = useState<ActiveFinding[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -194,6 +205,25 @@ export function GuardianWorkspace({ customer = false }: { customer?: boolean }) 
       live = false;
     };
   }, [customer, chooseBooking]);
+
+  useEffect(() => {
+    if (customer) return;
+    let live = true;
+    api
+      .get<RecentCheck[]>("/guardian/staff/recent")
+      .then(({ data }) => live && setRecent(data))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [customer]);
+
+  // One card for each rental, with its check before and its check after.
+  const lastRentals = useMemo(() => {
+    const byBooking = new Map<string, RecentCheck[]>();
+    for (const r of recent) byBooking.set(r.bookingId, [...(byBooking.get(r.bookingId) ?? []), r]);
+    return [...byBooking.values()].slice(0, 6);
+  }, [recent]);
 
   const refresh = async (id: string) => {
     await open(id);
@@ -306,6 +336,62 @@ export function GuardianWorkspace({ customer = false }: { customer?: boolean }) 
             </div>
           )}
         </Card>
+      )}
+
+      {!customer && !bookingId && lastRentals.length > 0 && (
+        <section aria-labelledby="last-checks">
+          <h2 id="last-checks" className="text-lg font-semibold text-foreground">
+            {tx("Last checks")}
+          </h2>
+          <div className="mt-3 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {lastRentals.map((list) => {
+              const { bookingId: id, car, booking: b } = list[0];
+              const damage = list.find((r) => r.phase === "IN")?._count.findings ?? 0;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => {
+                    chooseBooking(id);
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                  className="flex flex-col overflow-hidden rounded-2xl border border-hairline bg-surface text-start transition-colors hover:border-primary/50"
+                >
+                  <span className="flex items-center gap-4 p-4">
+                    <CarPhoto src={car.imageUrl} alt="" className="w-24 shrink-0" rounded="rounded-xl" />
+                    <span className="min-w-0">
+                      <span className="block truncate font-semibold text-foreground">
+                        {car.brand} {car.model}
+                      </span>
+                      <span className="block truncate text-sm text-text-muted">
+                        {b.customer.firstName} {b.customer.lastName}
+                      </span>
+                      <span className="block text-sm text-text-muted">
+                        {dates.short(b.startDate)} – {dates.short(b.endDate)}
+                      </span>
+                    </span>
+                  </span>
+                  <span className="mt-auto block space-y-2 border-t border-hairline p-4 text-sm">
+                    {(["OUT", "IN"] as Phase[]).map((phase) => {
+                      const r = list.find((x) => x.phase === phase);
+                      return (
+                        <span key={phase} className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-foreground">{tx(PHASE[phase].title)}</span>
+                          {r ? <StatusBadge status={r.status} /> : <span className="text-text-muted">{tx("Not done yet")}</span>}
+                        </span>
+                      );
+                    })}
+                    {damage > 0 && (
+                      <span className="flex items-center gap-2 pt-1 font-medium text-warning">
+                        <AlertTriangle className="h-4 w-4 shrink-0" /> {tx("Look at the new damage")}
+                      </span>
+                    )}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
       )}
 
       {customer && loaded && reports.length === 0 && (

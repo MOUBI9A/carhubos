@@ -356,6 +356,43 @@ export class GuardianService {
     });
     return reports.filter((report) => this.validReportScope(report));
   }
+  /** The last checks of the agency, so the page is never empty when it opens. */
+  async recentStaff(agencyId: string) {
+    this.requireScope(agencyId);
+    const reports = await this.prisma.guardianReport.findMany({
+      where: { agencyId },
+      select: {
+        id: true,
+        agencyId: true,
+        bookingId: true,
+        phase: true,
+        status: true,
+        updatedAt: true,
+        car: {
+          select: { agencyId: true, brand: true, model: true, imageUrl: true },
+        },
+        booking: {
+          select: {
+            agencyId: true,
+            startDate: true,
+            endDate: true,
+            customer: {
+              select: { agencyId: true, firstName: true, lastName: true },
+            },
+          },
+        },
+        _count: { select: { findings: true } },
+      },
+      orderBy: { updatedAt: 'desc' },
+      take: 24,
+    });
+    return reports.filter(
+      (r) =>
+        r.car.agencyId === agencyId &&
+        r.booking.agencyId === agencyId &&
+        r.booking.customer.agencyId === agencyId,
+    );
+  }
   getStaff(agencyId: string, id: string) {
     return this.staff(agencyId, id);
   }

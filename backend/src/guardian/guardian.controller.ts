@@ -38,6 +38,11 @@ export class GuardianStaffController {
   create(@CurrentUser() user: any, @Body() dto: CreateGuardianReportDto) {
     return this.service.create(user.agencyId, user.id, dto);
   }
+  @Get('recent')
+  @RequireCapabilities('booking.view')
+  recent(@CurrentUser() user: any) {
+    return this.service.recentStaff(user.agencyId);
+  }
   @Get('booking/:bookingId')
   @RequireCapabilities('booking.view')
   booking(@CurrentUser() user: any, @Param('bookingId') bookingId: string) {
@@ -183,7 +188,15 @@ export class GuardianCustomerController {
     @Body() dto: GuardianEvidenceDto,
   ) {
     if (!file) throw new BadRequestException('File is required.');
-    return this.service.upload(user.id, 'CUSTOMER', id, dto.kind, file, undefined, dto.revision);
+    return this.service.upload(
+      user.id,
+      'CUSTOMER',
+      id,
+      dto.kind,
+      file,
+      undefined,
+      dto.revision,
+    );
   }
   @Get('reports/:id/media/:evidenceId/url')
   media(
