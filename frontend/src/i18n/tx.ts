@@ -802,7 +802,6 @@ const TX: Record<string, [en: string, fr: string, ar: string]> = {
   "We sent an email to:": ["We sent an email to:", "Nous avons envoyé un e-mail à :", "أرسلنا رسالة إلى:"],
   "your email address": ["your email address", "votre adresse e-mail", "بريدك الإلكتروني"],
   "Open the email and click the button. Then you can set up your agency.": ["Open the email and click the button. Then you can set up your agency.", "Ouvrez l’e-mail et cliquez sur le bouton. Ensuite, vous configurez votre agence.", "افتح الرسالة واضغط على الزر. بعدها يمكنك إعداد وكالتك."],
-  "No email after 1 minute? Look in spam, or send it again. The link works for 24 hours.": ["No email after 1 minute? Look in spam, or send it again. The link works for 24 hours.", "Pas d’e-mail après 1 minute ? Regardez les spams, ou renvoyez-le. Le lien marche 24 heures.", "لم تصل الرسالة بعد دقيقة؟ انظر في الرسائل غير المرغوبة أو أرسلها مرة أخرى. يعمل الرابط لمدة 24 ساعة."],
   "Send again in": ["Send again in", "Renvoyer dans", "إعادة الإرسال خلال"],
   "Send the email again": ["Send the email again", "Renvoyer l’e-mail", "إرسال الرسالة مرة أخرى"],
   "I already confirmed": ["I already confirmed", "J’ai déjà confirmé", "لقد أكدت بالفعل"],
@@ -813,6 +812,9 @@ const TX: Record<string, [en: string, fr: string, ar: string]> = {
   "Your car": ["Your car", "Votre voiture", "سيارتك"],
   "Not confirmed yet": ["Not confirmed yet", "Pas encore confirmé", "لم يتم التأكيد بعد"],
   "Open the email and click the button first.": ["Open the email and click the button first.", "Ouvrez d’abord l’e-mail et cliquez sur le bouton.", "افتح الرسالة واضغط على الزر أولًا."],
+  "You do not see it? Look in your spam folder.": ["You do not see it? Look in your spam folder.", "Vous ne le voyez pas ? Regardez dans vos spams.", "لا تجد الرسالة؟ انظر في مجلد الرسائل غير المرغوب فيها."],
+  "The link works for 24 hours.": ["The link works for 24 hours.", "Le lien marche 24 heures.", "يعمل الرابط لمدة 24 ساعة."],
+  "Wrong email? Start again": ["Wrong email? Start again", "Mauvais e-mail ? Recommencer", "بريد إلكتروني خاطئ؟ ابدأ من جديد"],
 };
 
 export type Tx = (text: string) => string;

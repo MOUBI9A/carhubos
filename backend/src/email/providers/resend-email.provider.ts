@@ -7,7 +7,7 @@ export class ResendEmailProvider implements TransactionalEmailProvider {
 
   constructor(
     private readonly apiKey: string,
-    private readonly fromAddress: string = process.env.EMAIL_FROM || 'CarHub <noreply@carhub.codes>',
+    private readonly fromAddress: string = process.env.EMAIL_FROM || 'CarHub <support@carhub.codes>',
   ) {}
 
   async sendEmail(payload: EmailPayload): Promise<EmailSendResult> {

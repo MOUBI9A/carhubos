@@ -117,6 +117,12 @@ function VerifyEmailContent() {
     return () => document.removeEventListener('visibilitychange', onReturn);
   }, [token]);
 
+  // A typing mistake in the email: leave this account and open the form again.
+  const startAgain = async () => {
+    await logout();
+    router.push('/signup');
+  };
+
   // Handle resend verification link
   const handleResend = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -327,7 +333,8 @@ function VerifyEmailContent() {
             <div className="space-y-4">
               <div className="p-4 rounded-2xl bg-surface-raised/70 border border-hairline text-sm text-text-muted leading-relaxed space-y-2">
                 <p>{tx("Open the email and click the button. Then you can set up your agency.")}</p>
-                <p>{tx("No email after 1 minute? Look in spam, or send it again. The link works for 24 hours.")}</p>
+                <p className="font-medium text-foreground">{tx("You do not see it? Look in your spam folder.")}</p>
+                <p>{tx("The link works for 24 hours.")}</p>
               </div>
 
               {resendSuccess && (
@@ -368,11 +375,10 @@ function VerifyEmailContent() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => logout()}
-                  className="inline-flex items-center gap-1.5 text-xs text-text-faint hover:text-foreground transition-colors"
+                  onClick={startAgain}
+                  className="inline-flex items-center gap-1.5 text-xs text-text-muted hover:text-foreground transition-colors underline underline-offset-4"
                 >
-                  <LogOut className="w-3.5 h-3.5" />
-                  {tx("Sign out")}
+                  {tx("Wrong email? Start again")}
                 </button>
               </div>
             </div>
