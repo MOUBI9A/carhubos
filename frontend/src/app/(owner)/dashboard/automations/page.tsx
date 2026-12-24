@@ -205,7 +205,7 @@ export default function AutomationHub() {
                           </Badge>
                         </div>
                         <div className="mt-1 flex items-center gap-1.5 text-xs text-text-muted flex-wrap">
-                          <span>{tx("When")} {tx(word(RULE_WHEN, rule.trigger))}</span>
+                          <span>{tx("When…")} {tx(word(RULE_WHEN, rule.trigger))}</span>
                           <ChevronRight className="w-3 h-3 text-text-faint shrink-0" />
                           <span className="font-medium text-foreground">{tx(word(RULE_THEN, rule.action))}</span>
                         </div>
@@ -262,7 +262,7 @@ export default function AutomationHub() {
                             </Badge>
                           </div>
                           <div className="mt-1 flex items-center gap-1.5 text-xs text-text-muted flex-wrap">
-                            <span>{tx("When")} {tx(word(RULE_WHEN, rule.trigger))}</span>
+                            <span>{tx("When…")} {tx(word(RULE_WHEN, rule.trigger))}</span>
                             <ChevronRight className="w-3 h-3 text-text-faint shrink-0" />
                             <span className={cn('font-medium', rule.isActive ? 'text-foreground' : 'text-text-muted')}>{tx(word(RULE_THEN, rule.action))}</span>
                           </div>

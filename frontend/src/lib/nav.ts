@@ -68,7 +68,7 @@ export const NAV: Record<string, NavSection[]> = {
       pages: [
         page('Settings', '/dashboard/settings', Settings),
         page('Team', '/dashboard/staff', UserCog),
-        page('Automatic help', '/dashboard/automations', Zap),
+        page('Automatic tasks', '/dashboard/automations', Zap),
         page('Files', '/dashboard/vault-files', FolderOpen),
         page('Plan and billing', '/dashboard/billing', CreditCard),
       ],

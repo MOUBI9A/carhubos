@@ -61,9 +61,9 @@ export function VaultFileAttachment({
     } catch (err: any) {
       if (err?.response?.status === 503) {
         setStorageUnavailable(true);
-        setError('Vault storage isn’t configured yet — try again in a moment.');
+        setError('Files cannot be saved right now. Try again in a moment.');
       } else {
-        setError(err?.response?.data?.message || 'Could not upload this file.');
+        setError('The file was not saved. Try again.');
       }
     } finally {
       setIsUploading(false);
@@ -113,6 +113,13 @@ export function VaultFileAttachment({
         }}
         onDragLeave={() => setIsDragging(false)}
         onDrop={handleDrop}
+        role="button"
+        tabIndex={disabled ? -1 : 0}
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter' && e.key !== ' ') return;
+          e.preventDefault();
+          if (!disabled && !isUploading) fileInputRef.current?.click();
+        }}
         onClick={() => !disabled && !isUploading && fileInputRef.current?.click()}
         className={cn(
           'rounded-2xl border-2 border-dashed p-5 text-center transition-colors',
@@ -146,7 +153,7 @@ export function VaultFileAttachment({
       {error && (
         <div className="flex items-start gap-2 px-1">
           <AlertTriangle className={cn('w-3.5 h-3.5 mt-0.5 shrink-0', storageUnavailable ? 'text-warning' : 'text-danger')} />
-          <p className={cn('text-xs', storageUnavailable ? 'text-warning' : 'text-danger')}>{error}</p>
+          <p className={cn('text-xs', storageUnavailable ? 'text-warning' : 'text-danger')}>{tx(error)}</p>
         </div>
       )}
     </div>

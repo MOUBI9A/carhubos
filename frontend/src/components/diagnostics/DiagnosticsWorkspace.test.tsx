@@ -7,6 +7,9 @@ import messages from '../../../messages/en.json';
 import { DiagnosticsWorkspace } from './DiagnosticsWorkspace';
 import type { DiagnosticSession } from './types';
 
+/** The tests follow the wording of the app: change a text in messages/en.json and they still hold. */
+const words = messages.diagnostics;
+
 vi.mock('@/lib/api', () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn() } }));
 vi.mock('@/lib/contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 'technician-1', role: 'AGENT' } }) }));
 vi.mock('@/lib/contexts/ToastContext', () => ({ useToast: () => ({ showToast: vi.fn() }) }));
@@ -53,7 +56,7 @@ describe('Diagnostic technician workflow', () => {
   it('does not fetch tenant evidence when diagnostic access has not been granted', async () => {
     capabilities = [];
     setup();
-    expect(await screen.findByRole('heading', { name: 'Diagnostic access required' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: words.permissionTitle })).toBeInTheDocument();
     expect(api.get).toHaveBeenCalledTimes(1);
     expect(api.post).not.toHaveBeenCalled();
   });
@@ -62,13 +65,13 @@ describe('Diagnostic technician workflow', () => {
     current = structuredClone(analyzed);
     setup();
     await openSession();
-    expect(screen.getByText('SIMULATED — training evidence, not live vehicle data')).toBeInTheDocument();
+    expect(screen.getByText(words.simulatedEvidence)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('checkbox', { name: 'Cylinder 1 misfire recorded' }));
-    fireEvent.change(screen.getByLabelText('Technician conclusions and remaining uncertainty'), { target: { value: 'Symptoms require further checks.' } });
-    fireEvent.click(screen.getByRole('checkbox', { name: /I reviewed the evidence/ }));
-    expect(screen.getByRole('button', { name: 'Confirm findings' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Save manual estimate' })).toBeDisabled();
-    expect(screen.getByText(/Optional AI explanation is not configured/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(words.confirmationNotes), { target: { value: 'Symptoms require further checks.' } });
+    fireEvent.click(screen.getByRole('checkbox', { name: words.attestation }));
+    expect(screen.getByRole('button', { name: words.confirmFindings })).toBeDisabled();
+    expect(screen.getByRole('button', { name: words.saveEstimate })).toBeDisabled();
+    expect(screen.getByText(words.aiUnconfigured)).toBeInTheDocument();
   });
 
   it('allows a view-only technician to inspect evidence while keeping mutations disabled', async () => {
@@ -76,10 +79,10 @@ describe('Diagnostic technician workflow', () => {
     current = structuredClone(analyzed);
     setup();
     await openSession();
-    expect(screen.getByRole('button', { name: 'Analyze evidence' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Record test result' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Confirm findings' })).toBeDisabled();
-    expect(screen.queryByRole('button', { name: 'Create session' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: words.analyze })).toBeDisabled();
+    expect(screen.getByRole('button', { name: words.saveTest })).toBeDisabled();
+    expect(screen.getByRole('button', { name: words.confirmFindings })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: words.createSession })).not.toBeInTheDocument();
     expect(api.post).not.toHaveBeenCalled();
   });
 
@@ -87,11 +90,11 @@ describe('Diagnostic technician workflow', () => {
     vi.mocked(api.post).mockResolvedValue({ data: { ...analyzed, status: 'OPEN', revision: 1, analysis: null } });
     setup();
     await openSession();
-    fireEvent.change(screen.getByLabelText('Scenario'), { target: { value: 'normal_idle' } });
-    fireEvent.change(screen.getByLabelText('Seed'), { target: { value: '42' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Run simulator' }));
+    fireEvent.change(screen.getByLabelText(words.scenario), { target: { value: 'normal_idle' } });
+    fireEvent.change(screen.getByLabelText(words.seed), { target: { value: '42' } });
+    fireEvent.click(screen.getByRole('button', { name: words.runSimulator }));
     await waitFor(() => expect(api.post).toHaveBeenCalledWith('/diagnostics/sessions/session-1/simulate', { scenario: 'normal_idle', seed: 42, expectedRevision: 0 }));
-    expect(await screen.findByText('SIMULATED — training evidence, not live vehicle data')).toBeInTheDocument();
+    expect(await screen.findByText(words.simulatedEvidence)).toBeInTheDocument();
   });
 
   it('refreshes a changed session after a conflict without resubmitting a stale decision', async () => {
@@ -101,10 +104,10 @@ describe('Diagnostic technician workflow', () => {
     });
     setup();
     await openSession();
-    fireEvent.change(screen.getByLabelText('Scenario'), { target: { value: 'normal_idle' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Run simulator' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Review it before submitting your decision again');
-    await waitFor(() => expect(screen.getByText(/Revision 3 · Updated/)).toBeInTheDocument());
+    fireEvent.change(screen.getByLabelText(words.scenario), { target: { value: 'normal_idle' } });
+    fireEvent.click(screen.getByRole('button', { name: words.runSimulator }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(words.errors.conflict);
+    await waitFor(() => expect(screen.getByText(/Version 3, changed/)).toBeInTheDocument());
     expect(api.post).toHaveBeenCalledTimes(1);
   });
 
@@ -117,7 +120,7 @@ describe('Diagnostic technician workflow', () => {
     vi.mocked(api.put).mockResolvedValue({ data: { ...current, revision: 6 } });
     setup();
     await openSession();
-    fireEvent.click(screen.getByRole('button', { name: 'Save manual estimate' }));
+    fireEvent.click(screen.getByRole('button', { name: words.saveEstimate }));
     await waitFor(() => expect(api.put).toHaveBeenCalledWith('/diagnostics/sessions/session-1/estimate', {
       expectedRevision: 5, vatRate: '0.20', items: [{ kind: 'LABOR', description: 'Inspection', quantity: '1', unitPrice: '0.10' }],
     }));
@@ -127,11 +130,11 @@ describe('Diagnostic technician workflow', () => {
     current = { ...analyzed, status: 'REPORTED', report: { source: 'SIMULATOR', contentHash: 'test-only' } };
     setup();
     await openSession();
-    expect(screen.getByRole('button', { name: 'Record test result' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Save manual estimate' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Generate report' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Download JSON' })).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'Download PDF' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: words.saveTest })).toBeDisabled();
+    expect(screen.getByRole('button', { name: words.saveEstimate })).toBeDisabled();
+    expect(screen.getByRole('button', { name: words.generateReport })).toBeDisabled();
+    expect(screen.getByRole('button', { name: words.downloadJson })).toBeEnabled();
+    expect(screen.getByRole('button', { name: words.downloadPdf })).toBeEnabled();
     expect(api.post).not.toHaveBeenCalled();
   });
 
@@ -160,10 +163,10 @@ describe('Diagnostic technician workflow', () => {
       expect(expand).toHaveAttribute('aria-expanded', 'false');
       fireEvent.click(expand);
       expect(within(table).getAllByRole('row')).toHaveLength(133);
-      expect(screen.getByRole('button', { name: 'Show latest 20' })).toHaveAttribute('aria-expanded', 'true');
-      fireEvent.click(screen.getByRole('button', { name: 'Show latest 20' }));
+      expect(screen.getByRole('button', { name: words.showLessEvidence })).toHaveAttribute('aria-expanded', 'true');
+      fireEvent.click(screen.getByRole('button', { name: words.showLessEvidence }));
       expect(within(table).getAllByRole('row')).toHaveLength(21);
-      fireEvent.click(screen.getByRole('button', { name: 'Download evidence JSON' }));
+      fireEvent.click(screen.getByRole('button', { name: words.downloadEvidence }));
       expect(exportedBlob).toBeDefined();
       const exported = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();

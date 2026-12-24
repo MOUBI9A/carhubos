@@ -64,14 +64,14 @@ function TodoTile({ href, icon: Icon, label, count, note, tone }: {
   return (
     <Link
       href={href}
-      className="group flex items-center gap-3 rounded-2xl border border-hairline bg-surface p-4 shadow-soft transition-colors hover:border-primary/50 sm:flex-col sm:items-start sm:gap-4"
+      className="group flex flex-col gap-3 rounded-2xl border border-hairline bg-surface p-4 shadow-soft transition-colors hover:border-primary/50 sm:gap-4"
     >
       <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', count > 0 ? colour : 'bg-surface-raised text-text-faint')}>
         <Icon className="h-5 w-5" />
       </span>
-      <span className="flex min-w-0 flex-1 items-center justify-between gap-3 sm:block">
-        <span className={cn('block text-2xl font-semibold leading-none tracking-tight sm:text-3xl', count > 0 ? 'text-foreground' : 'text-text-faint')}>{count}</span>
-        <span className="block text-end sm:mt-2 sm:text-start">
+      <span className="block min-w-0">
+        <span className={cn('block text-3xl font-semibold leading-none tracking-tight', count > 0 ? 'text-foreground' : 'text-text-faint')}>{count}</span>
+        <span className="mt-2 block">
           <span className="block text-sm font-medium text-foreground">{label}</span>
           {note && <span className="block text-xs text-text-muted">{note}</span>}
         </span>
@@ -198,7 +198,7 @@ export default function HomePage() {
     return (
       <div className="space-y-6">
         <Skeleton className="h-10 w-72" />
-        <div className="grid gap-3 sm:grid-cols-3 xl:grid-cols-6">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
           {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-20 rounded-2xl sm:h-36" />)}
         </div>
         <div className="grid gap-6 lg:grid-cols-3">
@@ -277,7 +277,7 @@ export default function HomePage() {
 
       {/* What needs you now */}
       <section aria-label={tx('To do')}>
-        <div className="grid gap-3 sm:grid-cols-3 xl:grid-cols-6">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
           <TodoTile href="/dashboard/bookings" icon={BellRing} label={tx('Bookings to accept')} count={agenda.requests} tone="warning" />
           <TodoTile href="/dashboard/bookings" icon={ArrowUpRight} label={tx('Cars leave today')} count={agenda.pickups.length} tone="info" />
           <TodoTile href="/dashboard/bookings" icon={ArrowDownLeft} label={tx('Cars come back today')} count={agenda.returns.length} tone="success" />

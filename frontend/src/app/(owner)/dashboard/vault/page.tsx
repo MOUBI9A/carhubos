@@ -6,12 +6,14 @@ import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { ShieldCheck, FileText, Upload, Eye, Download, Search } from 'lucide-react';
+import { ShieldCheck, FileText, Upload, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Modal } from '@/components/ui/Modal';
 import { useToast } from '@/lib/contexts/ToastContext';
 import api from '@/lib/api';
 import { useTx, type Tx } from '@/i18n/tx';
+import { getVaultDownloadUrl } from '@/lib/vault';
+import { VaultFileAttachment, type AttachedVaultFile } from '../fleet/[id]/VaultFileAttachment';
 
 type DocStatus = 'VALID' | 'EXPIRING_SOON' | 'EXPIRED';
 
@@ -22,6 +24,7 @@ interface VaultDocument {
   expiryDate: string;
   issueDate?: string | null;
   fileUrl?: string | null;
+  vaultFileId?: string | null;
   carId: string;
   car: { brand: string; model: string; licensePlate: string };
 }
@@ -66,7 +69,8 @@ export default function GuardianVault() {
   const [search, setSearch] = useState('');
   const [visible, setVisible] = useState(15);
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
-  const [selectedDoc, setSelectedDoc] = useState<VaultDocument | null>(null);
+  const [renewing, setRenewing] = useState<VaultDocument | null>(null);
+  const [attached, setAttached] = useState<AttachedVaultFile | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [documents, setDocuments] = useState<VaultDocument[]>([]);
@@ -116,28 +120,46 @@ export default function GuardianVault() {
     });
   }, [documents, filter, search]);
 
+  const closeModal = useCallback(() => {
+    setIsUploadModalOpen(false);
+    setRenewing(null);
+    setAttached(null);
+  }, []);
+
   const handleUpload = async (e: React.FormEvent) => {
     e.preventDefault();
     const formData = new FormData(e.target as HTMLFormElement);
-    const carId = String(formData.get('carId') || '');
-    const type = String(formData.get('type') || '');
     const expiryDate = String(formData.get('expiryDate') || '');
-
-    if (!carId || !type || !expiryDate) {
-      showToast('danger', 'Missing fields', 'Select a vehicle, document type and expiry date.');
-      return;
-    }
+    const file = attached ? { vaultFileId: attached.id } : {};
 
     setIsSubmitting(true);
     try {
-      await api.post('/documents', { carId, type, expiryDate });
-      showToast('success', tx('Paper added'), tx('You get a reminder before it ends.'));
-      setIsUploadModalOpen(false);
+      if (renewing) {
+        await api.patch(`/documents/${renewing.id}`, { expiryDate, ...file });
+      } else {
+        await api.post('/documents', {
+          carId: String(formData.get('carId') || ''),
+          type: String(formData.get('type') || ''),
+          expiryDate,
+          ...file,
+        });
+      }
+      showToast('success', renewing ? 'Paper renewed' : 'Paper added', 'You get a reminder before it ends.');
+      closeModal();
       await load();
     } catch (err: any) {
-      showToast('danger', 'Save failed', err?.response?.data?.message || 'Could not record the document.');
+      showToast('danger', 'Save failed', err?.response?.data?.message || 'Please try again.');
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const openFile = async (doc: VaultDocument) => {
+    try {
+      const url = doc.vaultFileId ? await getVaultDownloadUrl(doc.vaultFileId) : doc.fileUrl;
+      if (url) window.open(url, '_blank', 'noopener,noreferrer');
+    } catch {
+      showToast('danger', 'The file did not open', 'Please try again.');
     }
   };
 
@@ -228,7 +250,7 @@ export default function GuardianVault() {
                     </div>
                     <div>
                       <p className="text-sm font-medium text-foreground">{tx(TYPE_LABELS[doc.type] ?? doc.type)}</p>
-                      <p className="mt-0.5 text-xs text-text-faint">{doc.fileUrl ? doc.fileUrl.split('/').pop() : tx("No file attached")}</p>
+                      <p className="mt-0.5 text-xs text-text-faint">{doc.vaultFileId || doc.fileUrl ? tx('Photo or file saved') : tx("No file attached")}</p>
                     </div>
                   </div>
                 </td>
@@ -245,22 +267,16 @@ export default function GuardianVault() {
                    </div>
                 </td>
                 <td className="px-6 py-4 text-end">
-                   <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <Button variant="ghost" size="sm" className="w-8 h-8 p-0" onClick={() => setSelectedDoc(doc)}>
-                        <Eye className="w-4 h-4 text-text-muted" />
+                  <div className="flex items-center justify-end gap-2">
+                    {(doc.vaultFileId || doc.fileUrl) && (
+                      <Button variant="ghost" size="sm" onClick={() => openFile(doc)}>
+                        {tx('Open')}
                       </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="w-8 h-8 p-0"
-                        onClick={() => {
-                          if (doc.fileUrl) window.open(doc.fileUrl, '_blank', 'noopener,noreferrer');
-                          else showToast('info', 'No file attached', 'This document has no file to download yet.');
-                        }}
-                      >
-                        <Download className="w-4 h-4 text-text-muted" />
-                      </Button>
-                   </div>
+                    )}
+                    <Button variant={doc.status === 'VALID' ? 'ghost' : 'outline'} size="sm" onClick={() => setRenewing(doc)}>
+                      {tx('Renew')}
+                    </Button>
+                  </div>
                 </td>
               </tr>
               );
@@ -280,13 +296,17 @@ export default function GuardianVault() {
 
       {/* Upload Modal */}
       <Modal
-        isOpen={isUploadModalOpen}
-        onClose={() => setIsUploadModalOpen(false)}
-        title={tx("Add a paper")}
-        description={tx("Choose the car and the end date")}
+        isOpen={isUploadModalOpen || !!renewing}
+        onClose={closeModal}
+        title={tx(renewing ? 'Renew the paper' : 'Add a paper')}
+        description={
+          renewing
+            ? `${tx(TYPE_LABELS[renewing.type] ?? renewing.type)}, ${renewing.car.brand} ${renewing.car.model}`
+            : tx('Choose the car and the end date')
+        }
       >
         <form onSubmit={handleUpload} className="space-y-6">
-           <div className="grid grid-cols-2 gap-4">
+           {!renewing && <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                  <p className="eyebrow px-1">{t('selectVehicleLabel')}</p>
                  <select name="carId" required defaultValue="" className="w-full bg-surface border border-hairline rounded-xl px-4 py-3 text-sm text-foreground outline-none focus:border-primary transition-colors">
@@ -305,47 +325,16 @@ export default function GuardianVault() {
                     ))}
                  </select>
               </div>
-           </div>
+           </div>}
            <div className="space-y-1.5">
               <p className="eyebrow px-1">{t('expiryDateLabel')}</p>
               <input name="expiryDate" type="date" required className="w-full bg-surface border border-hairline rounded-xl px-4 py-3 text-sm text-foreground outline-none focus:border-primary transition-colors" />
            </div>
-           <div className="border-2 border-dashed border-hairline rounded-2xl p-8 text-center">
-              <Upload className="w-8 h-8 text-text-faint mx-auto mb-3" />
-              <p className="text-sm font-medium text-foreground">File upload isn&apos;t wired yet</p>
-              <p className="mt-1 text-xs text-text-faint">{t('recordSavedNoFile')}</p>
-           </div>
+           <VaultFileAttachment value={attached} onChange={setAttached} disabled={isSubmitting} helperText={tx('Photo or PDF of the paper')} />
            <Button type="submit" className="w-full" isLoading={isSubmitting}>{t('saveRecord')}</Button>
         </form>
       </Modal>
 
-      {/* Preview Modal */}
-      <Modal
-        isOpen={!!selectedDoc}
-        onClose={() => setSelectedDoc(null)}
-        title={t('documentPreview')}
-        description={selectedDoc ? `${TYPE_LABELS[selectedDoc.type] ?? selectedDoc.type} • ${selectedDoc.car.licensePlate}` : undefined}
-      >
-        <div className="space-y-6">
-           <div className="document relative aspect-[3/4] rounded-2xl flex items-center justify-center">
-              <FileText className="w-16 h-16 opacity-10" />
-              <p className="absolute text-xs font-medium opacity-50">
-                {selectedDoc?.fileUrl ? tx("Document preview") : tx("No file attached")}
-              </p>
-           </div>
-           <div className="flex gap-3">
-              <Button variant="outline" className="flex-1" onClick={() => setSelectedDoc(null)}>{t('close')}</Button>
-              <Button
-                className="flex-1"
-                disabled={!selectedDoc?.fileUrl}
-                onClick={() => selectedDoc?.fileUrl && window.open(selectedDoc.fileUrl, '_blank', 'noopener,noreferrer')}
-              >
-                 <Download className="w-4 h-4 me-2" />
-                 {t('documentDownloadAction')}
-              </Button>
-           </div>
-        </div>
-      </Modal>
     </div>
   );
 }

@@ -386,7 +386,7 @@ export function NewBookingModal({
           </div>
         </Step>
 
-        <div className="sticky bottom-0 -mx-5 -mb-5 flex flex-col gap-3 border-t border-hairline bg-surface p-5 sm:-mx-8 sm:-mb-8 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+        <div className="sticky -bottom-5 z-10 -mx-5 -mb-5 flex flex-col gap-3 border-t border-hairline bg-surface p-5 sm:-bottom-8 sm:-mx-8 sm:-mb-8 sm:flex-row sm:items-center sm:justify-between sm:px-8">
           <div aria-live="polite">
             {car && days > 0 ? (
               <>

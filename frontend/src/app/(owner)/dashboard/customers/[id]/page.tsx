@@ -41,20 +41,14 @@ import { StatusChip } from '../../bookings/BookingRow';
 import type { BookingStatus } from '../../bookings/types';
 import { PAPER, word } from '@/lib/words';
 import { useTx } from '@/i18n/tx';
+import { useDates } from '@/lib/useDates';
 
 const inputCls =
   'w-full bg-surface border border-hairline rounded-2xl px-4 py-3.5 text-sm text-foreground outline-none focus:border-primary transition-all placeholder:text-text-faint';
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-}
-
 export default function CustomerProfile({ params }: { params: Promise<{ id: string }> }) {
   const tx = useTx();
+  const { full: formatDate } = useDates();
   const t = useTranslations('ownerPages');
   const { id } = use(params);
   const router = useRouter();
@@ -327,11 +321,11 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
                     <div className="min-w-0">
                       <Link
                         href={`/dashboard/fleet/${booking.car.id}`}
-                        className="text-sm font-medium text-foreground truncate hover:text-primary transition-colors"
+                        className="block truncate text-sm font-medium text-foreground transition-colors hover:text-primary"
                       >
                         {booking.car.brand} {booking.car.model}
-                        <span className="font-mono tabular text-text-faint text-xs ms-2">{booking.car.licensePlate}</span>
                       </Link>
+                      <p className="text-xs text-text-faint"><bdi>{booking.car.licensePlate}</bdi></p>
                       <p className="mt-0.5 text-xs text-text-muted">
                         {formatDate(booking.startDate)} → {formatDate(booking.endDate)}
                       </p>

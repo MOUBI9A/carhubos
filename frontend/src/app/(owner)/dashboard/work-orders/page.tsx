@@ -497,10 +497,10 @@ export default function WorkOrdersPage() {
                   onChange={(e: any) => setPriority(e.target.value)}
                   className="w-full bg-surface-elevated border border-hairline rounded-lg px-3 py-2 text-foreground"
                 >
-                  <option value="LOW">LOW</option>
-                  <option value="MEDIUM">MEDIUM</option>
-                  <option value="HIGH">HIGH</option>
-                  <option value="URGENT">URGENT</option>
+                  <option value="LOW">{tx('Low')}</option>
+                  <option value="MEDIUM">{tx('Medium')}</option>
+                  <option value="HIGH">{tx('High')}</option>
+                  <option value="URGENT">{tx('Urgent')}</option>
                 </select>
               </div>
 

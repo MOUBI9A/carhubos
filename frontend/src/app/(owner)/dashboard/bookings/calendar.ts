@@ -1,4 +1,4 @@
-import { addDays, isoDay } from '@/components/booking/availability';
+import { addDays, isoDay, todayIso } from '@/components/booking/availability';
 import type { Booking } from './types';
 
 export type CalendarView = 'cars' | 'month' | 'list';
@@ -26,18 +26,27 @@ export function shiftMonth(day: string, months: number): string {
 export const firstDay = (b: Pick<Booking, 'startDate'>) => b.startDate.slice(0, 10);
 export const lastDay = (b: Pick<Booking, 'endDate'>) => b.endDate.slice(0, 10);
 
+type Rental = Pick<Booking, 'startDate' | 'endDate'> & { status?: Booking['status'] };
+
+/** The day the car is free again. A late car is still out today, whatever was planned. */
+function freeFrom(b: Rental): string {
+  const planned = lastDay(b);
+  const tomorrow = addDays(todayIso(), 1);
+  return b.status === 'OVERDUE' && planned < tomorrow ? tomorrow : planned;
+}
+
 /** Does this booking keep the car on `day`? The day it comes back does not count. */
-export function keepsCar(b: Pick<Booking, 'startDate' | 'endDate'>, day: string): boolean {
+export function keepsCar(b: Rental, day: string): boolean {
   const from = firstDay(b);
-  const back = lastDay(b);
+  const back = freeFrom(b);
   return from <= day && (day < back || from === back);
 }
 
 /** Where a bar starts and how long it is, in days, inside the shown window. */
-export function placeBar(b: Pick<Booking, 'startDate' | 'endDate'>, first: string, count: number) {
+export function placeBar(b: Rental, first: string, count: number) {
   const diff = (d: string) => Math.round((Date.parse(d) - Date.parse(first)) / 86_400_000);
   const from = diff(firstDay(b));
-  const until = Math.max(diff(lastDay(b)), from + 1);
+  const until = Math.max(diff(freeFrom(b)), from + 1);
   const start = Math.max(from, 0);
   const end = Math.min(until, count);
   if (end <= start) return null;

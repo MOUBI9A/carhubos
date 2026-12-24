@@ -12,6 +12,7 @@ import { useTx } from '@/i18n/tx';
 import { useTranslations } from 'next-intl';
 import api from '@/lib/api';
 import { useFormat } from '@/lib/useFormat';
+import { FUEL_WORD } from '@/lib/car-list';
 
 type PublicCar = {
   id: string;
@@ -215,7 +216,7 @@ export default function BookCar() {
               <CarPhoto
                 src={car.imageUrl}
                 alt={`${car.brand} ${car.model}`}
-                plate={car.fuelType || t('model')}
+                plate={tx(FUEL_WORD[car.fuelType ?? ''] ?? '')}
                 price={money(car.pricePerDay)}
                 rounded="rounded-none"
                 className="transition-transform duration-700 group-hover:scale-[1.01]"

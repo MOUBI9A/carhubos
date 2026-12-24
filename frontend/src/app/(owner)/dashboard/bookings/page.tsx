@@ -15,7 +15,7 @@ import { useTx } from '@/i18n/tx';
 import api from '@/lib/api';
 import { useBookings } from './useBookings';
 import { BOOKING_STATUSES, BOOKING_STATUS_STYLES, type Booking, type BookingStatus } from './types';
-import { firstDay, mondayOf, monthGrid, shiftMonth, type CalendarView } from './calendar';
+import { firstDay, placeBar, mondayOf, monthGrid, shiftMonth, type CalendarView } from './calendar';
 import { PlannerView } from './PlannerView';
 import { MonthView } from './MonthView';
 import { BookingRow } from './BookingRow';
@@ -92,8 +92,13 @@ export default function BookingsPage() {
     [status, words],
   );
   const inWindow = useMemo(
-    () => (data?.bookings ?? []).filter((b) => (view === 'cars' ? true : firstDay(b).slice(0, 7) === anchor.slice(0, 7) || view === 'month')),
-    [data?.bookings, view, anchor],
+    () =>
+      (data?.bookings ?? []).filter((b) =>
+        view === 'cars'
+          ? placeBar(b, days[0], days.length) !== null
+          : view === 'month' || firstDay(b).slice(0, 7) === anchor.slice(0, 7),
+      ),
+    [data?.bookings, view, anchor, days],
   );
   const shown = useMemo(() => inWindow.filter(matches), [inWindow, matches]);
   const counts = useMemo(() => {
@@ -102,11 +107,18 @@ export default function BookingsPage() {
     return n;
   }, [inWindow]);
   const cars = useMemo(() => {
-    const all = data?.cars ?? [];
+    // Late cars first, then the cars with bookings in these days, then the free ones.
+    const rank = new Map<string, number>();
+    inWindow.forEach((b) => {
+      if (b.status === 'CANCELLED') return;
+      const from = b.status === 'OVERDUE' ? 0 : Math.max(1, Date.parse(firstDay(b)));
+      rank.set(b.carId, Math.min(rank.get(b.carId) ?? Infinity, from));
+    });
+    const all = [...(data?.cars ?? [])].sort((a, b) => (rank.get(a.id) ?? 9e15) - (rank.get(b.id) ?? 9e15));
     if (!words) return all;
     const withMatch = new Set(shown.map((b) => b.carId));
     return all.filter((c) => withMatch.has(c.id) || `${c.brand} ${c.model} ${c.licensePlate}`.toLowerCase().includes(words));
-  }, [data?.cars, shown, words]);
+  }, [data?.cars, inWindow, shown, words]);
 
   const listByDay = useMemo(() => {
     const groups = new Map<string, Booking[]>();

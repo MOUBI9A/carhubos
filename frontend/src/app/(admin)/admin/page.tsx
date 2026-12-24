@@ -24,6 +24,7 @@ import { useFormat } from '@/lib/useFormat';
 import { useTranslations } from 'next-intl';
 import { useTx } from '@/i18n/tx';
 import { useAdminOverview, useFounderMetrics, type FounderMetrics } from './useAdminOverview';
+import { PLAN, word } from '@/lib/words';
 
 /* Data viz stays violet — a single sequential ramp, no rainbow. */
 const PLAN_COLORS: Record<string, string> = {
@@ -34,6 +35,7 @@ const PLAN_COLORS: Record<string, string> = {
 };
 
 function FounderMetricsBand() {
+  const tx = useTx();
   const t = useTranslations('adminPages');
   const { data: m } = useFounderMetrics();
   const { money } = useFormat();
@@ -81,7 +83,7 @@ function FounderMetricsBand() {
                 key={key}
                 className={PLAN_COLORS[key] ?? 'bg-primary/15'}
                 style={{ width: `${(count / m.totalTenants) * 100}%` }}
-                title={`${key}: ${count}`}
+                title={`${tx(word(PLAN, key))}: ${count}`}
               />
             ))}
           </div>
@@ -89,7 +91,7 @@ function FounderMetricsBand() {
             {planEntries.map(([key, count]) => (
               <span key={key} className="flex items-center gap-1.5 text-xs font-medium text-text-muted">
                 <span className={`w-2 h-2 rounded-full ${PLAN_COLORS[key] ?? 'bg-primary/15'}`} />
-                {key} · <span className="font-mono tabular">{count}</span>
+                {tx(word(PLAN, key))} · <span className="font-mono tabular">{count}</span>
               </span>
             ))}
           </div>
@@ -216,7 +218,7 @@ export default function AdminPulse() {
                 <Avatar name={agency.name || 'A'} size={40} />
                 <div>
                   <h4 className="font-semibold text-sm text-foreground group-hover:text-primary transition-colors">{agency.name}</h4>
-                  <p className="eyebrow mt-0.5">{agency.tier} • <span className="font-mono tabular">{agency.fleetSize}</span> {tx('cars')}</p>
+                  <p className="eyebrow mt-0.5">{tx(word(PLAN, agency.tier))} · <span className="font-mono tabular">{agency.fleetSize}</span> {tx('cars')}</p>
                 </div>
               </div>
               <div className="text-end">

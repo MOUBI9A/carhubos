@@ -1591,6 +1591,16 @@ const TX: Record<string, [en: string, fr: string, ar: string]> = {
   "Late return alert": ["Late return alert", "Alerte voiture en retard", "تنبيه تأخر الإرجاع"],
   "Papers expire in 7 days": ["Papers expire in 7 days", "Papiers à renouveler sous 7 jours", "أوراق تنتهي خلال 7 أيام"],
   "Block cars with expired papers": ["Block cars with expired papers", "Bloquer les voitures aux papiers périmés", "إيقاف السيارات ذات الأوراق المنتهية"],
+  "When…": ["When", "Quand", "عندما"],
+  "Automatic tasks": ["Automatic tasks", "Tâches automatiques", "مهام تلقائية"],
+  "Paper renewed": ["Paper renewed", "Papier renouvelé", "تم تجديد الورقة"],
+  "The file did not open": ["The file did not open", "Le fichier ne s'est pas ouvert", "لم يُفتح الملف"],
+  "Photo or file saved": ["Photo or file saved", "Photo ou fichier enregistré", "تم حفظ صورة أو ملف"],
+  "Photo or PDF of the paper": ["Photo or PDF of the paper", "Photo ou PDF du papier", "صورة الورقة أو ملف PDF"],
+  "Files cannot be saved right now. Try again in a moment.": ["Files cannot be saved right now. Try again in a moment.", "Impossible d'enregistrer les fichiers pour le moment. Réessayez bientôt.", "لا يمكن حفظ الملفات الآن. حاول بعد قليل."],
+  "The file was not saved. Try again.": ["The file was not saved. Try again.", "Le fichier n'a pas été enregistré. Réessayez.", "لم يتم حفظ الملف. حاول مرة أخرى."],
+  "Choose a photo (JPG, PNG) or a PDF.": ["Choose a photo (JPG, PNG) or a PDF.", "Choisissez une photo (JPG, PNG) ou un PDF.", "اختر صورة (JPG أو PNG) أو ملف PDF."],
+  "This file is too big. The limit is 8 MB.": ["This file is too big. The limit is 8 MB.", "Ce fichier est trop gros. La limite est 8 Mo.", "الملف كبير جدًا. الحد هو 8 ميغابايت."],
 };
 
 export type Tx = (text: string) => string;

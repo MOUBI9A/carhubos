@@ -279,7 +279,8 @@ export class BookingsService {
     // Overlap window: keep every booking that intersects [from, to], including
     // ones that started before `from` and are still running (endDate >= from).
     if (query?.to) where.startDate = { lte: new Date(query.to) };
-    if (query?.from) where.endDate = { gte: new Date(query.from) };
+    // A late car is still out, whatever its planned last day was.
+    if (query?.from) where.OR = [{ endDate: { gte: new Date(query.from) } }, { status: 'OVERDUE' }];
 
     const paginate = query?.page !== undefined || query?.pageSize !== undefined;
     const page = Math.max(1, query?.page ?? 1);

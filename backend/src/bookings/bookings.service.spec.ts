@@ -219,7 +219,8 @@ describe('BookingsService.findAll — overlap window + pagination', () => {
     // The regression guard: a booking that STARTED before the window but ends
     // inside it must still match — impossible with a startDate-only `gte` filter.
     expect(where.startDate).toEqual({ lte: new Date(to) });
-    expect(where.endDate).toEqual({ gte: new Date(from) });
+    // A late car is still out, so it stays visible whatever its planned last day was.
+    expect(where.OR).toEqual([{ endDate: { gte: new Date(from) } }, { status: 'OVERDUE' }]);
   });
 
   it('still returns a flat array (no envelope) when only from/to are given', async () => {
