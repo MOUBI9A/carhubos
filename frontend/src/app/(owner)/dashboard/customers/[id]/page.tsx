@@ -62,7 +62,7 @@ function PastProblems({ bookings }: { bookings: CustomerDetail['bookings'] }) {
     );
   }
   return (
-    <section className="rounded-2xl border border-warning/40 bg-warning/10 p-5">
+    <section className="rounded-2xl border border-amber-500/50 bg-amber-400/15 p-5">
       <h2 className="flex items-center gap-2 text-base font-semibold text-foreground">
         <AlertTriangle className="h-5 w-5 text-warning" />
         {tx('Accidents on past rentals')} ({problems.length})

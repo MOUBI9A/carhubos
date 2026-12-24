@@ -640,7 +640,7 @@ const TX: Record<string, [en: string, fr: string, ar: string]> = {
   "How many cars do you have? In which city?": ["How many cars do you have? In which city?", "Combien de voitures avez-vous ? Dans quelle ville ?", "كم سيارة لديك؟ في أي مدينة؟"],
   "Send message": ["Send message", "Envoyer", "إرسال"],
   "Thank you. Your message opens in WhatsApp, press send there.": ["Thank you. Your message opens in WhatsApp, press send there.", "Merci. Votre message s’ouvre dans WhatsApp, appuyez sur envoyer.", "شكرًا. تُفتح رسالتك في واتساب، اضغط إرسال هناك."],
-  "Condition reports": ["Condition reports", "États des lieux", "تقارير حالة السيارة"],
+  "Condition reports": ["Photos and videos", "Photos et vidéos", "صور وفيديوهات"],
   "Look at the car together. Add what is missing, then accept the report.": ["Look at the car together. Add what is missing, then accept the report.", "Regardez la voiture ensemble. Ajoutez ce qui manque, puis acceptez le rapport.", "انظرا إلى السيارة معًا. أضف الناقص ثم اقبل التقرير."],
   "Photos of the car before and after each rental. The client checks them and accepts.": ["Photos of the car before and after each rental. The client checks them and accepts.", "Photos de la voiture avant et après chaque location. Le client les vérifie et accepte.", "صور السيارة قبل كل إيجار وبعده. يتحقق منها العميل ويقبل."],
   "Photos up to 8 MB, video up to 32 MB": ["Photos up to 8 MB, video up to 32 MB", "Photos jusqu’à 8 Mo, vidéo jusqu’à 32 Mo", "صور حتى 8 ميغابايت وفيديو حتى 32 ميغابايت"],
