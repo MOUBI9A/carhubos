@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "Fider — la couche de confiance pour la mobilité",
-    "description": "Le système d’exploitation des agences de location de voitures. Confiance, flotte et finance sur une seule colonne vertébrale."
+    "title": "Fider – Logiciel pour agences de location de voitures",
+    "description": "Réservations, voitures, clients, argent et papiers pour les agences de location au Maroc."
   },
   "common": {
     "brand": "Fider",
@@ -118,22 +118,22 @@
   },
   "auth": {
     "loginTitle": "Connexion à votre agence",
-    "loginTagline": "La couche de confiance pour la mobilité.",
-    "loginSub": "Confiance, flotte et finance sur une seule colonne — connaissez l’historique d’un locataire avant de remettre les clés.",
+    "loginTagline": "Le logiciel des agences de location.",
+    "loginSub": "Réservations, voitures et argent au même endroit. Connaissez votre client avant de donner les clés.",
     "email": "E-mail",
     "password": "Mot de passe",
     "emailPlaceholder": "nom@agence.com",
     "signIn": "Se connecter",
     "signingIn": "Connexion…",
-    "secureSession": "Session sécurisée · cookie HttpOnly",
+    "secureSession": "Connexion protégée",
     "loginSuccessTitle": "Authentification réussie",
     "loginSuccessBody": "Connexion sécurisée établie.",
     "loginFailTitle": "Échec de l’authentification",
     "loginFailBody": "Identifiants invalides",
     "signupTitle": "Créer votre agence",
-    "signupSub": "Configurez votre espace sur Fider et placez votre flotte sur le Réseau de confiance.",
-    "signupTagline": "Mettez votre flotte sur le réseau.",
-    "signupPanel": "Configurez votre agence en quelques minutes — et louez à des personnes déjà digne de confiance, grâce à l’expérience de toutes les autres agences.",
+    "signupSub": "Ajoutez vos voitures et prenez votre première réservation aujourd’hui.",
+    "signupTagline": "Votre agence, prête en quelques minutes.",
+    "signupPanel": "C’est gratuit pendant la bêta. Pas de carte bancaire.",
     "freeEarlyAccess": "Gratuit pendant l’accès anticipé",
     "agencyName": "Nom de l’agence",
     "agencyPlaceholder": "Atlas Cars",
@@ -300,7 +300,7 @@
     "review": "Ouvrir",
     "resume": "Reprendre",
     "completed": "Terminé",
-    "validity": "Validité",
+    "validity": "Contrôle",
     "damages": "dommages",
     "protocol": "Pourquoi c’est important",
     "protocolBody": "Un contrôle avant et après chaque location montre qui a causé le dégât.",

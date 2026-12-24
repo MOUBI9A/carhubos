@@ -43,6 +43,15 @@ export class PredictiveMaintenanceService {
       orderBy: { completedAt: 'desc' },
     });
 
+    return this.buildSchedule(car, records, completedWorkOrders);
+  }
+
+  /** Works out the service plan of one car from data that is already loaded. */
+  private buildSchedule(
+    car: { id: string; brand: string; model: string; year: number; licensePlate: string; mileage: number | null },
+    records: any[],
+    completedWorkOrders: any[],
+  ): VehicleMaintenanceSchedule {
     const currentMileage = car.mileage || 0;
     const now = new Date();
 
@@ -95,10 +104,27 @@ export class PredictiveMaintenanceService {
    * Aggregates fleet-wide predictive maintenance status across all agency vehicles.
    */
   async getFleetPredictiveOverview(agencyId: string): Promise<FleetPredictiveOverview> {
-    const cars = await this.prisma.car.findMany({
-      where: { agencyId },
-      select: { id: true, brand: true, model: true, licensePlate: true, mileage: true },
-    });
+    // Three queries for the whole fleet instead of three per car.
+    const [cars, records, workOrders] = await Promise.all([
+      this.prisma.car.findMany({
+        where: { agencyId },
+        select: { id: true, brand: true, model: true, year: true, licensePlate: true, mileage: true },
+      }),
+      this.prisma.maintenanceRecord.findMany({
+        where: { car: { agencyId } },
+        orderBy: [{ mileage: 'desc' }, { createdAt: 'desc' }],
+      }),
+      this.prisma.workOrder.findMany({
+        where: { agencyId, status: 'COMPLETED', fleetCarId: { not: null } },
+        orderBy: { completedAt: 'desc' },
+      }),
+    ]);
+    const recordsByCar = new Map<string, any[]>();
+    for (const r of records) recordsByCar.set(r.carId, [...(recordsByCar.get(r.carId) ?? []), r]);
+    const ordersByCar = new Map<string, any[]>();
+    for (const o of workOrders) {
+      if (o.fleetCarId) ordersByCar.set(o.fleetCarId, [...(ordersByCar.get(o.fleetCarId) ?? []), o]);
+    }
 
     let healthyCount = 0;
     let attentionCount = 0;
@@ -109,7 +135,7 @@ export class PredictiveMaintenanceService {
     const vehiclesRequiringAttention: FleetPredictiveOverview['vehiclesRequiringAttention'] = [];
 
     for (const car of cars) {
-      const schedule = await this.calculateScheduleForCar(agencyId, car.id);
+      const schedule = this.buildSchedule(car, recordsByCar.get(car.id) ?? [], ordersByCar.get(car.id) ?? []);
 
       if (schedule.overallStatus === 'OPTIMAL') {
         healthyCount++;

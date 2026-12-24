@@ -98,67 +98,17 @@ describe('PredictiveMaintenanceService', () => {
   });
 
   describe('getFleetPredictiveOverview', () => {
-    it('aggregates fleet statistics across all agency vehicles', async () => {
+    it('aggregates fleet statistics across all agency vehicles with one query per table', async () => {
+      const now = new Date();
       mockPrisma.car.findMany.mockResolvedValue([
-        { id: 'car-a', make: 'Dacia', model: 'Logan', plateNumber: '111', mileage: 5000 },
-        { id: 'car-b', make: 'Peugeot', model: '208', plateNumber: '222', mileage: 35000 },
+        { id: 'car-a', brand: 'Dacia', model: 'Logan', year: 2024, licensePlate: '111', mileage: 5000 },
+        { id: 'car-b', brand: 'Peugeot', model: '208', year: 2024, licensePlate: '222', mileage: 12000 },
       ]);
-
-      // Mock calculateScheduleForCar internally
-      jest.spyOn(service, 'calculateScheduleForCar').mockImplementation(async (_agencyId, carId) => {
-        if (carId === 'car-a') {
-          return {
-            carId: 'car-a',
-            make: 'Dacia',
-            brand: 'Dacia',
-            model: 'Logan',
-            licensePlate: '111',
-            plateNumber: '111',
-            currentMileage: 5000,
-            estimatedMonthlyMileage: 1500,
-            overallStatus: 'OPTIMAL',
-            items: [],
-            overdueCount: 0,
-            dueSoonCount: 0,
-            totalEstimatedPendingCostMad: 0,
-          };
-        }
-        return {
-          carId: 'car-b',
-          make: 'Peugeot',
-          brand: 'Peugeot',
-          model: '208',
-          licensePlate: '222',
-          plateNumber: '222',
-          currentMileage: 35000,
-          estimatedMonthlyMileage: 1500,
-          overallStatus: 'CRITICAL_MAINTENANCE_DUE',
-          items: [
-            {
-              key: 'OIL_AND_FILTER',
-              name: 'Engine Oil & Filter Change',
-              nameFr: 'Vidange',
-              nameAr: 'زيت',
-              category: 'ENGINE',
-              status: 'OVERDUE',
-              urgency: 'HIGH',
-              intervalKm: 10000,
-              intervalMonths: 12,
-              lastServiceMileage: 0,
-              lastServiceDate: null,
-              kmSinceLastService: 35000,
-              remainingKm: -25000,
-              remainingDays: -100,
-              estimatedDueDate: '2026-01-01',
-              estimatedCostMad: 650,
-              laymanAdvice: 'Change oil',
-            },
-          ],
-          overdueCount: 1,
-          dueSoonCount: 0,
-          totalEstimatedPendingCostMad: 650,
-        };
-      });
+      // car-b has no record at all: its 10,000 km oil service is overdue.
+      mockPrisma.maintenanceRecord.findMany.mockResolvedValue([
+        { carId: 'car-a', type: 'VIDANGE', description: 'Vidange', mileage: 4900, createdAt: now },
+      ]);
+      mockPrisma.workOrder.findMany.mockResolvedValue([]);
 
       const overview = await service.getFleetPredictiveOverview('agency-1');
 
@@ -166,8 +116,9 @@ describe('PredictiveMaintenanceService', () => {
       expect(overview.healthyCount).toBe(1);
       expect(overview.criticalCount).toBe(1);
       expect(overview.projected30DayCostMad).toBe(650);
-      expect(overview.vehiclesRequiringAttention.length).toBe(1);
-      expect(overview.vehiclesRequiringAttention[0].carId).toBe('car-b');
+      expect(overview.vehiclesRequiringAttention.map((v) => v.carId)).toEqual(['car-b']);
+      expect(mockPrisma.maintenanceRecord.findMany).toHaveBeenCalledTimes(1);
+      expect(mockPrisma.maintenanceRecord.findMany.mock.calls[0][0].where).toEqual({ car: { agencyId: 'agency-1' } });
     });
   });
 });

@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "Fider — the trust layer for mobility",
-    "description": "The operating system for car-rental agencies. Trust, fleet and finance on one spine."
+    "title": "Fider – Software for car rental agencies",
+    "description": "Bookings, cars, clients, money and car papers for rental agencies in Morocco."
   },
   "common": {
     "brand": "Fider",
@@ -118,22 +118,22 @@
   },
   "auth": {
     "loginTitle": "Sign in to your agency",
-    "loginTagline": "The trust layer for mobility.",
-    "loginSub": "Trust, fleet and finance on one spine — know a renter's history before you hand over the keys.",
+    "loginTagline": "Car rental software.",
+    "loginSub": "Bookings, cars and money in one place. Know your client before you give the keys.",
     "email": "Email",
     "password": "Password",
     "emailPlaceholder": "name@agency.com",
     "signIn": "Sign in",
     "signingIn": "Signing in…",
-    "secureSession": "Secure session · HttpOnly cookie",
+    "secureSession": "Protected login",
     "loginSuccessTitle": "Authentication Successful",
     "loginSuccessBody": "Secure connection established.",
     "loginFailTitle": "Authentication Failed",
     "loginFailBody": "Invalid credentials",
     "signupTitle": "Create your agency",
-    "signupSub": "Set up your workspace on Fider and put your fleet on the Trust Network.",
-    "signupTagline": "Put your fleet on the network.",
-    "signupPanel": "Set up your agency in minutes — and start renting to people you can already trust, backed by every other agency's experience.",
+    "signupSub": "Add your cars and take your first booking today.",
+    "signupTagline": "Your agency, ready in minutes.",
+    "signupPanel": "It is free during the beta. No bank card needed.",
     "freeEarlyAccess": "Free during early access",
     "agencyName": "Agency name",
     "agencyPlaceholder": "Atlas Cars",
@@ -300,7 +300,7 @@
     "review": "Open",
     "resume": "Resume",
     "completed": "Completed",
-    "validity": "Validity",
+    "validity": "Check",
     "damages": "damages",
     "protocol": "Why it matters",
     "protocolBody": "A check before and after each rental shows who caused the damage.",
