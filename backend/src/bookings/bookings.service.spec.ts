@@ -94,14 +94,10 @@ describe('BookingsService.updateStatus — late fee', () => {
 
     await svc.updateStatus('agency-1', 'b1', 'COMPLETED', 'actor-1');
 
-    expect(tx.payment.create).toHaveBeenCalledTimes(1);
-    const paymentArg = tx.payment.create.mock.calls[0][0].data;
-    expect(paymentArg.amount.toNumber()).toBe(900); // 3 days late * 300 MAD/day
-    expect(paymentArg.type).toBe('INCOME');
-    // Owed, not yet received: it waits in "To check" until the client pays.
-    expect(paymentArg.status).toBe('PENDING');
-    // Its own bill, so the rental that is already paid stays paid and this one shows as owed.
-    expect(paymentArg.invoiceId).toBe('inv-late');
+    // Its own open bill of 3 days at 300 MAD, so the rental that is already paid stays paid.
+    // No payment is written: nothing came yet.
+    expect(tx.payment.create).not.toHaveBeenCalled();
+    expect(tx.invoice.create.mock.calls[0][0].data.amount.toNumber()).toBe(900);
     expect(tx.invoice.create.mock.calls[0][0].data).toMatchObject({ label: 'LATE', status: 'DUE', bookingId: 'b1' });
     expect(tx.bookingExtra.create.mock.calls[0][0].data).toMatchObject({ kind: 'LATE', label: '3' });
 

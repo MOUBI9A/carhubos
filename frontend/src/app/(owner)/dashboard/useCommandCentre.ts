@@ -17,6 +17,8 @@ export interface CommandCentreData {
   agenda: Agenda & {
     requests: number;
     paymentsToCheck: { count: number; amount: number };
+    /** Clients who have the car, or gave it back, and did not pay everything. */
+    owing: { count: number; amount: number };
   };
   nextTwoWeeks: Array<{ date: string; carsOut: number }>;
   starAsset: {

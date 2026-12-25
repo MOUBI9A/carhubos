@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Patch, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { PaymentsService } from './payments.service';
-import { CreatePaymentDto, LedgerQueryDto } from './dto/payments.dto';
+import { CreatePaymentDto, LedgerQueryDto, ReceiveMoneyDto } from './dto/payments.dto';
 import { LedgerService } from './ledger.service';
 import { AuthGuard } from '../auth/auth.guard';
 import { CapabilitiesGuard } from '../common/guards/capabilities.guard';
@@ -27,6 +27,13 @@ export class PaymentsController {
     return this.paymentsService.findAllPending(user.agencyId);
   }
 
+  /** Clients who did not pay everything yet. */
+  @Get('owing')
+  @RequireCapabilities('finance.view')
+  owing(@CurrentUser() user: any) {
+    return this.paymentsService.owing(user.agencyId);
+  }
+
   @Get('open-invoices')
   @RequireCapabilities('finance.view')
   findOpenInvoices(@CurrentUser() user: any) {
@@ -37,6 +44,19 @@ export class PaymentsController {
   @RequireCapabilities('finance.view')
   findRecent(@CurrentUser() user: any) {
     return this.paymentsService.findRecent(user.agencyId);
+  }
+
+  /** For the team at the desk: what this client paid, and what is left. */
+  @Get('booking/:bookingId')
+  @RequireCapabilities('booking.view')
+  forBooking(@CurrentUser() user: any, @Param('bookingId') bookingId: string) {
+    return this.paymentsService.forBooking(user.agencyId, bookingId);
+  }
+
+  @Post('booking/:bookingId')
+  @RequireCapabilities('payment.record')
+  receive(@CurrentUser() user: any, @Param('bookingId') bookingId: string, @Body() dto: ReceiveMoneyDto) {
+    return this.paymentsService.receive(user.agencyId, user, bookingId, dto);
   }
 
   @Post()

@@ -105,9 +105,9 @@ export const HELP: HelpItem[] = [
     id: 'write-payment', topic: 'Money', href: '/dashboard/finance', needs: 'finance.view',
     q: ['A client paid. Where do I write it?', 'Un client a payé. Où l’écrire ?', 'دفع زبون. أين أكتب ذلك؟'],
     steps: [
-      ['Press {{Add payment}} and choose the rental.', 'Appuyez sur {{Add payment}} et choisissez la location.', 'اضغط على {{Add payment}} واختر الكراء.'],
+      ['Open the booking and press {{The client pays}}.', 'Ouvrez la réservation et appuyez sur {{The client pays}}.', 'افتح الحجز واضغط على {{The client pays}}.'],
       ['Write how much, and how: cash, card, transfer or cheque.', 'Écrivez combien, et comment : espèces, carte, virement ou chèque.', 'اكتب المبلغ وطريقة الدفع: نقدا أو بطاقة أو تحويل أو شيك.'],
-      ['Payments still open are under {{Payments to check}}. Press {{I received this money}} when you have the money.', 'Les paiements en attente sont dans {{Payments to check}}. Appuyez sur {{I received this money}} quand vous avez l’argent.', 'المدفوعات المعلقة في {{Payments to check}}. اضغط على {{I received this money}} عندما يصلك المال.'],
+      ['On the page of the money, {{Not paid}} shows the clients who still have to pay. When an agent takes money, you find it under {{To check}}.', 'Sur la page de l’argent, {{Not paid}} montre les clients qui doivent encore payer. Quand un agent reçoit de l’argent, vous le trouvez dans {{To check}}.', 'في صفحة المال، {{Not paid}} تعرض الزبائن الذين لم يدفعوا بعد. عندما يستلم موظف مالاً تجده في {{To check}}.'],
     ],
   },
   {

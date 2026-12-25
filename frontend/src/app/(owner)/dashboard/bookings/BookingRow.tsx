@@ -20,10 +20,14 @@ export function StatusChip({ status, className }: { status: BookingStatus; class
   );
 }
 
+/** The client has the car, or gave it back, and a bill is still open. */
+const mustPay = (b: Booking) => ['ACTIVE', 'OVERDUE', 'COMPLETED'].includes(b.status) && !!b.invoices?.some((i) => i.status === 'DUE' || i.status === 'PARTIAL');
+
 /** One booking in a list: who, which car, when, how much. */
 export function BookingRow({ booking, onOpen }: { booking: Booking; onOpen: (b: Booking) => void }) {
   const dates = useDates();
   const format = useFormatter();
+  const tx = useTx();
   return (
     <button
       type="button"
@@ -48,8 +52,9 @@ export function BookingRow({ booking, onOpen }: { booking: Booking; onOpen: (b: 
       <span className="hidden w-28 shrink-0 text-end text-sm font-medium tabular text-foreground md:block">
         {format.number(booking.totalPrice)} MAD
       </span>
-      <span className="flex w-auto justify-end sm:w-28">
+      <span className="flex w-auto flex-col items-end gap-1 sm:w-28">
         <StatusChip status={booking.status} />
+        {mustPay(booking) && <span className="text-xs font-medium text-warning">{tx(booking.invoices?.some((i) => i.status === 'PAID' || i.status === 'PARTIAL') ? 'Paid in part' : 'Not paid')}</span>}
       </span>
       <ChevronRight className="hidden h-4 w-4 shrink-0 text-text-faint group-hover:text-primary rtl:rotate-180 sm:block" />
     </button>

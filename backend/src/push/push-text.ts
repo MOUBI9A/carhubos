@@ -20,6 +20,7 @@ const TITLE: Record<string, Record<EmailLocale, string>> = {
   PLAN_FREE: { fr: 'Votre agence est maintenant sur l’offre gratuite', ar: 'وكالتك الآن في العرض المجاني', en: 'Your agency is now on the free plan' },
   PLAN_TRIAL_SOON: { fr: 'Votre essai gratuit se termine bientôt', ar: 'تجربتك المجانية تنتهي قريبا', en: 'Your free trial ends soon' },
   PLAN_OPENED: { fr: 'CarHub a des offres, et vous avez un mois gratuit', ar: 'لدى CarHub عروض، ولك شهر مجاني', en: 'CarHub has plans now, and you have a free month' },
+  MONEY_TAKEN: { fr: 'Un agent a reçu de l’argent. Vérifiez-le', ar: 'استلم موظف مالا. تحقق منه', en: 'An agent received money. Please check it' },
   PAYMENT_TO_CHECK: { fr: 'Un paiement à vérifier', ar: 'دفع يجب التحقق منه', en: 'A payment to check' },
   DOMAIN_READY: { fr: 'Votre propre adresse marche', ar: 'عنوانك الخاص يعمل', en: 'Your own address works' },
   NEW_REVIEW: { fr: 'Un client a donné son avis', ar: 'زبون أعطى رأيه', en: 'A client wrote a review' },

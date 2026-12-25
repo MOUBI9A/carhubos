@@ -38,6 +38,7 @@ const TITLE: Record<string, string> = {
   PLAN_FREE: 'Your agency is now on the free plan',
   PLAN_TRIAL_SOON: 'Your free trial ends soon',
   PLAN_OPENED: 'CarHub has plans now, and you have a free month',
+  MONEY_TAKEN: 'An agent received money. Please check it',
   PAYMENT_TO_CHECK: 'A payment to check',
   DOMAIN_READY: 'Your own address works',
   NEW_REVIEW: 'A client wrote a review',

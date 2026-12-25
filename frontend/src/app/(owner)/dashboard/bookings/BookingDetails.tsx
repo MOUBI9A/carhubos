@@ -22,6 +22,7 @@ import { usePrices } from '@/lib/usePrices';
 import { fuelWord } from '@/lib/extras';
 import { BillLines } from './BillLines';
 import { BillBox } from './BillBox';
+import { MoneyBox } from './MoneyBox';
 import { ContractBox } from './ContractBox';
 import { ReviewAsk } from './ReviewAsk';
 import { DeskStep, type DeskAnswer } from './DeskStep';
@@ -239,6 +240,8 @@ export function BookingDetails({
                 onChanged();
               }}
             />
+
+            <MoneyBox booking={b} onChanged={onChanged} />
 
             {b.extensions?.[0] && (
               <section className="rounded-2xl border border-primary/40 bg-primary/5 p-4 sm:p-5">

@@ -47,6 +47,23 @@ export class CreatePaymentDto {
   autoVerify?: boolean;
 }
 
+/** "The client gave 1,000 dirhams", at the desk, for a whole booking. */
+export class ReceiveMoneyDto {
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @IsPositive({ message: 'Amount must be greater than zero' })
+  amount: number;
+
+  @IsIn([...PAYMENT_METHODS], {
+    message: `method must be one of ${PAYMENT_METHODS.join(', ')}`,
+  })
+  method: (typeof PAYMENT_METHODS)[number];
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  reference?: string;
+}
+
 export class LedgerQueryDto {
   /** "2026-12". Empty = this month. */
   @IsOptional()

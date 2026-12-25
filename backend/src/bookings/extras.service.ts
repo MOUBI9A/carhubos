@@ -16,7 +16,7 @@ export interface BillLine {
   actorId?: string;
 }
 
-/** Adds one line to the bill of a rental: its own invoice, with a payment that waits for the client. */
+/** Adds one line to the bill of a rental: its own invoice, open until the client pays. */
 export async function addToBill(tx: Prisma.TransactionClient, line: BillLine) {
   const amount = new Prisma.Decimal(line.amount).toDecimalPlaces(2);
   const { agencyId, bookingId, kind } = line;
@@ -30,9 +30,6 @@ export async function addToBill(tx: Prisma.TransactionClient, line: BillLine) {
       status: 'DUE',
       label: kind,
     },
-  });
-  await tx.payment.create({
-    data: { invoiceId: invoice.id, amount, status: 'PENDING', type: 'INCOME', method: 'CASH', reference: label },
   });
   const extra = await tx.bookingExtra.create({
     data: { agencyId, bookingId, invoiceId: invoice.id, kind, label, amount, createdById: line.actorId ?? null },
@@ -62,7 +59,7 @@ export class ExtrasService {
   async remove(agencyId: string, bookingId: string, extraId: string, actorId: string) {
     const extra = await this.prisma.bookingExtra.findFirst({
       where: { id: extraId, bookingId, agencyId },
-      include: { invoice: { include: { payments: { where: { status: 'VERIFIED' }, select: { id: true }, take: 1 } } } },
+      include: { invoice: { include: { payments: { where: { status: { in: ['VERIFIED', 'PENDING'] } }, select: { id: true }, take: 1 } } } },
     });
     if (!extra) throw new NotFoundException('This line is not on the bill any more.');
     if (extra.invoice.payments.length) throw new ConflictException('The client already paid this line.');
@@ -70,7 +67,6 @@ export class ExtrasService {
       // Deleted first: two people pressing together cannot take the amount away twice.
       const { count } = await tx.bookingExtra.deleteMany({ where: { id: extraId } });
       if (!count) return;
-      await tx.payment.updateMany({ where: { invoiceId: extra.invoiceId, status: 'PENDING' }, data: { status: 'VOID' } });
       await tx.invoice.update({ where: { id: extra.invoiceId }, data: { status: 'CANCELLED' } });
       await tx.booking.update({ where: { id: bookingId }, data: { totalPrice: { decrement: extra.amount } } });
       await tx.trafficFine.updateMany({ where: { agencyId, bookingId, status: 'CHARGED', extraId: null }, data: { status: 'NEW' } });

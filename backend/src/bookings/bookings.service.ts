@@ -250,7 +250,8 @@ export class BookingsService {
       // pays; taxAmount is the 20% VAT *embedded* in it = total × 20/120.
       // The invoice/payment total stays == totalPrice (VAT is not added on top).
       const taxAmount = totalPrice.times(20).dividedBy(120).toDecimalPlaces(2);
-      const invoice = await tx.invoice.create({
+      // The open bill is what the client owes. A payment is written when money really comes.
+      await tx.invoice.create({
         data: {
           amount: totalPrice,
           taxAmount,
@@ -258,17 +259,6 @@ export class BookingsService {
           bookingId: b.id,
           status: 'DUE',
         },
-      });
-
-      // Triple-Link: Create the first pending payment record
-      await tx.payment.create({
-        data: {
-          amount: totalPrice,
-          status: 'PENDING',
-          type: 'INCOME',
-          method: 'CASH', // Default for triple-link, can be updated by agent
-          invoiceId: invoice.id,
-        }
       });
 
       let full = b;
@@ -457,6 +447,15 @@ export class BookingsService {
         });
       }
 
+      // Nobody owes money for a rental that does not happen. What was already paid stays in the
+      // books until it is given back.
+      if (status === 'CANCELLED') {
+        await tx.invoice.updateMany({
+          where: { bookingId: id, status: 'DUE', payments: { none: { status: { in: ['PENDING', 'VERIFIED'] } } } },
+          data: { status: 'CANCELLED' },
+        });
+      }
+
       // Hand-over: auto-hold any captured security deposit (PENDING → HELD).
       const depositPatch: Prisma.BookingUpdateInput = { status };
       if (leaves) Object.assign(depositPatch, { leftAt: new Date(), kmOut: desk.km ?? booking.car.mileage ?? null, fuelOut: desk.fuel ?? null });
@@ -479,7 +478,7 @@ export class BookingsService {
       });
 
       // Late fee: a late car is charged for every day after its planned return, at its
-      // own daily rate. It is owed, not received: the team confirms it when the client pays.
+      // own daily rate. It is an open bill until the client pays.
       let lateFee: { daysLate: number; amount: Prisma.Decimal; invoiceId: string } | null = null;
       const mayOwe = comesBack && (booking.status === 'OVERDUE' || rules.kmPrice > 0);
       const billed = mayOwe && !!(await tx.invoice.findFirst({ where: { bookingId: id }, select: { id: true } }));

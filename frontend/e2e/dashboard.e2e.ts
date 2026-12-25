@@ -4,7 +4,7 @@ test.describe('The first page of the owner', () => {
   test('shows the day: what to do, the money and the cars', async ({ page }) => {
     await page.goto('/dashboard');
     const todo = page.getByRole('region', { name: 'To do' });
-    for (const box of ['Bookings to accept', 'Cars leave today', 'Cars come back today', 'Cars are late', 'Payments to check', 'Papers to renew'])
+    for (const box of ['Bookings to accept', 'Cars leave today', 'Cars come back today', 'Cars are late', 'Rentals not paid', 'Papers to renew'])
       await expect(todo.getByRole('link', { name: new RegExp(box) })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Money received this month' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Your cars now' })).toBeVisible();

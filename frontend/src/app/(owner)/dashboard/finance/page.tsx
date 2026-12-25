@@ -1,9 +1,11 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useLocale } from 'next-intl';
 import { useFormatter } from '@/i18n/format';
-import { ArrowDownLeft, ArrowUpRight, CheckCircle2, CreditCard, FileSpreadsheet, Plus, Search, Trash2 } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, CheckCircle2, CreditCard, FileSpreadsheet, MessageCircle, Plus, Search, Trash2 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { PageHead } from '@/components/PageHead';
 import { Button } from '@/components/ui/Button';
@@ -22,6 +24,7 @@ import { CATEGORY_LABEL, EXPENSE_CATEGORIES } from './categories';
 import { Can } from '@/components/Can';
 import { MonthSwitch, today } from '@/components/MonthSwitch';
 import { extraTitle } from '@/lib/extras';
+import { fill, whatsappLink } from '@/lib/site';
 
 type Party = {
   customer?: { firstName?: string; lastName?: string } | null;
@@ -38,6 +41,11 @@ type LedgerRow = {
   title: string; label: string | null; car: string; plate: string; reference: string | null;
 };
 type Ledger = { month: string; first: string; rows: LedgerRow[]; totals: { in: number; refunds: number; costs: number; left: number }; waiting: { count: number; total: number } };
+/** Clients who have the car, or gave it back, and did not pay everything. */
+type Owing = {
+  count: number; total: number;
+  items: { id: string; status: string; startDate: string; endDate: string; left: number; customer: { firstName: string; lastName: string; phone: string }; car: { brand: string; model: string; licensePlate: string; imageUrl: string | null } }[];
+};
 type OpenInvoice = { label?: string | null; id: string; amount: number; left: number; booking?: Party };
 
 const METHOD_WORD: Record<string, string> = {
@@ -51,7 +59,7 @@ const carOf = (b?: Party) => `${b?.car?.brand ?? ''} ${b?.car?.model ?? ''}`.tri
 const field =
   'mt-1 h-12 w-full rounded-xl border border-border bg-surface px-4 text-sm text-foreground outline-none transition-colors placeholder:text-text-faint focus:border-primary';
 
-type Tab = 'check' | 'all' | 'in' | 'out';
+type Tab = 'all' | 'in' | 'out' | 'owe' | 'check';
 
 const isIn = (r: LedgerRow) => r.kind === 'PAYMENT';
 
@@ -67,8 +75,12 @@ export default function PaymentsAndCostsPage() {
   const [month, setMonth] = useState(() => today().slice(0, 7));
   const [book, setBook] = useState<Ledger | null>(null);
   const [pending, setPending] = useState<Payment[]>([]);
+  const [owing, setOwing] = useState<Owing | null>(null);
   const [openInvoices, setOpenInvoices] = useState<OpenInvoice[] | null>(null);
-  const [tab, setTab] = useState<Tab>('all');
+  // "?show=owe": from the first page, straight to the clients who did not pay.
+  const show = useSearchParams()?.get('show');
+  const [tab, setTab] = useState<Tab>(show === 'owe' ? 'owe' : 'all');
+  const list = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState('');
   const [visible, setVisible] = useState(50);
   const [form, setForm] = useState<'cost' | 'payment' | null>(null);
@@ -81,14 +93,16 @@ export default function PaymentsAndCostsPage() {
   const load = useCallback(async () => {
     const mine = ++turn.current;
     try {
-      const [ledger, waiting] = await Promise.all([
+      const [ledger, waiting, open] = await Promise.all([
         api.get<Ledger>('/payments/ledger', { params: { month } }),
         mayCheck ? api.get<Payment[]>('/payments/pending').then((r) => r.data) : [],
+        api.get<Owing>('/payments/owing').then((r) => r.data),
       ]);
       // Somebody who presses the arrow twice gets the month of the last press.
       if (mine !== turn.current) return;
       setBook(ledger.data);
       setPending(waiting);
+      setOwing(open);
     } catch {
       if (mine === turn.current) showToast('danger', tx('Connection problem'), tx('Please try again.'));
     }
@@ -97,6 +111,12 @@ export default function PaymentsAndCostsPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Coming for the clients who did not pay: on a phone the list is under the numbers of the month.
+  const loaded = !!book;
+  useEffect(() => {
+    if (show === 'owe' && loaded) list.current?.scrollIntoView({ block: 'start' });
+  }, [show, loaded]);
 
   useEffect(() => {
     if (form !== 'payment') return;
@@ -197,6 +217,7 @@ export default function PaymentsAndCostsPage() {
     { id: 'all', label: 'All' },
     { id: 'in', label: 'Money in' },
     { id: 'out', label: 'Money out' },
+    { id: 'owe', label: 'Not paid', count: owing?.count },
     ...(mayCheck ? [{ id: 'check' as const, label: 'To check', count: waiting.count }] : []),
   ];
 
@@ -232,14 +253,14 @@ export default function PaymentsAndCostsPage() {
         <button type="button" onClick={() => setTab('check')} className="flex w-full items-center gap-4 rounded-2xl bg-warning/10 p-4 text-start transition-colors hover:bg-warning/15">
           <span className="flex h-10 min-w-10 shrink-0 items-center justify-center rounded-xl bg-warning/15 px-2 text-lg font-semibold text-warning">{format.number(waiting.count)}</span>
           <span className="flex-1 text-sm text-foreground">
-            <strong className="font-semibold">{tx('Payments to check')}: {money(waiting.total)} MAD.</strong>{' '}
+            <strong className="font-semibold">{fill(tx('{n} MAD to check.'), { n: money(waiting.total) })}</strong>{' '}
             {tx('Confirm each one when you really have the money.')}
           </span>
           <span className="hidden text-sm font-semibold text-primary sm:block">{tx('Check now')}</span>
         </button>
       )}
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div ref={list} className="flex scroll-mt-24 flex-wrap items-center gap-3">
         <div role="group" aria-label={tx('View')} className="flex max-w-full overflow-x-auto rounded-xl border border-hairline bg-surface p-1">
           {TABS.map((item) => (
             <button
@@ -257,7 +278,7 @@ export default function PaymentsAndCostsPage() {
             </button>
           ))}
         </div>
-        {tab !== 'check' && (
+        {tab !== 'check' && tab !== 'owe' && (
           <label className="relative w-full sm:ms-auto sm:w-64">
             <Search className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-faint" />
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tx('Search')} aria-label={tx('Search')} className="h-12 w-full rounded-xl border border-hairline bg-surface pe-3 ps-10 text-sm outline-none placeholder:text-text-faint focus:border-primary" />
@@ -269,13 +290,49 @@ export default function PaymentsAndCostsPage() {
         <Card padding="none" className="space-y-3 p-4">
           {Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-12 w-full rounded-lg" />)}
         </Card>
+      ) : tab === 'owe' ? (
+        <Card padding="none" className="overflow-hidden">
+          {!owing ? null : owing.count === 0 ? (
+            <div className="px-6 py-14 text-center">
+              <CheckCircle2 className="mx-auto h-9 w-9 text-success" />
+              <p className="mt-3 text-lg font-semibold text-foreground">{tx('Everybody paid')}</p>
+              <p className="mt-1 text-sm text-text-muted">{tx('A client who still has to pay appears here when the rental starts.')}</p>
+            </div>
+          ) : (
+            <>
+              <p className="border-b border-hairline px-4 py-4 text-sm text-text-muted sm:px-5">
+                {tx('Clients still have to pay you')} <strong className="text-base font-semibold tabular text-foreground">{money(owing.total)} MAD</strong>
+              </p>
+              <ul className="divide-y divide-hairline">
+                {owing.items.map((o) => {
+                  const name = `${o.customer.firstName} ${o.customer.lastName}`.trim();
+                  const wa = whatsappLink(o.customer.phone, fill(tx('Hello {name}, {amount} MAD is still to pay for the {car}. Thank you.'), { name: o.customer.firstName, amount: money(o.left), car: `${o.car.brand} ${o.car.model}` }));
+                  return (
+                    <li key={o.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4 sm:px-5">
+                      <Avatar name={name} size={40} />
+                      <div className="min-w-0 flex-1">
+                        <p dir="auto" className="truncate font-semibold text-foreground">{name}</p>
+                        <p className="text-sm text-text-muted">{o.car.brand} {o.car.model}, {o.status === 'COMPLETED' ? fill(tx('came back {day}'), { day: dates.short(o.endDate) }) : tx('has the car now')}</p>
+                      </div>
+                      <p className="text-base font-semibold tabular text-foreground">{money(o.left)} MAD</p>
+                      <div className="flex w-full gap-2 sm:w-auto">
+                        {wa && <a href={wa} target="_blank" rel="noopener noreferrer" aria-label={`${tx('Remind on WhatsApp')}: ${name}`} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-border px-4 text-sm font-semibold text-foreground hover:bg-foreground/5"><MessageCircle className="h-4 w-4" />{tx('Remind')}</a>}
+                        <Link href={`/dashboard/bookings?booking=${o.id}`} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-action px-4 text-sm font-semibold text-action-foreground hover:bg-action-hover">{tx('The client pays')}</Link>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          )}
+        </Card>
       ) : tab === 'check' ? (
         <Card padding="none" className="overflow-hidden">
           {pending.length === 0 ? (
             <div className="py-14 text-center">
               <CheckCircle2 className="mx-auto h-9 w-9 text-success" />
               <p className="mt-3 text-base font-semibold text-foreground">{tx('Nothing to check')}</p>
-              <p className="mt-1 text-sm text-text-muted">{tx('New bookings appear here until you confirm the money.')}</p>
+              <p className="mt-1 text-sm text-text-muted">{tx('When an agent takes money from a client, you check it here.')}</p>
             </div>
           ) : (
             <ul className="divide-y divide-hairline">

@@ -238,11 +238,11 @@ export default function HomePage() {
           <TodoTile href="/dashboard/bookings" icon={ArrowDownLeft} label={tx('Cars come back today')} count={agenda.returns.length} tone="success" />
           <TodoTile href="/dashboard/bookings" icon={Clock} label={tx('Cars are late')} count={agenda.late.length} tone="danger" />
           <TodoTile
-            href={owner ? '/dashboard/finance' : '/dashboard/bookings'}
+            href="/dashboard/finance?show=owe"
             icon={Wallet}
-            label={tx('Payments to check')}
-            note={agenda.paymentsToCheck.amount > 0 ? `${format.number(Math.round(agenda.paymentsToCheck.amount))} MAD` : undefined}
-            count={agenda.paymentsToCheck.count}
+            label={tx('Rentals not paid')}
+            note={agenda.owing.amount > 0 ? `${format.number(Math.round(agenda.owing.amount))} MAD` : undefined}
+            count={agenda.owing.count}
             tone="primary"
           />
           <TodoTile href={owner ? '/dashboard/vault' : '/dashboard/fleet'} icon={FileWarning} label={tx('Papers to renew')} count={data.guardianBlocks.length} tone="danger" />

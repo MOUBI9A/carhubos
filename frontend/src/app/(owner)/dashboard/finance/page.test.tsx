@@ -62,6 +62,7 @@ describe('Payments and costs page', () => {
     vi.mocked(api.get).mockImplementation((url: string, config?: any) => {
       if (url === '/payments/ledger') return Promise.resolve({ data: book(config.params.month) });
       if (url === '/payments/pending') return Promise.resolve({ data: [mockPendingPayment] });
+      if (url === '/payments/owing') return Promise.resolve({ data: { count: 1, total: 700, items: [{ id: 'b-9', status: 'COMPLETED', startDate: '2026-12-01', endDate: '2026-12-04', left: 700, customer: { firstName: 'Hind', lastName: 'Tazi', phone: '0612345678' }, car: { brand: 'Dacia', model: 'Duster', licensePlate: '1-A-1', imageUrl: null } }] } });
       if (url === '/payments/open-invoices') return Promise.resolve({ data: [mockInvoice] });
       return Promise.reject(new Error(`unexpected GET ${url}`));
     });
@@ -106,6 +107,15 @@ describe('Payments and costs page', () => {
         expect.objectContaining({ amount: 1500 }),
       ),
     );
+  });
+
+  it('shows who still has to pay, with a reminder on WhatsApp and the way to the booking', async () => {
+    renderWithProviders(<PaymentsAndCostsPage />);
+    await screen.findByText('Office rent');
+    fireEvent.click(screen.getByText('Not paid'));
+    expect(await screen.findByText('Hind Tazi')).toBeInTheDocument();
+    expect(screen.getByText('The client pays').closest('a')).toHaveAttribute('href', '/dashboard/bookings?booking=b-9');
+    expect(decodeURIComponent(screen.getByText('Remind').closest('a')!.getAttribute('href')!)).toContain('700 MAD is still to pay for the Dacia Duster');
   });
 
   it('switches to the pending tab and shows a pending payment', async () => {

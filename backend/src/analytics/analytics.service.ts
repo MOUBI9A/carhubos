@@ -739,7 +739,7 @@ export class AnalyticsService {
     const nextDays = dayRange(today, 14);
     const planUntil = new Date(`${shiftDay(today, 15)}T00:00:00Z`);
 
-    const [recentBookings, recentPayments, openRentals, requests, pendingAgg] = await Promise.all([
+    const [recentBookings, recentPayments, openRentals, requests, pendingAgg, owingRows] = await Promise.all([
       this.prisma.booking.findMany({
         where: { agencyId, createdAt: { gte: chartFrom } },
         select: { createdAt: true },
@@ -777,6 +777,16 @@ export class AnalyticsService {
         _sum: { amount: true },
         _count: { _all: true },
       }),
+      // Clients who have the car, or gave it back, and did not pay everything (payments.service.ts, owing).
+      this.prisma.$queryRaw<{ count: number; amount: number }[]>`
+        SELECT COUNT(DISTINCT i."bookingId")::int AS "count", COALESCE(SUM(i."amount" - COALESCE(p."got", 0)), 0)::float AS "amount"
+        FROM "Invoice" i
+        JOIN "Booking" b ON b."id" = i."bookingId" AND b."status" IN ('ACTIVE', 'OVERDUE', 'COMPLETED')
+        LEFT JOIN LATERAL (
+          SELECT SUM(CASE WHEN "type" = 'REFUND' THEN -"amount" ELSE "amount" END) AS "got"
+          FROM "Payment" WHERE "invoiceId" = i."id" AND "status" IN ('VERIFIED', 'PENDING')
+        ) p ON true
+        WHERE i."agencyId" = ${agencyId} AND i."status" IN ('DUE', 'PARTIAL') AND i."amount" > COALESCE(p."got", 0)`,
     ]);
 
     const daily = new Map(chartDays.map((d) => [d, { bookings: 0, revenue: 0 }]));
@@ -824,6 +834,7 @@ export class AnalyticsService {
         count: pendingAgg?._count?._all ?? 0,
         amount: pendingAgg?._sum?.amount?.toNumber() ?? 0,
       },
+      owing: owingRows?.[0] ?? { count: 0, amount: 0 },
     };
     const planned = carsOutPerDay(nextDays, rentals);
     const nextTwoWeeks = nextDays.map((date, i) => ({ date, carsOut: planned[i] }));

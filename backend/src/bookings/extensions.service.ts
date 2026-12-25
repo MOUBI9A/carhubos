@@ -106,7 +106,7 @@ export class ExtensionsService {
       await tx.$queryRaw`SELECT "id" FROM "Car" WHERE "id" = ${booking.carId} FOR UPDATE`;
       await this.assertCarFree(tx, booking, request.newEndDate);
 
-      const invoice = await tx.invoice.create({
+      await tx.invoice.create({
         data: {
           amount: request.extraPrice,
           // VAT is included in the price, as for the first invoice.
@@ -115,9 +115,6 @@ export class ExtensionsService {
           bookingId,
           status: 'DUE',
         },
-      });
-      await tx.payment.create({
-        data: { amount: request.extraPrice, status: 'PENDING', type: 'INCOME', method: 'CASH', invoiceId: invoice.id },
       });
       return tx.booking.update({
         where: { id: bookingId },
