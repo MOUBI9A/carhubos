@@ -41,7 +41,7 @@ const MORE: [LucideIcon, string][] = [
   [Baby, 'Child seat, second driver and other extras on the same bill'],
   [Gauge, 'Kilometers and fuel when the car leaves and comes back'],
   [FileWarning, 'A traffic fine arrives: CarHub finds the driver'],
-  [Wrench, 'A reminder before every oil change'],
+  [Wrench, 'Repairs with parts and price, and a reminder before every oil change'],
   [ReceiptText, 'Invoices with VAT, and one Excel file for your accountant'],
   [Star, 'Your clients give stars, and your website shows them'],
   [FileSpreadsheet, 'Your clients and cars come in from Excel'],

@@ -50,10 +50,12 @@ import {
   type RenterDocument,
 } from './types';
 import { useTx } from '@/i18n/tx';
+import { useAuth } from '@/lib/contexts/AuthContext';
 import { PAPER, word } from '@/lib/words';
 
 export default function RenterPortal() {
   const tx = useTx();
+  const { user } = useAuth();
   const t = useTranslations('renterPortal');
   const { date } = useFormat();
   const { showToast } = useToast();
@@ -200,15 +202,15 @@ export default function RenterPortal() {
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20">
       {/* ═══════ Header ═══════ */}
-      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight text-foreground">{t('title')}</h1>
-          <p className="mt-1.5 flex items-center gap-2 eyebrow">
+      <header className="flex items-center justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">{tx('Hello')}{user?.name ? `${tx(',')} ${user.name.split(' ')[0]}` : ''}</h1>
+          <p className="mt-1.5 flex items-center gap-2 text-sm text-text-muted">
             {meLoading ? (
               <span className="inline-block w-40 h-3 bg-surface rounded animate-pulse" />
             ) : me?.isVerified ? (
               <>
-                <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
+                <span className="h-2 w-2 shrink-0 rounded-full bg-success" />
                 {t('verified')}
               </>
             ) : (
@@ -220,7 +222,7 @@ export default function RenterPortal() {
           </p>
         </div>
 
-        <div className="flex items-center gap-3 self-end sm:self-auto">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           {/* Notification bell */}
           <div className="relative">
             <button
@@ -231,7 +233,7 @@ export default function RenterPortal() {
             >
               <Bell className="w-5 h-5" />
               {unreadCount > 0 && (
-                <span className="absolute -top-1 -end-1 min-w-[18px] h-[18px] px-1 rounded-full bg-danger text-foreground text-xs font-semibold flex items-center justify-center border-2 border-background">
+                <span className="absolute -top-1 -end-1 min-w-[18px] h-[18px] px-1 rounded-full bg-danger text-white text-xs font-semibold flex items-center justify-center border-2 border-background">
                   {unreadCount > 9 ? '9+' : unreadCount}
                 </span>
               )}

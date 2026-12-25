@@ -69,7 +69,7 @@ export function NewBookingModal({
   isOpen: boolean;
   onClose: () => void;
   onCreated: () => void;
-  initial?: { carId?: string; startDate?: string; newClient?: boolean };
+  initial?: { carId?: string; startDate?: string; newClient?: boolean; client?: BookingCustomer };
 }) {
   const tx = useTx();
   const format = useFormatter();
@@ -104,7 +104,8 @@ export function NewBookingModal({
     setEnd(addDays(first, 3));
     setCarId(initial?.carId ?? '');
     setCarQuery('');
-    setCustomerId('');
+    if (initial?.client) keepClient(initial.client);
+    setCustomerId(initial?.client?.id ?? '');
     setDeposit('');
     setDepositMethod('CASH');
     setReason('');

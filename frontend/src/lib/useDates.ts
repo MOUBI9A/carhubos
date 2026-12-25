@@ -22,6 +22,11 @@ export function useDates() {
       full: make({ day: 'numeric', month: 'short', year: 'numeric' }),
       month: make({ month: 'long', year: 'numeric' }),
       monthShort: make({ month: 'short' }),
+      /** "20–24 déc. 2026", "28 déc. 2026 – 3 janv. 2027": the month and the year only once. */
+      range: (from: string, to: string) => {
+        const at = (day: string) => new Date(`${day.slice(0, 10)}T12:00:00Z`);
+        return new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).formatRange(at(from), at(to));
+      },
     };
   }, [locale]);
 }

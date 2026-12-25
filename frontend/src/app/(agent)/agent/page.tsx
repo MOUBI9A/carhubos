@@ -93,19 +93,19 @@ export default function AgentToday() {
           </h1>
           <p className="mt-1 text-sm text-text-muted first-letter:uppercase">{dates.long(today)}</p>
         </div>
-        <div className="flex flex-wrap gap-3">
+        <div className="page-actions max-sm:w-full">
           {can('inspection.perform') && (
             <Link
               href="/agent/inspections"
-              className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-border px-5 text-base font-semibold text-foreground transition-colors hover:bg-surface-raised"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border px-5 text-sm font-semibold text-foreground transition-colors hover:bg-surface-raised"
             >
-              <ShieldCheck className="h-5 w-5" />
+              <ShieldCheck className="h-4 w-4" />
               {tx('Check a car')}
             </Link>
           )}
           {can('booking.create') && (
-            <Button size="lg" onClick={() => setBooking(true)}>
-              <Plus className="h-5 w-5" />
+            <Button onClick={() => setBooking(true)}>
+              <Plus className="h-4 w-4" />
               {tx('New booking')}
             </Button>
           )}

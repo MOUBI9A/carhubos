@@ -7,7 +7,7 @@ import {
   type Locale,
 } from './i18n/config';
 import { doorOf, isHousePage, mainSite, type Door } from './lib/hosts';
-import { copyAddress, hasReadyCopy, isPageOpening } from './lib/ready-pages';
+import { copyAddress, hasReadyCopy, isPageOpening, withoutMarks } from './lib/ready-pages';
 
 type Home = { slug: string; host: string | null; useOwn: boolean; address: string };
 const known = new Map<string, { at: number; home: Home | null }>();
@@ -48,14 +48,22 @@ async function agencySite(request: NextRequest, door: Exclude<Door, { kind: 'mai
     const url = request.nextUrl.clone();
     return NextResponse.redirect(`${url.protocol}//${request.headers.get('host')}${old[1] ?? '/'}${search}`, 307);
   }
+  const opening = isPageOpening(request.headers.get('accept'));
+  const clean = opening && withoutMarks(request.nextUrl);
+  if (clean) return NextResponse.redirect(`${clean.protocol}//${request.headers.get('host')}${clean.pathname}${clean.search}`, 307);
   const url = request.nextUrl.clone();
   url.pathname = `/agency/${slug}${pathname === '/' ? '' : pathname}`;
   const headers = new Headers(request.headers);
   headers.set('x-agency-site', '1');
-  return NextResponse.rewrite(isPageOpening(request.headers.get('accept')) ? copyAddress(url, locale) : url, { request: { headers } });
+  return NextResponse.rewrite(opening ? copyAddress(url, locale) : url, { request: { headers } });
 }
 
-export async function proxy(request: NextRequest) {
+/**
+ * Next.js 16 also calls this file "proxy", but a proxy runs in a normal server that sleeps when nobody
+ * comes: the first visitor then waits most of a second more. As "middleware" it runs at the edge of the
+ * network, which does not sleep. Rename it when Next.js offers the edge for "proxy" too.
+ */
+export async function middleware(request: NextRequest) {
   const door = doorOf(request.headers.get('x-forwarded-host') ?? request.headers.get('host'));
   const known = request.cookies.get(LOCALE_COOKIE)?.value;
   const locale = isLocale(known) ? known : negotiateLocale(request.headers.get('accept-language')) || defaultLocale;
@@ -73,6 +81,8 @@ export async function proxy(request: NextRequest) {
   }
 
   if (isPageOpening(request.headers.get('accept')) && hasReadyCopy(request.nextUrl.pathname)) {
+    const clean = withoutMarks(request.nextUrl);
+    if (clean) return withLanguage(request, NextResponse.redirect(clean, 307), locale);
     return withLanguage(request, NextResponse.rewrite(copyAddress(request.nextUrl, locale)), locale);
   }
   return withLanguage(request, NextResponse.next(), locale);

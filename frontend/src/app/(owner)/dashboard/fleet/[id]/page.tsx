@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from 'next-intl';
-import React, { useCallback, useEffect, useState, use } from 'react';
+import React, { useCallback, useEffect, useMemo, useState, use } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
@@ -11,7 +11,6 @@ import { Skeleton, SkeletonRows } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { CarPhoto } from '@/components/ui/AgencyImage';
 import { Avatar } from '@/components/ui/Avatar';
-import { TrustSeal } from '@/components/ui/Seal';
 import {
   CheckCircle2,
   ShieldCheck,
@@ -66,6 +65,10 @@ import { useAuth } from '@/lib/contexts/AuthContext';
 import { StatusChip } from '../../bookings/BookingRow';
 import type { BookingStatus } from '../../bookings/types';
 import { count } from '@/lib/numbers';
+import { useDates } from '@/lib/useDates';
+import { NewBookingModal } from '@/components/booking/NewBookingModal';
+
+const action = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border px-5 text-sm font-semibold text-foreground hover:bg-foreground/5';
 
 type TabId = 'overview' | 'guardian' | 'maintenance' | 'analytics';
 
@@ -92,6 +95,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
   const router = useRouter();
   const { showToast } = useToast();
   const { data: car, isLoading, error, refetch } = useCarDetail(id);
+  const { range: formatRange } = useDates();
 
   const [activeTab, setActiveTab] = useState<TabId>('overview');
   // One person at a time: opening the page keeps the car for you.
@@ -108,6 +112,10 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
     if (new URLSearchParams(window.location.search).get('tab') === 'papers') setActiveTab('guardian');
   }, []);
   const [isMaintenanceModalOpen, setIsMaintenanceModalOpen] = useState(false);
+  const [booking, setBooking] = useState(false);
+  // The same object while the window is open, or it would start again.
+  const carId = car?.id;
+  const forThisCar = useMemo(() => (carId ? { carId } : undefined), [carId]);
   const [isStatusModalOpen, setIsStatusModalOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const closeEdit = useCallback(() => setIsEditOpen(false), []);
@@ -372,23 +380,11 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
           <ChevronLeft className="w-4 h-4 transition-transform group-hover:-translate-x-1" />
           <span className="eyebrow">{tx("Fleet")}</span>
         </Link>
-        <div className="flex gap-3 flex-wrap">
-          <Can right="fleet.manage"><Button disabled={locked} variant="ghost" size="sm" onClick={() => setIsDeleteModalOpen(true)}>
-            <Trash2 className="w-4 h-4 me-2 text-danger" />
-            <span className="text-danger">{tx("Remove car")}</span>
-          </Button></Can>
-          <Can right="fleet.manage"><Button disabled={locked} variant="outline" size="sm" onClick={() => setIsEditOpen(true)}>
-            <Pencil className="w-4 h-4 me-2" />
-            {tx("Change this car")}
-          </Button></Can>
-          <Can right="fleet.manage"><Button disabled={locked} variant="outline" size="sm" onClick={() => setIsStatusModalOpen(true)}>
-            <Zap className="w-4 h-4 me-2" />
-            {tx("Change status")}
-          </Button></Can>
-          <Can right="fleet.manage"><Button disabled={locked} size="sm" onClick={() => setIsMaintenanceModalOpen(true)}>
-            <Plus className="w-4 h-4 me-2" />
-            {tx("Add repair")}
-          </Button></Can>
+        <div className="page-actions max-sm:w-full">
+          <Can right="fleet.manage"><Button disabled={locked} variant="outline" onClick={() => setIsEditOpen(true)}><Pencil className="h-4 w-4" />{tx('Change')}</Button></Can>
+          <Can right="fleet.manage"><Button disabled={locked} variant="outline" onClick={() => setIsStatusModalOpen(true)}><Zap className="h-4 w-4" />{tx("Change status")}</Button></Can>
+          <Can right="work_order.manage"><Link href={`/dashboard/work-orders?car=${car.id}`} className={action}><Wrench className="h-4 w-4" />{tx('New repair')}</Link></Can>
+          {car.status !== 'OUT_OF_SERVICE' && <Can right="booking.create"><Button onClick={() => setBooking(true)}><Plus className="h-4 w-4" />{tx('New booking')}</Button></Can>}
         </div>
       </div>
 
@@ -409,7 +405,6 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
           </div>
           <div className="flex flex-1 flex-col justify-between gap-6 p-6 md:p-8">
             <div>
-              <p className="eyebrow mb-2">{t('fleet')}</p>
               <div className="mb-1.5 flex flex-wrap items-center gap-3">
                 <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-foreground">
                   {car.brand} {car.model}
@@ -421,7 +416,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                   <span className={cn('w-1.5 h-1.5 rounded-full', statusStyle.dot)} />
                   {tx(CAR_STATUS_LABEL[car.status] ?? car.status)}
                 </span>
-                {score === 100 && <TrustSeal size={30} label={tx("All papers valid")} />}
+                {score === 100 && <span className="flex items-center gap-1.5 text-sm font-medium text-success"><ShieldCheck className="h-4 w-4" />{tx("Papers are valid")}</span>}
               </div>
               <p className="text-sm text-text-muted">
                 <span className="font-mono tabular">{car.licensePlate}</span>
@@ -504,7 +499,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                             {renterName}
                           </p>
                           <p className="mt-0.5 text-xs text-text-muted">
-                            <span className="font-mono tabular">{formatDate(booking.startDate)}</span> – <span className="font-mono tabular">{formatDate(booking.endDate)}</span>
+                            {formatRange(booking.startDate, booking.endDate)}
                           </p>
                         </div>
                       </div>
@@ -647,7 +642,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                       </div>
                       <h3 className="font-semibold tracking-tight text-foreground">{tx(word(PAPER, doc.type))}</h3>
                       <p className="mt-1 text-xs text-text-faint">
-                        {tx("Ends on")} <span className="font-mono tabular">{formatDate(doc.expiryDate)}</span>{doc.isMandatory ? ' · Mandatory' : ''}
+                        {tx("Ends on")} <span className="font-mono tabular">{formatDate(doc.expiryDate)}</span>
                       </p>
                       <div className="mt-4 flex items-end justify-between">
                         <div>
@@ -860,6 +855,15 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
           </div>
         )}
       </div>
+
+      {/* Far from the everyday buttons, so nobody presses it by mistake. */}
+      <Can right="fleet.manage">
+        <div className="border-t border-hairline pt-6">
+          <Button disabled={locked} variant="ghost" className="text-danger hover:bg-danger/10 hover:text-danger" onClick={() => setIsDeleteModalOpen(true)}><Trash2 className="h-4 w-4" />{tx("Remove car")}</Button>
+        </div>
+      </Can>
+
+      <NewBookingModal isOpen={booking} initial={forThisCar} onClose={() => setBooking(false)} onCreated={refetch} />
 
       {/* ═══════ Maintenance Modal ═══════ */}
       <Modal

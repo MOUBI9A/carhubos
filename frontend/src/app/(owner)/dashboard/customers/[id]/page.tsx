@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from 'next-intl';
-import React, { useState, use } from 'react';
+import React, { useMemo, useState, use } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -13,7 +13,9 @@ import {
   ShieldCheck,
   ShieldOff,
   AlertTriangle,
+  MessageCircle,
   Pencil,
+  Plus,
   Trash2,
   RefreshCw,
   CalendarDays,
@@ -45,7 +47,11 @@ import { hasIdNumber } from '@/lib/id-number';
 import { useTx } from '@/i18n/tx';
 import { useDates } from '@/lib/useDates';
 import { Can } from '@/components/Can';
+import { NewBookingModal } from '@/components/booking/NewBookingModal';
+import { telLink, whatsappLink } from '@/lib/site';
 import { count } from '@/lib/numbers';
+
+const action = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border px-5 text-sm font-semibold text-foreground hover:bg-foreground/5';
 
 const inputCls =
   'w-full bg-surface border border-hairline rounded-2xl px-4 py-3.5 text-sm text-foreground outline-none focus:border-primary transition-all placeholder:text-text-faint';
@@ -86,7 +92,7 @@ function PastProblems({ bookings }: { bookings: CustomerDetail['bookings'] }) {
 
 export default function CustomerProfile({ params }: { params: Promise<{ id: string }> }) {
   const tx = useTx();
-  const { full: formatDate } = useDates();
+  const { full: formatDate, range: formatRange } = useDates();
   const t = useTranslations('ownerPages');
   const { id } = use(params);
   const router = useRouter();
@@ -98,6 +104,10 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isMutating, setIsMutating] = useState(false);
   const [editForm, setEditForm] = useState({ firstName: '', lastName: '', phone: '', email: '', identityType: 'CIN', identityNumber: '' });
+
+  const [booking, setBooking] = useState(false);
+  // The same object while the window is open, or it would start again.
+  const forThisClient = useMemo(() => (customer ? { client: customer } : undefined), [customer]);
 
   const openEditModal = () => {
     if (!customer) return;
@@ -233,6 +243,7 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
 
   const statusStyle = CUSTOMER_STATUS_STYLES[customer.status];
   const isBlacklisted = customer.status === 'BLACKLISTED';
+  const whatsapp = whatsappLink(customer.phone, `${tx('Hello')} ${customer.firstName},`);
   const isVerified = !isBlacklisted && customer.documents.length > 0;
 
   return (
@@ -243,31 +254,11 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
           <ChevronLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
           <span className="eyebrow">{t('clientDirectory')}</span>
         </Link>
-        <div className="flex gap-3 flex-wrap">
-          <Can right="customer.manage"><Button variant="ghost" size="sm" onClick={() => setIsDeleteModalOpen(true)}>
-            <Trash2 className="w-4 h-4 me-2 text-danger" />
-            <span className="text-danger">{t('delete')}</span>
-          </Button></Can>
-          <Can right="customer.manage"><Button
-            variant={isBlacklisted ? 'primary' : 'outline'}
-            size="sm"
-            onClick={() => (isBlacklisted ? handleStatusToggle() : setIsBlacklistModalOpen(true))}
-            disabled={isMutating}
-          >
-            {isBlacklisted ? (
-              <>
-                <ShieldCheck className="w-4 h-4 me-2" /> {t('reinstateClient')}
-              </>
-            ) : (
-              <>
-                <ShieldOff className="w-4 h-4 me-2" /> {t('blacklistClient')}
-              </>
-            )}
-          </Button></Can>
-          <Can right="customer.manage"><Button size="sm" onClick={openEditModal}>
-            <Pencil className="w-4 h-4 me-2" />
-            {t('editProfile')}
-          </Button></Can>
+        <div className="page-actions max-sm:w-full">
+          <a href={telLink(customer.phone)} className={action}><Phone className="h-4 w-4" />{tx('Call')}</a>
+          {whatsapp && <a href={whatsapp} target="_blank" rel="noopener noreferrer" className={action}><MessageCircle className="h-4 w-4" />WhatsApp</a>}
+          <Can right="customer.manage"><Button variant="outline" onClick={openEditModal}><Pencil className="h-4 w-4" />{tx('Change')}</Button></Can>
+          {!isBlacklisted && <Can right="booking.create"><Button onClick={() => setBooking(true)}><Plus className="h-4 w-4" />{tx('New booking')}</Button></Can>}
         </div>
       </div>
 
@@ -280,10 +271,9 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
           <div className="absolute inset-x-0 top-0 h-1 bg-danger/60" />
         )}
         <div className="flex flex-col md:flex-row md:items-center gap-8 relative z-10">
-          <Avatar name={fullName(customer)} size={96} verified={isVerified} className="shrink-0" />
+          <Avatar name={fullName(customer)} size={72} verified={isVerified} className="shrink-0" />
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-3 mb-2 flex-wrap">
-              <p className="eyebrow w-full">{t('customerProfile')}</p>
               <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-foreground">{fullName(customer)}</h1>
               <span className={cn(
                 'text-xs font-medium px-2 py-0.5 rounded-md border flex items-center gap-1.5',
@@ -362,14 +352,14 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
                     />
                     <div className="min-w-0">
                       <Link
-                        href={`/dashboard/fleet/${booking.car.id}`}
+                        href={`/dashboard/bookings?booking=${booking.id}`}
                         className="block truncate text-sm font-medium text-foreground transition-colors hover:text-primary"
                       >
                         {booking.car.brand} {booking.car.model}
                       </Link>
                       <p className="text-xs text-text-faint"><bdi>{booking.car.licensePlate}</bdi></p>
                       <p className="mt-0.5 text-xs text-text-muted">
-                        {formatDate(booking.startDate)} – {formatDate(booking.endDate)}
+                        {formatRange(booking.startDate, booking.endDate)}
                       </p>
                     </div>
                   </div>
@@ -463,6 +453,19 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
           </Card>
         </div>
       </div>
+
+      {/* Far from the everyday buttons, so nobody presses them by mistake. */}
+      <Can right="customer.manage">
+        <div className="flex flex-wrap items-center gap-2 border-t border-hairline pt-6">
+          <Button variant={isBlacklisted ? 'primary' : 'outline'} onClick={() => (isBlacklisted ? handleStatusToggle() : setIsBlacklistModalOpen(true))} disabled={isMutating}>
+            {isBlacklisted ? <ShieldCheck className="h-4 w-4" /> : <ShieldOff className="h-4 w-4" />}
+            {t(isBlacklisted ? 'reinstateClient' : 'blacklistClient')}
+          </Button>
+          <Button variant="ghost" className="text-danger hover:bg-danger/10 hover:text-danger" onClick={() => setIsDeleteModalOpen(true)}><Trash2 className="h-4 w-4" />{t('delete')}</Button>
+        </div>
+      </Can>
+
+      <NewBookingModal isOpen={booking} initial={forThisClient} onClose={() => setBooking(false)} onCreated={() => refetch()} />
 
       {/* ═══════ Edit Modal ═══════ */}
       <Modal

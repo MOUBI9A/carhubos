@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from 'react';
+import { PageHead } from '@/components/PageHead';
 import Link from 'next/link';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -50,20 +51,12 @@ export default function RentalHistory() {
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20">
-      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight text-foreground">{t('title')}</h1>
-          <p className="text-sm text-text-muted mt-1">
-            {t('subtitle')}
-          </p>
-        </div>
-        <Link href="/portal/book">
-          <Button variant="outline">
-            <Plus className="w-4 h-4 me-2" />
-            {t('bookCar')}
-          </Button>
+      <PageHead title={t('title')} text={t('subtitle')}>
+        <Link href="/portal/book" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-action px-5 text-sm font-semibold text-action-foreground hover:bg-action-hover">
+          <Plus className="h-4 w-4" />
+          {t('bookCar')}
         </Link>
-      </header>
+      </PageHead>
 
       <Asked />
 

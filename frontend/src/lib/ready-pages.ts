@@ -3,8 +3,9 @@
  * the session. The hosting (Vercel CDN) keeps a ready copy close to the visitor, so they open at
  * once even when nobody came for an hour and the server sleeps.
  *
- * - The front door (proxy.ts) puts the language in the address the copy is kept under, and removes
- *   what sharing adds to a link (?fbclid=…): one copy for everybody instead of one for each click.
+ * - The front door (middleware.ts) puts the language in the address the copy is kept under, and sends
+ *   links with the marks of Facebook, Instagram or Google (?fbclid=…) to the clean address: one
+ *   copy for everybody instead of one for each click.
  * - next.config.ts gives these pages the header that allows the copy.
  * - Pages with cars and prices show the copy, then ask for the newest answer (components/Fresh.tsx).
  */
@@ -20,6 +21,16 @@ export const LIVE_FOR = 'max-age=60, stale-while-revalidate=259200';
 
 /** The questions these pages understand; the rest of the address does not change what they show. */
 const KNOWN = new Set(['city', 'from', 'to', 'type', 'gearbox', 'fuel', 'maxPrice', 'sort', 'page']);
+
+/** What other websites add to a link when somebody presses it. */
+const MARKS = /^(utm_\w+|fbclid|gclid|gbraid|wbraid|msclkid|ttclid|igsh|igshid|mibextid|srsltid|_gl)$/;
+export function withoutMarks(url: URL): URL | null {
+  const marks = [...url.searchParams.keys()].filter((key) => MARKS.test(key));
+  if (!marks.length) return null;
+  const clean = new URL(url);
+  marks.forEach((key) => clean.searchParams.delete(key));
+  return clean;
+}
 
 /** A person opens a page (not a program, and not the site itself asking for data between two pages). */
 export const isPageOpening = (accept: string | null) => !!accept?.includes('text/html');

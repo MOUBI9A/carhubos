@@ -224,7 +224,7 @@ export default function ContactSection({
                       required
                       value={form.name}
                       onChange={(e) => updateField("name", e.target.value)}
-                      placeholder="e.g. Yasmine El Amrani"
+                      placeholder="Yasmine El Amrani"
                       className="h-11"
                     />
                   </div>
@@ -241,7 +241,7 @@ export default function ContactSection({
                       required
                       value={form.agencyName}
                       onChange={(e) => updateField("agencyName", e.target.value)}
-                      placeholder="e.g. Atlas Rent A Car"
+                      placeholder="Atlas Rent A Car"
                       className="h-11"
                     />
                   </div>

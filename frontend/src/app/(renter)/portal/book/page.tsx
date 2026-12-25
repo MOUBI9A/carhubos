@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { PageHead } from '@/components/PageHead';
 import { useRouter } from 'next/navigation';
 import { useLocale } from 'next-intl';
 import { CheckCircle2 } from 'lucide-react';
@@ -57,10 +58,7 @@ export default function BookCar() {
   const cities = result?.cities ?? [];
   return (
     <div className="space-y-8 pb-16">
-      <header>
-        <h1 className="text-3xl font-semibold tracking-tight text-foreground">{tx('Book a car')}</h1>
-        <p className="mt-1.5 text-text-muted">{tx('The free cars of all agencies. Choose your days, then your car.')}</p>
-      </header>
+      <PageHead title={tx('Book a car')} text={tx('The free cars of all agencies. Choose your days, then your car.')} />
       <StaySearch
         key={cities.length ? 'ready' : 'first'}
         from={search.from}

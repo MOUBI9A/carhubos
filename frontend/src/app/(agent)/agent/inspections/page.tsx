@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ArrowRight, Camera, FileText, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
-import { PageHead } from '@/components/PageHead';
+import { Figures, PageHead } from '@/components/PageHead';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { AgencyImage, CarPhoto } from '@/components/ui/AgencyImage';
@@ -113,11 +113,14 @@ export default function Inspections() {
         <div className="min-h-64 flex items-center justify-center text-text-muted">{t('loading')}</div>
       ) : (
         <>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <Metric value={inspections.length} label={t('totalLogs')} />
-            <Metric value={Math.max(inspections.length - damageTotal, 0)} label={t('cleanStatus')} tone="success" />
-            <Metric value={damageTotal} label={t('damageAlerts')} tone="danger" />
-          </div>
+          <Figures
+            label={t('title')}
+            items={[
+              { label: t('totalLogs'), value: inspections.length },
+              { label: t('cleanStatus'), dot: 'bg-success', value: Math.max(inspections.length - damageTotal, 0) },
+              { label: t('damageAlerts'), dot: 'bg-danger', value: damageTotal },
+            ]}
+          />
 
           <div className="grid grid-cols-1 gap-6">
             <CardHeader className="px-0">
@@ -284,14 +287,5 @@ function PassFailPill({ damages, passLabel, failLabel }: { damages: number; pass
       <Icon className="w-3.5 h-3.5 shrink-0" />
       {passed ? passLabel : failLabel}
     </span>
-  );
-}
-
-function Metric({ value, label, tone = 'default' }: { value: number | string; label: string; tone?: 'default' | 'success' | 'danger' | 'primary' }) {
-  return (
-    <Card className={cn('p-4 text-center', tone === 'danger' && 'border-danger/20 bg-danger/5')}>
-      <p className={cn('text-2xl font-semibold', tone === 'success' ? 'text-success' : tone === 'danger' ? 'text-danger' : tone === 'primary' ? 'text-primary' : 'text-foreground')}>{value}</p>
-      <p className="eyebrow mt-1">{label}</p>
-    </Card>
   );
 }

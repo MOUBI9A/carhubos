@@ -60,9 +60,9 @@ export default function RenterLayout({ children }: { children: React.ReactNode }
       <header className="glass border-b border-hairline sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
           <Link href="/portal" className="flex items-center gap-2">
-            <h1 className="text-xl font-semibold tracking-tight text-foreground">
+            <span className="text-xl font-semibold tracking-tight text-foreground">
               {tc('brand')}
-            </h1>
+            </span>
             <Badge variant="outline" className="hidden sm:inline-flex text-xs">{tc('portal')}</Badge>
             {isDemoAccount(user?.email) && <Badge variant="outline" className="hidden text-xs sm:inline-flex text-warning border-warning/30">{tn('demoData')}</Badge>}
           </Link>

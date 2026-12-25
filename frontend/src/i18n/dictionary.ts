@@ -2648,6 +2648,9 @@ const TX: Record<string, [en: string, fr: string, ar: string]> = {
   "Repair planned": ["Planned", "Planifiée", "مخطط له"],
   "Repair finished": ["Finished", "Terminée", "انتهى"],
   "Rental finished": ["Finished", "Terminée", "منتهية"],
+  "This page does not exist": ["This page does not exist", "Cette page n’existe pas", "هذه الصفحة غير موجودة"],
+  "Maybe the link is old, or a letter is missing in the address.": ["Maybe the link is old, or a letter is missing in the address.", "Le lien est peut-être ancien, ou il manque une lettre dans l’adresse.", "ربما الرابط قديم، أو ينقص حرف في العنوان."],
+  "Repairs with parts and price, and a reminder before every oil change": ["Repairs with parts and price, and a reminder before every oil change", "Réparations avec pièces et prix, et un rappel avant chaque vidange", "إصلاحات مع القطع والسعر، وتذكير قبل كل تغيير للزيت"],
 };
 
 export type Tx = (text: string) => string;

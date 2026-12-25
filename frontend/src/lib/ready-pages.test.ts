@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { copyAddress, hasReadyCopy, isPageOpening } from './ready-pages';
+import { copyAddress, hasReadyCopy, isPageOpening, withoutMarks } from './ready-pages';
 
 describe('pages with a ready copy', () => {
   it.each(['/landing', '/login', '/terms', '/cars', '/cars/3f2b', '/agency/atlas-rent', '/agency/atlas-rent/3f2b'])('%s has one', (path) => expect(hasReadyCopy(path)).toBe(true));
@@ -15,6 +15,12 @@ describe('pages with a ready copy', () => {
     expect(at('', 'fr')).not.toBe(at('', 'ar'));
     // Nobody can put another language in the copy of a language.
     expect(at('?hl=ar', 'fr')).toBe('https://www.carhub.codes/cars?hl=fr');
+  });
+
+  it('removes the marks of other websites and nothing else', () => {
+    const clean = (search: string) => withoutMarks(new URL(`https://atlas.carhub.codes/${search}`))?.href ?? null;
+    expect(clean('?fbclid=1&utm_source=ig&from=2026-12-27')).toBe('https://atlas.carhub.codes/?from=2026-12-27');
+    expect([clean(''), clean('?from=2026-12-27')]).toEqual([null, null]);
   });
 
   it('is for people who open a page', () => {
