@@ -317,7 +317,7 @@ export default function PaymentsAndCostsPage() {
                       <p className="text-base font-semibold tabular text-foreground">{money(o.left)} MAD</p>
                       <div className="flex w-full gap-2 sm:w-auto">
                         {wa && <a href={wa} target="_blank" rel="noopener noreferrer" aria-label={`${tx('Remind on WhatsApp')}: ${name}`} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-border px-4 text-sm font-semibold text-foreground hover:bg-foreground/5"><MessageCircle className="h-4 w-4" />{tx('Remind')}</a>}
-                        <Link href={`/dashboard/bookings?booking=${o.id}`} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-action px-4 text-sm font-semibold text-action-foreground hover:bg-action-hover">{tx('The client pays')}</Link>
+                        <Link href={`/dashboard/bookings?booking=${o.id}`} className="inline-flex min-h-11 flex-1 items-center justify-center whitespace-nowrap rounded-xl bg-action px-4 text-sm font-semibold text-action-foreground hover:bg-action-hover">{tx('The client pays')}</Link>
                       </div>
                     </li>
                   );

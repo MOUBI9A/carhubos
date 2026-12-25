@@ -90,6 +90,7 @@ export function BookingDetails({
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [desk, setDesk] = useState(false);
+  const [changing, setChanging] = useState(false);
   const rules = usePrices(!!booking);
   const [stars, setStars] = useState(5);
   const [comment, setComment] = useState('');
@@ -198,7 +199,7 @@ export function BookingDetails({
     <>
       <Modal isOpen={!!booking && !!b} onClose={onClose} title={tx('Booking')} description={b ? tx(BOOKING_STATUS_STYLES[b.status].help) : undefined}
         footer={
-          b && next && !atDesk && can('booking.manage') ? (
+          b && next && !atDesk && !changing && can('booking.manage') ? (
             <Button size="lg" className="w-full" disabled={needsId && next.to === 'ACTIVE'} isLoading={busy} onClick={() => (next.to === 'ACTIVE' || next.to === 'COMPLETED' ? setDesk(true) : move(b, next.to))}>
               {tx(next.label)}
             </Button>
@@ -300,7 +301,7 @@ export function BookingDetails({
               )}
             </dl>
             <BillLines booking={b} rules={rules} onChanged={changed} />
-            <ChangeBox key={b.id} booking={b} onChanged={changed} />
+            <ChangeBox key={b.id} booking={b} onChanged={changed} onOpen={setChanging} />
             </div>
 
             <OpenPart.Provider value={parts}>

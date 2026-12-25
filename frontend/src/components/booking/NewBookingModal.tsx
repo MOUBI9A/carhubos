@@ -287,7 +287,7 @@ export function NewBookingModal({
         </Step>
 
         <Step n={2} title={tx('Which days?')} done={datesOk}>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 items-end gap-3">
             <label className="block text-sm text-text-muted">
               {tx('The car leaves on')}
               <input

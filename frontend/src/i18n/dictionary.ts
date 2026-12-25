@@ -2769,6 +2769,10 @@ const TX: Record<string, [en: string, fr: string, ar: string]> = {
   "Papers in the client’s CarHub account": ["Papers in the client’s CarHub account", "Papiers dans le compte CarHub du client", "الوثائق في حساب الزبون على CarHub"],
   "A client with an account can show you their papers. They decide.": ["A client with an account can show you their papers. They decide.", "Un client qui a un compte peut vous montrer ses papiers. C’est lui qui décide.", "الزبون الذي له حساب يمكنه أن يريك وثائقه. هو من يقرر."],
   "Ask for them": ["Ask for them", "Les demander", "اطلبها"],
+  "One window for the whole rental": ["One window for the whole rental", "Une seule fenêtre pour toute la location", "نافذة واحدة لكل الكراء"],
+  "Contract, payment, deposit: you see what is done and what is missing. The client wants two days more or another car? The new price is there before you say yes.": ["Contract, payment, deposit: you see what is done and what is missing. The client wants two days more or another car? The new price is there before you say yes.", "Contrat, paiement, caution : vous voyez ce qui est fait et ce qui manque. Le client veut deux jours de plus ou une autre voiture ? Le nouveau prix est là avant que vous disiez oui.", "العقد والدفع والضمان: ترى ما تم وما ينقص. يريد الزبون يومين إضافيين أو سيارة أخرى؟ السعر الجديد أمامك قبل أن تقول نعم."],
+  "An alert on your phone for every new request, and your day each morning": ["An alert on your phone for every new request, and your day each morning", "Une alerte sur votre téléphone pour chaque demande, et votre journée chaque matin", "تنبيه على هاتفك لكل طلب جديد، ويومك كل صباح"],
+  "The driving licence and the ID card: one photo with the phone": ["The driving licence and the ID card: one photo with the phone", "Le permis et la carte d’identité : une photo avec le téléphone", "رخصة السياقة والبطاقة الوطنية: صورة بالهاتف"],
 };
 
 export type Tx = (text: string) => string;

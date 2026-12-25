@@ -228,8 +228,8 @@ export default function BookingsPage() {
           </div>
 
           {/* Colours, and a filter at the same time */}
-          <div className="flex flex-wrap items-center gap-3">
-            <label className="relative order-first w-full lg:order-last lg:ms-auto lg:w-64">
+          <div className="flex flex-wrap items-center gap-3 lg:flex-nowrap">
+            <label className="relative order-first w-full lg:order-last lg:ms-auto lg:w-64 lg:shrink-0">
               <Search className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-faint" />
               <input
                 value={query}
@@ -242,6 +242,8 @@ export default function BookingsPage() {
             <div className="-mx-4 flex max-w-[calc(100%+2rem)] gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:max-w-full sm:flex-wrap sm:px-0">
             {(['ALL', ...BOOKING_STATUSES] as const).map((s) => {
               const on = status === s;
+              // A colour that nobody has now only takes place.
+              if (s !== 'ALL' && !on && !counts[s]) return null;
               return (
                 <button
                   key={s}

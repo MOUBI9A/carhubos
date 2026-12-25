@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { useLocale } from 'next-intl';
-import { Baby, BellRing, CircleHelp, FileSpreadsheet, FileWarning, Gauge, Languages, ReceiptText, Smartphone, Star, Tag, Wrench, type LucideIcon } from 'lucide-react';
+import { Baby, BellRing, CircleHelp, FileSpreadsheet, FileWarning, Gauge, IdCard, Languages, ReceiptText, Smartphone, Star, Tag, Wrench, type LucideIcon } from 'lucide-react';
 import { useTx } from '@/i18n/tx';
 import { cn } from '@/lib/utils';
 
@@ -17,6 +17,11 @@ const SCREENS: { src?: string; phones?: string[]; title: string; body: string }[
     src: '/img/tour/bookings.webp',
     title: 'Know who has which car',
     body: 'A calendar with every car and every rental. The same car can never be booked twice for the same days.',
+  },
+  {
+    phones: ['rental', 'change'],
+    title: 'One window for the whole rental',
+    body: 'Contract, payment, deposit: you see what is done and what is missing. The client wants two days more or another car? The new price is there before you say yes.',
   },
   {
     phones: ['sign', 'agent'],
@@ -45,7 +50,8 @@ const MORE: [LucideIcon, string][] = [
   [ReceiptText, 'Invoices with VAT, and one Excel file for your accountant'],
   [Star, 'Your clients give stars, and your website shows them'],
   [FileSpreadsheet, 'Your clients and cars come in from Excel'],
-  [BellRing, 'An alert on your phone for every new request'],
+  [BellRing, 'An alert on your phone for every new request, and your day each morning'],
+  [IdCard, 'The driving licence and the ID card: one photo with the phone'],
   [Languages, 'French, Arabic and English'],
   [CircleHelp, 'Help with short steps, inside the app'],
   [Smartphone, 'Works on iPhone and Android, nothing to buy'],
@@ -77,7 +83,7 @@ export default function ProductTour() {
                   <div className="mx-auto flex max-w-lg items-start gap-4 sm:gap-8">
                     {s.phones.map((name, n) => (
                       <div key={name} className={cn('min-w-0 flex-1 overflow-hidden rounded-[1.75rem] border-[6px] border-[#34313a] bg-[#34313a] shadow-soft', n === 1 && 'mt-14')}>
-                        <Image src={`/img/tour/${lang}/${name}.webp`} alt={tx(n ? 'The phone of a team member' : s.title)} width={585} height={1140} className="block h-auto w-full rounded-[1.35rem]" unoptimized />
+                        <Image src={`/img/tour/${lang}/${name}.webp`} alt={tx(name === 'agent' ? 'The phone of a team member' : s.title)} width={585} height={1140} className="block h-auto w-full rounded-[1.35rem]" unoptimized />
                       </div>
                     ))}
                   </div>

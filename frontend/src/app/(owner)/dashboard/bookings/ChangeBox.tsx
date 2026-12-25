@@ -33,7 +33,7 @@ const cents = { maximumFractionDigits: 2 };
 const field = 'mt-1 h-12 w-full rounded-xl border border-border bg-surface px-3 text-base text-foreground outline-none focus:border-primary disabled:opacity-60 sm:text-sm';
 
 /** The client calls: other days, another car, another price. The new total is shown before it is saved. */
-export function ChangeBox({ booking, onChanged }: { booking: Booking; onChanged: (part: Partial<Booking>) => void }) {
+export function ChangeBox({ booking, onChanged, onOpen }: { booking: Booking; onChanged: (part: Partial<Booking>) => void; onOpen: (open: boolean) => void }) {
   const tx = useTx();
   const dates = useDates();
   const { can } = useAuth();
@@ -54,6 +54,8 @@ export function ChangeBox({ booking, onChanged }: { booking: Booking; onChanged:
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ signAgain: boolean } | null>(null);
+  // One big button at a time: while something changes, "Give the car" waits.
+  useEffect(() => onOpen(open), [open, onOpen]);
   const lock = useCarLock('booking', open && carId !== booking.carId ? carId : null);
 
   const begin = () => {
@@ -158,7 +160,7 @@ export function ChangeBox({ booking, onChanged }: { booking: Booking; onChanged:
       ) : (
         <form onSubmit={save} noValidate className="mt-2 space-y-4 rounded-2xl border border-primary/40 bg-primary/5 p-4 sm:p-5">
           <h3 className="text-base font-semibold text-foreground">{tx('Change the booking')}</h3>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 items-end gap-3">
             <label className="block text-sm text-text-muted">
               {tx('The car leaves on')}
               <input
