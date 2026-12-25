@@ -1,12 +1,18 @@
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
   IsEmail,
   IsIn,
   IsInt,
   IsNotEmpty,
   IsOptional,
   IsString,
+  Matches,
   Max,
+  MaxLength,
   Min,
+  ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { PartialType } from '@nestjs/mapped-types';
@@ -78,4 +84,23 @@ export class ListCustomersQueryDto {
   @IsString()
   @IsOptional()
   search?: string;
+}
+
+/** One line of an Excel file. The ID number can come later, when the client takes a car. */
+export class ImportCustomerRow {
+  @IsString() @IsNotEmpty() @MaxLength(80) firstName: string;
+  @IsString() @IsNotEmpty() @MaxLength(80) lastName: string;
+  @Matches(/^\+?[\d\s().-]{8,30}$/) phone: string;
+  @IsOptional() @IsEmail() @MaxLength(160) email?: string;
+  @IsOptional() @IsIn([...IDENTITY_TYPES]) identityType?: string;
+  @IsOptional() @IsString() @MaxLength(40) identityNumber?: string;
+}
+
+export class ImportCustomersDto {
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(200)
+  @ValidateNested({ each: true })
+  @Type(() => ImportCustomerRow)
+  rows: ImportCustomerRow[];
 }

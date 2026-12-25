@@ -127,7 +127,7 @@ describe('AutomationEngine.runTrigger', () => {
     const engine = new AutomationEngine({
       ...prisma,
       user: { findMany: userFindMany },
-      notification: { findFirst: notifFindFirst, create: notifCreate },
+      notification: { findFirst: notifFindFirst, createMany: notifCreate },
     } as any);
 
     const result = await engine.runTrigger(AGENCY_A, 'BOOKING_CREATED', { subject: 'Kia Picanto' });
@@ -135,7 +135,7 @@ describe('AutomationEngine.runTrigger', () => {
     expect(result).toEqual({ matched: 1, dispatched: 1, deferred: 0 });
     expect(userFindMany.mock.calls[0][0].where).toEqual({ agencyId: AGENCY_A, role: 'OWNER' });
     expect(notifCreate).toHaveBeenCalledTimes(1);
-    expect(notifCreate.mock.calls[0][0].data).toMatchObject({
+    expect(notifCreate.mock.calls[0][0].data[0]).toMatchObject({
       userId: 'o1',
       type: 'AUTOMATION',
       title: 'New booking — Kia Picanto',

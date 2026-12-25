@@ -3,8 +3,11 @@ import {
   Injectable,
   NotFoundException,
   UnauthorizedException,
+  Optional,
 } from '@nestjs/common';
 import * as crypto from 'crypto';
+import { PushService } from '../push/push.service';
+import { tell } from '../push/tell';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 
@@ -19,6 +22,7 @@ export class PublicService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly auditLogs: AuditLogsService,
+    @Optional() private readonly push?: PushService,
   ) {}
 
   private getSigningKey(): string {
@@ -283,14 +287,11 @@ export class PublicService {
         where: { agencyId, role: { in: ['OWNER', 'MANAGER'] } },
         select: { id: true },
       });
-      await this.prisma.notification.createMany({
-        data: team.map((member) => ({
-          userId: member.id,
-          type: 'REPAIR_ACCEPTED',
-          title: 'A client accepted a repair price',
-          body: `${signer}, ${orderNumber}`,
-          relatedType: 'WorkOrder',
-        })),
+      await tell(this.prisma, this.push, team.map((m) => m.id), {
+        type: 'REPAIR_ACCEPTED',
+        title: 'A client accepted a repair price',
+        body: `${signer}, ${orderNumber}`,
+        relatedType: 'WorkOrder',
       });
     } catch {
       // The work order already says APPROVED; the message is only a courtesy.

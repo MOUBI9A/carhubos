@@ -5,7 +5,10 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
+import { PushService } from '../push/push.service';
+import { tell } from '../push/tell';
 import { PrismaService } from '../prisma/prisma.service';
 import { BookingsService } from '../bookings/bookings.service';
 import { RequestBookingDto } from './dto/request-booking.dto';
@@ -27,6 +30,7 @@ export class PortalBookingsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly bookings: BookingsService,
+    @Optional() private readonly push?: PushService,
   ) {}
 
   async request(userId: string, dto: RequestBookingDto) {
@@ -114,15 +118,12 @@ export class PortalBookingsService {
         select: { id: true },
       });
       const day = (d: Date) => d.toISOString().slice(0, 10);
-      await this.prisma.notification.createMany({
-        data: team.map((member) => ({
-          userId: member.id,
-          type: 'BOOKING_REQUEST',
-          title: 'New booking request',
-          body: `${customer.firstName} ${customer.lastName}, ${car.brand} ${car.model}, ${day(booking.startDate)} → ${day(booking.endDate)}`,
-          relatedType: 'Booking',
-          relatedId: booking.id,
-        })),
+      await tell(this.prisma, this.push, team.map((m) => m.id), {
+        type: 'BOOKING_REQUEST',
+        title: 'New booking request',
+        body: `${customer.firstName} ${customer.lastName}, ${car.brand} ${car.model}, ${day(booking.startDate)} → ${day(booking.endDate)}`,
+        relatedType: 'Booking',
+        relatedId: booking.id,
       });
     } catch (err) {
       this.logger.error(`Could not announce request ${booking.id}: ${(err as Error).message}`);

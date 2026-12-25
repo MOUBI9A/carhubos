@@ -4,8 +4,11 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { PushService } from '../push/push.service';
+import { tell } from '../push/tell';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { quote } from '../prices/price-rules';
@@ -29,6 +32,7 @@ export class ExtensionsService {
     private readonly prisma: PrismaService,
     private readonly auditLogs: AuditLogsService,
     private readonly prices: PricesService,
+    @Optional() private readonly push?: PushService,
   ) {}
 
   /** The client asks. Only for a car they have now, and only if it is free after. */
@@ -173,9 +177,7 @@ export class ExtensionsService {
   private async tell(who: Prisma.UserWhereInput, type: string, title: string, body: string, bookingId: string) {
     try {
       const people = await this.prisma.user.findMany({ where: who, select: { id: true } });
-      await this.prisma.notification.createMany({
-        data: people.map((p) => ({ userId: p.id, type, title, body, relatedType: 'Booking', relatedId: bookingId })),
-      });
+      await tell(this.prisma, this.push, people.map((p) => p.id), { type, title, body, relatedType: 'Booking', relatedId: bookingId });
     } catch (err) {
       this.logger.error(`Could not announce ${type} for ${bookingId}: ${(err as Error).message}`);
     }

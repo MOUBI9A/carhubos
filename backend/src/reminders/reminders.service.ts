@@ -1,5 +1,7 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { PushService } from '../push/push.service';
+import { tell } from '../push/tell';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
 import { toEmailLocale } from '../email/verification-email';
@@ -34,6 +36,7 @@ export class RemindersService {
     private readonly prisma: PrismaService,
     private readonly email: EmailService,
     private readonly config: ConfigService,
+    @Optional() private readonly push?: PushService,
   ) {}
 
   private get site() {
@@ -124,15 +127,12 @@ export class RemindersService {
       const name = `${car.brand} ${car.model} (${car.licensePlate})`;
       const key = `service:${car.id}:${car.nextServiceKm}`;
       const done = await this.once(key, agency.id, async () => {
-        await this.prisma.notification.createMany({
-          data: agency.users.map((u) => ({
-            userId: u.id,
-            type: 'SERVICE_DUE',
-            title: 'This car needs its service',
-            body: `${name}, ${car.mileage} km`,
-            relatedType: 'Car',
-            relatedId: car.id,
-          })),
+        await tell(this.prisma, this.push, agency.users.map((u) => u.id), {
+          type: 'SERVICE_DUE',
+          title: 'This car needs its service',
+          body: `${name}, ${car.mileage} km`,
+          relatedType: 'Car',
+          relatedId: car.id,
         });
         const to = owner?.email ?? agency.contactEmail;
         if (!isRealAddress(to)) return { success: true };

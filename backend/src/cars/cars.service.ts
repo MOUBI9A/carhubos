@@ -61,6 +61,26 @@ export class CarsService {
     return car;
   }
 
+  /** Cars from an Excel file. A plate that is already here is not added again; the limit of the plan still counts. */
+  async importMany(agencyId: string, rows: CreateCarDto[], actorId: string) {
+    let added = 0;
+    let known = 0;
+    for (const row of rows) {
+      try {
+        await this.create(agencyId, row, actorId);
+        added++;
+      } catch (err) {
+        if (!(err instanceof ConflictException)) {
+          // For example the limit of the plan: what is already added stays, and the reason is told.
+          if (!added) throw err;
+          return { added, known, stopped: (err as Error).message };
+        }
+        known++;
+      }
+    }
+    return { added, known };
+  }
+
   /**
    * Fleet list — cars with their compliance documents so the UI can
    * derive real compliance scores, plus booking counts for context.

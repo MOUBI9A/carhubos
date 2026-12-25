@@ -7,6 +7,7 @@ import { SectionTabs } from './SectionTabs';
 import { BottomBar } from './BottomBar';
 import { BrandMark } from './BrandMark';
 import { NotificationBell } from './NotificationBell';
+import { PhoneAppBoot, PhoneAppCard } from './PhoneApp';
 import { openCommandPalette } from './CommandPalette';
 import { isClosed } from '@/lib/nav';
 import { useTx } from '@/i18n/tx';
@@ -67,6 +68,7 @@ export function DashboardLayout({
   if (isLoading || blocked) {
     return (
       <div className="min-h-screen bg-background text-foreground flex">
+        <PhoneAppBoot />
         {/* Placeholder sidebar skeleton for immediate layout paint */}
         <div className="hidden lg:flex w-64 flex-col border-e border-hairline bg-surface p-6 space-y-6">
           <div className="h-8 w-28 bg-surface-raised rounded-lg animate-pulse" />
@@ -93,6 +95,7 @@ export function DashboardLayout({
 
   return (
     <div className="min-h-screen bg-background text-foreground">
+      <PhoneAppBoot />
       <ImpersonationBanner />
       <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
@@ -129,6 +132,7 @@ export function DashboardLayout({
       <main className="relative min-h-screen overflow-x-clip px-4 pb-28 pt-4 lg:ms-64 lg:p-8">
         <div className="mx-auto max-w-[1440px]">
           <SectionTabs />
+          <PhoneAppCard />
           {children}
         </div>
       </main>

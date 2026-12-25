@@ -1,6 +1,7 @@
 import { categoryOf } from './category';
 import { checkStay, readStay } from './days';
-import { phoneKey, whatsappNumber } from './requests.service';
+import { phoneKey } from '../common/phone';
+import { whatsappNumber } from './requests.service';
 import { freeSlug, slugify, SLUG_RULE } from './slug';
 import { accountName } from './website.service';
 import { photoType } from '../media/public-photos.service';

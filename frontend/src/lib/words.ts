@@ -97,6 +97,7 @@ export const EVENT: Record<string, string> = {
   UPDATE_WEBSITE: 'Website changed',
   CHANGE_PRICES: 'Prices changed',
   SIGN_CONTRACT: 'Contract signed',
+  IMPORT_CUSTOMERS: 'Clients added from Excel',
   SPECIAL_PRICE: 'Special price given',
   ADD_EXTRA: 'Cost added to a bill',
   REMOVE_EXTRA: 'Cost taken off a bill',

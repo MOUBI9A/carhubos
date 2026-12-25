@@ -1,11 +1,14 @@
+import { phoneKey } from '../common/phone';
 import { NO_ID_YET } from '../customers/id-number';
 import { ExtraKind, extraPrice, quote, readRules } from '../prices/price-rules';
-import { BadRequestException, ConflictException, HttpException, HttpStatus, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, HttpException, HttpStatus, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
 import { BookingsService } from '../bookings/bookings.service';
 import { EmailService } from '../email/email.service';
 import { toEmailLocale } from '../email/verification-email';
+import { PushService } from '../push/push.service';
+import { tell } from '../push/tell';
 import { PrismaService } from '../prisma/prisma.service';
 import { isRealAddress } from '../reminders/reminders.service';
 import { checkStay, DAY_MS, today, toDate } from './days';
@@ -20,14 +23,6 @@ const MAX_EMAILS_A_DAY_PER_AGENCY = 15;
 
 const CAR = { select: { id: true, brand: true, model: true, year: true, licensePlate: true, imageUrl: true, status: true } } as const;
 
-/** 06 12 34 56 78, 00212612345678 and +212 612-345-678 are the same phone. */
-export function phoneKey(phone: string): string {
-  return phone
-    .replace(/\D/g, '')
-    .replace(/^00/, '')
-    .replace(/^2120?(?=[5-8]\d{8}$)/, '')
-    .replace(/^0(?=[5-8]\d{8}$)/, '');
-}
 
 /** The number WhatsApp wants: country code first, no "+". A Moroccan number may be written without it. */
 export function whatsappNumber(phone: string | null | undefined): string | null {
@@ -49,6 +44,7 @@ export class RequestsService {
     private readonly bookings: BookingsService,
     private readonly email: EmailService,
     private readonly config: ConfigService,
+    @Optional() private readonly push?: PushService,
   ) {}
 
   private get site() {
@@ -133,15 +129,12 @@ export class RequestsService {
         where: { agencyId: agency.id, role: { in: ['OWNER', 'MANAGER', 'AGENT'] } },
         select: { id: true },
       });
-      await this.prisma.notification.createMany({
-        data: team.map(({ id: userId }) => ({
-          userId,
-          type: 'WEB_REQUEST',
-          title: 'New request from your website',
-          body: `${r.name}, ${car}, ${r.stay.from} → ${r.stay.to}`,
-          relatedType: 'WebRequest',
-          relatedId: id,
-        })),
+      await tell(this.prisma, this.push, team.map((m) => m.id), {
+        type: 'WEB_REQUEST',
+        title: 'New request from your website',
+        body: `${r.name}, ${car}, ${r.stay.from} → ${r.stay.to}`,
+        relatedType: 'WebRequest',
+        relatedId: id,
       });
       const owner = agency.users[0];
       const to = owner?.email ?? agency.contactEmail;

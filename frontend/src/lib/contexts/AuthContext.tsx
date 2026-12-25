@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { turnOffAlerts } from '@/lib/phone-app';
 import api from '@/lib/api';
 import { useRouter } from 'next/navigation';
 import { can as mayDo, type Viewer } from '@/lib/nav';
@@ -104,6 +105,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const logout = async () => {
+    await turnOffAlerts().catch(() => undefined);
     try {
       await api.post('/auth/logout');
     } catch (e) {

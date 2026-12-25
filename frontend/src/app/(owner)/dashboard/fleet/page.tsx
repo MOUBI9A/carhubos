@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/Card';
 import { CarPhoto, AgencyImage } from '@/components/ui/AgencyImage';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/Button';
+import { ImportModal } from '@/components/ImportModal';
 import { Modal } from '@/components/ui/Modal';
 import { SkeletonCard, Skeleton } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -20,6 +21,7 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
+  FileSpreadsheet,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/lib/contexts/ToastContext';
@@ -51,6 +53,7 @@ export default function CarsPage() {
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<CarStatus | 'ALL'>('ALL');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isImportOpen, setIsImportOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   // "Add" buttons on other pages open the window here.
   useEffect(() => {
@@ -160,10 +163,15 @@ export default function CarsPage() {
             {tx("Every car, its status and its papers")}
           </p>
         </div>
-        <Can right="fleet.manage"><Button onClick={() => setIsAddModalOpen(true)}>
-          <Plus className="w-4 h-4 me-2" />
-          {tx("Add car")}
-        </Button></Can>
+        <Can right="fleet.manage">
+          <div className="flex flex-wrap items-center gap-3">
+            <Button variant="outline" onClick={() => setIsImportOpen(true)}><FileSpreadsheet className="h-4 w-4" />{tx('From Excel')}</Button>
+            <Button onClick={() => setIsAddModalOpen(true)}>
+              <Plus className="w-4 h-4 me-2" />
+              {tx("Add car")}
+            </Button>
+          </div>
+        </Can>
       </header>
 
       {/* ═══════ Stats strip ═══════ */}
@@ -332,6 +340,8 @@ export default function CarsPage() {
           )}
         </div>
       )}
+
+      <ImportModal kind="cars" isOpen={isImportOpen} onClose={() => setIsImportOpen(false)} onDone={refetch} />
 
       {/* ═══════ Add Vehicle Modal ═══════ */}
       <Modal

@@ -1,0 +1,48 @@
+import type { EmailLocale } from '../email/verification-email';
+
+/** What the phone shows, in the language of its owner. Rules an owner wrote keep their own words. */
+const TITLE: Record<string, Record<EmailLocale, string>> = {
+  WEB_REQUEST: { fr: 'Nouvelle demande depuis votre site', ar: 'طلب جديد من موقعك', en: 'New request from your website' },
+  BOOKING_REQUEST: { fr: 'Nouvelle demande de réservation', ar: 'طلب حجز جديد', en: 'New booking request' },
+  EXTENSION_REQUEST: { fr: 'Un client demande plus de jours', ar: 'زبون يطلب أياما إضافية', en: 'A client asks for more days' },
+  EXTENSION_ACCEPTED: { fr: 'Vous pouvez garder la voiture plus longtemps', ar: 'يمكنك الاحتفاظ بالسيارة مدة أطول', en: 'You can keep the car longer' },
+  EXTENSION_REFUSED: { fr: 'L’agence ne peut pas donner plus de jours', ar: 'لا يمكن للوكالة منحك أياما إضافية', en: 'The agency cannot give you more days' },
+  CONTRACT_SIGNED: { fr: 'Un client a signé le contrat', ar: 'زبون وقع العقد', en: 'A client signed the contract' },
+  SERVICE_DUE: { fr: 'Une voiture a besoin de son entretien', ar: 'سيارة تحتاج إلى الصيانة', en: 'A car needs its service' },
+  REPAIR_ACCEPTED: { fr: 'Un client a accepté une réparation', ar: 'زبون قبل إصلاحا', en: 'A client accepted a repair price' },
+  CONSENT_REQUESTED: { fr: 'Une agence demande vos documents', ar: 'وكالة تطلب وثائقك', en: 'An agency asks for your documents' },
+  CONSENT_APPROVED: { fr: 'Un client a partagé ses documents', ar: 'زبون شارك وثائقه', en: 'A client shared documents with you' },
+  CONSENT_REVOKED: { fr: 'Un client a arrêté le partage', ar: 'زبون أوقف المشاركة', en: 'A client stopped sharing documents' },
+  TEST: { fr: 'Les alertes marchent sur cet appareil', ar: 'التنبيهات تعمل على هذا الجهاز', en: 'Alerts work on this device' },
+};
+
+export interface PushMessage {
+  type: string;
+  title: string;
+  body?: string | null;
+  relatedType?: string | null;
+  relatedId?: string | null;
+}
+
+/** The page that opens when the person presses the alert. */
+export function pageOf(m: PushMessage): string {
+  if (m.type === 'WEB_REQUEST') return '/dashboard/requests';
+  if (m.type.startsWith('EXTENSION_') && m.type !== 'EXTENSION_REQUEST') return '/portal/history';
+  if (m.type === 'CONSENT_REQUESTED') return '/portal';
+  if (m.type.startsWith('CONSENT_')) return '/dashboard/customers';
+  if (m.type === 'REPAIR_ACCEPTED') return '/dashboard/work-orders';
+  if (m.relatedType === 'Booking' && m.relatedId) return `/dashboard/bookings?booking=${m.relatedId}`;
+  if (m.relatedType === 'Car' && m.relatedId) return `/dashboard/fleet/${m.relatedId}`;
+  return '/';
+}
+
+export function phoneText(m: PushMessage, locale: EmailLocale) {
+  return JSON.stringify({
+    title: TITLE[m.type]?.[locale] ?? m.title,
+    body: (m.body ?? '').slice(0, 180),
+    url: pageOf(m),
+    // The same news twice replaces the first one on the screen.
+    tag: `${m.type}:${m.relatedId ?? ''}`,
+    dir: locale === 'ar' ? 'rtl' : 'ltr',
+  });
+}

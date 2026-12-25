@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { Bell } from 'lucide-react';
+import { Bell, BellRing } from 'lucide-react';
+import { PhoneAppModal } from '@/components/PhoneApp';
 import api from '@/lib/api';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { useDates } from '@/lib/useDates';
@@ -44,6 +45,7 @@ export function NotificationBell({ className }: { className?: string }) {
   const box = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<Message[] | null>(null);
+  const [phone, setPhone] = useState(false);
   const forTeam = !!role && TEAM.includes(role);
 
   const load = useCallback(async () => {
@@ -90,6 +92,8 @@ export function NotificationBell({ className }: { className?: string }) {
       // The calendar reads the booking from the address when it opens, so on the calendar itself load it again.
       if (pathname === '/dashboard/bookings') window.location.assign(url);
       else router.push(url);
+    } else if (m.relatedType === 'Car' && m.relatedId) {
+      router.push(`/dashboard/fleet/${m.relatedId}`);
     } else if (m.type === 'WEB_REQUEST') {
       router.push('/dashboard/requests');
     } else if (m.type === 'REPAIR_ACCEPTED' && can('work_order.manage')) {
@@ -163,8 +167,12 @@ export function NotificationBell({ className }: { className?: string }) {
               ))}
             </ul>
           )}
+          <button type="button" onClick={() => { setOpen(false); setPhone(true); }} className="sticky bottom-0 flex w-full items-center justify-center gap-2 border-t border-hairline bg-popover px-4 py-3.5 text-sm font-semibold text-primary hover:bg-surface-raised">
+            <BellRing className="h-4 w-4" /> {tx('Get these alerts when CarHub is closed')}
+          </button>
         </div>
       )}
+      <PhoneAppModal isOpen={phone} onClose={() => setPhone(false)} />
     </div>
   );
 }

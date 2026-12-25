@@ -181,7 +181,7 @@ export default function FinesPage() {
                       </div>
                       <div className="shrink-0 text-end">
                         <p className="text-lg font-semibold text-foreground">{format.number(Number(f.amount))} MAD</p>
-                        <p className={cn('text-sm font-medium', f.status === 'NEW' ? 'text-warning' : 'text-success')}>{tx(f.status === 'NEW' ? 'To do' : f.status === 'CHARGED' ? 'On the bill' : 'Finished')}</p>
+                        <p className={cn('text-sm font-medium', f.status === 'NEW' ? 'text-warning' : 'text-success')}>{tx(f.status === 'NEW' ? 'To do' : f.status === 'CHARGED' ? 'On the bill' : 'Settled')}</p>
                       </div>
                     </div>
                     {f.booking ? (
@@ -201,7 +201,7 @@ export default function FinesPage() {
                       <div className="mt-auto flex flex-wrap gap-2">
                         {f.status === 'NEW' && f.booking && <Button size="sm" isLoading={busy === f.id} onClick={() => act(f, () => api.post(`/fines/${f.id}/charge`), 'On the bill of the client')}>{tx('Put it on the bill')}</Button>}
                         {f.booking && <Button size="sm" variant="outline" onClick={() => copyDriver(f)}><Copy className="h-4 w-4" />{tx('Copy the driver')}</Button>}
-                        {f.status !== 'DONE' && <Button size="sm" variant="ghost" disabled={busy === f.id} onClick={() => act(f, () => api.patch(`/fines/${f.id}`, { status: 'DONE' }), 'Finished')}><Check className="h-4 w-4" />{tx('Finished')}</Button>}
+                        {f.status !== 'DONE' && <Button size="sm" variant="ghost" disabled={busy === f.id} onClick={() => act(f, () => api.patch(`/fines/${f.id}`, { status: 'DONE' }), 'Settled')}><Check className="h-4 w-4" />{tx('Settled')}</Button>}
                         {f.status === 'NEW' && <Button size="sm" variant="ghost" disabled={busy === f.id} onClick={() => act(f, () => api.delete(`/fines/${f.id}`), 'Fine deleted')} aria-label={`${tx('Delete')}: ${f.car.licensePlate}`}><Trash2 className="h-4 w-4" /></Button>}
                       </div>
                     </Can>

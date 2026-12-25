@@ -2,7 +2,7 @@ import { Controller, Get, Post, Body, Param, Patch, Delete, Query, UploadedFile,
 import { FileInterceptor } from '@nestjs/platform-express';
 import { CarsService } from './cars.service';
 import { LocksService } from '../locks/locks.service';
-import { CarPhotoDto, CreateCarDto, ListCarsQueryDto, UpdateCarDto } from './dto/cars.dto';
+import { CarPhotoDto, CreateCarDto, ImportCarsDto, ListCarsQueryDto, UpdateCarDto } from './dto/cars.dto';
 import { PHOTO_LIMIT } from '../media/public-photos.service';
 import { AuthGuard } from '../auth/auth.guard';
 import { CapabilitiesGuard } from '../common/guards/capabilities.guard';
@@ -26,6 +26,13 @@ export class CarsController {
   }
 
   @AllowIncompleteOnboarding()
+  /** Cars from an Excel file, at most 100 in one message. */
+  @Post('import')
+  @RequireCapabilities('fleet.manage')
+  importMany(@CurrentUser() user: any, @Body() dto: ImportCarsDto) {
+    return this.carsService.importMany(user.agencyId, dto.rows, user.id);
+  }
+
   @Get()
   @RequireCapabilities('fleet.view')
   findAll(@CurrentUser() user: any, @Query() query: ListCarsQueryDto) {

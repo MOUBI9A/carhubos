@@ -1,10 +1,12 @@
-import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Contract } from '@prisma/client';
 import { randomBytes } from 'crypto';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { toEmailLocale } from '../email/verification-email';
 import { PdfEngineService } from '../pdf-engine/pdf-engine.service';
+import { PushService } from '../push/push.service';
+import { tell } from '../push/tell';
 import { PrismaService } from '../prisma/prisma.service';
 import { buildContract, CONTRACT_BOOKING, hideSecrets, readContract, type ContractData } from './contract-data';
 import { contractHtml, isSignature } from './contract-html';
@@ -23,6 +25,7 @@ export class ContractsService {
     private readonly pdf: PdfEngineService,
     private readonly auditLogs: AuditLogsService,
     private readonly config: ConfigService,
+    @Optional() private readonly push?: PushService,
   ) {}
 
   private link(token: string) {
@@ -157,9 +160,7 @@ export class ContractsService {
     try {
       const data = await this.dataOf(contract);
       const team = await this.prisma.user.findMany({ where: { agencyId: contract.agencyId, role: { in: ['OWNER', 'MANAGER', 'AGENT'] } }, select: { id: true } });
-      await this.prisma.notification.createMany({
-        data: team.map(({ id: userId }) => ({ userId, type: 'CONTRACT_SIGNED', title: 'A client signed the contract', body: `${data.client}, ${data.car}`, relatedType: 'Booking', relatedId: contract.bookingId })),
-      });
+      await tell(this.prisma, this.push, team.map((m) => m.id), { type: 'CONTRACT_SIGNED', title: 'A client signed the contract', body: `${data.client}, ${data.car}`, relatedType: 'Booking', relatedId: contract.bookingId });
     } catch (err) {
       this.logger.error(`Could not announce the signature of ${contract.id}: ${(err as Error).message}`);
     }

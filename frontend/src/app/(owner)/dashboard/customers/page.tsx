@@ -14,10 +14,12 @@ import {
   RefreshCw,
   SearchX,
   Fingerprint,
+  FileSpreadsheet,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
+import { ImportModal } from '@/components/ImportModal';
 import { Modal } from '@/components/ui/Modal';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -59,6 +61,7 @@ export default function CustomersPage() {
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<CustomerStatus | 'ALL'>('ALL');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isImportOpen, setIsImportOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   // "Add" buttons on other pages open the window here.
   useEffect(() => {
@@ -190,7 +193,8 @@ export default function CustomersPage() {
             {t('customersSubtitle')}
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <Can right="customer.manage"><Button variant="outline" onClick={() => setIsImportOpen(true)}><FileSpreadsheet className="h-4 w-4" />{tx('From Excel')}</Button></Can>
           <Button variant="outline" onClick={exportCsv}>
             <Download className="w-4 h-4 me-2" />
             {t('exportCsv')}
@@ -285,6 +289,7 @@ export default function CustomersPage() {
           <Can right="customer.manage"><Button onClick={() => setIsAddModalOpen(true)}>
             <Plus className="w-4 h-4 me-2" /> {t('addCustomer')}
           </Button></Can>
+          <Can right="customer.manage"><Button variant="outline" onClick={() => setIsImportOpen(true)}><FileSpreadsheet className="h-4 w-4" />{tx('From Excel')}</Button></Can>
         </Card>
       ) : filtered.length === 0 ? (
         <EmptyState
@@ -350,6 +355,8 @@ export default function CustomersPage() {
           </div>
         </Card>
       )}
+
+      <ImportModal kind="customers" isOpen={isImportOpen} onClose={() => setIsImportOpen(false)} onDone={refetch} />
 
       {/* ═══════ Add Client Modal ═══════ */}
       <Modal

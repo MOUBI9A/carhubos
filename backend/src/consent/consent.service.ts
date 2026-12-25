@@ -5,8 +5,11 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
+import { PushService } from '../push/push.service';
+import { tell } from '../push/tell';
 import { PrismaService } from '../prisma/prisma.service';
 import { VaultStorageService } from '../vault/vault-storage.service';
 import { RequestConsentDto } from './dto/consent.dto';
@@ -35,6 +38,7 @@ export class ConsentService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly vaultStorage: VaultStorageService,
+    @Optional() private readonly push?: PushService,
   ) {}
 
   private normalizeScope(scope: string[]): string[] {
@@ -109,15 +113,12 @@ export class ConsentService {
       select: { name: true },
     });
 
-    await this.prisma.notification.create({
-      data: {
-        userId: renter.id,
-        type: 'CONSENT_REQUESTED',
-        title: `${agency?.name ?? 'An agency'} requests access to your documents`,
-        body: `Requested document access: ${scope.join(', ')}.`,
-        relatedType: 'ConsentGrant',
-        relatedId: grant.id,
-      },
+    await tell(this.prisma, this.push, [renter.id], {
+      type: 'CONSENT_REQUESTED',
+      title: `${agency?.name ?? 'An agency'} requests access to your documents`,
+      body: `Requested document access: ${scope.join(', ')}.`,
+      relatedType: 'ConsentGrant',
+      relatedId: grant.id,
     });
 
     return grant;
@@ -323,16 +324,7 @@ export class ConsentService {
     body: string,
   ) {
     if (!grant.requestedByUserId) return;
-    await this.prisma.notification.create({
-      data: {
-        userId: grant.requestedByUserId,
-        type,
-        title,
-        body,
-        relatedType: 'ConsentGrant',
-        relatedId: grant.id,
-      },
-    });
+    await tell(this.prisma, this.push, [grant.requestedByUserId], { type, title, body, relatedType: 'ConsentGrant', relatedId: grant.id });
   }
 
   /**

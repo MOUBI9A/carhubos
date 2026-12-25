@@ -9,9 +9,13 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import {
   CreateCustomerDto,
+  ImportCustomerRow,
   ListCustomersQueryDto,
   UpdateCustomerDto,
 } from './dto/customers.dto';
+import { randomUUID } from 'crypto';
+import { NO_ID_YET } from './id-number';
+import { phoneKey } from '../common/phone';
 import { TrustService } from '../trust/trust.service';
 
 @Injectable()
@@ -38,6 +42,33 @@ export class CustomersService {
         agencyId,
       },
     });
+  }
+
+  /** Clients from an Excel file. A client who is already here (same ID number or same phone) is not added again. */
+  async importMany(agencyId: string, rows: ImportCustomerRow[], actorId: string) {
+    const known = await this.prisma.customer.findMany({ where: { agencyId }, select: { phone: true, identityNumber: true } });
+    const phones = new Set(known.map((c) => phoneKey(c.phone)));
+    const ids = new Set(known.map((c) => c.identityNumber.toUpperCase()));
+    const fresh: Prisma.CustomerCreateManyInput[] = [];
+    for (const row of rows) {
+      const phone = phoneKey(row.phone);
+      const id = row.identityNumber?.trim().toUpperCase();
+      if (phones.has(phone) || (id && ids.has(id))) continue;
+      phones.add(phone);
+      if (id) ids.add(id);
+      fresh.push({
+        agencyId,
+        firstName: row.firstName.trim(),
+        lastName: row.lastName.trim(),
+        phone: row.phone.trim(),
+        email: row.email || null,
+        identityType: row.identityType ?? 'CIN',
+        identityNumber: id || `${NO_ID_YET}${randomUUID().slice(0, 8).toUpperCase()}`,
+      });
+    }
+    const { count } = fresh.length ? await this.prisma.customer.createMany({ data: fresh, skipDuplicates: true }) : { count: 0 };
+    if (count) await this.auditLogs.log(agencyId, actorId, 'IMPORT_CUSTOMERS', 'AGENCY', agencyId, null, { count });
+    return { added: count, known: rows.length - count };
   }
 
   /**

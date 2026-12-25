@@ -1,4 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
+import { PushService } from '../push/push.service';
+import { tell } from '../push/tell';
 import { PrismaService } from '../prisma/prisma.service';
 
 /** Context threaded from the trigger site into a dispatched action. */
@@ -41,7 +43,10 @@ const AUTO_DISPATCHED_ACTIONS = new Set<string>(['CREATE_MAINTENANCE_TASK', 'NOT
 export class AutomationEngine {
   private readonly logger = new Logger(AutomationEngine.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly push?: PushService,
+  ) {}
 
   /**
    * Evaluate one agency's active rules for `trigger` and dispatch their actions.
@@ -182,9 +187,7 @@ export class AutomationEngine {
         select: { id: true },
       });
       if (existing) continue;
-      await this.prisma.notification.create({
-        data: { userId: owner.id, type: 'AUTOMATION', title, body: context.detail ?? null },
-      });
+      await tell(this.prisma, this.push, [owner.id], { type: 'AUTOMATION', title, body: context.detail ?? null });
     }
   }
 

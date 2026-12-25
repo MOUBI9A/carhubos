@@ -12,6 +12,7 @@ import {
 import { CustomersService } from './customers.service';
 import {
   CreateCustomerDto,
+  ImportCustomersDto,
   ListCustomersQueryDto,
   UpdateCustomerDto,
 } from './dto/customers.dto';
@@ -37,6 +38,13 @@ export class CustomersController {
     @Body() createCustomerDto: CreateCustomerDto,
   ) {
     return this.customersService.create(user.agencyId, createCustomerDto);
+  }
+
+  /** Clients from an Excel file, at most 200 in one message. */
+  @Post('import')
+  @RequireCapabilities('customer.manage')
+  importMany(@CurrentUser() user: any, @Body() dto: ImportCustomersDto) {
+    return this.customersService.importMany(user.agencyId, dto.rows, user.id);
   }
 
   @Get()

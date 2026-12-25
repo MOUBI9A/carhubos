@@ -12,7 +12,9 @@ export function proxy(request: NextRequest) {
   // Keep the existing client-side role redirect for authenticated users.
   if (request.nextUrl.pathname === '/' && !request.cookies.has('infinity_token')) {
     const landingUrl = request.nextUrl.clone();
-    landingUrl.pathname = '/landing';
+    // The app on the phone opens on the login, not on the presentation of CarHub.
+    landingUrl.pathname = landingUrl.searchParams.has('app') ? '/login' : '/landing';
+    landingUrl.search = '';
     return NextResponse.redirect(landingUrl);
   }
 

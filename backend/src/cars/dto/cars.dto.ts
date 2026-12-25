@@ -1,4 +1,7 @@
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
   IsBoolean,
   IsIn,
   IsInt,
@@ -9,6 +12,7 @@ import {
   IsUrl,
   Min,
   Max,
+  ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { CATEGORIES } from '../../market/category';
@@ -94,6 +98,16 @@ export class CreateCarDto {
 }
 
 export class UpdateCarDto extends PartialType(CreateCarDto) {}
+
+/** Cars from an Excel file. */
+export class ImportCarsDto {
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(100)
+  @ValidateNested({ each: true })
+  @Type(() => CreateCarDto)
+  rows: CreateCarDto[];
+}
 
 export class CarPhotoDto {
   @IsString()
