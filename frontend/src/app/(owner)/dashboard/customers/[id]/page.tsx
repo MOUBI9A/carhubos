@@ -41,6 +41,7 @@ import {
 import { StatusChip } from '../../bookings/BookingRow';
 import type { BookingStatus } from '../../bookings/types';
 import { PAPER, word } from '@/lib/words';
+import { hasIdNumber } from '@/lib/id-number';
 import { useTx } from '@/i18n/tx';
 import { useDates } from '@/lib/useDates';
 import { Can } from '@/components/Can';
@@ -95,7 +96,7 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
   const [isBlacklistModalOpen, setIsBlacklistModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isMutating, setIsMutating] = useState(false);
-  const [editForm, setEditForm] = useState({ firstName: '', lastName: '', phone: '', email: '' });
+  const [editForm, setEditForm] = useState({ firstName: '', lastName: '', phone: '', email: '', identityType: 'CIN', identityNumber: '' });
 
   const openEditModal = () => {
     if (!customer) return;
@@ -104,6 +105,8 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
       lastName: customer.lastName,
       phone: customer.phone,
       email: customer.email ?? '',
+      identityType: customer.identityType,
+      identityNumber: hasIdNumber(customer) ? customer.identityNumber : '',
     });
     setIsEditModalOpen(true);
   };
@@ -122,6 +125,7 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
         lastName: editForm.lastName.trim(),
         phone: editForm.phone.trim(),
         ...(editForm.email.trim() ? { email: editForm.email.trim() } : {}),
+        ...(editForm.identityNumber.trim() ? { identityType: editForm.identityType, identityNumber: editForm.identityNumber.trim() } : {}),
       });
       setIsEditModalOpen(false);
       showToast('success', t('profileUpdatedTitle'), t('clientRecordSynced'));
@@ -299,7 +303,7 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
                 </span>
               )}
               <span className="text-xs text-text-muted flex items-center gap-1.5">
-                <Fingerprint className="w-3.5 h-3.5" /> {tx(word(PAPER, customer.identityType))} <span className="font-mono tabular">{customer.identityNumber}</span>
+                <Fingerprint className="w-3.5 h-3.5" /> {hasIdNumber(customer) ? <>{tx(word(PAPER, customer.identityType))} <span className="font-mono tabular">{customer.identityNumber}</span></> : <span className="font-semibold text-warning">{tx('ID number missing')}</span>}
               </span>
               <span className="text-xs text-text-muted flex items-center gap-1.5">
                 <Globe className="w-3.5 h-3.5" /> {customer.nationality}
@@ -433,7 +437,7 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
           <VaultAccessPanel
             customerId={customer.id}
             customerName={fullName(customer)}
-            customerIdentity={`${tx(word(PAPER, customer.identityType))} ${customer.identityNumber}`}
+            customerIdentity={hasIdNumber(customer) ? `${tx(word(PAPER, customer.identityType))} ${customer.identityNumber}` : tx('ID number missing')}
           />
 
           <Card>
@@ -502,6 +506,22 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
                 className={inputCls}
               />
             </div>
+            <label className="space-y-1.5">
+              <span className="eyebrow block px-1">{t('idType')}</span>
+              <select value={editForm.identityType} onChange={(e) => setEditForm((f) => ({ ...f, identityType: e.target.value }))} className={inputCls}>
+                <option value="CIN">CIN</option>
+                <option value="PASSPORT">{t('passport')}</option>
+              </select>
+            </label>
+            <label className="space-y-1.5">
+              <span className="eyebrow block px-1">{t('idNumber')}</span>
+              <input
+                value={editForm.identityNumber}
+                onChange={(e) => setEditForm((f) => ({ ...f, identityNumber: e.target.value }))}
+                placeholder="AB123456"
+                className={inputCls}
+              />
+            </label>
           </div>
           <div className="flex gap-4">
             <Button type="button" variant="outline" className="flex-1 py-4" onClick={() => setIsEditModalOpen(false)} disabled={isMutating}>

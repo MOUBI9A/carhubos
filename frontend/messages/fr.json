@@ -33,6 +33,7 @@
     "portal": "Portail"
   },
   "nav": {
+    "findCar": "Louer une voiture",
     "features": "Fonctionnalités",
     "solutions": "Produit",
     "enterprise": "Sécurité",

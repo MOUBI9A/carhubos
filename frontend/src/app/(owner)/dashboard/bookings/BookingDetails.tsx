@@ -17,6 +17,8 @@ import { StatusChip } from './BookingRow';
 import { firstDay, lastDay } from './calendar';
 import { BOOKING_STATUS_STYLES, BOOKING_TRANSITIONS, type Booking, type BookingStatus } from './types';
 import { Can } from '@/components/Can';
+import { hasIdNumber } from '@/lib/id-number';
+import { IdNumberBox } from './IdNumberBox';
 
 const field =
   'h-12 w-full rounded-xl border border-border bg-surface px-4 text-sm text-foreground outline-none transition-colors placeholder:text-text-faint focus:border-primary';
@@ -174,6 +176,7 @@ export function BookingDetails({
   const b = current;
   const next = b ? BOOKING_TRANSITIONS[b.status].find((s) => s.to !== 'CANCELLED') : undefined;
   const canCancel = !!b && BOOKING_TRANSITIONS[b.status].some((s) => s.to === 'CANCELLED');
+  const needsId = !!b?.customer.identityNumber && !hasIdNumber({ identityNumber: b.customer.identityNumber });
   const days = b ? bookingDays(firstDay(b), lastDay(b)) : 0;
 
   return (
@@ -258,8 +261,18 @@ export function BookingDetails({
               </section>
             )}
 
+            {needsId && b.status !== 'CANCELLED' && b.status !== 'COMPLETED' && (
+              <IdNumberBox
+                customerId={b.customer.id}
+                onSaved={(identityNumber) => {
+                  setCurrent({ ...b, customer: { ...b.customer, identityNumber } });
+                  onChanged();
+                }}
+              />
+            )}
+
             {next && (
-              <Can right="booking.manage"><Button size="lg" className="w-full" isLoading={busy} onClick={() => move(b, next.to)}>
+              <Can right="booking.manage"><Button size="lg" className="w-full" disabled={needsId && next.to === 'ACTIVE'} isLoading={busy} onClick={() => move(b, next.to)}>
                 {tx(next.label)}
               </Button></Can>
             )}

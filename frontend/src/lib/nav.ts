@@ -1,7 +1,7 @@
 import type { ElementType } from 'react';
 import {
   Activity, AlertTriangle, Ban, Building2, CalendarDays, Car, ClipboardCheck, ClipboardList, CreditCard, FileText, FolderOpen,
-  Handshake, History, Home, LayoutDashboard, ListChecks, Plus, Settings, ShieldCheck, TrendingUp, UserCog, Users,
+  Globe, Handshake, History, Home, Inbox, LayoutDashboard, ListChecks, Plus, Settings, ShieldCheck, TrendingUp, UserCog, Users,
   Wallet, Wrench, Zap,
 } from 'lucide-react';
 
@@ -35,6 +35,7 @@ const TEAM: NavSection[] = [
     icon: CalendarDays,
     pages: [
       page('Calendar', '/dashboard/bookings', CalendarDays, 'booking.view'),
+      page('Website requests', '/dashboard/requests', Inbox, 'booking.view'),
       page('Waiting list', '/dashboard/waitlist', History, 'customer.view'),
     ],
   },
@@ -75,6 +76,7 @@ const TEAM: NavSection[] = [
     ],
   },
   single('Partner agencies', '/dashboard/hub', Handshake, 'hub.manage'),
+  single('My website', '/dashboard/website', Globe, 'settings.manage'),
   {
     label: 'My agency',
     icon: Building2,

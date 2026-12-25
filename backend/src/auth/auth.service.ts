@@ -19,6 +19,7 @@ import * as crypto from 'crypto';
 import { LoginDto, RegisterDto, ResendVerificationDto, DeleteAccountDto } from './dto/auth.dto';
 import { ROLE_PRESETS } from '../common/capabilities';
 import { DEFAULT_PLAN_KEY, TRIAL_DAYS } from '../common/plans';
+import { slugForAgency } from '../market/slug';
 
 /** How long a "new password" link works. */
 const RESET_LINK_MS = 60 * 60 * 1000;
@@ -66,6 +67,8 @@ export class AuthService {
         const agency = await tx.agency.create({
           data: {
             name: registerDto.agencyName,
+            // The agency has its own website from the first minute: /agency/<this name>.
+            subdomain: await slugForAgency(tx, registerDto.agencyName),
             contactEmail: registerDto.email,
             subscriptionTier: DEFAULT_PLAN_KEY,
             onboardingStatus: 'NOT_STARTED',

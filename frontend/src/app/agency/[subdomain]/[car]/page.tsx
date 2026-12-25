@@ -1,0 +1,18 @@
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { CarPage } from '@/components/market/CarPage';
+import { carMetadata, loadCar, type Search } from '@/components/market/load-car';
+
+type Props = { params: Promise<{ subdomain: string; car: string }>; searchParams: Search };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { car, subdomain } = await params;
+  return carMetadata(car, subdomain);
+}
+
+export default async function Page({ params, searchParams }: Props) {
+  const { car, subdomain } = await params;
+  const found = await loadCar(car, await searchParams, subdomain);
+  if (!found) notFound();
+  return <CarPage {...found} own />;
+}

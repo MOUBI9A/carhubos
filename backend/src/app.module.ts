@@ -10,6 +10,8 @@ import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
 import { AgenciesModule } from './agencies/agencies.module';
 import { LocksModule } from './locks/locks.module';
+import { MarketModule } from './market/market.module';
+import { MediaModule } from './media/media.module';
 import { RemindersModule } from './reminders/reminders.module';
 import { CarsModule } from './cars/cars.module';
 import { BookingsModule } from './bookings/bookings.module';
@@ -72,6 +74,8 @@ const throttleLimit = Number(process.env.THROTTLE_LIMIT ?? 100);
     CarsModule,
     LocksModule,
     RemindersModule,
+    MediaModule,
+    MarketModule,
     BookingsModule,
     CustomersModule,
     TasksModule,

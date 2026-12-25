@@ -15,6 +15,7 @@ export default function PublicNav() {
   const tc = useTranslations('common');
 
   const LINKS = [
+    { href: '/cars', label: t('findCar') },
     { href: '#features', label: t('features') },
     { href: '#solutions', label: t('solutions') },
     { href: '#enterprise', label: t('enterprise') },

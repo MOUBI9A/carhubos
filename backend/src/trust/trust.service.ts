@@ -1,3 +1,4 @@
+import { hasIdNumber } from '../customers/id-number';
 import {
   Injectable,
   NotFoundException,
@@ -98,6 +99,40 @@ export class TrustService {
       data: { renterIdentityId: identity.id },
     });
     return identity;
+  }
+
+  /**
+   * The ID number of a client was written or corrected.
+   * A client from a website had a temporary number, used by nobody else: everything
+   * already said about that client goes with the real number. After a correction of a
+   * real number, only the link changes: the old number may be another person.
+   */
+  async moveToNewId(
+    before: { id: string; identityNumber: string; renterIdentityId: string | null },
+    type: string,
+    number: string,
+  ) {
+    if (!before.renterIdentityId) return;
+    if (hasIdNumber(before.identityNumber)) {
+      await this.prisma.customer.update({ where: { id: before.id }, data: { renterIdentityId: null } });
+      return;
+    }
+    const identityHash = this.hashIdentity(type, number);
+    const known = await this.prisma.renterIdentity.findUnique({ where: { identityHash } });
+    if (!known) {
+      await this.prisma.renterIdentity.update({
+        where: { id: before.renterIdentityId },
+        data: { identityHash, identityType: type.toUpperCase(), identityMasked: this.mask(number) },
+      });
+      return;
+    }
+    const [from, to] = [{ identityId: before.renterIdentityId }, { identityId: known.id }];
+    await this.prisma.$transaction([
+      this.prisma.renterReview.updateMany({ where: from, data: to }),
+      this.prisma.blacklistEntry.updateMany({ where: from, data: to }),
+      this.prisma.customer.update({ where: { id: before.id }, data: { renterIdentityId: known.id } }),
+    ]);
+    await this.recompute(known.id);
   }
 
   // ── Aggregate recomputation ─────────────────────────────────────────

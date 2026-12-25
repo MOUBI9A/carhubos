@@ -211,7 +211,7 @@ export function GuardianWorkspace({ customer = false }: { customer?: boolean }) 
     let live = true;
     api
       .get<RecentCheck[]>("/guardian/staff/recent")
-      .then(({ data }) => live && setRecent(data))
+      .then(({ data }) => live && setRecent(Array.isArray(data) ? data : []))
       .catch(() => undefined);
     return () => {
       live = false;

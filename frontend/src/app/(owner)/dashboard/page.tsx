@@ -8,6 +8,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle, ArrowDownLeft, ArrowUpRight, BellRing, Car, CheckCircle2, ChevronRight, Clock, FileWarning, Phone, Plus,
   RefreshCw, UserPlus, Users, Wallet, X,
+  Globe,
 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -26,6 +27,7 @@ import { cn } from '@/lib/utils';
 import { commandCentreKeys, useCommandCentre, type CommandCentreData } from './useCommandCentre';
 import { Heading, link, TodayCard, TodoTile } from '@/components/today/Today';
 import { Can } from '@/components/Can';
+import { WebRequestsNotice } from '@/components/WebRequestsNotice';
 import { AutomotiveOperationalPulse } from './components/AutomotiveOperationalPulse';
 
 const quick =
@@ -218,6 +220,8 @@ export default function HomePage() {
         </div>
       </header>
 
+      <WebRequestsNotice />
+
       {welcome && isNew && (
         <Card className="relative p-5 sm:p-6">
           <button type="button" aria-label={tx('Close')} onClick={() => setWelcome(false)} className="absolute end-3 top-3 rounded-lg p-2 text-text-faint hover:bg-surface-raised hover:text-foreground">
@@ -228,6 +232,7 @@ export default function HomePage() {
             <Button onClick={() => setBooking({})}><Plus className="h-4 w-4" />{tx('Create first booking')}</Button>
             <Button variant="outline" onClick={() => setBooking({ newClient: true })}><UserPlus className="h-4 w-4" />{tx('Add client')}</Button>
             <Button variant="outline" onClick={() => router.push('/dashboard/fleet')}><Plus className="h-4 w-4" />{tx('Add car')}</Button>
+            {owner && <Button variant="outline" onClick={() => router.push('/dashboard/website')}><Globe className="h-4 w-4" />{tx('See my website')}</Button>}
             {owner && <Button variant="outline" onClick={() => router.push('/dashboard/staff')}><Users className="h-4 w-4" />{tx('Invite team')}</Button>}
           </div>
         </Card>

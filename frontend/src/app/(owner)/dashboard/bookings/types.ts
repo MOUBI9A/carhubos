@@ -24,6 +24,7 @@ export interface BookingCustomer {
   firstName: string;
   lastName: string;
   phone: string;
+  identityNumber?: string;
 }
 
 export interface Booking {

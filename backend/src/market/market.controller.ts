@@ -1,0 +1,56 @@
+import { Body, Controller, Get, Header, HttpCode, Param, Post, Query } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import { AskForCarDto, MarketQueryDto, StayQueryDto } from './dto/market.dto';
+import { MarketService } from './market.service';
+import { RequestsService } from './requests.service';
+
+/** Open to everybody, no account: the marketplace, the websites of the agencies, and the request for a car. */
+@Controller('public')
+export class MarketController {
+  constructor(
+    private readonly market: MarketService,
+    private readonly requests: RequestsService,
+  ) {}
+
+  @Get('market')
+  @Header('Cache-Control', 'public, max-age=20')
+  search(@Query() query: MarketQueryDto) {
+    return this.market.search(query);
+  }
+
+  @Get('market/addresses')
+  @Header('Cache-Control', 'public, max-age=3600')
+  addresses() {
+    return this.market.addresses();
+  }
+
+  @Get('market/cars/:id')
+  car(@Param('id') id: string, @Query() query: StayQueryDto) {
+    return this.market.car(id, query);
+  }
+
+  @Get('sites/:slug')
+  @Header('Cache-Control', 'public, max-age=20')
+  site(@Param('slug') slug: string) {
+    return this.market.site(slug);
+  }
+
+  @Get('sites/:slug/cars')
+  @Header('Cache-Control', 'public, max-age=20')
+  siteCars(@Param('slug') slug: string, @Query() query: MarketQueryDto) {
+    return this.market.search(query, slug);
+  }
+
+  @Post('sites/:slug/visit')
+  @HttpCode(204)
+  @Throttle({ default: { limit: 20, ttl: 60000 } })
+  async visit(@Param('slug') slug: string) {
+    await this.market.visit(slug);
+  }
+
+  @Post('requests')
+  @Throttle({ default: { limit: Number(process.env.AUTH_THROTTLE_LIMIT ?? 8), ttl: 60000 } })
+  ask(@Body() dto: AskForCarDto) {
+    return this.requests.ask(dto);
+  }
+}

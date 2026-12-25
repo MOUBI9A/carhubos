@@ -22,6 +22,7 @@ import { cn } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
 import api from '@/lib/api';
 import { useToast } from '@/lib/contexts/ToastContext';
+import { hasIdNumber } from '@/lib/id-number';
 import { useTx } from '@/i18n/tx';
 
 interface SearchResults {
@@ -281,7 +282,7 @@ export default function SearchPage() {
                         )}
                       </div>
                       <p className="text-xs text-text-muted mt-0.5">
-                        {customer.phone} · <span className="font-mono tabular">{customer.identityNumber}</span>
+                        {customer.phone} · <span className="font-mono tabular">{hasIdNumber(customer) ? customer.identityNumber : tx('ID number missing')}</span>
                       </p>
                     </div>
                     <ArrowRight className="w-4 h-4 text-primary shrink-0" />

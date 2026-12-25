@@ -1,5 +1,6 @@
 "use client";
 
+import { hasIdNumber } from '@/lib/id-number';
 import { useTranslations } from 'next-intl';
 import React, { useState, useEffect, useCallback } from 'react';
 import { Card, CardTitle } from '@/components/ui/Card';
@@ -244,7 +245,7 @@ export default function NetworkBlacklist() {
                       </Badge>
                     </div>
                     <p className="mt-0.5 text-xs text-text-muted">
-                      {customer.identityType}: <span className="font-mono tabular text-text-faint">{customer.identityNumber}</span> · {customer.phone}
+                      {hasIdNumber(customer) ? <>{customer.identityType}: <span className="font-mono tabular text-text-faint">{customer.identityNumber}</span></> : tx('ID number missing')} · {customer.phone}
                     </p>
                   </div>
                 </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from 'next-intl';
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useCallback, useMemo, useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Card } from '@/components/ui/Card';
 import { CarPhoto, AgencyImage } from '@/components/ui/AgencyImage';
@@ -17,6 +17,7 @@ import {
   RefreshCw,
   ShieldCheck,
   SearchX,
+  X,
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
@@ -34,19 +35,11 @@ import {
   type CarStatus,
 } from './types';
 import { useTx } from '@/i18n/tx';
+import { CarFields, carBody, carProblem, EMPTY_CAR } from '@/components/cars/CarFields';
+import { MAX_PHOTOS, PhotoButton, sendPhotos } from '@/components/cars/CarPhotos';
+import { errorText } from '../website/types';
 import { Can } from '@/components/Can';
 import { useAuth } from '@/lib/contexts/AuthContext';
-
-const INITIAL_FORM = {
-  brand: '',
-  model: '',
-  year: String(new Date().getFullYear()),
-  licensePlate: '',
-  imageUrl: '',
-  pricePerDay: '',
-  fuelType: 'DIESEL',
-  gearbox: 'MANUAL',
-};
 
 export default function CarsPage() {
   const { can } = useAuth();
@@ -63,11 +56,10 @@ export default function CarsPage() {
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('add') === '1') setIsAddModalOpen(true);
   }, []);
-  const [form, setForm] = useState(INITIAL_FORM);
-
-  const setField = (key: keyof typeof INITIAL_FORM) =>
-    (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
-      setForm((f) => ({ ...f, [key]: e.target.value }));
+  const [form, setForm] = useState(EMPTY_CAR);
+  /** Chosen before the car exists; they are sent right after it is saved. */
+  const [photos, setPhotos] = useState<{ file: File; url: string }[]>([]);
+  const [problem, setProblem] = useState('');
 
   const filtered = useMemo(() => {
     if (!cars) return [];
@@ -104,47 +96,37 @@ export default function CarsPage() {
     return counts;
   }, [cars]);
 
-  const closeAddModal = () => {
+  const closeAddModal = useCallback(() => {
     setIsAddModalOpen(false);
-    setForm(INITIAL_FORM);
-  };
+    setForm(EMPTY_CAR);
+    setProblem('');
+    setPhotos((old) => {
+      old.forEach((p) => URL.revokeObjectURL(p.url));
+      return [];
+    });
+  }, []);
 
   const handleAddVehicle = async (e: React.FormEvent) => {
     e.preventDefault();
-    const year = parseInt(form.year, 10);
-    const pricePerDay = parseFloat(form.pricePerDay);
-
-    if (!form.brand.trim() || !form.model.trim() || !form.licensePlate.trim()) {
-      showToast('danger', 'Missing Fields', 'Brand, model and license plate are required.');
+    const missing = carProblem(form);
+    if (missing) {
+      setProblem(missing);
       return;
     }
-    if (!Number.isInteger(year) || year < 1900 || year > new Date().getFullYear() + 1) {
-      showToast('danger', 'Invalid Year', 'Enter a valid manufacturing year.');
-      return;
-    }
-    if (!Number.isFinite(pricePerDay) || pricePerDay <= 0) {
-      showToast('danger', 'Invalid Rate', 'Enter a daily rate greater than 0.');
-      return;
-    }
-
+    setProblem('');
     setIsSubmitting(true);
     try {
-      await api.post('/cars', {
-        brand: form.brand.trim(),
-        model: form.model.trim(),
-        year,
-        licensePlate: form.licensePlate.trim().toUpperCase(),
-        imageUrl: form.imageUrl.trim() || undefined,
-        pricePerDay,
-        fuelType: form.fuelType,
-        gearbox: form.gearbox,
-      });
+      const { data: car } = await api.post<{ id: string }>('/cars', carBody(form));
+      try {
+        await sendPhotos(car.id, photos.map((p) => p.file));
+        showToast('success', tx('Car added'), `${form.brand} ${form.model}`);
+      } catch {
+        showToast('warning', tx('Car added, but not all photos'), tx('Open the car to add the photos again.'));
+      }
       closeAddModal();
-      showToast('success', tx('Car added'), `${form.brand} ${form.model}`);
       refetch();
-    } catch (err: any) {
-      const msg = err?.response?.data?.message || 'Failed to register vehicle';
-      showToast('danger', 'Registration Failed', Array.isArray(msg) ? msg.join(' ') : String(msg));
+    } catch (err) {
+      setProblem(errorText(err, 'The car was not saved. Check your internet and try again.'));
     } finally {
       setIsSubmitting(false);
     }
@@ -358,106 +340,39 @@ export default function CarsPage() {
         title={tx("Add car")}
         description={tx("Add a car to your fleet")}
       >
-        <form onSubmit={handleAddVehicle} className="space-y-6">
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <p className="eyebrow px-1">{tx("Brand *")}</p>
-              <input
-                value={form.brand}
-                onChange={setField('brand')}
-                placeholder="Dacia"
-                className="w-full bg-surface border border-hairline rounded-2xl px-4 py-3.5 text-sm text-foreground outline-none focus:border-primary transition-all placeholder:text-text-faint"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <p className="eyebrow px-1">{tx("Model *")}</p>
-              <input
-                value={form.model}
-                onChange={setField('model')}
-                placeholder="Logan"
-                className="w-full bg-surface border border-hairline rounded-2xl px-4 py-3.5 text-sm text-foreground outline-none focus:border-primary transition-all placeholder:text-text-faint"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <p className="eyebrow px-1">{tx("Year *")}</p>
-              <input
-                value={form.year}
-                onChange={setField('year')}
-                type="number"
-                min={1900}
-                max={new Date().getFullYear() + 1}
-                className="w-full bg-surface border border-hairline rounded-2xl px-4 py-3.5 text-sm font-mono tabular text-foreground outline-none focus:border-primary transition-all"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <p className="eyebrow px-1">{tx("License plate *")}</p>
-              <input
-                value={form.licensePlate}
-                onChange={setField('licensePlate')}
-                placeholder="12345-A-1"
-                className="w-full bg-surface border border-hairline rounded-2xl px-4 py-3.5 text-sm font-mono tabular text-foreground outline-none focus:border-primary transition-all placeholder:text-text-faint"
-              />
-            </div>
+        <form onSubmit={handleAddVehicle} noValidate className="space-y-6">
+          <CarFields form={form} onChange={setForm} />
+          <div>
+            <p className="mb-2 text-sm font-medium text-foreground">{tx('Photos')}</p>
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {photos.map((p) => (
+                <li key={p.url} className="relative overflow-hidden rounded-xl bg-surface-raised">
+                  <img src={p.url} alt="" className="aspect-[3/2] w-full object-cover" />
+                  <button
+                    type="button"
+                    aria-label={tx('Remove the photo')}
+                    onClick={() => {
+                      URL.revokeObjectURL(p.url);
+                      setPhotos((old) => old.filter((x) => x.url !== p.url));
+                    }}
+                    className="absolute end-2 top-2 grid h-9 w-9 place-items-center rounded-lg bg-white/95 text-[#1a1923] shadow-sm hover:bg-white"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </li>
+              ))}
+              {photos.length < MAX_PHOTOS && (
+                <li>
+                  <PhotoButton onPick={(files) => setPhotos((old) => [...old, ...files.slice(0, MAX_PHOTOS - old.length).map((file) => ({ file, url: URL.createObjectURL(file) }))])} />
+                </li>
+              )}
+            </ul>
+            <p className="mt-2 text-sm text-text-muted">{tx('The first photo is the one clients see in the list.')}</p>
           </div>
-
-          <div className="grid grid-cols-3 gap-4">
-            <div className="space-y-1.5">
-              <p className="eyebrow px-1">{tx("Price (MAD/day) *")}</p>
-              <input
-                value={form.pricePerDay}
-                onChange={setField('pricePerDay')}
-                type="number"
-                min={0}
-                step="0.01"
-                placeholder="350"
-                className="w-full bg-surface border border-hairline rounded-2xl px-4 py-3.5 text-sm font-mono tabular text-foreground outline-none focus:border-primary transition-all placeholder:text-text-faint"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <p className="eyebrow px-1">{tx("Fuel")}</p>
-              <select
-                value={form.fuelType}
-                onChange={setField('fuelType')}
-                className="w-full bg-surface border border-hairline rounded-2xl px-4 py-3.5 text-sm text-foreground outline-none appearance-none focus:border-primary transition-all"
-              >
-                <option value="DIESEL">{tx("Diesel")}</option>
-                <option value="PETROL">{tx("Petrol")}</option>
-                <option value="HYBRID">{tx("Hybrid")}</option>
-                <option value="ELECTRIC">{tx("Electric")}</option>
-              </select>
-            </div>
-            <div className="space-y-1.5">
-              <p className="eyebrow px-1">{tx("Gearbox")}</p>
-              <select
-                value={form.gearbox}
-                onChange={setField('gearbox')}
-                className="w-full bg-surface border border-hairline rounded-2xl px-4 py-3.5 text-sm text-foreground outline-none appearance-none focus:border-primary transition-all"
-              >
-                <option value="MANUAL">{tx("Manual")}</option>
-                <option value="AUTOMATIC">{tx("Automatic")}</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <p className="eyebrow px-1">{tx("Photo link")} <span className="text-text-faint normal-case tracking-normal">{tx("(optional)")}</span></p>
-            <input
-              value={form.imageUrl}
-              onChange={setField('imageUrl')}
-              type="url"
-              placeholder="https://.../vehicle-photo.jpg"
-              className="w-full bg-surface border border-hairline rounded-2xl px-4 py-3.5 text-sm text-foreground outline-none focus:border-primary transition-all placeholder:text-text-faint"
-            />
-            <p className="px-1 text-xs text-text-muted">{tx("Paste a public photo link, or leave it empty.")}</p>
-          </div>
-
-          <div className="flex gap-4">
-            <Button type="button" variant="outline" className="flex-1 py-4" onClick={closeAddModal} disabled={isSubmitting}>
-              {tx("Cancel")}
-            </Button>
-            <Button type="submit" className="flex-1 py-4" isLoading={isSubmitting}>
-              {isSubmitting ? tx("Registering...") : tx("Register vehicle")}
-            </Button>
+          {problem && <p role="alert" className="rounded-xl bg-danger/10 px-4 py-3 text-sm font-medium text-danger">{tx(problem)}</p>}
+          <div className="grid grid-cols-2 gap-3">
+            <Button type="button" variant="outline" size="lg" onClick={closeAddModal} disabled={isSubmitting}>{tx('Cancel')}</Button>
+            <Button type="submit" size="lg" isLoading={isSubmitting}>{tx('Add car')}</Button>
           </div>
         </form>
       </Modal>

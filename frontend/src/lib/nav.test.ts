@@ -7,13 +7,15 @@ const sections = (role: string, capabilities?: string[]) => navFor({ role, capab
 describe('menu', () => {
   it('shows the whole agency to the owner', () => {
     expect(sections('OWNER', ROLE_PRESETS.OWNER)).toEqual([
-      'Home', 'Bookings', 'Cars', 'Clients', 'Tasks', 'Money', 'Workshop', 'Partner agencies', 'My agency',
+      'Home', 'Bookings', 'Cars', 'Clients', 'Tasks', 'Money', 'Workshop', 'Partner agencies', 'My website', 'My agency',
     ]);
   });
 
   it('keeps the settings of the agency away from a manager', () => {
     const viewer = { role: 'MANAGER', capabilities: ROLE_PRESETS.MANAGER };
     expect(navFor(viewer).map((s) => s.label)).not.toContain('My agency');
+    expect(isClosed(viewer, '/dashboard/website')).toBe(true);
+    expect(isClosed(viewer, '/dashboard/requests')).toBe(false);
     expect(isClosed(viewer, '/dashboard/staff')).toBe(true);
     expect(isClosed(viewer, '/dashboard/finance')).toBe(false);
   });

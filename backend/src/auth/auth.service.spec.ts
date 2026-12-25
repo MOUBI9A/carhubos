@@ -45,7 +45,7 @@ describe('RegisterDto — DTO-level privilege boundary', () => {
 describe('AuthService.register — service-level behavior', () => {
   function makeTx(overrides: any = {}) {
     return {
-      agency: { create: jest.fn().mockResolvedValue({ id: 'agency-1' }) },
+      agency: { create: jest.fn().mockResolvedValue({ id: 'agency-1' }), findUnique: jest.fn().mockResolvedValue(null) },
       plan: { findUnique: jest.fn().mockResolvedValue(null) }, // beta plan not seeded — best-effort skip
       subscription: { create: jest.fn() },
       user: { create: jest.fn() },

@@ -26,6 +26,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import { AgencyImage } from '@/components/ui/AgencyImage';
 import { useToast } from '@/lib/contexts/ToastContext';
 import api from '@/lib/api';
+import { hasIdNumber } from '@/lib/id-number';
 import { useTx } from '@/i18n/tx';
 import { useCustomers } from './useCustomers';
 import {
@@ -139,7 +140,7 @@ export default function CustomersPage() {
         c.phone,
         c.email ?? '',
         c.identityType,
-        c.identityNumber,
+        hasIdNumber(c) ? c.identityNumber : '',
         c.nationality,
         c.status,
         c._count?.bookings ?? 0,
@@ -327,7 +328,7 @@ export default function CustomersPage() {
                             </span>
                           )}
                           <span className="hidden md:flex items-center gap-1 font-mono tabular text-text-faint">
-                            <Fingerprint className="w-3 h-3" /> {tx(word(PAPER, customer.identityType))} {customer.identityNumber}
+                            <Fingerprint className="w-3 h-3" /> {hasIdNumber(customer) ? `${tx(word(PAPER, customer.identityType))} ${customer.identityNumber}` : tx('ID number missing')}
                           </span>
                         </div>
                       </div>

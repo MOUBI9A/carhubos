@@ -1,0 +1,261 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { CATEGORIES, categoryOf, type Category } from './category';
+import { addDays, readStay, today, toDate, type Stay } from './days';
+import type { MarketQueryDto } from './dto/market.dto';
+
+/** Bookings that keep a car busy. A late car is busy until it is back, whatever the plan said. */
+const BUSY = ['REQUESTED', 'APPROVED', 'ACTIVE'];
+/** Everything is sorted and counted in memory; far above what the marketplace holds today. */
+const MAX_CARS = 3000;
+const PAGE_SIZE = 24;
+const CALENDAR_DAYS = 120;
+
+/** Only what a stranger may see: never the plate, the kilometres, the papers or an email. */
+const CAR_FIELDS = {
+  id: true,
+  brand: true,
+  model: true,
+  year: true,
+  imageUrl: true,
+  photos: true,
+  category: true,
+  seats: true,
+  fuelType: true,
+  gearbox: true,
+  pricePerDay: true,
+  createdAt: true,
+  agency: { select: { name: true, subdomain: true, city: true, logoUrl: true, isDemo: true } },
+} satisfies Prisma.CarSelect;
+
+type CarRow = Prisma.CarGetPayload<{ select: typeof CAR_FIELDS }>;
+
+const SITE_FIELDS = {
+  id: true,
+  name: true,
+  subdomain: true,
+  city: true,
+  address: true,
+  businessPhone: true,
+  logoUrl: true,
+  coverUrl: true,
+  tagline: true,
+  about: true,
+  siteColor: true,
+  openDays: true,
+  openFrom: true,
+  openTo: true,
+  services: true,
+  minAge: true,
+  licenseYears: true,
+  instagram: true,
+  facebook: true,
+  tiktok: true,
+  isDemo: true,
+  marketOn: true,
+  emailLanguage: true,
+} satisfies Prisma.AgencySelect;
+
+const plain = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase();
+
+@Injectable()
+export class MarketService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  /** A car that can really leave on these days: free, with valid papers, from an agency that is open. */
+  carWhere(stay: Pick<Stay, 'from' | 'end'>, agency: Prisma.AgencyWhereInput): Prisma.CarWhereInput {
+    return {
+      onWebsite: true,
+      pricePerDay: { gt: 0 },
+      status: { in: ['AVAILABLE', 'RENTED'] },
+      agency: { deletedAt: null, status: 'ACTIVE', ...agency },
+      documents: { none: { isMandatory: true, OR: [{ status: 'EXPIRED' }, { expiryDate: { lt: new Date() } }] } },
+      bookings: {
+        none: {
+          OR: [
+            { status: 'OVERDUE' },
+            // A car that comes back in the morning can leave again the same day.
+            { status: { in: BUSY }, startDate: { lt: stay.end }, endDate: { gte: toDate(addDays(stay.from, 1)) } },
+          ],
+        },
+      },
+    };
+  }
+
+  private card(car: CarRow, stay: Stay) {
+    const { agency, createdAt, photos, imageUrl, ...rest } = car;
+    return {
+      ...rest,
+      category: categoryOf(car),
+      photos: photos.length ? photos : imageUrl ? [imageUrl] : [],
+      total: car.pricePerDay.times(stay.days),
+      agency: {
+        name: agency.name,
+        slug: agency.subdomain,
+        city: agency.city.trim(),
+        logoUrl: agency.logoUrl,
+        isDemo: agency.isDemo,
+      },
+    };
+  }
+
+  /** The marketplace, or the cars of one agency when `slug` is given. */
+  async search(query: MarketQueryDto, slug?: string) {
+    const stay = readStay(query.from, query.to);
+    const rows = await this.prisma.car.findMany({
+      where: this.carWhere(stay, slug ? { subdomain: slug, siteOn: true } : { marketOn: true, siteOn: true, subdomain: { not: null } }),
+      select: CAR_FIELDS,
+      take: MAX_CARS,
+    });
+    const all = rows.map((row) => ({ row, kind: categoryOf(row), town: plain(row.agency.city) }));
+
+    // Each count answers "how many if I press this?", so it ignores its own filter only.
+    const tests = {
+      city: query.city ? (c: (typeof all)[number]) => c.town === plain(query.city!) : null,
+      type: query.type ? (c: (typeof all)[number]) => c.kind === query.type : null,
+      gearbox: query.gearbox ? (c: (typeof all)[number]) => c.row.gearbox === query.gearbox : null,
+      fuel: query.fuel ? (c: (typeof all)[number]) => c.row.fuelType === query.fuel : null,
+      price: query.maxPrice ? (c: (typeof all)[number]) => c.row.pricePerDay.lte(query.maxPrice!) : null,
+    };
+    const pass = (skip?: keyof typeof tests) =>
+      all.filter((c) => (Object.keys(tests) as (keyof typeof tests)[]).every((k) => k === skip || !tests[k] || tests[k](c)));
+
+    const cities = new Map<string, { name: string; count: number }>();
+    for (const c of pass('city')) {
+      const known = cities.get(c.town);
+      if (known) known.count++;
+      else cities.set(c.town, { name: c.row.agency.city.trim(), count: 1 });
+    }
+    const kinds = pass('type');
+    const found = pass().sort((a, b) => {
+      // Real agencies come before the example ones, cars with a photo before the others.
+      const demo = Number(a.row.agency.isDemo) - Number(b.row.agency.isDemo);
+      const photo = Number(!a.row.imageUrl) - Number(!b.row.imageUrl);
+      const price = a.row.pricePerDay.comparedTo(b.row.pricePerDay);
+      if (query.sort === 'price-high') return -price || demo;
+      if (query.sort === 'new') return b.row.createdAt.getTime() - a.row.createdAt.getTime();
+      return demo || photo || price || a.row.id.localeCompare(b.row.id);
+    });
+
+    const page = Math.max(1, query.page ?? 1);
+    return {
+      from: stay.from,
+      to: stay.to,
+      days: stay.days,
+      total: found.length,
+      page,
+      pages: Math.max(1, Math.ceil(found.length / PAGE_SIZE)),
+      items: found.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((c) => this.card(c.row, stay)),
+      cities: [...cities.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
+      types: CATEGORIES.map((type: Category) => ({ type, count: kinds.filter((c) => c.kind === type).length })),
+      agencies: new Set(all.map((c) => c.row.agency.subdomain)).size,
+    };
+  }
+
+  /** One car, with the days it is taken, so a visitor can choose other days. */
+  async car(id: string, query: { from?: string; to?: string }) {
+    const stay = readStay(query.from, query.to);
+    const first = today();
+    const car = await this.prisma.car.findFirst({
+      where: {
+        id,
+        onWebsite: true,
+        status: { in: ['AVAILABLE', 'RENTED'] },
+        agency: { deletedAt: null, status: 'ACTIVE', siteOn: true, subdomain: { not: null } },
+      },
+      select: {
+        ...CAR_FIELDS,
+        agency: { select: SITE_FIELDS },
+        bookings: {
+          where: {
+            OR: [
+              { status: 'OVERDUE' },
+              { status: { in: BUSY }, endDate: { gte: toDate(first) }, startDate: { lt: toDate(addDays(first, CALENDAR_DAYS)) } },
+            ],
+          },
+          select: { startDate: true, endDate: true, status: true },
+          orderBy: { startDate: 'asc' },
+        },
+      },
+    });
+    if (!car) throw new NotFoundException('Car not found');
+
+    const { bookings, agency, ...rest } = car;
+    const free = await this.prisma.car.count({ where: { AND: [{ id }, this.carWhere(stay, { siteOn: true })] } });
+    const { emailLanguage, marketOn, ...site } = agency;
+    return {
+      ...this.card({ ...rest, agency }, stay),
+      from: stay.from,
+      to: stay.to,
+      days: stay.days,
+      free: free > 0,
+      // Only days, never who has the car.
+      busy: bookings.map((b) => ({
+        from: b.startDate.toISOString().slice(0, 10),
+        to: b.status === 'OVERDUE' ? addDays(first, 1) : b.endDate.toISOString().slice(0, 10),
+      })),
+      agency: { ...site, slug: site.subdomain, language: emailLanguage, onMarket: marketOn },
+    };
+  }
+
+  /** The website of one agency. */
+  async site(slug: string) {
+    const agency = await this.prisma.agency.findFirst({
+      // Old links used the id of the agency when it had no web name.
+      where: { OR: [{ subdomain: slug.toLowerCase() }, { id: slug }], deletedAt: null, status: 'ACTIVE', siteOn: true, subdomain: { not: null } },
+      select: SITE_FIELDS,
+    });
+    if (!agency) throw new NotFoundException('Agency not found');
+    const cars = await this.prisma.car.findMany({
+      where: { agencyId: agency.id, onWebsite: true, status: { in: ['AVAILABLE', 'RENTED'] } },
+      select: { imageUrl: true, pricePerDay: true },
+      orderBy: { pricePerDay: 'asc' },
+      take: 500,
+    });
+    const { id, subdomain, emailLanguage, marketOn, ...site } = agency;
+    return {
+      ...site,
+      slug: subdomain,
+      city: site.city.trim(),
+      language: emailLanguage,
+      onMarket: marketOn,
+      cars: cars.length,
+      fromPrice: cars[0]?.pricePerDay ?? null,
+      // Without its own cover, the website opens on the best car of the agency.
+      coverUrl: site.coverUrl ?? [...cars].reverse().find((c) => c.imageUrl)?.imageUrl ?? null,
+      hasCover: !!site.coverUrl,
+    };
+  }
+
+  /** Counts one opening of the website. Only a number per day is kept. */
+  async visit(slug: string): Promise<void> {
+    const agency = await this.prisma.agency.findFirst({ where: { subdomain: slug, deletedAt: null, siteOn: true }, select: { id: true } });
+    if (!agency) return;
+    const day = today();
+    await this.prisma.siteVisit.upsert({
+      where: { agencyId_day: { agencyId: agency.id, day } },
+      create: { agencyId: agency.id, day, views: 1 },
+      update: { views: { increment: 1 } },
+    });
+  }
+
+  /** For search engines: real agencies only. */
+  async addresses() {
+    const agencies = await this.prisma.agency.findMany({
+      where: { deletedAt: null, status: 'ACTIVE', siteOn: true, isDemo: false, subdomain: { not: null }, cars: { some: { onWebsite: true } } },
+      select: {
+        subdomain: true,
+        updatedAt: true,
+        cars: { where: { onWebsite: true, status: { in: ['AVAILABLE', 'RENTED'] } }, select: { id: true, updatedAt: true }, take: 500 },
+      },
+      take: 2000,
+    });
+    return agencies.map((a) => ({ slug: a.subdomain, updatedAt: a.updatedAt, cars: a.cars }));
+  }
+}

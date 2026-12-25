@@ -1,3 +1,4 @@
+import { idForPaper } from '../customers/id-number';
 import {
   ConflictException,
   Injectable,
@@ -44,7 +45,7 @@ export class ContractsService {
           <div>
             <h3 style="font-size: 10px; font-weight: 900; color: #64748b; text-transform: uppercase;">Lessee (Customer)</h3>
             <p style="font-weight: 700;">${escapeHtml(booking.customer.firstName)} ${escapeHtml(booking.customer.lastName)}</p>
-            <p style="font-size: 12px; color: #64748b;">ID: ${escapeHtml(booking.customer.identityNumber)} (${escapeHtml(booking.customer.identityType)})</p>
+            <p style="font-size: 12px; color: #64748b;">ID: ${escapeHtml(idForPaper(booking.customer.identityNumber))} (${escapeHtml(booking.customer.identityType)})</p>
           </div>
         </div>
 

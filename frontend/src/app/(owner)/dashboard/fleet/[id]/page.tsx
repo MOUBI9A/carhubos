@@ -33,6 +33,7 @@ import {
   RefreshCw,
   Download,
   Loader2,
+  Pencil,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/lib/contexts/ToastContext';
@@ -60,6 +61,7 @@ import { PAPER, word } from '@/lib/words';
 import { Can } from '@/components/Can';
 import { LockNotice } from '@/components/LockNotice';
 import { useCarLock } from '@/lib/useCarLock';
+import { EditCarModal } from '@/components/cars/EditCarModal';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { StatusChip } from '../../bookings/BookingRow';
 import type { BookingStatus } from '../../bookings/types';
@@ -115,6 +117,8 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
   }, []);
   const [isMaintenanceModalOpen, setIsMaintenanceModalOpen] = useState(false);
   const [isStatusModalOpen, setIsStatusModalOpen] = useState(false);
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const closeEdit = useCallback(() => setIsEditOpen(false), []);
   const [isDocModalOpen, setIsDocModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [renewingDoc, setRenewingDoc] = useState<CarDocument | null>(null);
@@ -368,6 +372,10 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
           <Can right="fleet.manage"><Button disabled={locked} variant="ghost" size="sm" onClick={() => setIsDeleteModalOpen(true)}>
             <Trash2 className="w-4 h-4 me-2 text-danger" />
             <span className="text-danger">{tx("Remove car")}</span>
+          </Button></Can>
+          <Can right="fleet.manage"><Button disabled={locked} variant="outline" size="sm" onClick={() => setIsEditOpen(true)}>
+            <Pencil className="w-4 h-4 me-2" />
+            {tx("Change this car")}
           </Button></Can>
           <Can right="fleet.manage"><Button disabled={locked} variant="outline" size="sm" onClick={() => setIsStatusModalOpen(true)}>
             <Zap className="w-4 h-4 me-2" />
@@ -891,6 +899,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
       </Modal>
 
       {/* ═══════ Status Modal ═══════ */}
+      <EditCarModal car={car} isOpen={isEditOpen} onClose={closeEdit} onSaved={refetch} />
       <Modal
         isOpen={isStatusModalOpen}
         onClose={() => setIsStatusModalOpen(false)}

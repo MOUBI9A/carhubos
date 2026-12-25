@@ -42,6 +42,10 @@ export interface FleetCar {
   year: number;
   licensePlate: string;
   imageUrl?: string | null;
+  photos?: string[];
+  category?: string | null;
+  seats?: number | null;
+  onWebsite?: boolean;
   pricePerDay: number;
   fuelType: string;
   gearbox: string;

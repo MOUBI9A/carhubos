@@ -14,6 +14,7 @@ import {
   FileWarning,
 } from 'lucide-react';
 import ProductTour from './_components/ProductTour';
+import WebsiteSection from './_components/WebsiteSection';
 import SolutionsSection from './_components/SolutionsSection';
 import PricingSection from './_components/PricingSection';
 import ContactSection from './_components/ContactSection';
@@ -114,6 +115,8 @@ export default function LandingPage() {
       </section>
 
       <ProductTour />
+
+      <WebsiteSection />
 
       <SolutionsSection />
 

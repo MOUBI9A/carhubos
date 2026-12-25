@@ -1,4 +1,5 @@
 import {
+  IsBoolean,
   IsIn,
   IsInt,
   IsNotEmpty,
@@ -10,6 +11,7 @@ import {
   Max,
 } from 'class-validator';
 import { Type } from 'class-transformer';
+import { CATEGORIES } from '../../market/category';
 import { PartialType } from '@nestjs/mapped-types';
 
 // Fleet lifecycle states (schema stores as String; matches the schema comment
@@ -56,6 +58,22 @@ export class CreateCarDto {
   @IsOptional()
   gearbox?: string;
 
+  /** The kind of car people look for. Without it we guess it from the model. */
+  @IsOptional()
+  @IsIn([...CATEGORIES])
+  category?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(60)
+  seats?: number;
+
+  /** Shown on the agency's website and on the marketplace. */
+  @IsOptional()
+  @IsBoolean()
+  onWebsite?: boolean;
+
   @IsString()
   @IsOptional()
   @IsIn([...CAR_STATUSES], { message: `status must be one of ${CAR_STATUSES.join(', ')}` })
@@ -63,6 +81,12 @@ export class CreateCarDto {
 }
 
 export class UpdateCarDto extends PartialType(CreateCarDto) {}
+
+export class CarPhotoDto {
+  @IsString()
+  @IsNotEmpty()
+  url: string;
+}
 
 /**
  * Optional pagination/search for GET /cars.

@@ -93,6 +93,8 @@ export const EVENT: Record<string, string> = {
   CREATE_WORK_ORDER: 'Repair added',
   UPDATE_WORK_ORDER_STATUS: 'Repair updated',
   VERIFY_WORK_ORDER: 'Repair checked',
+  WORK_ORDER_CUSTOMER_APPROVED: 'Repair accepted by the client',
+  UPDATE_WEBSITE: 'Website changed',
   ONBOARDING_COMPLETED: 'Agency set up',
   TENANT_PROVISION: 'Agency added',
   SUBSCRIPTION_UPDATE: 'Plan changed',

@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   ConflictException,
+  Optional,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -11,12 +12,14 @@ import {
   ListCustomersQueryDto,
   UpdateCustomerDto,
 } from './dto/customers.dto';
+import { TrustService } from '../trust/trust.service';
 
 @Injectable()
 export class CustomersService {
   constructor(
     private prisma: PrismaService,
     private auditLogs: AuditLogsService,
+    @Optional() private trust?: TrustService,
   ) {}
 
   async create(agencyId: string, createCustomerDto: CreateCustomerDto) {
@@ -145,15 +148,32 @@ export class CustomersService {
     // Lean ownership check — findOne would drag full history into memory
     const existing = await this.prisma.customer.findFirst({
       where: { id, agencyId },
-      select: { id: true },
+      select: { id: true, identityType: true, identityNumber: true, renterIdentityId: true },
     });
     if (!existing) {
       throw new NotFoundException('Customer not found');
     }
-    return this.prisma.customer.update({
+    const number = updateCustomerDto.identityNumber?.trim();
+    const type = updateCustomerDto.identityType ?? existing.identityType;
+    const newId = !!number && (number !== existing.identityNumber || type !== existing.identityType);
+    if (newId) {
+      const twin = await this.prisma.customer.findFirst({
+        where: { agencyId, identityNumber: number, id: { not: id } },
+        select: { firstName: true, lastName: true },
+      });
+      if (twin) {
+        throw new ConflictException(`This ID number already belongs to ${twin.firstName} ${twin.lastName}`);
+      }
+    }
+    const saved = await this.prisma.customer.update({
       where: { id },
-      data: updateCustomerDto,
+      data: { ...updateCustomerDto, ...(number ? { identityNumber: number } : {}) },
     });
+    // The shared score follows the person, so it follows the new number too.
+    if (newId && existing.renterIdentityId) {
+      await this.trust?.moveToNewId(existing, type, number);
+    }
+    return saved;
   }
 
   async remove(agencyId: string, id: string) {

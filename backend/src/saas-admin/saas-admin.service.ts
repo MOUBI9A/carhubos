@@ -21,6 +21,7 @@ import {
 // subscriptions, so a cap would corrupt the number — that wants a DB aggregate.)
 const TENANT_ROSTER_CAP = 500;
 import { ProvisionTenantDto } from './dto/provision-tenant.dto';
+import { slugForAgency } from '../market/slug';
 
 @Injectable()
 export class SaasAdminService {
@@ -57,7 +58,7 @@ export class SaasAdminService {
         const agency = await tx.agency.create({
           data: {
             name: dto.agencyName,
-            subdomain: dto.subdomain || null,
+            subdomain: dto.subdomain || (await slugForAgency(tx, dto.agencyName)),
             contactEmail: dto.ownerEmail,
             subscriptionTier: DEFAULT_PLAN_KEY,
           },

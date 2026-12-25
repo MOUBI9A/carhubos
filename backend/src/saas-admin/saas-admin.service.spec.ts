@@ -10,7 +10,10 @@ import { SaasAdminService } from './saas-admin.service';
  */
 function makeTx() {
   return {
-    agency: { create: jest.fn().mockResolvedValue({ id: 'ag-1', name: 'Titan Rentals' }) },
+    agency: {
+      create: jest.fn().mockResolvedValue({ id: 'ag-1', name: 'Titan Rentals' }),
+      findUnique: jest.fn().mockResolvedValue(null),
+    },
     plan: { findUnique: jest.fn().mockResolvedValue({ id: 'plan-beta' }) },
     subscription: { create: jest.fn().mockResolvedValue({}) },
     user: {

@@ -1,7 +1,9 @@
-import { Controller, Get, Post, Body, Param, Patch, Delete, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Patch, Delete, Query, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { CarsService } from './cars.service';
 import { LocksService } from '../locks/locks.service';
-import { CreateCarDto, ListCarsQueryDto, UpdateCarDto } from './dto/cars.dto';
+import { CarPhotoDto, CreateCarDto, ListCarsQueryDto, UpdateCarDto } from './dto/cars.dto';
+import { PHOTO_LIMIT } from '../media/public-photos.service';
 import { AuthGuard } from '../auth/auth.guard';
 import { CapabilitiesGuard } from '../common/guards/capabilities.guard';
 import { RequireCapabilities } from '../common/decorators/require-capabilities.decorator';
@@ -41,6 +43,27 @@ export class CarsController {
   async update(@CurrentUser() user: any, @Param('id') id: string, @Body() updateCarDto: UpdateCarDto) {
     await this.locks.assertFree(user, id, 'edit');
     return this.carsService.update(user.agencyId, id, updateCarDto, user.id);
+  }
+
+  @AllowIncompleteOnboarding()
+  @Post(':id/photos')
+  @RequireCapabilities('fleet.manage')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: PHOTO_LIMIT } }))
+  addPhoto(@CurrentUser() user: any, @Param('id') id: string, @UploadedFile() file: Express.Multer.File) {
+    return this.carsService.addPhoto(user.agencyId, id, file);
+  }
+
+  /** The photo people see first. */
+  @Patch(':id/photos/main')
+  @RequireCapabilities('fleet.manage')
+  mainPhoto(@CurrentUser() user: any, @Param('id') id: string, @Body() dto: CarPhotoDto) {
+    return this.carsService.setMainPhoto(user.agencyId, id, dto.url);
+  }
+
+  @Post(':id/photos/remove')
+  @RequireCapabilities('fleet.manage')
+  removePhoto(@CurrentUser() user: any, @Param('id') id: string, @Body() dto: CarPhotoDto) {
+    return this.carsService.removePhoto(user.agencyId, id, dto.url);
   }
 
   @Delete(':id')

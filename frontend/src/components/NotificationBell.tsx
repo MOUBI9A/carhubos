@@ -23,6 +23,7 @@ interface Message {
 /** Words for the messages CarHub writes itself. A rule of the agency keeps the name its owner gave it. */
 const TITLE: Record<string, string> = {
   BOOKING_REQUEST: 'New booking request',
+  WEB_REQUEST: 'New request from your website',
   EXTENSION_REQUEST: 'A client asks for more days',
   CONSENT_APPROVED: 'A client shared documents with you',
   CONSENT_REVOKED: 'A client stopped sharing documents',
@@ -87,6 +88,8 @@ export function NotificationBell({ className }: { className?: string }) {
       // The calendar reads the booking from the address when it opens, so on the calendar itself load it again.
       if (pathname === '/dashboard/bookings') window.location.assign(url);
       else router.push(url);
+    } else if (m.type === 'WEB_REQUEST') {
+      router.push('/dashboard/requests');
     } else if (m.type === 'REPAIR_ACCEPTED' && can('work_order.manage')) {
       router.push('/dashboard/work-orders');
     } else if (m.type.startsWith('CONSENT') && can('customer.view')) {

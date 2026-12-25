@@ -1,3 +1,4 @@
+import { idForPaper } from '../customers/id-number';
 import { Injectable, Logger } from '@nestjs/common';
 import type { Browser } from 'puppeteer';
 
@@ -45,7 +46,7 @@ export class PdfEngineService {
           <div style="border: 1px solid #f1f5f9; padding: 15px; border-radius: 8px;">
             <h4 style="text-transform: uppercase; color: #94a3b8; font-size: 10px; margin-bottom: 10px;">Locataire (Customer)</h4>
             <p style="margin: 0; font-weight: bold; font-size: 16px;">${this.esc(booking.customer.firstName)} ${this.esc(booking.customer.lastName)}</p>
-            <p style="margin: 5px 0 0 0; font-size: 12px; color: #64748b;">CIN/Passport: ${this.esc(booking.customer.identityNumber)}</p>
+            <p style="margin: 5px 0 0 0; font-size: 12px; color: #64748b;">CIN/Passport: ${this.esc(idForPaper(booking.customer.identityNumber))}</p>
             <p style="margin: 2px 0 0 0; font-size: 12px; color: #64748b;">Phone: ${this.esc(booking.customer.phone)}</p>
           </div>
           <div style="border: 1px solid #f1f5f9; padding: 15px; border-radius: 8px;">

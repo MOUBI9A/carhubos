@@ -11,7 +11,7 @@ export interface LegalText {
 }
 
 /** Date of the last change to the texts below. */
-export const LEGAL_UPDATED = '2026-12-24';
+export const LEGAL_UPDATED = '2026-12-25';
 
 export const PRIVACY: Record<Locale, LegalText> = {
   en: {
@@ -20,7 +20,7 @@ export const PRIVACY: Record<Locale, LegalText> = {
     sections: [
       { title: 'What we keep', body: ['Your account: name, email, phone number. Your password is kept only in a scrambled form that nobody can read.', 'For rentals: ID card or passport number, driving licence, and photos of these documents when you or the agency add them.', 'About the car: photos before and after the rental, kilometers and fuel.', 'About money: prices, deposits and how they were paid. CarHub never keeps a bank card number.'] },
       { title: 'Why we need it', body: ['To make and follow the rental contract.', 'To check who takes the car, and to avoid fraud.', 'To show the condition of the car before and after, so both sides agree.', 'To send useful reminders, such as a car to bring back or a paper to renew.'] },
-      { title: 'Who can see it', body: ['The agency you rent from sees what it needs for your rental.', 'Your documents are private. Another agency sees them only after you say yes, and you can stop sharing at any time.', 'We do not sell your data.'] },
+      { title: 'Who can see it', body: ['The agency you rent from sees what it needs for your rental.', 'When you ask for a car without an account, only the agency of that car receives your name, phone and message.', 'Your documents are private. Another agency sees them only after you say yes, and you can stop sharing at any time.', 'We do not sell your data.'] },
       { title: 'How we protect it', body: ['The connection is encrypted. Documents are stored in a private, encrypted space.', 'Contracts and invoices are kept as long as Moroccan law asks. After that, the personal details are removed.'] },
       { title: 'Your rights', body: ['You can ask to see, correct or delete your data at any time. Write to privacy@carhub.codes.', 'You can also ask to delete your account on carhub.codes/account-deletion.'] },
     ],
@@ -31,7 +31,7 @@ export const PRIVACY: Record<Locale, LegalText> = {
     sections: [
       { title: 'Ce que nous gardons', body: ['Votre compte : nom, e-mail, téléphone. Votre mot de passe est gardé seulement sous une forme brouillée que personne ne peut lire.', 'Pour les locations : numéro de carte d’identité ou de passeport, permis de conduire, et les photos de ces documents quand vous ou l’agence les ajoutez.', 'Sur la voiture : photos avant et après la location, kilomètres et carburant.', 'Sur l’argent : prix, cautions et moyen de paiement. CarHub ne garde jamais un numéro de carte bancaire.'] },
       { title: 'Pourquoi nous en avons besoin', body: ['Pour faire et suivre le contrat de location.', 'Pour vérifier qui prend la voiture et éviter la fraude.', 'Pour montrer l’état de la voiture avant et après, afin que tout le monde soit d’accord.', 'Pour envoyer des rappels utiles, comme une voiture à rendre ou un papier à renouveler.'] },
-      { title: 'Qui peut les voir', body: ['L’agence où vous louez voit ce qu’il faut pour votre location.', 'Vos documents sont privés. Une autre agence les voit seulement après votre accord, et vous pouvez arrêter le partage à tout moment.', 'Nous ne vendons pas vos données.'] },
+      { title: 'Qui peut les voir', body: ['L’agence où vous louez voit ce qu’il faut pour votre location.', 'Quand vous demandez une voiture sans compte, seule l’agence de cette voiture reçoit votre nom, votre téléphone et votre message.', 'Vos documents sont privés. Une autre agence les voit seulement après votre accord, et vous pouvez arrêter le partage à tout moment.', 'Nous ne vendons pas vos données.'] },
       { title: 'Comment nous les protégeons', body: ['La connexion est chiffrée. Les documents sont gardés dans un espace privé et chiffré.', 'Les contrats et factures sont gardés le temps demandé par la loi marocaine. Ensuite, les informations personnelles sont effacées.'] },
       { title: 'Vos droits', body: ['Vous pouvez demander à voir, corriger ou effacer vos données à tout moment. Écrivez à privacy@carhub.codes.', 'Vous pouvez aussi demander la suppression de votre compte sur carhub.codes/account-deletion.'] },
     ],
@@ -42,7 +42,7 @@ export const PRIVACY: Record<Locale, LegalText> = {
     sections: [
       { title: 'ما نحتفظ به', body: ['حسابك: الاسم والبريد ورقم الهاتف. كلمة السر محفوظة بشكل مشفر لا يمكن لأحد قراءته.', 'للإيجار: رقم البطاقة الوطنية أو جواز السفر، رخصة السياقة، وصور هذه الوثائق عندما تضيفها أنت أو الوكالة.', 'عن السيارة: صور قبل الإيجار وبعده، والكيلومترات والوقود.', 'عن المال: الأسعار والضمانات وطريقة الدفع. لا يحتفظ CarHub أبدًا برقم بطاقة بنكية.'] },
       { title: 'لماذا نحتاجها', body: ['لإعداد عقد الإيجار ومتابعته.', 'للتحقق ممن يأخذ السيارة وتجنب الاحتيال.', 'لإظهار حالة السيارة قبل الإيجار وبعده حتى يتفق الطرفان.', 'لإرسال تذكيرات مفيدة، مثل سيارة يجب إرجاعها أو ورقة يجب تجديدها.'] },
-      { title: 'من يمكنه رؤيتها', body: ['الوكالة التي تستأجر منها ترى ما تحتاجه لإيجارك.', 'وثائقك خاصة. لا تراها وكالة أخرى إلا بعد موافقتك، ويمكنك إيقاف المشاركة في أي وقت.', 'نحن لا نبيع معطياتك.'] },
+      { title: 'من يمكنه رؤيتها', body: ['الوكالة التي تستأجر منها ترى ما تحتاجه لإيجارك.', 'عندما تطلب سيارة بدون حساب، وكالة هذه السيارة وحدها تتوصل باسمك وهاتفك ورسالتك.', 'وثائقك خاصة. لا تراها وكالة أخرى إلا بعد موافقتك، ويمكنك إيقاف المشاركة في أي وقت.', 'نحن لا نبيع معطياتك.'] },
       { title: 'كيف نحميها', body: ['الاتصال مشفر، والوثائق محفوظة في مساحة خاصة ومشفرة.', 'نحتفظ بالعقود والفواتير المدة التي يطلبها القانون المغربي، ثم نحذف المعلومات الشخصية.'] },
       { title: 'حقوقك', body: ['يمكنك طلب الاطلاع على معطياتك أو تصحيحها أو حذفها في أي وقت. راسلنا على privacy@carhub.codes.', 'يمكنك أيضًا طلب حذف حسابك على carhub.codes/account-deletion.'] },
     ],

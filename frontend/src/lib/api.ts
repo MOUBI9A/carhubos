@@ -30,6 +30,7 @@ const PUBLIC_PREFIXES = [
   '/account-deletion',
   // Pages opened from a link by people without an account.
   '/agency/',
+  '/cars',
   '/estimate-approval/',
 ];
 function isPublicPath(pathname: string): boolean {

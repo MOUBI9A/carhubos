@@ -36,6 +36,25 @@ model Agency {
   emailLanguage         String    @default("fr") // fr, ar, en: the language of automatic emails
   insuranceUrl          String? // Where this agency renews its car insurance
   remindClients         Boolean   @default(true) // Email the client two days before the car comes back
+
+  // The agency's own website (/agency/<subdomain>) and the CarHub marketplace (/cars)
+  siteOn       Boolean  @default(true)
+  marketOn     Boolean  @default(true)
+  isDemo       Boolean  @default(false) // An example agency: marked as such, nobody answers
+  tagline      String?
+  about        String?
+  coverUrl     String?
+  siteColor    String   @default("violet")
+  openDays     Int[]    @default([1, 2, 3, 4, 5, 6]) // 1 = Monday … 7 = Sunday
+  openFrom     String   @default("09:00")
+  openTo       String   @default("19:00")
+  services     String[] @default([])
+  minAge       Int?
+  licenseYears Int?
+  instagram    String?
+  facebook     String?
+  tiktok       String?
+
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
   deletedAt        DateTime? // Soft-delete tombstone; null = live. Never hard-delete an agency.
@@ -65,8 +84,48 @@ model Agency {
   diagnosticVehicles DiagnosticVehicle[]
   diagnosticSessions DiagnosticSession[]
   workOrders         WorkOrder[]
+  webRequests        WebRequest[]
+  siteVisits         SiteVisit[]
 
   @@index([deletedAt])
+}
+
+/// A visitor asks for a car without an account. The car stays free until the agency says yes.
+model WebRequest {
+  id          String    @id @default(uuid())
+  startDate   DateTime
+  endDate     DateTime
+  price       Decimal   @db.Decimal(12, 2)
+  name        String
+  phone       String
+  email       String?
+  message     String?
+  locale      String    @default("fr")
+  source      String    @default("SITE") // SITE (the agency's website), MARKET (the marketplace)
+  status      String    @default("NEW") // NEW, ACCEPTED, DECLINED
+  createdAt   DateTime  @default(now())
+  handledAt   DateTime?
+  handledById String?
+
+  carId     String
+  car       Car      @relation(fields: [carId], references: [id], onDelete: Cascade)
+  agencyId  String
+  agency    Agency   @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  bookingId String?  @unique
+  booking   Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+
+  @@index([agencyId, status, createdAt])
+  @@index([carId])
+}
+
+/// Visits of an agency's website, one line per day. No personal data.
+model SiteVisit {
+  agencyId String
+  agency   Agency @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  day      String // YYYY-MM-DD
+  views    Int    @default(0)
+
+  @@id([agencyId, day])
 }
 
 // 🕸️ PILLAR 5: THE HUB (B2B FLEET SHARING)
@@ -168,7 +227,11 @@ model Car {
   model         String
   year          Int
   licensePlate  String
-  imageUrl      String?
+  imageUrl      String? // The main photo: always the first of `photos` when there are any
+  photos        String[] @default([])
+  category      String? // CITY, SEDAN, SUV, VAN, LUXURY
+  seats         Int?
+  onWebsite     Boolean  @default(true) // Shown on the agency's website and on the marketplace
   pricePerDay   Decimal  @db.Decimal(12, 2)
   fuelType      String   @default("DIESEL")
   gearbox       String   @default("MANUAL")
@@ -190,6 +253,7 @@ model Car {
   accidents   Accident[]
   diagnosticVehicles DiagnosticVehicle[]
   workOrders  WorkOrder[]
+  webRequests WebRequest[]
 
   @@unique([id, agencyId])
   @@unique([agencyId, licensePlate])
@@ -339,6 +403,7 @@ model Booking {
   blacklistEntries BlacklistEntry[]
   accidents        Accident[]
   extensions       ExtensionRequest[]
+  webRequest       WebRequest?
 
   @@index([carId])
   @@index([customerId])

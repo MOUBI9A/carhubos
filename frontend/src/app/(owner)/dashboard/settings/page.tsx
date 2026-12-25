@@ -23,7 +23,6 @@ import {
   RefreshCw,
   CheckCircle2,
   Copy,
-  ExternalLink,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/lib/contexts/ToastContext';
@@ -191,13 +190,13 @@ export default function OwnerSettings() {
 
             {agency && (
               <div className="rounded-xl border border-hairline bg-surface-raised p-4 md:col-span-2">
-                <p className="text-sm font-semibold text-foreground">{tx('Your page for clients')}</p>
-                <p className="mt-0.5 text-sm text-text-muted">{tx('It shows your free cars and prices. Share the link on WhatsApp, Instagram or your card.')}</p>
+                <p className="text-sm font-semibold text-foreground">{tx('My website')}</p>
+                <p className="mt-0.5 text-sm text-text-muted">{tx('Made by itself from your agency and your cars. Share the link everywhere.')}</p>
                 <p className="mt-2 truncate text-sm font-medium text-primary" dir="ltr">{pageLink.replace(/^https?:\/\//, '')}</p>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <Button type="button" size="sm" variant="outline" onClick={() => window.open(pageLink, '_blank', 'noopener,noreferrer')}>
-                    <ExternalLink className="h-4 w-4" />
-                    {tx('Open')}
+                  <Button type="button" size="sm" onClick={() => router.push('/dashboard/website')}>
+                    <Globe className="h-4 w-4" />
+                    {tx('Change and share')}
                   </Button>
                   <Button type="button" size="sm" variant="outline" onClick={copyLink}>
                     <Copy className="h-4 w-4" />

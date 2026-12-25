@@ -1,6 +1,8 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
+  Optional,
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
@@ -8,6 +10,9 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateCarDto, ListCarsQueryDto, UpdateCarDto } from './dto/cars.dto';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { EntitlementsService } from '../entitlements/entitlements.service';
+import { PublicPhotosService } from '../media/public-photos.service';
+
+const MAX_PHOTOS = 8;
 
 @Injectable()
 export class CarsService {
@@ -15,6 +20,8 @@ export class CarsService {
     private prisma: PrismaService,
     private auditLogs: AuditLogsService,
     private entitlements: EntitlementsService,
+    // Optional so the unit specs can build the service by hand; Nest always gives it.
+    @Optional() private photos?: PublicPhotosService,
   ) {}
 
   async create(agencyId: string, createCarDto: CreateCarDto, actorId: string) {
@@ -184,9 +191,13 @@ export class CarsService {
     actorId: string,
   ) {
     const oldCar = await this.findOne(agencyId, id);
+    const link = updateCarDto.imageUrl;
     const updatedCar = await this.prisma.car.update({
       where: { id },
-      data: updateCarDto,
+      data:
+        link && link !== oldCar.imageUrl
+          ? { ...updateCarDto, photos: [link, ...this.photosOf(oldCar).slice(1)] }
+          : updateCarDto,
     });
 
     // oldCar.pricePerDay is a Prisma.Decimal — compare via .equals(), not !==,
@@ -208,6 +219,42 @@ export class CarsService {
     );
 
     return updatedCar;
+  }
+
+  /** A photo written by hand as a link counts as a photo too. */
+  private photosOf(car: { photos: string[]; imageUrl: string | null }) {
+    return car.photos.length ? car.photos : car.imageUrl ? [car.imageUrl] : [];
+  }
+
+  private savePhotos(id: string, photos: string[]) {
+    return this.prisma.car.update({
+      where: { id },
+      data: { photos, imageUrl: photos[0] ?? null },
+      select: { id: true, photos: true, imageUrl: true },
+    });
+  }
+
+  async addPhoto(agencyId: string, id: string, file: { buffer: Buffer } | undefined) {
+    const before = this.photosOf(await this.findOne(agencyId, id));
+    if (before.length >= MAX_PHOTOS) throw new BadRequestException(`A car can have ${MAX_PHOTOS} photos.`);
+    const url = await this.photos!.save(agencyId, 'cars', file);
+    // Read again: two photos can arrive at the same moment.
+    const now = this.photosOf(await this.findOne(agencyId, id));
+    return this.savePhotos(id, [...now, url]);
+  }
+
+  async setMainPhoto(agencyId: string, id: string, url: string) {
+    const photos = this.photosOf(await this.findOne(agencyId, id));
+    if (!photos.includes(url)) throw new NotFoundException('Photo not found');
+    return this.savePhotos(id, [url, ...photos.filter((p) => p !== url)]);
+  }
+
+  async removePhoto(agencyId: string, id: string, url: string) {
+    const photos = this.photosOf(await this.findOne(agencyId, id));
+    if (!photos.includes(url)) throw new NotFoundException('Photo not found');
+    const saved = await this.savePhotos(id, photos.filter((p) => p !== url));
+    await this.photos?.remove(agencyId, url);
+    return saved;
   }
 
   async remove(agencyId: string, id: string, actorId: string) {
