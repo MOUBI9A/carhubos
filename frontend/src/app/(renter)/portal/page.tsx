@@ -1,5 +1,6 @@
 "use client";
 
+import { NextRental } from './NextRental';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -295,6 +296,8 @@ export default function RenterPortal() {
           </Button>
         </div>
       </header>
+
+      <NextRental />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
         {/* ═══════ Column 1 — Profile / Trust / QR ═══════ */}

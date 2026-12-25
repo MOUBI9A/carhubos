@@ -2540,6 +2540,14 @@ const TX: Record<string, [en: string, fr: string, ar: string]> = {
   "Waiting for a call": ["Waiting for a call", "En attente d’un appel", "في انتظار اتصال"],
   "this car is not possible on these days": ["this car is not possible on these days", "cette voiture n’est pas possible ces jours-là", "هذه السيارة غير ممكنة في هذه الأيام"],
   "they call you to confirm": ["they call you to confirm", "l’agence vous appelle pour confirmer", "ستتصل بك للتأكيد"],
+  "This car should be back": ["This car should be back", "Cette voiture devrait être rentrée", "كان يجب أن تعود هذه السيارة"],
+  "It was planned for {day}. Call the agency now.": ["It was planned for {day}. Call the agency now.", "Elle était prévue le {day}. Appelez l’agence maintenant.", "كانت مقررة يوم {day}. اتصل بالوكالة الآن."],
+  "You have this car": ["You have this car", "Vous avez cette voiture", "هذه السيارة معك"],
+  "Bring it back on {day}.": ["Bring it back on {day}.", "Rapportez-la le {day}.", "أرجعها يوم {day}."],
+  "Your next car": ["Your next car", "Votre prochaine voiture", "سيارتك القادمة"],
+  "Take it on {day}. Bring your ID card and your driving licence.": ["Take it on {day}. Bring your ID card and your driving licence.", "Prenez-la le {day}. Apportez votre carte d’identité et votre permis.", "خذها يوم {day}. أحضر بطاقتك ورخصة السياقة."],
+  "Your request is waiting": ["Your request is waiting", "Votre demande est en attente", "طلبك في الانتظار"],
+  "Book": ["Book", "Réserver", "الحجز"],
 };
 
 export type Tx = (text: string) => string;

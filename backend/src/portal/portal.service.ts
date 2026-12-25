@@ -192,7 +192,7 @@ export class PortalService {
         car: {
           select: {
             pricePerDay: true,
-            agency: { select: { prices: true } },
+            agency: { select: { prices: true, name: true, businessPhone: true } },
             id: true,
             brand: true,
             model: true,

@@ -91,7 +91,7 @@ export interface PortalBookingCar {
   licensePlate: string;
   pricePerDay?: number;
   /** The price rules of the agency, to show what more days cost. */
-  agency?: { prices?: unknown };
+  agency?: { prices?: unknown; name?: string; businessPhone?: string | null };
 }
 
 /** GET /portal/bookings item. */

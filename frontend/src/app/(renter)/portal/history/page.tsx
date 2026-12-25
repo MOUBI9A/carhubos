@@ -138,6 +138,7 @@ export default function RentalHistory() {
                       {item.car.brand} {item.car.model}{' '}
                       <span className="text-text-faint text-sm font-normal">{item.car.year}</span>
                     </h4>
+                    <p dir="auto" className="mt-0.5 truncate text-sm text-text-muted">{item.car.agency?.name}</p>
                     <p className="font-mono tabular text-xs text-text-faint mt-0.5">
                       {item.car.licensePlate}
                     </p>

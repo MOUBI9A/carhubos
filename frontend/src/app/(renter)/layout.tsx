@@ -2,21 +2,31 @@
 
 import React from 'react';
 import { useAuth } from '@/lib/contexts/AuthContext';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { LogOut, User, Car, History, Shield } from 'lucide-react';
+import { Camera, Car, CircleHelp, Home, KeyRound, LogOut } from 'lucide-react';
 import { AccountModal } from '@/components/AccountModal';
 import { LocaleSwitcher } from '@/components/LocaleSwitcher';
 import { Badge } from '@/components/ui/badge';
 import { Avatar } from '@/components/ui/Avatar';
 import { isDemoAccount } from '@/lib/demo';
 import { useTx } from '@/i18n/tx';
+import { cn } from '@/lib/utils';
+
+const TABS = [
+  { href: '/portal', label: 'Home', icon: Home },
+  { href: '/portal/book', label: 'Book', icon: Car },
+  { href: '/portal/history', label: 'My rentals', icon: KeyRound },
+  { href: '/portal/inspections', label: 'Photos', icon: Camera },
+  { href: '/portal/help', label: 'Help', icon: CircleHelp },
+];
 
 export default function RenterLayout({ children }: { children: React.ReactNode }) {
   const tx = useTx();
   const { role, isLoading, logout, user } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
   const t = useTranslations('nav.renter');
   const tn = useTranslations('nav');
   const tc = useTranslations('common');
@@ -78,10 +88,21 @@ export default function RenterLayout({ children }: { children: React.ReactNode }
         </div>
       </header>
       
-      <nav className="md:hidden flex gap-5 px-4 py-3 overflow-x-auto whitespace-nowrap border-b border-hairline text-sm" aria-label={tx("Portal navigation")}><Link href="/portal">{t('vault')}</Link><Link href="/portal/book">{t('book')}</Link><Link href="/portal/history">{t('history')}</Link><Link href="/portal/inspections" className="whitespace-nowrap">{tn('conditionReports')}</Link><Link href="/portal/help">{tx('Help')}</Link></nav>
-      <main className="flex-1 max-w-7xl mx-auto w-full p-4 md:p-8">
+      <main className="mx-auto w-full max-w-7xl flex-1 p-4 pb-28 md:p-8">
         {children}
       </main>
+      {/* Phones: the pages where the thumb is, like in the app of the agencies. */}
+      <nav aria-label={tx('Portal navigation')} className="fixed inset-x-0 bottom-0 z-40 flex h-16 border-t border-hairline bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
+        {TABS.map(({ href, label, icon: Icon }) => {
+          const on = pathname === href;
+          return (
+            <Link key={href} href={href} aria-current={on ? 'page' : undefined} className={cn('flex min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium tracking-tight', on ? 'text-primary' : 'text-text-muted')}>
+              <Icon className="h-6 w-6" strokeWidth={on ? 2.2 : 1.8} />
+              <span className="max-w-full truncate px-0.5">{tx(label)}</span>
+            </Link>
+          );
+        })}
+      </nav>
       <AccountModal isOpen={account} onClose={() => setAccount(false)} />
     </div>
   );
