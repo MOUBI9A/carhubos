@@ -55,7 +55,8 @@ export class RequestsService {
 
   // ── Visitor ────────────────────────────────────────────────────────────────
 
-  async ask(dto: AskForCarDto) {
+  /** `userId`: the client account of the person who asks, when there is one. */
+  async ask(dto: AskForCarDto, userId?: string) {
     const stay = checkStay(dto.from, dto.to);
     const name = clean(dto.name, 80);
     const phone = clean(dto.phone, 24);
@@ -113,6 +114,7 @@ export class RequestsService {
         extras: lines.map((l) => `${l.kind}:${l.amount}`),
         locale: dto.locale ?? 'fr',
         source: dto.source ?? 'SITE',
+        userId: userId ?? null,
       },
     });
     await this.tellTheAgency(request.id, agency, `${car.brand} ${car.model}`, { name, phone, stay, total: answer.total, tooMany: recent.length >= MAX_EMAILS_A_DAY_PER_AGENCY });
@@ -193,6 +195,7 @@ export class RequestsService {
     const request = await this.take(agencyId, id, 'ACCEPTED', actorId);
     try {
       const customer = await this.clientFor(agencyId, request);
+      const renterId = await this.linkAccount(customer, request.userId);
       const extras = request.extras.map((line) => {
         const [kind, amount] = line.split(':');
         return { kind: kind as ExtraKind, amount: Number(amount) };
@@ -210,6 +213,7 @@ export class RequestsService {
         extras,
       );
       await this.bookings.updateStatus(agencyId, booking.id, 'APPROVED', actorId);
+      if (renterId) await this.prisma.booking.update({ where: { id: booking.id }, data: { renterId } });
       await this.prisma.webRequest.update({ where: { id }, data: { bookingId: booking.id } });
       await this.tellTheVisitor(id);
       return { bookingId: booking.id, customerId: customer.id };
@@ -259,6 +263,32 @@ export class RequestsService {
         identityNumber: `${NO_ID_YET}${r.id.slice(0, 8).toUpperCase()}`,
       },
       select: { id: true, phone: true },
+    });
+  }
+
+  /**
+   * The rental appears in the account of the person who asked. A phone number alone proves
+   * nothing: a client the agency already had is only joined to the account with the same email.
+   */
+  private async linkAccount(customer: { id: string }, userId: string | null): Promise<string | null> {
+    if (!userId) return null;
+    const [row, user] = await Promise.all([
+      this.prisma.customer.findUnique({ where: { id: customer.id }, select: { userId: true, email: true } }),
+      this.prisma.user.findUnique({ where: { id: userId }, select: { email: true, isVerified: true } }),
+    ]);
+    if (row?.userId) return row.userId === userId ? userId : null;
+    if (!user?.isVerified || row?.email?.toLowerCase() !== user.email.toLowerCase()) return null;
+    await this.prisma.customer.update({ where: { id: customer.id }, data: { userId } });
+    return userId;
+  }
+
+  /** What a client account asked from agencies it did not know yet. An accepted one is a rental. */
+  async ofUser(userId: string) {
+    return this.prisma.webRequest.findMany({
+      where: { userId, bookingId: null, createdAt: { gte: new Date(Date.now() - 60 * DAY_MS) }, endDate: { gte: toDate(today()) } },
+      orderBy: { createdAt: 'desc' },
+      take: 20,
+      select: { id: true, status: true, startDate: true, endDate: true, price: true, car: { select: { brand: true, model: true, year: true, imageUrl: true } }, agency: { select: { name: true, businessPhone: true } } },
     });
   }
 

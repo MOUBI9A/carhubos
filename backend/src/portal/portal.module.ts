@@ -7,6 +7,7 @@ import { PortalController } from './portal.controller';
 import { PortalService } from './portal.service';
 import { PortalBookingsService } from './portal-bookings.service';
 import { BookingsModule } from '../bookings/bookings.module';
+import { MarketModule } from '../market/market.module';
 
 // PrismaModule is @Global and AuthGuard's JwtService comes from the global
 // JwtModule; both are imported/available. ConsentModule is imported so the
@@ -16,7 +17,7 @@ import { BookingsModule } from '../bookings/bookings.module';
 // VaultModule is imported so the renter's own document uploads can reuse
 // VaultStorageService (same Supabase bucket/mechanics as the agency Vault).
 @Module({
-  imports: [PrismaModule, ConsentModule, UsersModule, VaultModule, BookingsModule],
+  imports: [PrismaModule, ConsentModule, UsersModule, VaultModule, BookingsModule, MarketModule],
   controllers: [PortalController],
   providers: [PortalService, PortalBookingsService],
 })

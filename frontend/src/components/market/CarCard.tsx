@@ -23,18 +23,19 @@ export function CarFacts({ car, className = '' }: { car: Pick<MarketCar, 'fuelTy
   );
 }
 
-/** One car in a list. `own` = on the website of its agency, where no other agency is named. */
-export function CarCard({ car, stay, own = false }: { car: MarketCar; stay: { from: string; to: string; days: number }; own?: boolean }) {
+/**
+ * One car in a list. `own` = on the website of its agency, where no other agency is named.
+ * `onChoose` = the car opens on the same page (client account) and not on a page of its own.
+ */
+export function CarCard({ car, stay, own = false, onChoose }: { car: MarketCar; stay: { from: string; to: string; days: number }; own?: boolean; onChoose?: () => void }) {
   const tx = useTx();
   const locale = useLocale();
   const format = useFormatter();
   const base = useSiteBase(car.agency.slug);
   const name = `${car.brand} ${car.model}`;
-  return (
-    <Link
-      href={`${own ? base : '/cars'}/${car.id}?${stayQuery(stay)}`}
-      className="group flex h-full flex-col overflow-hidden rounded-2xl bg-surface shadow-[0_1px_2px_rgba(26,25,35,.06),0_10px_28px_-18px_rgba(26,25,35,.35)] outline-none ring-1 ring-hairline transition-shadow hover:ring-2 hover:ring-primary focus-visible:ring-2 focus-visible:ring-primary"
-    >
+  const look = 'group relative flex h-full flex-col overflow-hidden rounded-2xl bg-surface shadow-[0_1px_2px_rgba(26,25,35,.06),0_10px_28px_-18px_rgba(26,25,35,.35)] outline-none ring-1 ring-hairline transition-shadow hover:ring-2 hover:ring-primary focus-visible:ring-2 focus-visible:ring-primary';
+  const inside = (
+    <>
       <div className="relative">
         <AgencyImage src={car.photos[0]} alt={name} slot="car" ratio="3 / 2" rounded="rounded-none" />
         <PricePlate price={format.number(car.pricePerDay)} unit={tx('day')} className="absolute bottom-3 start-3" />
@@ -64,6 +65,14 @@ export function CarCard({ car, stay, own = false }: { car: MarketCar; stay: { fr
           </span>
         </div>
       </div>
-    </Link>
+    </>
   );
+  if (onChoose)
+    return (
+      <div className={look}>
+        {inside}
+        <button type="button" onClick={onChoose} aria-label={`${tx('Book now')}: ${name}`} className="absolute inset-0 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-primary" />
+      </div>
+    );
+  return <Link href={`${own ? base : '/cars'}/${car.id}?${stayQuery(stay)}`} className={look}>{inside}</Link>;
 }

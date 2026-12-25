@@ -321,23 +321,11 @@
   "renterBook": {
     "title": "احجز سيارة",
     "subtitle": "اختر أيامك ثم سيارتك",
-    "pickup": "المدينة",
     "casablanca": "الدار البيضاء، المغرب",
-    "dates": "التواريخ",
-    "vehicleType": "الوقود",
-    "allTypes": "كل الأنواع",
-    "petrol": "بنزين",
-    "diesel": "ديزل",
-    "hybrid": "هجين",
-    "electric": "كهربائي",
     "search": "تحديث",
-    "bookNow": "احجز الآن",
     "model": "الطراز",
-    "perDay": "/ يوم",
     "loadFailed": "لم يتم تحميل السيارات. حاول مرة أخرى.",
-    "noCars": "لا توجد سيارة متاحة في هذه الأيام",
-    "agency": "الوكالة",
-    "showingCount": "{shown} من {total} سيارة متاحة"
+    "agency": "الوكالة"
   },
   "renterHistory": {
     "title": "حجوزاتي",
@@ -616,8 +604,7 @@
     "reviews": "تقييم",
     "seats": "مقاعد",
     "pricePerDay": "السعر لكل يوم",
-    "loadFailed": "تعذر تحميل هذه الوكالة.",
-    "showingCount": "{shown} من {total} سيارة"
+    "loadFailed": "تعذر تحميل هذه الوكالة."
   },
   "diagnostics": {
     "eyebrow": "الورشة",

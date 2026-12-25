@@ -128,9 +128,12 @@ model WebRequest {
   agency    Agency   @relation(fields: [agencyId], references: [id], onDelete: Cascade)
   bookingId String?  @unique
   booking   Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  userId    String? // Asked from a client account
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@index([agencyId, status, createdAt])
   @@index([carId])
+  @@index([userId, createdAt])
 }
 
 /// One line added to the bill of a rental: child seat, fuel, damage…
@@ -247,6 +250,7 @@ model User {
   renterIdentity   RenterIdentity? @relation(fields: [renterIdentityId], references: [id], onDelete: SetNull)
 
   // 🪪 Renter portal & consent subsystem back-relations
+  webRequests        WebRequest[]
   customerRecords    Customer[] // agency Customer rows that link to this portal account
   consentGrants      ConsentGrant[] // document-access grants this renter has issued
   notifications      Notification[]

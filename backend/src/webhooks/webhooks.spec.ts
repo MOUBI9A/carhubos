@@ -179,7 +179,7 @@ describe('WebhooksService.trigger — exception safety', () => {
     } as any);
 
     await expect(
-      service.trigger('agency-a', 'BOOKING_CREATED', {}),
+      service.trigger('agency-a', 'BOOKING_CREATED', { id: 'b1' }),
     ).resolves.toBeUndefined();
   });
 

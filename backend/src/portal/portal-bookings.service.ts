@@ -11,6 +11,7 @@ import { PushService } from '../push/push.service';
 import { tell } from '../push/tell';
 import { PrismaService } from '../prisma/prisma.service';
 import { BookingsService } from '../bookings/bookings.service';
+import { RequestsService } from '../market/requests.service';
 import { RequestBookingDto } from './dto/request-booking.dto';
 
 const DAY_MS = 86_400_000;
@@ -30,6 +31,7 @@ export class PortalBookingsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly bookings: BookingsService,
+    private readonly requests: RequestsService,
     @Optional() private readonly push?: PushService,
   ) {}
 
@@ -46,9 +48,21 @@ export class PortalBookingsService {
 
     const car = await this.prisma.car.findFirst({
       where: { id: dto.carId, status: { not: 'OUT_OF_SERVICE' }, agency: { status: 'ACTIVE' } },
-      select: { id: true, agencyId: true, brand: true, model: true },
+      select: { id: true, agencyId: true, brand: true, model: true, agency: { select: { siteOn: true } } },
     });
     if (!car) throw new NotFoundException('Car not found');
+
+    const [open, asked] = await Promise.all([
+      this.prisma.booking.count({ where: { renterId: userId, status: 'REQUESTED' } }),
+      this.prisma.webRequest.count({ where: { userId, status: 'NEW', endDate: { gte: new Date() } } }),
+    ]);
+    if (open + asked >= MAX_OPEN_REQUESTS) {
+      throw new ConflictException({
+        statusCode: 409,
+        code: 'TOO_MANY_REQUESTS_OPEN',
+        message: 'You already have several requests waiting for an answer.',
+      });
+    }
 
     // Only a client this agency has already registered (with an ID check at the
     // counter) can book online; the portal never invents an identity number.
@@ -56,24 +70,7 @@ export class PortalBookingsService {
       where: { agencyId: car.agencyId, userId },
       select: { id: true, firstName: true, lastName: true },
     });
-    if (!customer) {
-      throw new ConflictException({
-        statusCode: 409,
-        code: 'FIRST_RENTAL_IN_PERSON',
-        message: 'For your first rental with this agency, please contact them directly.',
-      });
-    }
-
-    const open = await this.prisma.booking.count({
-      where: { renterId: userId, status: 'REQUESTED' },
-    });
-    if (open >= MAX_OPEN_REQUESTS) {
-      throw new ConflictException({
-        statusCode: 409,
-        code: 'TOO_MANY_REQUESTS_OPEN',
-        message: 'You already have several requests waiting for an answer.',
-      });
-    }
+    if (!customer) return this.firstRental(userId, dto, car.agency?.siteOn !== false);
 
     let booking: { id: string };
     try {
@@ -103,6 +100,30 @@ export class PortalBookingsService {
     });
     await this.tellTheTeam(car.agencyId, customer, car, saved);
     return saved;
+  }
+
+  /**
+   * The agency does not know this person yet, so it gets a request like from its website:
+   * it calls, says yes, and the rental appears in the account.
+   */
+  private async firstRental(userId: string, dto: RequestBookingDto, takesRequests: boolean) {
+    const [user, last] = await Promise.all([
+      this.prisma.user.findUnique({ where: { id: userId }, select: { name: true, email: true, isVerified: true } }),
+      this.prisma.customer.findFirst({ where: { userId }, orderBy: { createdAt: 'desc' }, select: { phone: true } }),
+    ]);
+    if (!takesRequests || !user || !dto.phone) {
+      throw new ConflictException({
+        statusCode: 409,
+        code: takesRequests ? 'FIRST_RENTAL_PHONE' : 'FIRST_RENTAL_IN_PERSON',
+        message: 'For your first rental with this agency, please contact them directly.',
+        phone: last?.phone ?? '',
+      });
+    }
+    await this.requests.ask(
+      { carId: dto.carId, from: dto.startDate.slice(0, 10), to: dto.endDate.slice(0, 10), name: user.name, phone: dto.phone, email: user.isVerified ? user.email : undefined, locale: dto.locale, source: 'MARKET' },
+      userId,
+    );
+    return { asked: true };
   }
 
   /** Puts "new request" in the bell of everyone who can answer it. The request stands even if this fails. */

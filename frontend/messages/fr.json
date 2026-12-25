@@ -321,23 +321,11 @@
   "renterBook": {
     "title": "Réserver une voiture",
     "subtitle": "Choisissez vos jours, puis votre voiture",
-    "pickup": "Ville",
     "casablanca": "Casablanca, Maroc",
-    "dates": "Dates",
-    "vehicleType": "Carburant",
-    "allTypes": "Tous les types",
-    "petrol": "Essence",
-    "diesel": "Diesel",
-    "hybrid": "Hybride",
-    "electric": "Électrique",
     "search": "Actualiser",
-    "bookNow": "Réserver",
     "model": "Modèle",
-    "perDay": "/ jour",
     "loadFailed": "Les voitures ne se sont pas chargées. Réessayez.",
-    "noCars": "Aucune voiture libre pour ces jours",
-    "agency": "Agence",
-    "showingCount": "{shown} voitures libres sur {total}"
+    "agency": "Agence"
   },
   "renterHistory": {
     "title": "Mes locations",
@@ -616,8 +604,7 @@
     "reviews": "avis",
     "seats": "places",
     "pricePerDay": "Prix par jour",
-    "loadFailed": "Impossible de charger cette agence.",
-    "showingCount": "{shown} voitures sur {total}"
+    "loadFailed": "Impossible de charger cette agence."
   },
   "diagnostics": {
     "eyebrow": "Atelier",

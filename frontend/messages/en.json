@@ -321,23 +321,11 @@
   "renterBook": {
     "title": "Book a car",
     "subtitle": "Choose your days, then your car",
-    "pickup": "City",
     "casablanca": "Casablanca, Morocco",
-    "dates": "Dates",
-    "vehicleType": "Fuel",
-    "allTypes": "All types",
-    "petrol": "Petrol",
-    "diesel": "Diesel",
-    "hybrid": "Hybrid",
-    "electric": "Electric",
     "search": "Refresh",
-    "bookNow": "Book now",
     "model": "Model",
-    "perDay": "/ day",
     "loadFailed": "The cars did not load. Try again.",
-    "noCars": "No free car for these days",
-    "agency": "Agency",
-    "showingCount": "{shown} of {total} free cars"
+    "agency": "Agency"
   },
   "renterHistory": {
     "title": "My rentals",
@@ -616,8 +604,7 @@
     "reviews": "reviews",
     "seats": "seats",
     "pricePerDay": "Price per day",
-    "loadFailed": "Could not load this agency.",
-    "showingCount": "{shown} of {total} cars"
+    "loadFailed": "Could not load this agency."
   },
   "diagnostics": {
     "eyebrow": "Workshop",

@@ -12,6 +12,7 @@ import api from '@/lib/api';
 import { useTranslations } from 'next-intl';
 import { useTx } from '@/i18n/tx';
 import { useFormat } from '@/lib/useFormat';
+import { Asked } from './Asked';
 import { MoreDays } from './MoreDays';
 import { BOOKING_STATUS_STYLES, BOOKING_STATUS_KEYS, type PortalBooking } from '../types';
 
@@ -67,6 +68,8 @@ export default function RentalHistory() {
           </Button>
         </Link>
       </header>
+
+      <Asked />
 
       {isLoading ? (
         <div className="grid grid-cols-1 gap-6">

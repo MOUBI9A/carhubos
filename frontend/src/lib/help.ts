@@ -266,7 +266,7 @@ export const HELP: HelpItem[] = [
     q: ['How do I rent a car?', 'Comment louer une voiture ?', 'كيف أكتري سيارة؟'],
     steps: [
       ['Choose your days, then a car.', 'Choisissez vos jours, puis une voiture.', 'اختر أيامك ثم السيارة.'],
-      ['Press {{Send request}}. The agency checks it and answers.', 'Appuyez sur {{Send request}}. L’agence vérifie et répond.', 'اضغط على {{Send request}}. تتحقق الوكالة وتجيبك.'],
+      ['Press {{Send request}}. The first time, you also write your phone, and the agency calls you.', 'Appuyez sur {{Send request}}. La première fois, écrivez aussi votre téléphone : l’agence vous appelle.', 'اضغط على {{Send request}}. في المرة الأولى اكتب أيضا هاتفك وستتصل بك الوكالة.'],
       ['You pay at the agency, when you take the car.', 'Vous payez à l’agence, quand vous prenez la voiture.', 'تدفع في الوكالة عندما تأخذ السيارة.'],
     ],
   },

@@ -2533,6 +2533,13 @@ const TX: Record<string, [en: string, fr: string, ar: string]> = {
   "{n} km left": ["{n} km left", "encore {n} km", "بقي {n} كم"],
   "about {n} days": ["about {n} days", "environ {n} jours", "حوالي {n} يوم"],
   ",": [",", ",", "،"],
+  "The free cars of all agencies. Choose your days, then your car.": ["The free cars of all agencies. Choose your days, then your car.", "Les voitures libres de toutes les agences. Choisissez vos jours, puis votre voiture.", "السيارات المتاحة عند كل الوكالات. اختر أيامك ثم سيارتك."],
+  "It is your first rental with {agency}. Write your phone number: they call you to confirm.": ["It is your first rental with {agency}. Write your phone number: they call you to confirm.", "C’est votre première location chez {agency}. Écrivez votre numéro : l’agence vous appelle pour confirmer.", "هذا أول كراء لك مع {agency}. اكتب رقم هاتفك: ستتصل بك الوكالة للتأكيد."],
+  "You pay at the agency.": ["You pay at the agency.", "Vous payez à l’agence.", "تدفع في الوكالة."],
+  "Book now": ["Book now", "Réserver", "احجز الآن"],
+  "Waiting for a call": ["Waiting for a call", "En attente d’un appel", "في انتظار اتصال"],
+  "this car is not possible on these days": ["this car is not possible on these days", "cette voiture n’est pas possible ces jours-là", "هذه السيارة غير ممكنة في هذه الأيام"],
+  "they call you to confirm": ["they call you to confirm", "l’agence vous appelle pour confirmer", "ستتصل بك للتأكيد"],
 };
 
 export type Tx = (text: string) => string;

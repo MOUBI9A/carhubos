@@ -12,5 +12,6 @@ import { WebsiteService } from './website.service';
   imports: [BookingsModule, ReviewsModule],
   controllers: [MarketController, RequestsController, WebsiteController],
   providers: [MarketService, RequestsService, WebsiteService],
+  exports: [RequestsService],
 })
 export class MarketModule {}

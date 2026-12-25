@@ -16,6 +16,7 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { RenterGuard } from './guards/renter.guard';
 import { PortalService } from './portal.service';
 import { PortalBookingsService } from './portal-bookings.service';
+import { RequestsService } from '../market/requests.service';
 import { ExtensionsService } from '../bookings/extensions.service';
 import { AskExtensionDto } from '../bookings/dto/extension.dto';
 import { RequestBookingDto } from './dto/request-booking.dto';
@@ -41,6 +42,7 @@ export class PortalController {
     private readonly consentService: ConsentService,
     private readonly usersService: UsersService,
     private readonly portalBookings: PortalBookingsService,
+    private readonly requests: RequestsService,
     private readonly extensions: ExtensionsService,
   ) {}
 
@@ -102,6 +104,12 @@ export class PortalController {
   @Get('bookings')
   bookings(@CurrentUser() user: any) {
     return this.portalService.bookings(user.id);
+  }
+
+  /** Asked from agencies that do not know this client yet. */
+  @Get('requests')
+  asked(@CurrentUser() user: any) {
+    return this.requests.ofUser(user.id);
   }
 
   /** Ask for a car online. The agency still has to approve it. */
