@@ -7,6 +7,8 @@ import { AutomationsService } from '../automations/automations.service';
 import { sendPdf } from '../contracts/contracts.controller';
 import { ContractsService } from '../contracts/contracts.service';
 import { ExtrasService } from './extras.service';
+import { ChangesService } from './changes.service';
+import { ChangeBookingDto } from './dto/change.dto';
 import { AddExtraDto, CreateBookingDto, UpdateBookingStatusDto } from './dto/bookings.dto';
 import { CaptureDepositDto, UpdateDepositDto } from './dto/deposit.dto';
 import { AuthGuard } from '../auth/auth.guard';
@@ -25,6 +27,7 @@ export class BookingsController {
     private readonly locks: LocksService,
     private readonly extras: ExtrasService,
     private readonly contracts: ContractsService,
+    private readonly changes: ChangesService,
   ) {}
 
   @Post()
@@ -37,6 +40,8 @@ export class BookingsController {
       user.agencyId,
       createBookingDto,
       user.id,
+      undefined,
+      await this.bookingsService.may(user, 'booking.manage'),
     );
     await this.locks.release(user, createBookingDto.carId, 'booking');
     return booking;
@@ -110,6 +115,24 @@ export class BookingsController {
   @RequireCapabilities('booking.manage')
   answerExtension(@CurrentUser() user: any, @Param('id') id: string, @Body() dto: AnswerExtensionDto) {
     return this.extensions.answer(user.agencyId, id, dto.accept, user.id);
+  }
+
+  /** "What would it cost?": the new price and if the car is free, before anything is saved. */
+  @Get(':id/change')
+  @RequireCapabilities('booking.manage')
+  lookAtChange(@CurrentUser() user: any, @Param('id') id: string, @Query() dto: ChangeBookingDto) {
+    return this.changes.look(user.agencyId, id, dto);
+  }
+
+  /** Other days, another car or another price for a booking that is not finished. */
+  @Patch(':id')
+  @RequireCapabilities('booking.manage')
+  async change(@CurrentUser() user: any, @Param('id') id: string, @Body() dto: ChangeBookingDto) {
+    if (dto.price !== undefined || dto.giveBack) await this.bookingsService.assertMayChangePrice(user);
+    if (dto.carId) await this.locks.assertFree(user, dto.carId, 'booking');
+    const { signAgain } = await this.changes.change(user.agencyId, id, dto, user.id);
+    if (dto.carId) await this.locks.release(user, dto.carId, 'booking');
+    return { signAgain, booking: await this.bookingsService.findOne(user.agencyId, id) };
   }
 
   /** Set deposit amount while still PENDING (contract-time capture). */

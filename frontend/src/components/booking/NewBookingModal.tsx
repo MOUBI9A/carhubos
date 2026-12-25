@@ -68,7 +68,7 @@ export function NewBookingModal({
 }: {
   isOpen: boolean;
   onClose: () => void;
-  onCreated: () => void;
+  onCreated: (bookingId: string) => void;
   initial?: { carId?: string; startDate?: string; newClient?: boolean; client?: BookingCustomer };
 }) {
   const tx = useTx();
@@ -205,7 +205,7 @@ export function NewBookingModal({
     setSaving('booking');
     try {
       const amount = Number(deposit);
-      await api.post('/bookings', {
+      const { data } = await api.post<{ id: string }>('/bookings', {
         customerId,
         carId: car.id,
         startDate: start,
@@ -215,8 +215,8 @@ export function NewBookingModal({
         ...(agreed !== null ? { price: agreed } : {}),
         ...(extras.length ? { extras } : {}),
       });
-      showToast('success', tx('Booking saved'), tx('You find it in the calendar.'));
-      onCreated();
+      showToast('success', tx('Booking saved'), tx('The next step is on the screen.'));
+      onCreated(data.id);
       onClose();
     } catch (err: any) {
       showToast('danger', tx('The booking was not saved'), bookingErrorText(err?.response?.data?.message, tx));

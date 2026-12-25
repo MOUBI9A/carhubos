@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { useFormatter } from '@/i18n/format';
-import { ArrowRight, CalendarPlus, Phone, Star } from 'lucide-react';
+import { ArrowRight, CalendarPlus, MessageCircle, Phone, Star } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Avatar } from '@/components/ui/Avatar';
@@ -12,6 +12,8 @@ import { bookingDays } from '@/components/booking/availability';
 import { useDates } from '@/lib/useDates';
 import { useTx } from '@/i18n/tx';
 import api from '@/lib/api';
+import { useAuth } from '@/lib/contexts/AuthContext';
+import { fill, whatsappLink } from '@/lib/site';
 import { cn } from '@/lib/utils';
 import { StatusChip } from './BookingRow';
 import { firstDay, lastDay } from './calendar';
@@ -22,6 +24,7 @@ import { usePrices } from '@/lib/usePrices';
 import { fuelWord } from '@/lib/extras';
 import { BillLines } from './BillLines';
 import { BillBox } from './BillBox';
+import { ChangeBox } from './ChangeBox';
 import { MoneyBox } from './MoneyBox';
 import { ContractBox } from './ContractBox';
 import { ReviewAsk } from './ReviewAsk';
@@ -31,11 +34,23 @@ import { IdNumberBox } from './IdNumberBox';
 const field =
   'h-12 w-full rounded-xl border border-border bg-surface px-4 text-sm text-foreground outline-none transition-colors placeholder:text-text-faint focus:border-primary';
 
+const contact = 'flex h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 text-sm font-semibold text-foreground hover:border-primary/50';
+
 const DEPOSIT_WORD: Record<string, string> = {
   PENDING: 'Not received yet',
   HELD: 'You have it',
   RETURNED: 'Given back',
   CLAIMED: 'Kept',
+};
+
+/** What an agency writes to its client at this moment of the rental. */
+const HELLO: Record<BookingStatus, string> = {
+  REQUESTED: 'Hello {name}, this is {agency}. You asked for the {car}.',
+  APPROVED: 'Hello {name}, the {car} is booked for you from {from} to {to}. Price: {price} MAD. {agency}',
+  ACTIVE: 'Hello {name}, a small reminder: the {car} comes back on {to}. Thank you. {agency}',
+  OVERDUE: 'Hello {name}, the {car} was expected back on {to}. Please call us. {agency}',
+  COMPLETED: 'Hello {name}, thank you for your rental with {agency}.',
+  CANCELLED: 'Hello {name}, your booking of the {car} is cancelled. {agency}',
 };
 
 const DONE_TEXT: Partial<Record<BookingStatus, string>> = {
@@ -58,6 +73,7 @@ export function BookingDetails({
   const tx = useTx();
   const dates = useDates();
   const format = useFormatter();
+  const { user } = useAuth();
   const { showToast } = useToast();
   const [current, setCurrent] = useState<Booking | null>(booking);
   const [review, setReview] = useState<Booking | null>(null);
@@ -168,6 +184,7 @@ export function BookingDetails({
   const canCancel = !!b && BOOKING_TRANSITIONS[b.status].some((s) => s.to === 'CANCELLED');
   const needsId = !!b?.customer.identityNumber && !hasIdNumber({ identityNumber: b.customer.identityNumber });
   const days = b ? bookingDays(firstDay(b), lastDay(b)) : 0;
+  const chat = b && whatsappLink(b.customer.phone, fill(tx(HELLO[b.status]), { name: b.customer.firstName, agency: user?.agencyName ?? '', car: `${b.car.brand} ${b.car.model}`, from: dates.long(firstDay(b)), to: dates.long(lastDay(b)), price: format.number(b.totalPrice) }).trim());
 
   return (
     <>
@@ -187,7 +204,7 @@ export function BookingDetails({
               </div>
             </div>
 
-            <div className="flex items-center gap-3 rounded-2xl bg-surface-raised p-4">
+            <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-surface-raised p-4">
               <Avatar name={`${b.customer.firstName} ${b.customer.lastName}`} size={44} />
               <div className="min-w-0 flex-1">
                 <p dir="auto" className="truncate text-base font-semibold text-foreground">
@@ -197,12 +214,16 @@ export function BookingDetails({
                   {b.customer.phone}
                 </p>
               </div>
-              <a
-                href={`tel:${b.customer.phone}`}
-                className="flex h-11 items-center gap-2 rounded-xl border border-border bg-surface px-4 text-sm font-semibold text-foreground hover:border-primary/50"
-              >
-                <Phone className="h-4 w-4" /> {tx('Call')}
-              </a>
+              <div className="flex w-full gap-2 sm:w-auto">
+                <a href={`tel:${b.customer.phone}`} className={contact}>
+                  <Phone className="h-4 w-4" /> {tx('Call')}
+                </a>
+                {chat && (
+                  <a href={chat} target="_blank" rel="noopener noreferrer" className={contact}>
+                    <MessageCircle className="h-4 w-4" /> WhatsApp
+                  </a>
+                )}
+              </div>
             </div>
 
             <dl className="divide-y divide-hairline text-sm">
@@ -241,6 +262,14 @@ export function BookingDetails({
               }}
             />
 
+            <ChangeBox
+              key={b.id}
+              booking={b}
+              onChanged={(part) => {
+                setCurrent({ ...b, ...part });
+                onChanged();
+              }}
+            />
             <MoneyBox booking={b} onChanged={onChanged} />
 
             {b.extensions?.[0] && (
@@ -368,6 +397,7 @@ export function BookingDetails({
             {confirming === 'CANCELLED' && (
               <div className="rounded-2xl bg-danger/10 p-4">
                 <p className="text-sm text-foreground">{tx('Cancel this booking? The car becomes free again. This cannot be undone.')}</p>
+                {b.invoices?.some((i) => i.status === 'PAID' || i.status === 'PARTIAL') && <p className="mt-2 text-sm font-medium text-foreground">{tx('The client already paid. Open the booking again after this, to write the money you give back.')}</p>}
                 <div className="mt-3 grid grid-cols-2 gap-2">
                   <Button variant="outline" onClick={() => setConfirming(null)}>
                     {tx('No, go back')}

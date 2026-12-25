@@ -7,6 +7,7 @@ const TITLE: Record<string, Record<EmailLocale, string>> = {
   EXTENSION_REQUEST: { fr: 'Un client demande plus de jours', ar: 'زبون يطلب أياما إضافية', en: 'A client asks for more days' },
   EXTENSION_ACCEPTED: { fr: 'Vous pouvez garder la voiture plus longtemps', ar: 'يمكنك الاحتفاظ بالسيارة مدة أطول', en: 'You can keep the car longer' },
   EXTENSION_REFUSED: { fr: 'L’agence ne peut pas donner plus de jours', ar: 'لا يمكن للوكالة منحك أياما إضافية', en: 'The agency cannot give you more days' },
+  BOOKING_CHANGED: { fr: 'L’agence a modifié votre réservation', ar: 'غيرت الوكالة حجزك', en: 'The agency changed your booking' },
   CONTRACT_SIGNED: { fr: 'Un client a signé le contrat', ar: 'زبون وقع العقد', en: 'A client signed the contract' },
   SERVICE_DUE: { fr: 'Une voiture a besoin de son entretien', ar: 'سيارة تحتاج إلى الصيانة', en: 'A car needs its service' },
   REPAIR_ACCEPTED: { fr: 'Un client a accepté une réparation', ar: 'زبون قبل إصلاحا', en: 'A client accepted a repair price' },
@@ -39,7 +40,7 @@ export interface PushMessage {
 export function pageOf(m: PushMessage): string {
   if (m.type === 'WEB_REQUEST') return '/dashboard/requests';
   if (m.type.startsWith('EXTENSION_') && m.type !== 'EXTENSION_REQUEST') return '/portal/history';
-  if (m.type === 'CONSENT_REQUESTED') return '/portal';
+  if (m.type === 'CONSENT_REQUESTED' || m.type === 'BOOKING_CHANGED') return '/portal';
   if (m.type.startsWith('CONSENT_')) return '/dashboard/customers';
   if (m.type.startsWith('PLAN_')) return '/dashboard/billing';
   if (m.type === 'PAYMENT_TO_CHECK') return '/admin/payments';

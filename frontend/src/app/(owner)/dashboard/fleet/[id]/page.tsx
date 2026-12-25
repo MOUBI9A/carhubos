@@ -863,7 +863,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
         </div>
       </Can>
 
-      <NewBookingModal isOpen={booking} initial={forThisCar} onClose={() => setBooking(false)} onCreated={refetch} />
+      <NewBookingModal isOpen={booking} initial={forThisCar} onClose={() => setBooking(false)} onCreated={(id) => router.push(`/dashboard/bookings?booking=${id}`)} />
 
       {/* ═══════ Maintenance Modal ═══════ */}
       <Modal

@@ -6,7 +6,7 @@ import { PrismaService } from '../src/prisma/prisma.service';
 /** With a real database: the client pays at the desk, in parts, for the rental and an extra. */
 describe('Money at the desk (live DB)', () => {
   const prisma = new PrismaService();
-  const service = new PaymentsService(prisma, { calculateCarRoi: jest.fn() } as unknown as AnalyticsService, {} as never);
+  const service = new PaymentsService(prisma, { calculateCarRoi: jest.fn() } as unknown as AnalyticsService, { log: jest.fn() } as never);
   const agencies: string[] = [];
   const users: string[] = [];
 
@@ -65,6 +65,18 @@ describe('Money at the desk (live DB)', () => {
     expect(message).toMatchObject({ type: 'MONEY_TAKEN', body: '1350 MAD, Omar Test (Khadija)', relatedId: r.bookingId });
     for (const p of await service.findAllPending(r.agencyId)) await service.verify(p.id, r.boss.id, 'OWNER', r.agencyId);
     expect(numbers(await service.forBooking(r.agencyId, r.bookingId))).toEqual([1350, 1350, 0, 0]);
+  });
+
+  it('a cancelled booking: nothing is left to pay, and the money goes back', async () => {
+    const r = await rental();
+    await service.receive(r.agencyId, r.boss, r.bookingId, { amount: 500, method: 'CASH' });
+    await expect(service.giveBack(r.agencyId, r.boss.id, r.bookingId, { amount: 500, method: 'CASH' })).rejects.toThrow(/Change the price/);
+    await prisma.booking.update({ where: { id: r.bookingId }, data: { status: 'CANCELLED' } });
+    expect(numbers(await service.forBooking(r.agencyId, r.bookingId))).toEqual([500, 500, 0, 0]);
+    await expect(service.giveBack(r.agencyId, r.boss.id, r.bookingId, { amount: 501, method: 'CASH' })).rejects.toThrow(/500\.00/);
+    const end = await service.giveBack(r.agencyId, r.boss.id, r.bookingId, { amount: 500, method: 'TRANSFER' });
+    expect(numbers(end)).toEqual([0, 0, 0, 0]);
+    expect(end.payments.map((p) => [p.type, Number(p.amount)])).toEqual([['INCOME', 500], ['REFUND', 500]]);
   });
 
   it('another agency sees nothing and changes nothing', async () => {

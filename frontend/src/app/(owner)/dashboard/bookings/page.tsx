@@ -46,6 +46,8 @@ export default function BookingsPage() {
   const [open, setOpen] = useState<Booking | null>(null);
   const [creating, setCreating] = useState<{ carId?: string; startDate?: string } | null>(null);
 
+  const show = (id: string) => void api.get<Booking>(`/bookings/${id}`).then((r) => setOpen(r.data)).catch(() => {});
+
   // Remember the view on this device; phones start with the list. Links can open
   // the booking form (?new=1) or one booking (?booking=…).
   useEffect(() => {
@@ -58,7 +60,7 @@ export default function BookingsPage() {
     const params = new URLSearchParams(window.location.search);
     if (params.get('new')) setCreating({});
     const id = params.get('booking');
-    if (id) api.get<Booking>(`/bookings/${id}`).then((r) => setOpen(r.data)).catch(() => {});
+    if (id) show(id);
     if (params.get('new') || id) window.history.replaceState(null, '', window.location.pathname);
   }, []);
 
@@ -309,8 +311,9 @@ export default function BookingsPage() {
         isOpen={!!creating}
         initial={creating ?? undefined}
         onClose={() => setCreating(null)}
-        onCreated={() => {
+        onCreated={(id) => {
           refetch();
+          show(id);
         }}
       />
     </div>

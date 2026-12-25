@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { Contract } from '@prisma/client';
+import type { Contract, Prisma } from '@prisma/client';
 import { randomBytes } from 'crypto';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { toEmailLocale } from '../email/verification-email';
@@ -47,6 +47,26 @@ export class ContractsService {
       ? await this.prisma.contract.update({ where: { id: waiting.id }, data: { content, status: 'SENT', ...token } })
       : await this.prisma.contract.create({ data: { agencyId, bookingId, content, status: 'SENT', ...token } });
     return this.view(contract, data);
+  }
+
+  async isSigned(db: Pick<Prisma.TransactionClient, 'contract'>, bookingId: string) {
+    return !!(await db.contract.findFirst({ where: { bookingId, status: 'SIGNED' }, select: { id: true } }));
+  }
+
+  /**
+   * The dates, the car or the price changed. A contract that waits gets the new text. With
+   * `signAgain`, a signed one is kept as it was, and its link opens the new one.
+   */
+  async renew(agencyId: string, bookingId: string, signAgain: boolean) {
+    const content = JSON.stringify(await this.fresh(agencyId, bookingId));
+    await this.prisma.$transaction(async (tx) => {
+      await tx.contract.updateMany({ where: { agencyId, bookingId, status: { in: ['DRAFT', 'SENT'] } }, data: { content } });
+      if (!signAgain) return;
+      const signed = await tx.contract.findMany({ where: { agencyId, bookingId, status: 'SIGNED' }, orderBy: { signedAt: 'desc' }, select: { id: true, token: true, tokenEnds: true } });
+      await tx.contract.updateMany({ where: { id: { in: signed.map((c) => c.id) } }, data: { status: 'REPLACED', token: null, tokenEnds: null } });
+      const link = signed.find((c) => c.token);
+      if (link) await tx.contract.create({ data: { agencyId, bookingId, content, status: 'SENT', token: link.token, tokenEnds: link.tokenEnds } });
+    });
   }
 
   async standardRules(agencyId: string) {

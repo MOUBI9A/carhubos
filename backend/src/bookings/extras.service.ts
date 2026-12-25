@@ -5,7 +5,7 @@ import { ExtraKind } from '../prices/price-rules';
 import { PrismaService } from '../prisma/prisma.service';
 
 /** A fine or a repaired damage gives money back; it is not a service, so no VAT is counted in it. */
-const NO_VAT: ExtraKind[] = ['FINE', 'DAMAGE'];
+export const NO_VAT: ExtraKind[] = ['FINE', 'DAMAGE'];
 
 export interface BillLine {
   agencyId: string;

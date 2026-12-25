@@ -20,6 +20,19 @@ const nextConfig: NextConfig = {
   // Accept the loopback IP used by isolated Playwright tests. Dev-only origin.
   allowedDevOrigins: ["127.0.0.1"],
   poweredByHeader: false,
+  async redirects() {
+    // carhub.codes typed by a new visitor. The network can answer this one without waking a server up;
+    // src/proxy.ts says the same for every other case (somebody logged in, the app on the phone, an agency address).
+    return [
+      {
+        source: "/",
+        destination: "/landing",
+        permanent: false,
+        has: [{ type: "host", value: "(www\\.)?carhub\\.codes" }],
+        missing: [{ type: "cookie", key: "infinity_token" }, { type: "query", key: "app" }],
+      },
+    ];
+  },
   async headers() {
     return [
       {

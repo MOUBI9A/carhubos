@@ -5,6 +5,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { VaultStorageService } from '../vault/vault-storage.service';
@@ -172,7 +173,7 @@ export class PortalService {
 
   /** The renter's bookings, newest first, with car + status + dates + price. */
   async bookings(userId: string) {
-    return this.prisma.booking.findMany({
+    const bookings = await this.prisma.booking.findMany({
       where: { renterId: userId },
       orderBy: { createdAt: 'desc' },
       select: {
@@ -189,6 +190,9 @@ export class PortalService {
           take: 1,
           select: { id: true, status: true, newEndDate: true, extraPrice: true },
         },
+        invoices: { where: { status: { not: 'CANCELLED' } }, select: { amount: true, payments: { where: { status: { in: ['VERIFIED', 'PENDING'] } }, select: { amount: true, type: true } } } },
+        // To sign before the rental, and to read again after.
+        contracts: { where: { status: { in: ['SENT', 'SIGNED'] }, tokenEnds: { gt: new Date() } }, orderBy: { createdAt: 'desc' }, take: 1, select: { status: true, token: true } },
         car: {
           select: {
             pricePerDay: true,
@@ -202,6 +206,11 @@ export class PortalService {
           },
         },
       },
+    });
+    return bookings.map(({ invoices, contracts, ...b }) => {
+      const paid = (list: { amount: Prisma.Decimal; type: string }[]) => list.reduce((n, p) => (p.type === 'REFUND' ? n.minus(p.amount) : n.plus(p.amount)), new Prisma.Decimal(0));
+      const left = invoices.reduce((n, i) => n.plus(Prisma.Decimal.max(0, i.amount.minus(paid(i.payments)))), new Prisma.Decimal(0));
+      return { ...b, left: b.status === 'CANCELLED' ? new Prisma.Decimal(0) : left, contract: b.status === 'CANCELLED' ? null : (contracts[0] ?? null) };
     });
   }
 

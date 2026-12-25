@@ -32,6 +32,17 @@ test.describe('New booking', () => {
     await dialog.getByRole('button', { name: 'Save the booking' }).click();
     await expect(dialog).toBeHidden();
     await expect(page.getByText('Booking saved')).toBeVisible();
+
+    // The booking is on the screen, confirmed, with the next step. The client calls: one day more.
+    const booking = page.getByRole('dialog', { name: 'Booking', exact: true });
+    await expect(booking.getByText('Confirmed')).toBeVisible();
+    await expect(booking.getByRole('button', { name: 'Give the car to the client' })).toBeVisible();
+    await booking.getByRole('button', { name: 'Change the days, the car or the price' }).click();
+    await booking.getByLabel('The car comes back on').fill(dateFromToday(35));
+    await expect(booking.getByText(/^5 days, before: /)).toBeVisible();
+    await booking.getByRole('button', { name: 'Save the change' }).click();
+    await expect(booking.getByText('Tell the client on WhatsApp')).toBeVisible();
+    await expect(booking.getByText('(5 days)')).toBeVisible();
   });
 
   test('a name that nobody has gives no result', async ({ page }) => {

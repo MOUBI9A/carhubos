@@ -59,6 +59,12 @@ export class PaymentsController {
     return this.paymentsService.receive(user.agencyId, user, bookingId, dto);
   }
 
+  @Post('booking/:bookingId/back')
+  @RequireCapabilities('payment.verify')
+  giveBack(@CurrentUser() user: any, @Param('bookingId') bookingId: string, @Body() dto: ReceiveMoneyDto) {
+    return this.paymentsService.giveBack(user.agencyId, user.id, bookingId, dto);
+  }
+
   @Post()
   @RequireCapabilities('payment.record')
   create(@CurrentUser() user: any, @Body() dto: CreatePaymentDto) {

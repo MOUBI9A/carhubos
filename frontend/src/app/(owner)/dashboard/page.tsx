@@ -346,7 +346,10 @@ export default function HomePage() {
         isOpen={!!booking}
         initial={booking ?? undefined}
         onClose={() => setBooking(null)}
-        onCreated={() => queryClient.invalidateQueries({ queryKey: commandCentreKeys.all })}
+        onCreated={(id) => {
+          void queryClient.invalidateQueries({ queryKey: commandCentreKeys.all });
+          router.push(`/dashboard/bookings?booking=${id}`);
+        }}
       />
 
       <Modal isOpen={!!paper} onClose={() => setPaper(null)} title={tx('Paper to renew')} description={paper ? `${paper.car}, ${paper.plate}` : undefined} size="sm">

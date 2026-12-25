@@ -90,6 +90,17 @@ export const HELP: HelpItem[] = [
       ['The client asks from their account, with {{Keep the car longer}}.', 'Le client le demande depuis son compte, avec {{Keep the car longer}}.', 'يطلب الزبون ذلك من حسابه عبر {{Keep the car longer}}.'],
       ['You get an alert. Open the booking: CarHub shows the new price and if the car is free.', 'Vous recevez une alerte. Ouvrez la réservation : CarHub montre le nouveau prix et si la voiture est libre.', 'يصلك تنبيه. افتح الحجز: يعرض CarHub الثمن الجديد وهل السيارة متاحة.'],
       ['Press {{Yes, give more days}} or {{No}}.', 'Appuyez sur {{Yes, give more days}} ou {{No}}.', 'اضغط على {{Yes, give more days}} أو {{No}}.'],
+      ['The client calls you instead? Open the booking and press {{Change the last day or the price}}.', 'Le client vous appelle ? Ouvrez la réservation et appuyez sur {{Change the last day or the price}}.', 'اتصل بك الزبون؟ افتح الحجز واضغط على {{Change the last day or the price}}.'],
+    ],
+  },
+  {
+    id: 'change-booking', topic: 'Bookings', href: '/dashboard/bookings', needs: 'booking.manage',
+    q: ['The client wants other days, another car or another price', 'Le client veut d’autres jours, une autre voiture ou un autre prix', 'يريد الزبون أياما أخرى أو سيارة أخرى أو سعرا آخر'],
+    steps: [
+      ['Open the booking and press {{Change the days, the car or the price}}.', 'Ouvrez la réservation et appuyez sur {{Change the days, the car or the price}}.', 'افتح الحجز واضغط على {{Change the days, the car or the price}}.'],
+      ['Choose what changes. CarHub shows the new price before you save, and only the cars that are free.', 'Choisissez ce qui change. CarHub montre le nouveau prix avant d’enregistrer, et seulement les voitures libres.', 'اختر ما يتغير. يعرض CarHub السعر الجديد قبل الحفظ، والسيارات المتاحة فقط.'],
+      ['Press {{Save the change}}, then {{Tell the client on WhatsApp}}.', 'Appuyez sur {{Save the change}}, puis sur {{Tell the client on WhatsApp}}.', 'اضغط على {{Save the change}}، ثم {{Tell the client on WhatsApp}}.'],
+      ['If the client paid more than the new price, CarHub tells you how much to give back. A signed contract must be signed again.', 'Si le client a payé plus que le nouveau prix, CarHub vous dit combien rendre. Un contrat déjà signé doit être signé de nouveau.', 'إذا دفع الزبون أكثر من السعر الجديد، يخبرك CarHub كم تعيد. العقد الموقع يجب توقيعه من جديد.'],
     ],
   },
   {

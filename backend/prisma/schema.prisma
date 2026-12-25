@@ -771,7 +771,7 @@ model AutomationRule {
 model Contract {
   id            String    @id @default(uuid())
   content       String
-  status        String    @default("DRAFT") // DRAFT, SENT, SIGNED, EXPIRED
+  status        String    @default("DRAFT") // DRAFT, SENT, SIGNED, REPLACED (the booking changed after it), EXPIRED
   signedAt      DateTime?
   signatureData String? // PNG as a data URL
   signerName    String?

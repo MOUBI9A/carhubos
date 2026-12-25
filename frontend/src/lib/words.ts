@@ -76,6 +76,8 @@ export const RULE_THEN: Record<string, string> = {
 export const EVENT: Record<string, string> = {
   CREATE_BOOKING: 'New booking',
   UPDATE_BOOKING_STATUS: 'Booking changed',
+  CHANGE_BOOKING: 'Days, car or price changed',
+  MONEY_BACK: 'Money given back',
   LATE_FEE_CHARGE: 'Late fee added',
   EXTEND_BOOKING: 'More days given',
   REFUSE_EXTENSION: 'More days refused',

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from 'react';
-import { Check, Plus } from 'lucide-react';
+import { Check, Plus, Undo2 } from 'lucide-react';
 import { Can } from '@/components/Can';
 import { Button } from '@/components/ui/Button';
 import { useTx } from '@/i18n/tx';
@@ -21,7 +21,7 @@ interface Money {
   left: number;
   payments: { id: string; ids: string[]; amount: number; type: 'INCOME' | 'REFUND'; method: string; status: 'VERIFIED' | 'PENDING'; date: string }[];
 }
-const METHODS: [string, string][] = [['CASH', 'Cash'], ['CARD', 'Card'], ['TRANSFER', 'Bank transfer'], ['CHEQUE', 'Cheque']];
+export const METHODS: [string, string][] = [['CASH', 'Cash'], ['CARD', 'Card'], ['TRANSFER', 'Bank transfer'], ['CHEQUE', 'Cheque']];
 const WORD = Object.fromEntries(METHODS);
 const cents = { maximumFractionDigits: 2 };
 
@@ -42,8 +42,11 @@ export function MoneyBox({ booking, onChanged }: { booking: Booking; onChanged: 
   // An extra cost or more days change what is left.
   useEffect(load, [load, booking.totalPrice]);
 
+  const cancelled = booking.status === 'CANCELLED';
+  /** What can be written now: what the client still pays, or what goes back after a cancelled booking. */
+  const most = money ? (cancelled ? money.paid : money.left) : 0;
   const start = () => {
-    setAmount(money ? String(money.left) : '');
+    setAmount(String(most));
     setMethod('CASH');
     setOpen(true);
   };
@@ -51,16 +54,17 @@ export function MoneyBox({ booking, onChanged }: { booking: Booking; onChanged: 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     const value = Math.round(Number(amount.replace(',', '.')) * 100) / 100;
-    if (!money || !(value > 0) || value > money.left) {
-      showToast('danger', 'Check the amount', value > 0 ? 'It is more than what is left to pay.' : 'Write an amount in dirhams, for example 500.');
+    if (!money || !(value > 0) || value > most) {
+      showToast('danger', 'Check the amount', value > 0 ? (cancelled ? 'It is more than what the client paid.' : 'It is more than what is left to pay.') : 'Write an amount in dirhams, for example 500.');
       return;
     }
     setBusy(true);
     try {
-      const { data } = await api.post<Money>(`/payments/booking/${booking.id}`, { amount: value, method });
+      const { data } = await api.post<Money>(`/payments/booking/${booking.id}${cancelled ? '/back' : ''}`, { amount: value, method });
       setMoney(data);
       setOpen(false);
-      showToast('success', 'Payment saved', data.left > 0 ? fill(tx('{n} MAD left to pay'), { n: count(data.left, cents) }) : tx('Everything is paid'));
+      if (cancelled) showToast('success', 'Money given back', `${count(value, cents)} MAD`);
+      else showToast('success', 'Payment saved', data.left > 0 ? fill(tx('{n} MAD left to pay'), { n: count(data.left, cents) }) : tx('Everything is paid'));
       onChanged();
     } catch {
       showToast('danger', 'Not saved', 'Check your connection and try again.');
@@ -85,8 +89,8 @@ export function MoneyBox({ booking, onChanged }: { booking: Booking; onChanged: 
     }
   };
 
-  if (!money || (money.total <= 0 && !money.payments.length)) return null;
-  const done = money.left <= 0;
+  if (!money || (!money.payments.length && (cancelled || money.total <= 0))) return null;
+  const done = !cancelled && money.left <= 0;
   const share = money.total > 0 ? Math.min(100, ((money.paid + money.waiting) / money.total) * 100) : 100;
 
   return (
@@ -95,11 +99,13 @@ export function MoneyBox({ booking, onChanged }: { booking: Booking; onChanged: 
         <h3 className="text-sm font-semibold text-foreground">{tx('Payment')}</h3>
         {done ? (
           <p className="flex items-center gap-1.5 text-sm font-semibold text-success"><Check className="h-4 w-4" />{tx('Everything is paid')}</p>
+        ) : cancelled ? (
+          <p className={cn('text-end text-sm', money.paid > 0 ? 'font-medium text-warning' : 'text-text-muted')}>{money.paid > 0 ? fill(tx('You still have {n} MAD of this client'), { n: count(money.paid, cents) }) : tx('All the money is given back')}</p>
         ) : (
           <p className="text-sm text-text-muted">{tx('Left to pay')} <strong className="ms-1 text-base font-semibold tabular text-foreground">{count(money.left, cents)} MAD</strong></p>
         )}
       </div>
-      {!done && money.payments.length > 0 && (
+      {!done && !cancelled && money.payments.length > 0 && (
         <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-surface-raised" aria-hidden><div className="h-full rounded-full bg-success" style={{ width: `${share}%` }} /></div>
       )}
       {money.payments.length > 0 && (
@@ -119,10 +125,10 @@ export function MoneyBox({ booking, onChanged }: { booking: Booking; onChanged: 
         </ul>
       )}
 
-      {!done && booking.status !== 'CANCELLED' && (
-        <Can right="payment.record">
+      {(cancelled ? money.paid > 0 : !done) && (
+        <Can right={cancelled ? 'payment.verify' : 'payment.record'}>
           {!open ? (
-            <Button variant="outline" className="mt-3 w-full" onClick={start}><Plus className="h-4 w-4" />{tx('The client pays')}</Button>
+            <Button variant="outline" className="mt-3 w-full" onClick={start}>{cancelled ? <Undo2 className="h-4 w-4" /> : <Plus className="h-4 w-4" />}{tx(cancelled ? 'Give the money back' : 'The client pays')}</Button>
           ) : (
             <form onSubmit={save} className="mt-4 space-y-3 border-t border-hairline pt-4">
               <label className="block text-sm text-text-muted">
@@ -138,7 +144,7 @@ export function MoneyBox({ booking, onChanged }: { booking: Booking; onChanged: 
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <Button type="button" variant="outline" onClick={() => setOpen(false)}>{tx('Back')}</Button>
-                <Button type="submit" isLoading={busy}>{tx('Save the payment')}</Button>
+                <Button type="submit" isLoading={busy}>{tx(cancelled ? 'I gave it back' : 'Save the payment')}</Button>
               </div>
             </form>
           )}

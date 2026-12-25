@@ -41,14 +41,18 @@ export class BookingsService {
     return (await this.prices?.rules(agencyId)) ?? NO_RULES;
   }
 
-  /** A special price is money the agency gives away, so not everybody may write one. */
-  async assertMayChangePrice(user: { id: string; agencyId: string; role?: string }) {
-    if (user.role === 'ROOT_ADMIN') return;
+  async may(user: { id: string; agencyId: string; role?: string }, capability: string) {
+    if (user.role === 'ROOT_ADMIN') return true;
     const member = await this.prisma.agencyMembership.findUnique({
       where: { userId_agencyId: { userId: user.id, agencyId: user.agencyId } },
       select: { capabilities: true },
     });
-    if (!member?.capabilities.includes('payment.verify')) {
+    return !!member?.capabilities.includes(capability);
+  }
+
+  /** A special price is money the agency gives away, so not everybody may write one. */
+  async assertMayChangePrice(user: { id: string; agencyId: string; role?: string }) {
+    if (!(await this.may(user, 'payment.verify'))) {
       throw new ForbiddenException('Only the owner or a manager can change the price.');
     }
   }
@@ -59,6 +63,8 @@ export class BookingsService {
     actorId: string,
     /** Lines with a fixed amount: what a visitor saw on the website. */
     agreedExtras?: { kind: ExtraKind; amount: number }[],
+    /** The team writes it at the desk: nobody has to accept it again. */
+    confirmed = false,
   ) {
     // SaaS gates: block suspended tenants, then enforce the plan's monthly
     // booking quota (no-op on unlimited/BETA plans).
@@ -242,7 +248,7 @@ export class BookingsService {
           agencyId,
           carId,
           customerId,
-          status: 'REQUESTED',
+          status: confirmed ? 'APPROVED' : 'REQUESTED',
         },
       });
 

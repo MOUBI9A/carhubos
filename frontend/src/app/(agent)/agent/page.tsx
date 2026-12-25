@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { ArrowDownLeft, ArrowUpRight, BellRing, Check, Clock, Plus, RefreshCw, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -38,6 +39,7 @@ const ORDER = { URGENT: 0, HIGH: 1, MEDIUM: 2, LOW: 3 } as const;
 
 /** The first screen of everyone who works at the counter: what to do now, most urgent first. */
 export default function AgentToday() {
+  const router = useRouter();
   const { user, viewer, can } = useAuth();
   const { showToast } = useToast();
   const tx = useTx();
@@ -193,10 +195,7 @@ export default function AgentToday() {
         <NewBookingModal
           isOpen
           onClose={() => setBooking(false)}
-          onCreated={() => {
-            setBooking(false);
-            void load();
-          }}
+          onCreated={(id) => router.push(`/dashboard/bookings?booking=${id}`)}
         />
       )}
     </div>

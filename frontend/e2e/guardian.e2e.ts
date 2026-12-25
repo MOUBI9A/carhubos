@@ -49,8 +49,8 @@ test("The check of a car: it starts, and it asks for the photos first", async ({
     "Create isolated test booking failed: " + (await booking.text()),
   ).toBeTruthy();
   const created = await booking.json();
-  const accepted = await request.patch(API_URL + "/bookings/" + created.id + "/status", { data: { status: "APPROVED" } });
-  expect(accepted.ok(), await accepted.text()).toBeTruthy();
+  // The team made it at the desk: nobody has to accept it again.
+  expect(created.status).toBe("APPROVED");
 
   await page.goto("/dashboard/guardian");
   await expect(page.getByRole("heading", { name: "Photos and videos of the car" })).toBeVisible();

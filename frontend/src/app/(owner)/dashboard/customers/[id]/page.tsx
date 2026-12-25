@@ -465,7 +465,7 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
         </div>
       </Can>
 
-      <NewBookingModal isOpen={booking} initial={forThisClient} onClose={() => setBooking(false)} onCreated={() => refetch()} />
+      <NewBookingModal isOpen={booking} initial={forThisClient} onClose={() => setBooking(false)} onCreated={(id) => router.push(`/dashboard/bookings?booking=${id}`)} />
 
       {/* ═══════ Edit Modal ═══════ */}
       <Modal

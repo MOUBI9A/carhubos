@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { AgencyImage, CarPhoto } from '@/components/ui/AgencyImage';
-import { History, Calendar, AlertTriangle, ReceiptText, RefreshCw, Plus } from 'lucide-react';
+import { Calendar, AlertTriangle, ReceiptText, RefreshCw, Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import api from '@/lib/api';
 import { useTranslations } from 'next-intl';
@@ -15,6 +15,7 @@ import { useTx } from '@/i18n/tx';
 import { useFormat } from '@/lib/useFormat';
 import { Asked } from './Asked';
 import { MoreDays } from './MoreDays';
+import { ContractLink, LeftToPay } from '../MoneyAndPaper';
 import { BOOKING_STATUS_STYLES, BOOKING_STATUS_KEYS, type PortalBooking } from '../types';
 
 function useRenterBookings(loadFailedMessage: string) {
@@ -47,7 +48,6 @@ export default function RentalHistory() {
   const t = useTranslations('renterHistory');
   const { date, money } = useFormat();
   const { bookings, isLoading, error, refetch } = useRenterBookings(t('loadFailed'));
-  const completedCount = bookings.filter((b) => b.status === 'COMPLETED').length;
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20">
@@ -128,7 +128,7 @@ export default function RentalHistory() {
                       <span className="text-text-faint text-sm font-normal">{item.car.year}</span>
                     </h4>
                     <p dir="auto" className="mt-0.5 truncate text-sm text-text-muted">{item.car.agency?.name}</p>
-                    <p className="font-mono tabular text-xs text-text-faint mt-0.5">
+                    <p dir="ltr" className="mt-0.5 text-sm text-text-muted rtl:text-end">
                       {item.car.licensePlate}
                     </p>
                     <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 mt-1.5">
@@ -151,12 +151,18 @@ export default function RentalHistory() {
                 </div>
 
                 <div className="flex items-center justify-between md:justify-end gap-6 border-t md:border-t-0 border-hairline pt-4 md:pt-0 shrink-0">
-                  <div className="text-start md:text-end">
-                    <p className="eyebrow text-text-faint">{t('totalPrice')}</p>
-                    <p className="text-lg font-semibold font-mono tabular text-foreground mt-0.5">{money(item.totalPrice)}</p>
+                  <div className="flex w-full flex-wrap items-center justify-between gap-x-6 gap-y-1 md:block md:w-auto md:text-end">
+                    <div>
+                    <p className="text-sm text-text-muted">{t('totalPrice')}</p>
+                    <p className="mt-0.5 text-lg font-semibold tabular text-foreground">{money(item.totalPrice)}</p>
+                    <p className="text-sm"><LeftToPay booking={item} /></p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-4 md:mt-1.5 md:justify-end">
+                    <ContractLink booking={item} />
                     {item.bills?.[0] && (
-                      <a href={`${api.defaults.baseURL}/public/bills/${item.bills[0].token}`} target="_blank" rel="noopener noreferrer" className="mt-1.5 inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-primary"><ReceiptText className="h-4 w-4" />{tx('Invoice')}</a>
+                      <a href={`${api.defaults.baseURL}/public/bills/${item.bills[0].token}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-primary hover:underline"><ReceiptText className="h-4 w-4" />{tx('Invoice')}</a>
                     )}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -165,22 +171,6 @@ export default function RentalHistory() {
             );
           })}
         </div>
-      )}
-
-      {!isLoading && !error && bookings.length > 0 && (
-        <Card variant="outline" className="border-success/20 bg-success/10">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-success/10 flex items-center justify-center shrink-0">
-              <History className="w-6 h-6 text-success" />
-            </div>
-            <div>
-              <h4 className="text-sm font-semibold text-foreground">{t('summary')}</h4>
-              <p className="text-xs text-text-muted mt-1 leading-relaxed">
-                <span className="text-foreground font-semibold">{bookings.length}</span> {bookings.length === 1 ? t('rentalSingular') : t('rentalPlural')} · <span className="text-success font-semibold">{completedCount}</span> {t('completed')}.
-              </p>
-            </div>
-          </div>
-        </Card>
       )}
     </div>
   );

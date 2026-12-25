@@ -138,6 +138,7 @@ export class PaymentsService {
       where: { id: bookingId, agencyId },
       select: {
         carId: true,
+        status: true,
         invoices: {
           orderBy: { createdAt: 'asc' },
           select: {
@@ -155,10 +156,11 @@ export class PaymentsService {
     const bills = booking.invoices.map((i) => {
       const paid = sum(i.payments.filter((p) => p.status === 'VERIFIED'));
       const waiting = sum(i.payments.filter((p) => p.status === 'PENDING'));
-      const total = i.status === 'CANCELLED' ? zero : i.amount;
+      // Nobody pays for a rental that does not happen: only what is not given back yet is still there.
+      const total = i.status === 'CANCELLED' ? zero : booking.status === 'CANCELLED' ? paid.plus(waiting) : i.amount;
       return { id: i.id, amount: i.amount, total, paid, waiting, left: Prisma.Decimal.max(zero, total.minus(paid).minus(waiting)), payments: i.payments };
     });
-    return { carId: booking.carId, bills };
+    return { carId: booking.carId, status: booking.status, bills };
   }
 
   /** What the client of a booking paid, what still waits for a check, and what is left. */
@@ -209,6 +211,30 @@ export class PaymentsService {
     });
     if (checked) await this.analytics.calculateCarRoi(agencyId, carId);
     else await this.tellTheBoss(agencyId, user.id, bookingId, dto.amount);
+    return this.forBooking(agencyId, bookingId);
+  }
+
+  /** The booking is cancelled and the client had paid: the owner or a manager writes what goes back. */
+  async giveBack(agencyId: string, actorId: string, bookingId: string, dto: ReceiveMoneyDto) {
+    const carId = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "Invoice" WHERE "bookingId" = ${bookingId} AND "agencyId" = ${agencyId} ORDER BY "id" FOR UPDATE`;
+      const { carId, status, bills } = await this.billsOf(tx, agencyId, bookingId);
+      if (status !== 'CANCELLED') throw new ConflictException('Change the price of the booking. The difference goes back to the client.');
+      let rest = new Prisma.Decimal(dto.amount).toDecimalPlaces(2);
+      const here = bills.reduce((n, b) => n.plus(b.paid), new Prisma.Decimal(0));
+      if (rest.gt(here)) throw new BadRequestException(`The client paid ${here.toFixed(2)} MAD, not more.`);
+      const date = new Date();
+      for (const bill of [...bills].reverse()) {
+        const part = Prisma.Decimal.min(rest, bill.paid);
+        if (part.lte(0)) continue;
+        await tx.payment.create({ data: { invoiceId: bill.id, amount: part, type: 'REFUND', method: dto.method, reference: dto.reference, status: 'VERIFIED', verifiedById: actorId, date } });
+        if (bill.paid.eq(part) && bill.waiting.isZero()) await tx.invoice.update({ where: { id: bill.id }, data: { status: 'CANCELLED' } });
+        rest = rest.minus(part);
+      }
+      return carId;
+    });
+    await this.auditLogs.log(agencyId, actorId, 'MONEY_BACK', 'BOOKING', bookingId, null, { amount: dto.amount, method: dto.method });
+    await this.analytics.calculateCarRoi(agencyId, carId);
     return this.forBooking(agencyId, bookingId);
   }
 

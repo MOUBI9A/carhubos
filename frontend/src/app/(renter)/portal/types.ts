@@ -101,6 +101,10 @@ export interface PortalBooking {
   startDate: string;
   endDate: string;
   totalPrice: number;
+  /** What the client still has to pay. */
+  left?: number;
+  /** The private page of the contract: to sign it, or to read it again. */
+  contract?: { status: 'SENT' | 'SIGNED'; token: string } | null;
   createdAt: string;
   car: PortalBookingCar;
   bills?: { number: string; token: string }[];
