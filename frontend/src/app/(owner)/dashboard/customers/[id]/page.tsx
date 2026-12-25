@@ -474,32 +474,32 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
         <form onSubmit={handleEdit} className="space-y-6">
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">{t('firstName')} *</p>
-              <input
+              <label htmlFor="id-page-f1" className="eyebrow block px-1">{t('firstName')} *</label>
+              <input id="id-page-f1"
                 value={editForm.firstName}
                 onChange={(e) => setEditForm((f) => ({ ...f, firstName: e.target.value }))}
                 className={inputCls}
               />
             </div>
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">{t('lastName')} *</p>
-              <input
+              <label htmlFor="id-page-f2" className="eyebrow block px-1">{t('lastName')} *</label>
+              <input id="id-page-f2"
                 value={editForm.lastName}
                 onChange={(e) => setEditForm((f) => ({ ...f, lastName: e.target.value }))}
                 className={inputCls}
               />
             </div>
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">{t('phone')} *</p>
-              <input
+              <label htmlFor="id-page-f3" className="eyebrow block px-1">{t('phone')} *</label>
+              <input id="id-page-f3"
                 value={editForm.phone}
                 onChange={(e) => setEditForm((f) => ({ ...f, phone: e.target.value }))}
                 className={inputCls}
               />
             </div>
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">{t('email')}</p>
-              <input
+              <label htmlFor="id-page-f4" className="eyebrow block px-1">{t('email')}</label>
+              <input id="id-page-f4"
                 value={editForm.email}
                 onChange={(e) => setEditForm((f) => ({ ...f, email: e.target.value }))}
                 type="email"

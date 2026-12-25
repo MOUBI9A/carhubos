@@ -77,7 +77,7 @@ export default function AuditLogs() {
       setTotal(res.data.total);
       setPage(res.data.page);
     } catch (err: any) {
-      setError(err?.response?.data?.message || 'Could not load the audit trail.');
+      setError('This page did not open. Try again in a moment.');
     } finally {
       if (append) setIsLoadingMore(false); else setIsLoading(false);
     }
@@ -105,7 +105,7 @@ export default function AuditLogs() {
       {error ? (
         <Card className="flex items-center gap-3 border-danger/30 bg-danger/5">
           <AlertTriangle className="w-5 h-5 text-danger shrink-0" />
-          <p className="text-sm text-danger">{error}</p>
+          <p className="text-sm text-danger">{tx(error)}</p>
         </Card>
       ) : isLoading ? (
         <Card padding="none" className="overflow-hidden">

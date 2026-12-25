@@ -1,5 +1,6 @@
 "use client";
 
+import { BLOCK_REASON, word } from '@/lib/words';
 import { hasIdNumber } from '@/lib/id-number';
 import { useTranslations } from 'next-intl';
 import React, { useState, useEffect, useCallback } from 'react';
@@ -302,10 +303,10 @@ export default function NetworkBlacklist() {
             </p>
           </div>
           <div className="space-y-2">
-            <p className="eyebrow px-1">{tx("Client number")}</p>
+            <label htmlFor="blacklist-page-f1" className="eyebrow block px-1">{tx("Client number")}</label>
             <div className="relative">
               <User className="absolute start-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-faint" />
-              <input
+              <input id="blacklist-page-f1"
                 name="customerId"
                 required
                 className={cn(inputCls, 'ps-11')}
@@ -315,10 +316,10 @@ export default function NetworkBlacklist() {
             <p className="px-1 text-xs text-text-faint">{tx("You find it on the page of the client.")}</p>
           </div>
           <div className="space-y-2">
-            <p className="eyebrow px-1">{tx("Reason")}</p>
-            <select name="reason" className={cn(inputCls, 'appearance-none')}>
+            <label htmlFor="blacklist-page-f2" className="eyebrow block px-1">{tx("Reason")}</label>
+            <select id="blacklist-page-f2" name="reason" className={cn(inputCls, 'appearance-none')}>
               {BLACKLIST_REASONS.map(r => (
-                <option key={r} value={r}>{r.replace(/_/g, ' ')}</option>
+                <option key={r} value={r}>{tx(word(BLOCK_REASON, r))}</option>
               ))}
             </select>
           </div>

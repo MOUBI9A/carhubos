@@ -90,7 +90,7 @@ export default function GuardianVault() {
       setDocuments(docsRes.data);
       setVehicles(carsRes.data);
     } catch (err: any) {
-      setError(err?.response?.data?.message || 'Could not load compliance documents.');
+      setError('This page did not open. Try again in a moment.');
     } finally {
       setIsLoading(false);
     }
@@ -215,7 +215,7 @@ export default function GuardianVault() {
           </div>
         ) : error ? (
           <div className="p-10 text-center">
-            <p className="text-sm text-danger">{error}</p>
+            <p className="text-sm text-danger">{tx(error)}</p>
             <Button variant="outline" size="sm" className="mt-4" onClick={load}>{t('retry')}</Button>
           </div>
         ) : filteredDocs.length === 0 ? (
@@ -309,8 +309,8 @@ export default function GuardianVault() {
         <form onSubmit={handleUpload} className="space-y-6">
            {!renewing && <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                 <p className="eyebrow px-1">{t('selectVehicleLabel')}</p>
-                 <select name="carId" required defaultValue="" className="w-full bg-surface border border-hairline rounded-xl px-4 py-3 text-sm text-foreground outline-none focus:border-primary transition-colors">
+                 <label htmlFor="vault-page-f1" className="eyebrow block px-1">{t('selectVehicleLabel')}</label>
+                 <select id="vault-page-f1" name="carId" required defaultValue="" className="w-full bg-surface border border-hairline rounded-xl px-4 py-3 text-sm text-foreground outline-none focus:border-primary transition-colors">
                     <option value="" disabled>{t('selectVehicleEllipsis')}</option>
                     {vehicles.map((v) => (
                       <option key={v.id} value={v.id}>{v.brand} {v.model} ({v.licensePlate})</option>
@@ -318,8 +318,8 @@ export default function GuardianVault() {
                  </select>
               </div>
               <div className="space-y-1.5">
-                 <p className="eyebrow px-1">{t('selectTypeLabel')}</p>
-                 <select name="type" required defaultValue="" className="w-full bg-surface border border-hairline rounded-xl px-4 py-3 text-sm text-foreground outline-none focus:border-primary transition-colors">
+                 <label htmlFor="vault-page-f2" className="eyebrow block px-1">{t('selectTypeLabel')}</label>
+                 <select id="vault-page-f2" name="type" required defaultValue="" className="w-full bg-surface border border-hairline rounded-xl px-4 py-3 text-sm text-foreground outline-none focus:border-primary transition-colors">
                     <option value="" disabled>{t('selectTypeEllipsis')}</option>
                     {DOC_TYPES.map((dt) => (
                       <option key={dt.value} value={dt.value}>{tx(dt.label)}</option>
@@ -328,8 +328,8 @@ export default function GuardianVault() {
               </div>
            </div>}
            <div className="space-y-1.5">
-              <p className="eyebrow px-1">{t('expiryDateLabel')}</p>
-              <input name="expiryDate" type="date" required className="w-full bg-surface border border-hairline rounded-xl px-4 py-3 text-sm text-foreground outline-none focus:border-primary transition-colors" />
+              <label htmlFor="vault-page-f3" className="eyebrow block px-1">{t('expiryDateLabel')}</label>
+              <input id="vault-page-f3" name="expiryDate" type="date" required className="w-full bg-surface border border-hairline rounded-xl px-4 py-3 text-sm text-foreground outline-none focus:border-primary transition-colors" />
            </div>
            <VaultFileAttachment value={attached} onChange={setAttached} disabled={isSubmitting} helperText={tx('Photo or PDF of the paper')} />
            <Button type="submit" className="w-full" isLoading={isSubmitting}>{t('saveRecord')}</Button>

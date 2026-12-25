@@ -1,5 +1,6 @@
 'use client';
 
+import { CAR_STATUS_LABEL, type CarStatus } from '../fleet/types';
 import { useTranslations } from 'next-intl';
 import React, { useState, useCallback, useRef, useEffect } from 'react';
 import {
@@ -242,7 +243,7 @@ export default function SearchPage() {
                       <div className="flex items-center gap-2 flex-wrap">
                         <h3 dir="auto" className="text-sm font-medium text-foreground truncate">{car.brand} {car.model}</h3>
                         <Badge variant="outline" className={CAR_STATUS_COLOR[car.status] || 'text-text-muted bg-surface border-hairline'}>
-                          {car.status.replace(/_/g, ' ').toLowerCase()}
+                          {tx(CAR_STATUS_LABEL[car.status as CarStatus] ?? car.status)}
                         </Badge>
                       </div>
                       <p className="text-xs text-text-muted mt-0.5">

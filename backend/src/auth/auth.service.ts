@@ -9,6 +9,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { VaultStorageService } from '../vault/vault-storage.service';
 import { UsersService } from '../users/users.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
@@ -40,6 +41,7 @@ export class AuthService {
     private prisma: PrismaService,
     @Optional() private emailService?: EmailService,
     @Optional() private auditLogs?: AuditLogsService,
+    @Optional() private files?: VaultStorageService,
   ) {}
 
   /**
@@ -607,7 +609,7 @@ export class AuthService {
       const activeBookingsCount = await this.prisma.booking.count({
         where: {
           agencyId: user.agencyId,
-          status: { in: ['ACTIVE', 'CONFIRMED'] },
+          status: { in: ['APPROVED', 'ACTIVE', 'OVERDUE'] },
         },
       });
 
@@ -623,7 +625,7 @@ export class AuthService {
       const activeRentalCount = await this.prisma.booking.count({
         where: {
           renterId: user.id,
-          status: 'ACTIVE',
+          status: { in: ['ACTIVE', 'OVERDUE'] },
         },
       });
 
@@ -633,6 +635,12 @@ export class AuthService {
         );
       }
     }
+
+    // The photos of the papers are files: the rows below do not take them away.
+    const papers = await this.prisma.renterDocument.findMany({
+      where: { ownerUserId: user.id },
+      select: { storagePath: true },
+    });
 
     // Execute atomic deletion & data scrubbing
     await this.prisma.$transaction(async (tx) => {
@@ -671,7 +679,7 @@ export class AuthService {
           'USER_ACCOUNT_DELETED',
           'USER',
           user.id,
-          { email: user.email, name: user.name, role: user.role, reason },
+          { role: user.role, reason },
           { status: 'DELETED_AND_SCRUBBED' },
         );
       }
@@ -696,6 +704,11 @@ export class AuthService {
       });
     });
     forgetSession(user.id);
+    for (const { storagePath } of papers) {
+      if (!storagePath) continue;
+      // The storage writes its own errors in the log; the account is closed in any case.
+      await this.files?.remove(storagePath).catch(() => undefined);
+    }
 
     return {
       success: true,

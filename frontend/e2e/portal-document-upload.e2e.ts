@@ -71,10 +71,10 @@ test.describe('Renter portal — document upload', () => {
     const { calls } = await mockPortalDocumentsApi(page, []);
     await loginAsRenter(page);
 
-    await page.getByRole('button', { name: 'Upload' }).click();
-    await expect(page.getByRole('heading', { name: 'Upload document' })).toBeVisible();
+    await page.getByRole('button', { name: 'Upload', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Add a paper' })).toBeVisible();
 
-    const dropzone = page.getByText('Drag & drop, or click to browse');
+    const dropzone = page.getByText('Click to choose a file, or drop it here');
     const dataTransfer = await page.evaluateHandle(() => {
       const dt = new DataTransfer();
       const file = new File(['just some text'], 'notes.txt', { type: 'text/plain' });
@@ -83,7 +83,7 @@ test.describe('Renter portal — document upload', () => {
     });
     await dropzone.dispatchEvent('drop', { dataTransfer });
 
-    await expect(page.getByText(/Unsupported file type/)).toBeVisible();
+    await expect(page.getByText('Choose a photo (JPG, PNG) or a PDF.')).toBeVisible();
     expect(calls.post).toBe(0);
   });
 
@@ -91,8 +91,8 @@ test.describe('Renter portal — document upload', () => {
     const { calls } = await mockPortalDocumentsApi(page, []);
     await loginAsRenter(page);
 
-    await page.getByRole('button', { name: 'Upload' }).click();
-    await expect(page.getByRole('heading', { name: 'Upload document' })).toBeVisible();
+    await page.getByRole('button', { name: 'Upload', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Add a paper' })).toBeVisible();
 
     const oversized = Buffer.alloc(9 * 1024 * 1024, 1);
     await page.locator('input[type="file"]').setInputFiles({
@@ -101,7 +101,7 @@ test.describe('Renter portal — document upload', () => {
       buffer: oversized,
     });
 
-    await expect(page.getByText(/exceeds the 8MB limit/)).toBeVisible();
+    await expect(page.getByText('This file is too big. The limit is 8 MB.')).toBeVisible();
     expect(calls.post).toBe(0);
   });
 
@@ -109,8 +109,8 @@ test.describe('Renter portal — document upload', () => {
     const { calls, setDocs } = await mockPortalDocumentsApi(page, []);
     await loginAsRenter(page);
 
-    await page.getByRole('button', { name: 'Upload' }).click();
-    await expect(page.getByRole('heading', { name: 'Upload document' })).toBeVisible();
+    await page.getByRole('button', { name: 'Upload', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Add a paper' })).toBeVisible();
 
     await page.locator('select').selectOption('DRIVING_LICENSE');
     await page.locator('input[type="file"]').setInputFiles({
@@ -131,12 +131,12 @@ test.describe('Renter portal — document upload', () => {
         updatedAt: '2026-07-26T00:00:00.000Z',
       },
     ]);
-    await page.getByRole('dialog').getByRole('button', { name: 'Upload', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Add', exact: true }).click();
 
-    await expect(page.getByText('Document Uploaded')).toBeVisible();
+    await expect(page.getByText('Document added')).toBeVisible();
     expect(calls.post).toBe(1);
-    await expect(page.getByRole('heading', { name: 'Upload document' })).not.toBeVisible();
-    await expect(page.getByText('Driving License', { exact: true }).first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Add a paper' })).not.toBeVisible();
+    await expect(page.getByText('Driving licence', { exact: true }).first()).toBeVisible();
   });
 
   test('a 503 from the upload endpoint surfaces inline, modal stays open with the file kept', async ({ page }) => {
@@ -155,16 +155,16 @@ test.describe('Renter portal — document upload', () => {
       await route.fallback();
     });
 
-    await page.getByRole('button', { name: 'Upload' }).click();
+    await page.getByRole('button', { name: 'Upload', exact: true }).click();
     await page.locator('input[type="file"]').setInputFiles({
       name: 'passport.png',
       mimeType: 'image/png',
       buffer: Buffer.from('fake-png-bytes'),
     });
-    await page.getByRole('dialog').getByRole('button', { name: 'Upload', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Add', exact: true }).click();
 
-    await expect(page.getByText(/isn.t configured yet/)).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Upload document' })).toBeVisible();
+    await expect(page.getByText('Files cannot be saved right now. Try again in a moment.')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Add a paper' })).toBeVisible();
     await expect(page.getByText('passport.png')).toBeVisible();
   });
 
@@ -186,14 +186,13 @@ test.describe('Renter portal — document upload', () => {
     });
 
     await loginAsRenter(page);
-    await expect(page.getByText('National ID — Front', { exact: true }).first()).toBeVisible();
+    await expect(page.getByText('ID card, front', { exact: true }).first()).toBeVisible();
 
     const [popup] = await Promise.all([
       page.waitForEvent('popup'),
-      page.getByRole('button', { name: /View .*file/i }).click(),
+      page.getByRole('button', { name: /^(Open|View) / }).click(),
     ]);
-    await popup.waitForLoadState('domcontentloaded');
-    expect(popup.url()).toContain('mock-project.supabase.co');
+    await popup.waitForURL(/mock-project\.supabase\.co/);
     expect(calls.downloadUrl).toBe(1);
   });
 });

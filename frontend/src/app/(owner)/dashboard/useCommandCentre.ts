@@ -26,6 +26,8 @@ export interface CommandCentreData {
   liveActivity: Array<{
     id: string; user: string; role: string; action: string;
     entityType: string; entityId: string; time: string;
+    /** What happened, as a code (see EVENT in lib/words.ts), and when. */
+    code: string; at: string;
   }>;
   availableCars: Array<{ id: string; label: string; pricePerDay: number }>;
   customers: Array<{ id: string; label: string; phone: string }>;

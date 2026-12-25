@@ -74,7 +74,7 @@ export function UploadDocumentModal({ isOpen, onClose, onUploaded }: UploadDocum
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!file) {
-      setError('Attach a file to upload.');
+      setError('Choose a photo or a file first.');
       return;
     }
     setIsUploading(true);
@@ -91,9 +91,9 @@ export function UploadDocumentModal({ isOpen, onClose, onUploaded }: UploadDocum
     } catch (err: any) {
       if (err?.response?.status === 503) {
         setStorageUnavailable(true);
-        setError('Vault storage isn’t configured yet — try again in a moment.');
+        setError('Files cannot be saved right now. Try again in a moment.');
       } else {
-        setError(err?.response?.data?.message || 'Could not upload this document.');
+        setError('The file was not saved. Try again.');
       }
     } finally {
       setIsUploading(false);
@@ -104,8 +104,8 @@ export function UploadDocumentModal({ isOpen, onClose, onUploaded }: UploadDocum
     <Modal isOpen={isOpen} onClose={handleClose} title={tx("Upload document")} description={tx("Add a file to your private vault")}>
       <form onSubmit={handleSubmit} className="space-y-6">
         <div className="space-y-1.5">
-          <p className="eyebrow px-1">{tx("Document type")}</p>
-          <select
+          <label htmlFor="portal-uploaddocumentmodal-f1" className="eyebrow block px-1">{tx("Document type")}</label>
+          <select id="portal-uploaddocumentmodal-f1"
             value={type}
             onChange={(e) => setType(e.target.value)}
             disabled={isUploading}
@@ -117,8 +117,8 @@ export function UploadDocumentModal({ isOpen, onClose, onUploaded }: UploadDocum
           </select>
         </div>
         <div className="space-y-1.5">
-          <p className="eyebrow px-1">{tx("Label (optional)")}</p>
-          <input
+          <label htmlFor="portal-uploaddocumentmodal-f2" className="eyebrow block px-1">{tx("Label (optional)")}</label>
+          <input id="portal-uploaddocumentmodal-f2"
             value={label}
             onChange={(e) => setLabel(e.target.value)}
             disabled={isUploading}
@@ -180,7 +180,7 @@ export function UploadDocumentModal({ isOpen, onClose, onUploaded }: UploadDocum
           {error && (
             <div className="flex items-start gap-2 px-1">
               <AlertTriangle className={cn('w-3.5 h-3.5 mt-0.5 shrink-0', storageUnavailable ? 'text-warning' : 'text-danger')} />
-              <p className={cn('text-xs', storageUnavailable ? 'text-warning' : 'text-danger')}>{error}</p>
+              <p className={cn('text-xs', storageUnavailable ? 'text-warning' : 'text-danger')}>{tx(error)}</p>
             </div>
           )}
         </div>

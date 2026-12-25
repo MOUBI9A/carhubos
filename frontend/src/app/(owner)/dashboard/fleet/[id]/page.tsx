@@ -880,33 +880,33 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
       >
         <form onSubmit={handleLogMaintenance} className="space-y-6">
           <div className="space-y-1.5">
-            <p className="eyebrow px-1">{tx("Type of repair")}</p>
-            <select name="type" className={cn(inputCls, 'appearance-none')}>
+            <label htmlFor="id-page-f1" className="eyebrow block px-1">{tx("Type of repair")}</label>
+            <select id="id-page-f1" name="type" className={cn(inputCls, 'appearance-none')}>
               {MAINTENANCE_TYPES.map((t) => (
                 <option key={t.value} value={t.value}>{tx(t.label)}</option>
               ))}
             </select>
           </div>
           <div className="space-y-1.5">
-            <p className="eyebrow px-1">{tx("Description *")}</p>
-            <input name="description" required placeholder={tx("e.g. Full synthetic oil change + filter")} className={inputCls} />
+            <label htmlFor="id-page-f2" className="eyebrow block px-1">{tx("Description *")}</label>
+            <input id="id-page-f2" name="description" required placeholder={tx("e.g. Full synthetic oil change + filter")} className={inputCls} />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">{tx("Cost (MAD) *")}</p>
+              <label htmlFor="id-page-f3" className="eyebrow block px-1">{tx("Cost (MAD) *")}</label>
               <div className="relative">
                 <DollarSign className="absolute start-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-faint pointer-events-none" />
-                <input name="cost" type="number" min={0} step="0.01" required placeholder="0.00" className={cn(inputCls, 'ps-11')} />
+                <input id="id-page-f3" name="cost" type="number" min={0} step="0.01" required placeholder="0.00" className={cn(inputCls, 'ps-11')} />
               </div>
             </div>
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">{tx("Mileage (km)")}</p>
-              <input name="mileage" type="number" min={0} placeholder={count(car.mileage)} className={inputCls} />
+              <label htmlFor="id-page-f4" className="eyebrow block px-1">{tx("Mileage (km)")}</label>
+              <input id="id-page-f4" name="mileage" type="number" min={0} placeholder={count(car.mileage)} className={inputCls} />
             </div>
           </div>
           <div className="space-y-1.5">
-            <p className="eyebrow px-1">{tx("Garage")}</p>
-            <input name="garage" placeholder={tx("Garage name")} className={inputCls} />
+            <label htmlFor="id-page-f5" className="eyebrow block px-1">{tx("Garage")}</label>
+            <input id="id-page-f5" name="garage" placeholder={tx("Garage name")} className={inputCls} />
           </div>
           <div className="flex gap-4">
             <Button type="button" variant="outline" className="flex-1" onClick={() => setIsMaintenanceModalOpen(false)} disabled={isMutating}>
@@ -961,8 +961,8 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
       >
         <form onSubmit={handleAddDocument} className="space-y-6">
           <div className="space-y-1.5">
-            <p className="eyebrow px-1">{tx("Type of paper")}</p>
-            <select name="type" className={cn(inputCls, 'appearance-none')}>
+            <label htmlFor="id-page-f6" className="eyebrow block px-1">{tx("Type of paper")}</label>
+            <select id="id-page-f6" name="type" className={cn(inputCls, 'appearance-none')}>
               {DOC_TYPES.map((t) => (
                 <option key={t} value={t}>{tx(word(PAPER, t))}</option>
               ))}
@@ -970,12 +970,12 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">{tx("Start date")}</p>
-              <input name="issueDate" type="date" className={inputCls} />
+              <label htmlFor="id-page-f7" className="eyebrow block px-1">{tx("Start date")}</label>
+              <input id="id-page-f7" name="issueDate" type="date" className={inputCls} />
             </div>
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">{tx("End date *")}</p>
-              <input name="expiryDate" type="date" required className={inputCls} />
+              <label htmlFor="id-page-f8" className="eyebrow block px-1">{tx("End date *")}</label>
+              <input id="id-page-f8" name="expiryDate" type="date" required className={inputCls} />
             </div>
           </div>
           <VaultFileAttachment
@@ -1009,8 +1009,8 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
               <p className="mt-1 text-sm font-medium text-foreground font-mono tabular">{formatDate(renewingDoc.expiryDate)}</p>
             </div>
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">{tx("New end date *")}</p>
-              <input name="expiryDate" type="date" required className={inputCls} />
+              <label htmlFor="id-page-f9" className="eyebrow block px-1">{tx("New end date *")}</label>
+              <input id="id-page-f9" name="expiryDate" type="date" required className={inputCls} />
             </div>
             <VaultFileAttachment
               value={attachedFile}

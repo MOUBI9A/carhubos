@@ -357,8 +357,8 @@ export default function HubPage() {
               />
             </div>
             <div className="space-y-2">
-              <label className="eyebrow px-1">{tx("Price per day for agencies (MAD)")}</label>
-              <input
+              <label htmlFor="hub-page-1" className="eyebrow px-1">{tx("Price per day for agencies (MAD)")}</label>
+              <input id="hub-page-1"
                 placeholder={tx("For example 300")}
                 type="number"
                 value={newListingRate}

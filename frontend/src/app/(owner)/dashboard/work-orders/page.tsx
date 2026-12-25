@@ -492,8 +492,8 @@ export default function WorkOrdersPage() {
             <h2 className="text-lg font-bold text-foreground">{t('newOrder')}</h2>
             <form onSubmit={handleCreateSubmit} className="space-y-4 text-sm">
               <div>
-                <label className="block text-xs font-medium text-text-muted mb-1">{t('vehicle')}</label>
-                <select
+                <label htmlFor="orders-page-1" className="block text-xs font-medium text-text-muted mb-1">{t('vehicle')}</label>
+                <select id="orders-page-1"
                   value={selectedVehicleId}
                   onChange={(e) => setSelectedVehicleId(e.target.value)}
                   className="w-full bg-surface-elevated border border-hairline rounded-lg px-3 py-2 text-foreground"
@@ -508,8 +508,8 @@ export default function WorkOrdersPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-text-muted mb-1">{t('priority')}</label>
-                <select
+                <label htmlFor="orders-page-2" className="block text-xs font-medium text-text-muted mb-1">{t('priority')}</label>
+                <select id="orders-page-2"
                   value={priority}
                   onChange={(e: any) => setPriority(e.target.value)}
                   className="w-full bg-surface-elevated border border-hairline rounded-lg px-3 py-2 text-foreground"
@@ -522,8 +522,8 @@ export default function WorkOrdersPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-text-muted mb-1">{t('descriptionLabel')}</label>
-                <textarea
+                <label htmlFor="orders-page-3" className="block text-xs font-medium text-text-muted mb-1">{t('descriptionLabel')}</label>
+                <textarea id="orders-page-3"
                   required
                   rows={2}
                   value={description}
@@ -535,8 +535,8 @@ export default function WorkOrdersPage() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-text-muted mb-1">{t('laborHours')}</label>
-                  <input
+                  <label htmlFor="orders-page-4" className="block text-xs font-medium text-text-muted mb-1">{t('laborHours')}</label>
+                  <input id="orders-page-4"
                     type="number"
                     step="0.25"
                     min="0"
@@ -546,8 +546,8 @@ export default function WorkOrdersPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-text-muted mb-1">{t('laborRate')}</label>
-                  <input
+                  <label htmlFor="orders-page-5" className="block text-xs font-medium text-text-muted mb-1">{t('laborRate')}</label>
+                  <input id="orders-page-5"
                     type="number"
                     step="10"
                     min="0"
@@ -640,24 +640,24 @@ export default function WorkOrdersPage() {
               <div>
                 <p className="text-xs text-text-muted">{t('currentStatus')}</p>
                 <span className={`inline-block mt-1 px-2.5 py-0.5 rounded text-xs font-semibold border ${statusColor(selectedOrder.status)}`}>
-                  {selectedOrder.status.replace(/_/g, ' ')}
+                  {tx(STAGE_WORD[selectedOrder.status] ?? selectedOrder.status)}
                 </span>
               </div>
               <div>
-                <label className="block text-xs font-medium text-text-muted mb-1">{t('targetStatus')}</label>
-                <select
+                <label htmlFor="orders-page-6" className="block text-xs font-medium text-text-muted mb-1">{t('targetStatus')}</label>
+                <select id="orders-page-6"
                   value={targetStatus}
                   onChange={(e) => setTargetStatus(e.target.value)}
                   className="w-full bg-surface-elevated border border-hairline rounded-lg px-3 py-2 text-foreground"
                 >
                   {NEXT_STATUSES[selectedOrder.status]?.map((s) => (
-                    <option key={s} value={s}>{s.replace(/_/g, ' ')}</option>
+                    <option key={s} value={s}>{tx(STAGE_WORD[s] ?? s)}</option>
                   ))}
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-medium text-text-muted mb-1">{t('notes')}</label>
-                <textarea
+                <label htmlFor="orders-page-7" className="block text-xs font-medium text-text-muted mb-1">{t('notes')}</label>
+                <textarea id="orders-page-7"
                   rows={2}
                   value={transitionNotes}
                   onChange={(e) => setTransitionNotes(e.target.value)}
@@ -710,8 +710,8 @@ export default function WorkOrdersPage() {
               </label>
 
               <div>
-                <label className="block text-xs font-medium text-text-muted mb-1">{t('verificationNotes')}</label>
-                <textarea
+                <label htmlFor="orders-page-8" className="block text-xs font-medium text-text-muted mb-1">{t('verificationNotes')}</label>
+                <textarea id="orders-page-8"
                   rows={3}
                   required
                   value={verificationNotes}

@@ -9,11 +9,11 @@ test.describe('Role-based login routing', () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
   const cases = [
-    { role: 'ROOT_ADMIN', email: 'root@carhub.os', landing: '/admin', marker: 'Global Pulse' },
-    { role: 'OWNER', email: 'owner@carhub.os', landing: '/dashboard', marker: 'Command center' },
-    { role: 'MANAGER', email: 'manager@carhub.os', landing: '/dashboard', marker: 'Command center' },
-    { role: 'AGENT', email: 'agent@carhub.os', landing: '/agent', marker: 'Operations' },
-    { role: 'RENTER', email: 'renter@carhub.os', landing: '/portal', marker: 'My Vault' },
+    { role: 'ROOT_ADMIN', email: 'root@carhub.os', landing: '/admin', marker: 'Overview' },
+    { role: 'OWNER', email: 'owner@carhub.os', landing: '/dashboard', marker: 'Money received this month' },
+    { role: 'MANAGER', email: 'manager@carhub.os', landing: '/dashboard', marker: 'Money received this month' },
+    { role: 'AGENT', email: 'agent@carhub.os', landing: '/agent', marker: 'Bookings to accept' },
+    { role: 'RENTER', email: 'renter@carhub.os', landing: '/portal', marker: 'My documents' },
   ];
 
   for (const c of cases) {

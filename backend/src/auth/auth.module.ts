@@ -3,6 +3,7 @@ import { AuthService } from './auth.service';
 import { TwoStepService } from './two-step.service';
 import { AuthController } from './auth.controller';
 import { UsersModule } from '../users/users.module';
+import { VaultModule } from '../vault/vault.module';
 import { JwtModule } from '@nestjs/jwt';
 
 const jwtSecret = process.env.JWT_SECRET;
@@ -15,6 +16,7 @@ if (!jwtSecret) {
 @Module({
   imports: [
     UsersModule,
+    VaultModule,
     JwtModule.register({
       global: true,
       secret: jwtSecret,

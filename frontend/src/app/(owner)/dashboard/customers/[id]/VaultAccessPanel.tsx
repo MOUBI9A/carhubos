@@ -9,7 +9,8 @@ import { SkeletonRows } from '@/components/ui/Skeleton';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/lib/contexts/ToastContext';
 import api from '@/lib/api';
-import { useTx } from '@/i18n/tx';
+import { useTx, type Tx } from '@/i18n/tx';
+import { fill } from '@/lib/site';
 import { PAPER, word } from '@/lib/words';
 
 const CONSENT_SCOPE_OPTIONS = [
@@ -41,11 +42,11 @@ type AccessState =
   | { kind: 'granted'; data: AccessGranted }
   | { kind: 'error'; message: string };
 
-function formatExpiry(iso: string): string {
-  const diffMs = new Date(iso).getTime() - Date.now();
-  if (diffMs <= 0) return 'Expired';
-  const days = Math.ceil(diffMs / (24 * 60 * 60 * 1000));
-  return days <= 1 ? 'Expires today' : `Expires in ${days} days`;
+/** "For 3 more days": how long the client still lets the agency look. */
+function timeLeft(iso: string, tx: Tx): string {
+  const days = Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000);
+  if (days <= 0) return tx('Permission ended');
+  return days === 1 ? tx('Until today') : fill(tx('For {n} more days'), { n: days });
 }
 
 function storageKey(customerId: string): string {
@@ -113,7 +114,7 @@ export function VaultAccessPanel({
       } else {
         setAccess({
           kind: 'error',
-          message: err?.response?.data?.message || 'Could not check document access.',
+          message: 'The papers cannot be opened now. Try again.',
         });
       }
     }
@@ -130,11 +131,11 @@ export function VaultAccessPanel({
   const handleRequestAccess = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!qrInput.trim()) {
-      setRequestError("Enter the renter's Trust Vault code.");
+      setRequestError('Write the code of the client first.');
       return;
     }
     if (scope.length === 0) {
-      setRequestError('Select at least one document type.');
+      setRequestError('Choose at least one paper.');
       return;
     }
     setIsRequesting(true);
@@ -156,11 +157,11 @@ export function VaultAccessPanel({
       const status = err?.response?.status;
       const msg =
         status === 404
-          ? 'No renter found with that code.'
+          ? 'No client has this code. Check it and try again.'
           : status === 409
-            ? 'A matching request is already pending or active.'
-            : err?.response?.data?.message || 'Could not send the request.';
-      setRequestError(Array.isArray(msg) ? msg.join(' ') : String(msg));
+            ? 'You already asked this client. Wait for the answer.'
+            : 'It was not sent. Try again.';
+      setRequestError(msg);
     } finally {
       setIsRequesting(false);
     }
@@ -185,7 +186,7 @@ export function VaultAccessPanel({
       showToast(
         'danger',
         'View Failed',
-        err?.response?.data?.message || 'Could not generate a download link.',
+        'The papers cannot be opened now. Try again.',
       );
     } finally {
       setViewingDocId(null);
@@ -195,8 +196,8 @@ export function VaultAccessPanel({
   const requestForm = (
     <form onSubmit={handleRequestAccess} className="space-y-4">
       <div className="space-y-1.5">
-        <p className="eyebrow px-1">{tx("Renter's Trust Vault code")}</p>
-        <input
+        <label htmlFor="id-vaultaccesspanel-f1" className="eyebrow block px-1">{tx("Renter's Trust Vault code")}</label>
+        <input id="id-vaultaccesspanel-f1"
           value={qrInput}
           onChange={(e) => setQrInput(e.target.value)}
           disabled={isRequesting}
@@ -232,7 +233,7 @@ export function VaultAccessPanel({
       {requestError && (
         <div className="flex items-start gap-2 px-1">
           <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0 text-danger" />
-          <p className="text-xs text-danger">{requestError}</p>
+          <p className="text-xs text-danger">{tx(requestError)}</p>
         </div>
       )}
       <Button type="submit" size="sm" className="w-full" isLoading={isRequesting}>
@@ -289,7 +290,7 @@ export function VaultAccessPanel({
         </div>
       ) : access.kind === 'error' ? (
         <div className="text-center py-6">
-          <p className="text-sm text-danger">{access.message}</p>
+          <p className="text-sm text-danger">{tx(access.message)}</p>
           <Button variant="outline" size="sm" className="mt-4" onClick={() => checkAccess(renterUserId)}>
             {tx("Retry")}
           </Button>
@@ -297,7 +298,7 @@ export function VaultAccessPanel({
       ) : access.kind === 'granted' ? (
         <div className="space-y-3">
           <div className="flex items-center gap-2 text-success text-xs font-semibold ">
-            <ShieldCheck className="w-3.5 h-3.5" /> {formatExpiry(access.data.expiresAt)}
+            <ShieldCheck className="w-3.5 h-3.5" /> {timeLeft(access.data.expiresAt, tx)}
           </div>
           {access.data.documents.length === 0 ? (
             <div className="flex items-start gap-3 py-1 text-text-faint">

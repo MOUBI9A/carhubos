@@ -1,5 +1,6 @@
 "use client";
 
+import { EVENT, word } from '@/lib/words';
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -38,16 +39,6 @@ const PAPER_WORD: Record<string, string> = {
   'TECHNICAL INSPECTION': 'Technical inspection',
   VIGNETTE: 'Tax sticker',
   'CARTE GRISE': 'Registration card',
-};
-
-const ACTIVITY_TEXT: Record<string, string> = {
-  'New Booking': 'New booking created',
-  'Booking Status Changed': 'Booking updated',
-  'Car Added': 'Car added',
-  'Car Updated': 'Car updated',
-  'Price Updated': 'Price updated',
-  'Car Removed': 'Car removed',
-  'ONBOARDING COMPLETED': 'Agency opened',
 };
 
 type Paper = CommandCentreData['guardianBlocks'][number];
@@ -176,7 +167,7 @@ export default function HomePage() {
   const today = data.dailyIntensity[data.dailyIntensity.length - 1]?.date ?? '';
   const owner = role === 'OWNER';
   const isNew = data.activeRentals === 0 && data.starAsset?.totalRevenue === 0 && agenda.requests === 0;
-  const greeting = hour === null ? 'Hello' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  const greeting = hour === null ? 'Hello' : hour < 5 ? 'Good evening' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   const plan: ChartPoint[] = data.nextTwoWeeks.map((d) => ({ label: dates.dayNumber(d.date), title: dates.long(d.date), values: [d.carsOut] }));
   const daysLeft = (p: Paper) => (/^\d+ DAYS LEFT$/.test(p.risk) ? `${parseInt(p.risk, 10)} ${tx('days left')}` : tx('expired'));
 
@@ -339,10 +330,10 @@ export default function HomePage() {
                   <li key={a.id} className="flex items-center gap-3">
                     <Avatar name={a.user} size={36} />
                     <span className="min-w-0 flex-1">
-                      <span dir="auto" className="block truncate text-sm font-medium text-foreground">{tx(ACTIVITY_TEXT[a.action] ?? a.action)}</span>
+                      <span dir="auto" className="block truncate text-sm font-medium text-foreground">{tx(word(EVENT, a.code))}</span>
                       <span dir="auto" className="block truncate text-xs text-text-muted">{a.user}</span>
                     </span>
-                    <span className="shrink-0 text-xs text-text-faint">{a.time === 'Just now' ? tx('Just now') : a.time}</span>
+                    <span className="shrink-0 text-xs text-text-faint">{a.time === 'Just now' ? tx('Just now') : format.relativeTime(new Date(a.at), { now: new Date(), style: 'narrow' })}</span>
                   </li>
                 ))}
               </ul>

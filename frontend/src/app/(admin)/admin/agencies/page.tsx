@@ -237,8 +237,8 @@ function ManageModal({
         </div>
 
         <div className="space-y-1.5">
-          <p className="eyebrow px-1">{tx("Extend trial (days, optional)")}</p>
-          <input
+          <label htmlFor="agencies-page-f1" className="eyebrow block px-1">{tx("Extend trial (days, optional)")}</label>
+          <input id="agencies-page-f1"
             type="number"
             min={1}
             value={extendDays}

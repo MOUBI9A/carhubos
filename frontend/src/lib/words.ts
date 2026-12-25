@@ -101,6 +101,8 @@ export const EVENT: Record<string, string> = {
   SIGN_CONTRACT: 'Contract signed',
   IMPORT_CUSTOMERS: 'Clients added from Excel',
   SPECIAL_PRICE: 'Special price given',
+  MAKE_INVOICE: 'Invoice made',
+  CANCEL_INVOICE: 'Invoice cancelled',
   ADD_EXTRA: 'Cost added to a bill',
   REMOVE_EXTRA: 'Cost taken off a bill',
   ADD_FINE: 'Fine added',
@@ -120,6 +122,35 @@ export const EVENT: Record<string, string> = {
   PLATFORM_INVOICE_PAID: 'Invoice paid',
   IMPERSONATE_START: 'CarHub opened the account',
   USER_ACCOUNT_DELETED: 'Account deleted',
+};
+
+/** What agencies noticed about a client. */
+export const NOTICED: Record<string, string> = {
+  PERFECT_RENTER: 'Very good client',
+  EARLY_RETURN: 'Came back early',
+  POLITE: 'Polite',
+  REPEAT_CLIENT: 'Comes back often',
+  CLEAN_RETURN: 'Clean car',
+  LATE_RETURN: 'Came back late',
+  SMOKED_IN_CAR: 'Smoked in the car',
+  DIRTY_INTERIOR: 'Dirty car',
+  MINOR_DAMAGE: 'Small damage',
+  MAJOR_DAMAGE: 'Big damage',
+  AGGRESSIVE_DRIVING: 'Dangerous driving',
+  UNPAID_DAMAGE: 'Damage not paid',
+};
+
+/** Why a client is blocked. */
+export const BLOCK_REASON: Record<string, string> = {
+  VEHICLE_THEFT_ATTEMPT: 'Tried to steal a car',
+  FRAUDULENT_DOCUMENTS: 'False papers',
+  MAJOR_UNPAID_FINES: 'Big fines not paid',
+  EXTREME_RECKLESS_DRIVING: 'Very dangerous driving',
+  SYSTEMATIC_NON_PAYMENT: 'Does not pay',
+  IDENTITY_FRAUD: 'Used another name',
+  CAR_PARTS_THEFT: 'Took parts of the car',
+  UNPAID_DAMAGE: 'Damage not paid',
+  OTHER: 'Other reason',
 };
 
 export const THING: Record<string, string> = {

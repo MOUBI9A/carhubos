@@ -127,6 +127,12 @@ function apiErrorMessage(err: unknown, fallback: string): string {
   return Array.isArray(msg) ? msg.join(' ') : String(msg);
 }
 
+/** This minute, the way the date field of the browser writes it (its own clock, not London time). */
+const rightNow = () => {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+};
+
 export default function AccidentsPage() {
   const t = useTranslations('ownerPages');
   const tx = useTx();
@@ -147,7 +153,7 @@ export default function AccidentsPage() {
   const [severity, setSeverity] = useState<AccidentSeverity>('MINOR');
   const [description, setDescription] = useState('');
   const [occurredAt, setOccurredAt] = useState(() =>
-    new Date().toISOString().slice(0, 16),
+    rightNow(),
   );
   const [location, setLocation] = useState('');
   const [estimatedCost, setEstimatedCost] = useState('');
@@ -196,7 +202,7 @@ export default function AccidentsPage() {
     setCarId('');
     setSeverity('MINOR');
     setDescription('');
-    setOccurredAt(new Date().toISOString().slice(0, 16));
+    setOccurredAt(rightNow());
     setLocation('');
     setEstimatedCost('');
     setThirdParty(false);
@@ -537,8 +543,8 @@ export default function AccidentsPage() {
 
               <div className="mt-10 space-y-3">
                 <div className="space-y-1.5">
-                  <p className="eyebrow px-1">{tx("Change the stage")}</p>
-                  <select
+                  <label htmlFor="accidents-page-f1" className="eyebrow block px-1">{tx("Change the stage")}</label>
+                  <select id="accidents-page-f1"
                     className="w-full bg-surface border border-hairline rounded-2xl px-4 py-3 text-sm text-foreground outline-none focus:border-primary transition-all"
                     value={selectedAccident.status}
                     disabled={updateMutation.isPending}
@@ -614,8 +620,8 @@ export default function AccidentsPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">{tx("Date")}</p>
-              <input
+              <label htmlFor="accidents-page-f2" className="eyebrow block px-1">{tx("Date")}</label>
+              <input id="accidents-page-f2"
                 type="datetime-local"
                 required
                 value={occurredAt}
@@ -624,8 +630,8 @@ export default function AccidentsPage() {
               />
             </div>
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">{tx("How bad")}</p>
-              <select
+              <label htmlFor="accidents-page-f3" className="eyebrow block px-1">{tx("How bad")}</label>
+              <select id="accidents-page-f3"
                 required
                 value={severity}
                 onChange={(e) => setSeverity(e.target.value as AccidentSeverity)}
@@ -641,8 +647,8 @@ export default function AccidentsPage() {
           </div>
 
           <div className="space-y-1.5">
-            <p className="eyebrow px-1">{tx("What happened")}</p>
-            <textarea
+            <label htmlFor="accidents-page-f4" className="eyebrow block px-1">{tx("What happened")}</label>
+            <textarea id="accidents-page-f4"
               required
               value={description}
               onChange={(e) => setDescription(e.target.value)}
@@ -653,8 +659,8 @@ export default function AccidentsPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">{tx("Place (optional)")}</p>
-              <input
+              <label htmlFor="accidents-page-f5" className="eyebrow block px-1">{tx("Place (optional)")}</label>
+              <input id="accidents-page-f5"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
                 className="w-full bg-surface border border-hairline rounded-2xl px-4 py-3.5 text-sm text-foreground outline-none focus:border-primary transition-all placeholder:text-text-faint"
@@ -662,8 +668,8 @@ export default function AccidentsPage() {
               />
             </div>
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">{tx("Estimated cost in MAD (optional)")}</p>
-              <input
+              <label htmlFor="accidents-page-f6" className="eyebrow block px-1">{tx("Estimated cost in MAD (optional)")}</label>
+              <input id="accidents-page-f6"
                 type="number"
                 min={0}
                 step="0.01"

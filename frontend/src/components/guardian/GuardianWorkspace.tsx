@@ -746,12 +746,13 @@ function NextStep({
     setNote("");
   }, [report.id, report.revision]);
 
-  const box = (tone: string, icon: React.ReactNode, title: string, text: string | null, actions?: React.ReactNode) => (
+  const box = (tone: string, icon: React.ReactNode, title: string, text: string | null, actions?: React.ReactNode, quote?: string) => (
     <section aria-label={tx("Next step")} className={cn("rounded-2xl p-5", tone)}>
       <p className="flex items-center gap-2 text-base font-semibold text-foreground">
         {icon} {title}
       </p>
       {text && <p className="mt-1 text-sm text-text-muted">{text}</p>}
+      {quote && <blockquote dir="auto" className="mt-3 whitespace-pre-wrap border-s-2 border-danger/50 ps-3 text-sm font-medium text-foreground">{quote}</blockquote>}
       {actions && <div className="mt-4 flex flex-wrap gap-3">{actions}</div>}
     </section>
   );
@@ -814,17 +815,19 @@ function NextStep({
       ),
     );
 
+  const reason = [...report.events].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).find((e) => e.actorRole === "CUSTOMER" && e.details?.note)?.details?.note;
   if (report.status === "DISPUTED")
     return box(
       "bg-danger/10",
       <AlertTriangle className="h-5 w-5 text-danger" />,
       tx("The client does not agree"),
-      tx("Read the reason below, then open the check again to correct it."),
+      tx("Read the reason, then open the check again to correct it."),
       <Can right="inspection.perform">
         <Button isLoading={busy === "reopen"} onClick={onReopen}>
           {tx("Open the check again")}
         </Button>
       </Can>,
+      reason,
     );
 
   const ready = missing.length === 0 && unanswered === 0;

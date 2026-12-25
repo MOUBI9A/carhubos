@@ -226,9 +226,11 @@ describe('AuthService.deleteAccount — compliant account deletion', () => {
           }),
       },
       booking: { count: jest.fn().mockResolvedValue(0) },
+      renterDocument: { findMany: jest.fn().mockResolvedValue([{ storagePath: 'renter-1/id.jpg' }, { storagePath: null }]) },
       $transaction: jest.fn((cb: any) => cb(tx)),
     };
-    const svc = new AuthService({} as any, {} as any, prisma as any);
+    const files = { remove: jest.fn().mockResolvedValue(undefined) };
+    const svc = new AuthService({} as any, {} as any, prisma as any, undefined, undefined, files as any);
     const result = await svc.deleteAccount(
       'renter-1',
       'mypassword123',
@@ -236,6 +238,9 @@ describe('AuthService.deleteAccount — compliant account deletion', () => {
     );
 
     expect(result.success).toBe(true);
+    // A late car also stops the deletion, and the photos of the papers go away with the account.
+    expect(prisma.booking.count.mock.calls[0][0].where.status).toEqual({ in: ['ACTIVE', 'OVERDUE'] });
+    expect(files.remove.mock.calls).toEqual([['renter-1/id.jpg']]);
     expect(tx.consentGrant.updateMany).toHaveBeenCalledWith({
       where: { grantorUserId: 'renter-1' },
       data: { status: 'REVOKED' },

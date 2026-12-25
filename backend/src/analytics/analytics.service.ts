@@ -915,6 +915,8 @@ export class AnalyticsService {
         user: actor?.name || 'System',
         role: actor?.role || 'SYSTEM',
         action: actionLabels[log.action] || log.action.replace(/_/g, ' '),
+        code: log.action,
+        at: log.createdAt,
         entityType: log.entityType,
         entityId: log.entityId,
         time: timeLabel,

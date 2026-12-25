@@ -113,7 +113,7 @@ setup('authenticate and seed a fresh agency', async ({ page, request }) => {
   await page.locator('form button[type="submit"]').click();
 
   await page.waitForURL('**/dashboard**');
-  await expect(page.getByRole('button', { name: 'New Booking' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'New booking', exact: true }).first()).toBeVisible();
 
   fs.mkdirSync(path.dirname(STORAGE_STATE), { recursive: true });
   await page.context().storageState({ path: STORAGE_STATE });

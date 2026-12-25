@@ -1,61 +1,34 @@
-import { test, expect } from '@playwright/test';
-
-function dateFromToday(days: number) {
-  const date = new Date();
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
-}
+import { test, expect, type Page } from '@playwright/test';
 
 /**
- * Pillar 6 — Client Risk Assessment in the booking flow.
- * The setup seeds a clean customer ("Test Renter") and a CRITICAL-flagged one
- * ("Flagged Renter") on the Trust Network.
+ * What other agencies say about a client, inside the booking window. The setup adds a client
+ * nobody knows ("Test Renter") and one that was blocked for false papers ("Flagged Renter").
  */
-test.describe('Client Risk Assessment (booking flow)', () => {
-  test.beforeEach(async ({ page }) => {
+test.describe('The check of a client', () => {
+  async function choose(page: Page, name: string) {
     await page.goto('/dashboard');
-    await expect(page.getByRole('button', { name: 'New Booking' })).toBeVisible();
-    await page.getByRole('button', { name: 'New Booking' }).click();
-  });
-
-  async function pickCustomer(page: any, name: string) {
-    await page.locator('button[aria-haspopup="listbox"]').first().click();
-    await page.getByPlaceholder('Type to filter...').fill(name);
-    await page
-      .getByRole('listbox')
-      .getByRole('option')
-      .filter({ hasText: name })
-      .first()
-      .click();
+    await page.getByRole('button', { name: 'New booking', exact: true }).first().click();
+    const dialog = page.getByRole('dialog', { name: 'New booking' });
+    await dialog.getByRole('button', { name: 'Choose a client' }).click();
+    await dialog.getByRole('textbox', { name: 'Search', exact: true }).fill(name);
+    await dialog.getByRole('option', { name: new RegExp(name) }).click();
+    return { dialog, check: dialog.getByRole('region', { name: 'What other agencies say' }) };
   }
 
-  test('shows the risk panel with a NEW state for an unknown renter', async ({ page }) => {
-    await pickCustomer(page, 'Test Renter');
-    await expect(page.getByText('Client Risk Assessment')).toBeVisible();
-    await expect(page.getByText('No network history', { exact: true })).toBeVisible();
+  test('says when nobody knows the client yet', async ({ page }) => {
+    const { check } = await choose(page, 'Test Renter');
+    await expect(check.getByRole('heading', { name: 'New client' })).toBeVisible();
   });
 
-  test('hard-locks the booking for a blacklisted renter until overridden', async ({ page }) => {
-    await pickCustomer(page, 'Flagged Renter');
+  test('a blocked client needs a written reason', async ({ page }) => {
+    const { dialog, check } = await choose(page, 'Flagged Renter');
+    await expect(check.getByRole('heading', { name: 'Blocked client' })).toBeVisible();
+    await expect(check.getByRole('alert')).toContainText('False papers');
 
-    await expect(page.getByText('Client Risk Assessment')).toBeVisible();
-    await expect(page.getByText('Fraudulent Documents', { exact: false })).toBeVisible();
-
-    const locked = page.getByRole('button', { name: /Booking Locked/i });
-    await expect(locked).toBeVisible();
-
-    await page.locator('input[name="startDate"]').fill(dateFromToday(50));
-    await page.locator('input[name="endDate"]').fill(dateFromToday(53));
-    await page.locator('button[aria-haspopup="listbox"]').nth(1).click();
-    await page.getByRole('listbox').getByRole('option').first().click();
-
-    await locked.click();
-    await expect(page.getByText('Renter blocked', { exact: false })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'New booking' })).toBeVisible();
-
-    await page
-      .getByPlaceholder(/Audit Trail/i)
-      .fill('Owner vouches personally; double cash deposit taken.');
-    await expect(page.getByRole('button', { name: /Override & confirm/i })).toBeVisible();
+    await dialog.getByRole('radio').first().click();
+    const save = dialog.getByRole('button', { name: 'Save the booking' });
+    await expect(save).toBeDisabled();
+    await check.getByLabel(/A manager must decide/).fill('The owner knows him and took a double deposit.');
+    await expect(save).toBeEnabled();
   });
 });

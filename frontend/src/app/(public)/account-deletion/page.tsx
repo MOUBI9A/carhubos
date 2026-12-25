@@ -2,164 +2,147 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { Trash2, AlertTriangle, ShieldAlert, CheckCircle2, ArrowLeft, Lock } from 'lucide-react';
-import { useAuth } from '@/lib/contexts/AuthContext';
-import { useToast } from '@/lib/contexts/ToastContext';
+import { useLocale } from 'next-intl';
+import { ArrowLeft, CheckCircle2, Trash2 } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
+import { defaultLocale, isLocale, type Locale } from '@/i18n/config';
+import { useTx } from '@/i18n/tx';
 import api from '@/lib/api';
+import { useAuth } from '@/lib/contexts/AuthContext';
+
+const MAIL = 'privacy@carhub.codes';
+
+interface Words {
+  title: string; intro: string;
+  goes: string; goesText: string; stays: string; staysText: string; owner: string;
+  mine: string; password: string; why: string; sure: string; button: string;
+  wrong: string; busy: string; admin: string; failed: string;
+  done: string; doneText: string;
+  out: string; login: string; outText: string; noPassword: string;
+}
+
+const TEXT: Record<Locale, Words> = {
+  en: {
+    title: 'Delete my account', intro: 'You can close your account at any time. It is free, and it happens at once.',
+    goes: 'What we delete', goesText: 'Your name, your email, your password, the photos of your papers, and every permission to see them.',
+    stays: 'What must stay', staysText: 'Contracts and invoices that are already made. The law asks the agency to keep them. Nobody can use them to write to you.',
+    owner: 'If you own an agency, the agency closes too. Its website and its cars disappear.',
+    mine: 'This account:', password: 'Your password', why: 'Why are you leaving? (optional)', sure: 'I understand that this cannot be undone.', button: 'Delete my account',
+    wrong: 'The password is not right.', busy: 'A rental is not finished. Finish it or cancel it first, then come back.', admin: 'The account of the CarHub admin cannot be deleted here.', failed: 'It did not work. Try again in a moment.',
+    done: 'Your account is deleted', doneText: 'Thank you for using CarHub.',
+    out: 'First, log in', login: 'Log in', outText: 'Log in with the account you want to delete, then come back to this page.', noPassword: 'You cannot log in any more? Write to us from the email of your account. We answer in two working days:',
+  },
+  fr: {
+    title: 'Supprimer mon compte', intro: 'Vous pouvez fermer votre compte quand vous voulez. C’est gratuit et immédiat.',
+    goes: 'Ce que nous effaçons', goesText: 'Votre nom, votre email, votre mot de passe, les photos de vos papiers, et toutes les autorisations de les voir.',
+    stays: 'Ce qui doit rester', staysText: 'Les contrats et les factures déjà faits. La loi demande à l’agence de les garder. Personne ne peut s’en servir pour vous écrire.',
+    owner: 'Si vous êtes propriétaire d’une agence, l’agence ferme aussi. Son site et ses voitures disparaissent.',
+    mine: 'Ce compte :', password: 'Votre mot de passe', why: 'Pourquoi partez-vous ? (facultatif)', sure: 'Je comprends que c’est définitif.', button: 'Supprimer mon compte',
+    wrong: 'Le mot de passe n’est pas bon.', busy: 'Une location n’est pas terminée. Terminez-la ou annulez-la d’abord, puis revenez.', admin: 'Le compte de l’administrateur CarHub ne se supprime pas ici.', failed: 'Cela n’a pas marché. Réessayez dans un moment.',
+    done: 'Votre compte est supprimé', doneText: 'Merci d’avoir utilisé CarHub.',
+    out: 'Connectez-vous d’abord', login: 'Se connecter', outText: 'Connectez-vous avec le compte à supprimer, puis revenez sur cette page.', noPassword: 'Vous ne pouvez plus vous connecter ? Écrivez-nous depuis l’email de votre compte. Nous répondons en deux jours ouvrés :',
+  },
+  ar: {
+    title: 'حذف حسابي', intro: 'يمكنك إغلاق حسابك متى شئت. هذا مجاني وفوري.',
+    goes: 'ما نحذفه', goesText: 'اسمك، وبريدك الإلكتروني، وكلمة السر، وصور أوراقك، وكل إذن بالاطلاع عليها.',
+    stays: 'ما يجب أن يبقى', staysText: 'العقود والفواتير التي أنجزت من قبل. القانون يطلب من الوكالة الاحتفاظ بها. لا أحد يمكنه استعمالها للكتابة إليك.',
+    owner: 'إذا كنت صاحب وكالة، تغلق الوكالة أيضا. يختفي موقعها وتختفي سياراتها.',
+    mine: 'هذا الحساب:', password: 'كلمة السر', why: 'لماذا تغادر؟ (اختياري)', sure: 'أفهم أنه لا يمكن التراجع عن هذا.', button: 'حذف حسابي',
+    wrong: 'كلمة السر غير صحيحة.', busy: 'هناك كراء لم ينته بعد. أنهه أو ألغه أولا، ثم عد إلى هنا.', admin: 'لا يمكن حذف حساب مدير CarHub من هنا.', failed: 'لم ينجح ذلك. حاول مرة أخرى بعد قليل.',
+    done: 'تم حذف حسابك', doneText: 'شكرا لاستعمالك CarHub.',
+    out: 'سجل الدخول أولا', login: 'تسجيل الدخول', outText: 'سجل الدخول بالحساب الذي تريد حذفه، ثم عد إلى هذه الصفحة.', noPassword: 'لا تستطيع تسجيل الدخول؟ اكتب لنا من البريد الإلكتروني لحسابك. نجيب خلال يومي عمل:',
+  },
+};
+
+const field = 'mt-1.5 h-12 w-full rounded-xl border border-border bg-surface px-4 text-base font-normal text-foreground outline-none transition-colors focus:border-primary';
 
 export default function AccountDeletionPage() {
+  const locale = useLocale();
+  const tx = useTx();
+  const t = TEXT[isLocale(locale) ? locale : defaultLocale];
   const { user, logout } = useAuth();
-  const { showToast } = useToast();
   const [password, setPassword] = useState('');
   const [reason, setReason] = useState('');
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [isDone, setIsDone] = useState(false);
+  const [sure, setSure] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [done, setDone] = useState(false);
 
-  const handleDeleteAccount = async (e: React.FormEvent) => {
+  const remove = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!password) return;
-
-    if (!confirm('Êtes-vous absolument certain de vouloir supprimer définitivement votre compte ? Cette action est irréversible.')) {
-      return;
-    }
-
-    setIsDeleting(true);
+    setSaving(true);
+    setError('');
     try {
-      await api.delete('/auth/me', {
-        data: { password, reason },
-      });
-      setIsDone(true);
-      showToast('success', 'Compte supprimé', 'Vos données personnelles ont été supprimées avec succès.');
-      setTimeout(() => {
-        logout();
-      }, 2500);
-    } catch (err: any) {
-      showToast(
-        'danger',
-        'Échec de la suppression',
-        err.response?.data?.message || 'Mot de passe incorrect ou conditions de suppression non remplies.',
-      );
+      await api.delete('/auth/me', { data: { password, reason } });
+      setDone(true);
+      setTimeout(() => logout(), 4000);
+    } catch (err) {
+      const status = (err as { response?: { status?: number } }).response?.status;
+      setError(status === 401 ? t.wrong : status === 400 ? t.busy : status === 403 ? t.admin : t.failed);
     } finally {
-      setIsDeleting(false);
+      setSaving(false);
     }
   };
 
   return (
-    <div className="py-16 md:py-24 max-w-3xl mx-auto px-6">
-      <Link
-        href="/landing"
-        className="inline-flex items-center gap-2 text-sm text-text-muted hover:text-foreground transition-colors mb-8"
-      >
-        <ArrowLeft className="w-4 h-4" />
-        Retour à l'accueil
+    <article className="mx-auto max-w-3xl px-6 py-14 sm:py-20">
+      <Link href="/landing" className="inline-flex items-center gap-2 text-sm text-text-muted hover:text-foreground">
+        <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
+        {tx('Home')}
       </Link>
+      <h1 className="mt-6 font-display text-4xl text-foreground sm:text-5xl">{t.title}</h1>
+      <p className="mt-4 text-lg leading-relaxed text-text-muted">{t.intro}</p>
 
-      <div className="mb-10 border-b border-hairline pb-8">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-danger/10 border border-danger/20 text-xs font-mono text-danger mb-4">
-          <Trash2 className="w-3.5 h-3.5" />
-          <span>DROIT À L'OUBLI & SUPPRESSION DE COMPTE</span>
-        </div>
-        <h1 className="font-display text-3xl md:text-5xl text-foreground mb-4">
-          Suppression de Compte & Données Personnelles
-        </h1>
-        <p className="text-text-muted text-sm leading-relaxed">
-          Conformément aux exigences de l'Apple App Store (Règle 5.1.1), du Google Play Store et de la Loi marocaine 09-08, vous disposez d'un contrôle total sur vos données à caractère personnel.
-        </p>
-      </div>
-
-      {isDone ? (
-        <div className="p-8 rounded-2xl bg-surface border border-success/30 text-center space-y-4">
-          <div className="w-14 h-14 rounded-full bg-success/10 text-success mx-auto flex items-center justify-center">
-            <CheckCircle2 className="w-8 h-8" />
-          </div>
-          <h2 className="font-display text-2xl text-foreground">Votre compte a été supprimé</h2>
-          <p className="text-sm text-text-muted max-w-md mx-auto">
-            Vos identifiants ont été révoqués et vos données personnelles ont été anonymisées. Vous allez être redirigé vers l'accueil.
-          </p>
+      {done ? (
+        <div role="status" className="mt-10 rounded-2xl border border-hairline bg-surface p-8">
+          <CheckCircle2 className="h-9 w-9 text-success" aria-hidden="true" />
+          <h2 className="mt-4 text-xl font-semibold text-foreground">{t.done}</h2>
+          <p className="mt-1 text-text-muted">{t.doneText}</p>
         </div>
       ) : (
-        <div className="space-y-10">
-          <div className="p-6 rounded-2xl bg-surface border border-hairline space-y-4">
-            <h2 className="font-display text-lg text-foreground flex items-center gap-2">
-              <ShieldAlert className="w-5 h-5 text-warning" /> Que devient votre dossier lors de la suppression ?
-            </h2>
-            <div className="space-y-3 text-sm text-text-muted leading-relaxed">
-              <p>
-                <strong className="text-foreground">Données immédiatement supprimées et anonymisées :</strong><br />
-                Votre nom complet, adresse email, mot de passe haché, photographies de documents d'identité (CIN / permis), QR codes et autorisations de partage d'identité sont irrémédiablement purgés.
-              </p>
-              <p>
-                <strong className="text-foreground">Données archivées pour obligations légales :</strong><br />
-                En vertu des obligations du Code de Commerce marocain, les pièces comptables (factures, reçus de caution) et les procès-verbaux d'état des lieux contradictoires déjà signés sont conservés sous forme d'archives légales étanches sans réutilisation marketing possible.
-              </p>
-            </div>
-          </div>
+        <>
+          <section className="mt-10">
+            <h2 className="text-xl font-semibold text-foreground">{t.goes}</h2>
+            <p className="mt-3 leading-relaxed text-text-muted">{t.goesText}</p>
+          </section>
+          <section className="mt-8">
+            <h2 className="text-xl font-semibold text-foreground">{t.stays}</h2>
+            <p className="mt-3 leading-relaxed text-text-muted">{t.staysText}</p>
+          </section>
 
           {user ? (
-            <div className="p-8 rounded-2xl bg-surface border border-hairline space-y-6">
-              <div>
-                <h3 className="font-display text-xl text-foreground mb-1">
-                  Supprimer votre compte connecté ({user.email})
-                </h3>
-                <p className="text-xs text-text-muted">
-                  Veuillez confirmer votre mot de passe pour déclencher la suppression immédiate.
-                </p>
-              </div>
-
-              <form onSubmit={handleDeleteAccount} className="space-y-4">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-mono text-text-muted block">MOT DE PASSE ACTUEL</label>
-                  <div className="relative">
-                    <Lock className="w-4 h-4 text-text-muted absolute start-3.5 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="password"
-                      required
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="••••••••••••"
-                      className="w-full bg-surface-raised border border-hairline rounded-xl ps-10 pe-4 py-3 text-sm text-foreground outline-none focus:border-danger transition-colors"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-xs font-mono text-text-muted block">MOTIF DE SUPPRESSION (OPTIONNEL)</label>
-                  <input
-                    type="text"
-                    value={reason}
-                    onChange={(e) => setReason(e.target.value)}
-                    placeholder="Ex: Clôture d'activité, changement de service..."
-                    className="w-full bg-surface-raised border border-hairline rounded-xl px-4 py-3 text-sm text-foreground outline-none focus:border-hairline transition-colors"
-                  />
-                </div>
-
-                <div className="pt-2">
-                  <button
-                    type="submit"
-                    disabled={isDeleting || !password}
-                    className="w-full py-3.5 px-6 rounded-xl bg-danger hover:bg-danger/90 text-white font-medium text-sm transition-all disabled:opacity-50 flex items-center justify-center gap-2"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                    {isDeleting ? 'Suppression en cours...' : 'Confirmer la suppression définitive'}
-                  </button>
-                </div>
-              </form>
-            </div>
+            <form onSubmit={remove} className="mt-10 space-y-5 rounded-2xl border border-hairline bg-surface p-6 sm:p-8">
+              <p className="text-foreground">{t.mine} <strong dir="ltr" className="break-all">{user.email}</strong></p>
+              {user.role === 'OWNER' && <p className="rounded-xl bg-danger/10 p-4 text-sm font-medium text-danger">{t.owner}</p>}
+              <label className="block text-sm font-medium text-foreground">
+                {t.password}
+                <input type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={field} />
+              </label>
+              <label className="block text-sm font-medium text-foreground">
+                {t.why}
+                <input type="text" maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} className={field} />
+              </label>
+              <label className="flex cursor-pointer items-start gap-3 text-sm text-foreground">
+                <input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} className="mt-0.5 h-5 w-5 accent-primary" />
+                {t.sure}
+              </label>
+              {error && <p role="alert" className="text-sm font-medium text-danger">{error}</p>}
+              <Button type="submit" variant="danger" size="lg" disabled={!sure || !password} isLoading={saving}>
+                <Trash2 className="h-4 w-4" /> {t.button}
+              </Button>
+            </form>
           ) : (
-            <div className="p-8 rounded-2xl bg-surface border border-hairline space-y-4">
-              <h3 className="font-display text-xl text-foreground">
-                Vous n'êtes pas connecté ?
-              </h3>
-              <p className="text-sm text-text-muted leading-relaxed">
-                Pour supprimer votre compte en direct, vous pouvez <Link href="/login" className="text-primary underline">vous connecter</Link> puis revenir sur cette page ou utiliser l'application mobile CarHub (<em>Paramètres &gt; Supprimer mon compte</em>).
+            <section className="mt-10 rounded-2xl border border-hairline bg-surface p-6 sm:p-8">
+              <h2 className="text-xl font-semibold text-foreground">{t.out}</h2>
+              <p className="mt-2 leading-relaxed text-text-muted">{t.outText}</p>
+              <Link href="/login" className="mt-5 inline-flex h-12 items-center rounded-xl bg-primary px-6 font-semibold text-white hover:bg-primary/90">{t.login}</Link>
+              <p className="mt-6 border-t border-hairline pt-5 text-sm leading-relaxed text-text-muted">
+                {t.noPassword} <a href={`mailto:${MAIL}`} dir="ltr" className="font-semibold text-primary underline">{MAIL}</a>
               </p>
-              <p className="text-sm text-text-muted leading-relaxed">
-                Si vous n'avez plus accès à vos identifiants, vous pouvez également transmettre une demande manuelle de suppression par email à <a href="mailto:privacy@carhub.codes" className="text-primary underline">privacy@carhub.codes</a> en précisant l'adresse email associée à votre compte. Notre équipe traitera votre demande sous 48 heures ouvrées.
-              </p>
-            </div>
+            </section>
           )}
-        </div>
+        </>
       )}
-    </div>
+    </article>
   );
 }

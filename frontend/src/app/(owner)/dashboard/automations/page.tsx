@@ -354,8 +354,8 @@ export default function AutomationHub() {
       >
         <form className="space-y-6" onSubmit={handleCreateRule}>
           <div className="space-y-1.5">
-            <p className="eyebrow px-1">{t('ruleName')}</p>
-            <input
+            <label htmlFor="automations-page-f1" className="eyebrow block px-1">{t('ruleName')}</label>
+            <input id="automations-page-f1"
               name="name"
               required
               className="w-full bg-surface border border-hairline rounded-2xl px-4 py-3.5 text-sm text-foreground outline-none focus:border-primary transition-all placeholder:text-text-faint"

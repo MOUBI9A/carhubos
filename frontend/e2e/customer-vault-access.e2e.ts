@@ -1,7 +1,7 @@
 import { test, expect, Page, Route } from '@playwright/test';
 
 /**
- * Customer detail page's new "Digital vault access" panel
+ * Customer detail page's "Documents of the client" panel
  * (/dashboard/customers/[id]) — the consent-gated viewer for a renter's
  * RenterDocument vault. Every relevant network call (customer detail,
  * agency/consent/request, agency/consent/documents/**) is intercepted so
@@ -62,15 +62,15 @@ test.describe('Customer detail — Digital vault access panel', () => {
     });
 
     await page.goto(`/dashboard/customers/${CUSTOMER_ID}`);
-    await expect(page.getByText('Digital vault access')).toBeVisible();
+    await expect(page.getByText('Documents of the client')).toBeVisible();
 
-    await page.getByRole('button', { name: 'Request access' }).click();
-    await expect(page.getByText("Enter the renter's Trust Vault code.")).toBeVisible();
+    await page.getByRole('button', { name: 'Ask the client' }).click();
+    await expect(page.getByText('Write the code of the client first.')).toBeVisible();
     expect(requestCalls).toBe(0);
 
     await page.getByPlaceholder('Scan or paste the code').fill('renter-qr-code-1');
-    await page.getByRole('button', { name: 'Request access' }).click();
-    await expect(page.getByText('Select at least one document type.')).toBeVisible();
+    await page.getByRole('button', { name: 'Ask the client' }).click();
+    await expect(page.getByText('Choose at least one paper.')).toBeVisible();
     expect(requestCalls).toBe(0);
   });
 
@@ -101,13 +101,13 @@ test.describe('Customer detail — Digital vault access panel', () => {
 
     await page.goto(`/dashboard/customers/${CUSTOMER_ID}`);
     await page.getByPlaceholder('Scan or paste the code').fill('renter-qr-code-1');
-    await page.getByText('Driving License', { exact: true }).click();
-    await page.getByRole('button', { name: 'Request access' }).click();
+    await page.getByText('Driving licence', { exact: true }).click();
+    await page.getByRole('button', { name: 'Ask the client' }).click();
 
-    await expect(page.getByText('Request Sent')).toBeVisible();
-    await expect(page.getByText('No active consent')).toBeVisible();
+    await expect(page.getByText('Question sent')).toBeVisible();
+    await expect(page.getByText('No permission yet')).toBeVisible();
     await expect(
-      page.getByText(/hasn.t approved this request yet, or it expired/),
+      page.getByText(/The client has not said yes yet/),
     ).toBeVisible();
   });
 
@@ -159,15 +159,14 @@ test.describe('Customer detail — Digital vault access panel', () => {
     });
 
     await page.goto(`/dashboard/customers/${CUSTOMER_ID}`);
-    await expect(page.getByText('Expires in 3 days')).toBeVisible();
-    await expect(page.getByText('Driving License', { exact: true }).first()).toBeVisible();
+    await expect(page.getByText('For 3 more days')).toBeVisible();
+    await expect(page.getByText('Driving licence', { exact: true }).first()).toBeVisible();
 
     const [popup] = await Promise.all([
       page.waitForEvent('popup'),
-      page.getByRole('button', { name: /View .*file/i }).click(),
+      page.getByRole('button', { name: 'Open Driving licence' }).click(),
     ]);
-    await popup.waitForLoadState('domcontentloaded');
-    expect(popup.url()).toContain('mock-project.supabase.co');
+    await popup.waitForURL(/mock-project\.supabase\.co/);
     expect(downloadUrlCalls).toBe(1);
   });
 
@@ -185,9 +184,9 @@ test.describe('Customer detail — Digital vault access panel', () => {
     });
 
     await page.goto(`/dashboard/customers/${CUSTOMER_ID}`);
-    await expect(page.getByText('No active consent')).toBeVisible();
+    await expect(page.getByText('No permission yet')).toBeVisible();
 
-    await page.getByRole('button', { name: 'Unlink renter' }).click();
+    await page.getByRole('button', { name: 'Remove the link' }).click();
     await expect(page.getByPlaceholder('Scan or paste the code')).toBeVisible();
 
     const stored = await page.evaluate(

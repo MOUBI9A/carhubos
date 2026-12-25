@@ -16,10 +16,6 @@ import { Asked } from './Asked';
 import { MoreDays } from './MoreDays';
 import { BOOKING_STATUS_STYLES, BOOKING_STATUS_KEYS, type PortalBooking } from '../types';
 
-function errMessage(err: any, fallback: string): string {
-  return err?.response?.data?.message || err?.message || fallback;
-}
-
 function useRenterBookings(loadFailedMessage: string) {
   const [bookings, setBookings] = useState<PortalBooking[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -31,8 +27,8 @@ function useRenterBookings(loadFailedMessage: string) {
       setError(null);
       const { data } = await api.get<PortalBooking[]>('/portal/bookings');
       setBookings(data);
-    } catch (err: any) {
-      setError(errMessage(err, loadFailedMessage));
+    } catch {
+      setError(loadFailedMessage);
     } finally {
       setIsLoading(false);
     }

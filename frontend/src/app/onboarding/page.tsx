@@ -432,10 +432,10 @@ export default function OnboardingPage() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="md:col-span-2">
-                  <label className="text-xs font-medium text-text-muted block mb-1.5">
+                  <label htmlFor="onboarding-page-1" className="text-xs font-medium text-text-muted block mb-1.5">
                     {tx("Agency name")} <span className="text-danger">*</span>
                   </label>
-                  <input
+                  <input id="onboarding-page-1"
                     type="text"
                     value={agencyName}
                     onChange={(e) => setAgencyName(e.target.value)}
@@ -445,10 +445,10 @@ export default function OnboardingPage() {
                 </div>
 
                 <div>
-                  <label className="text-xs font-medium text-text-muted block mb-1.5">
+                  <label htmlFor="onboarding-page-2" className="text-xs font-medium text-text-muted block mb-1.5">
                     {tx("Company number (ICE or RC)")}
                   </label>
-                  <input
+                  <input id="onboarding-page-2"
                     type="text"
                     value={taxId}
                     onChange={(e) => setTaxId(e.target.value)}
@@ -458,10 +458,10 @@ export default function OnboardingPage() {
                 </div>
 
                 <div>
-                  <label className="text-xs font-medium text-text-muted block mb-1.5">
+                  <label htmlFor="onboarding-page-3" className="text-xs font-medium text-text-muted block mb-1.5">
                     {tx("City")} <span className="text-danger">*</span>
                   </label>
-                  <select
+                  <select id="onboarding-page-3"
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
                     className="w-full bg-surface-raised border border-hairline rounded-xl px-4 py-3 text-sm text-foreground outline-none focus:border-primary"
@@ -475,10 +475,10 @@ export default function OnboardingPage() {
                 </div>
 
                 <div>
-                  <label className="text-xs font-medium text-text-muted block mb-1.5">
+                  <label htmlFor="onboarding-page-4" className="text-xs font-medium text-text-muted block mb-1.5">
                     {tx("Phone")} <span className="text-danger">*</span>
                   </label>
-                  <input
+                  <input id="onboarding-page-4"
                     type="tel"
                     dir="ltr"
                     value={businessPhone}
@@ -489,10 +489,10 @@ export default function OnboardingPage() {
                 </div>
 
                 <div>
-                  <label className="text-xs font-medium text-text-muted block mb-1.5">
+                  <label htmlFor="onboarding-page-5" className="text-xs font-medium text-text-muted block mb-1.5">
                     {tx("Email for clients")}
                   </label>
-                  <input
+                  <input id="onboarding-page-5"
                     type="email"
                     value={contactEmail}
                     onChange={(e) => setContactEmail(e.target.value)}
@@ -502,10 +502,10 @@ export default function OnboardingPage() {
                 </div>
 
                 <div className="md:col-span-2">
-                  <label className="text-xs font-medium text-text-muted block mb-1.5">
+                  <label htmlFor="onboarding-page-6" className="text-xs font-medium text-text-muted block mb-1.5">
                     {tx("Address")}
                   </label>
-                  <input
+                  <input id="onboarding-page-6"
                     type="text"
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
@@ -672,8 +672,8 @@ export default function OnboardingPage() {
 
                   <form onSubmit={handleAddCar} className="grid grid-cols-2 md:grid-cols-4 gap-3">
                     <div>
-                      <label className="text-xs text-text-muted block mb-1">{tx("Brand")}</label>
-                      <input
+                      <label htmlFor="onboarding-page-7" className="text-xs text-text-muted block mb-1">{tx("Brand")}</label>
+                      <input id="onboarding-page-7"
                         type="text"
                         required
                         value={carBrand}
@@ -684,8 +684,8 @@ export default function OnboardingPage() {
                     </div>
 
                     <div>
-                      <label className="text-xs text-text-muted block mb-1">{tx("Model")}</label>
-                      <input
+                      <label htmlFor="onboarding-page-8" className="text-xs text-text-muted block mb-1">{tx("Model")}</label>
+                      <input id="onboarding-page-8"
                         type="text"
                         required
                         value={carModel}
@@ -696,8 +696,8 @@ export default function OnboardingPage() {
                     </div>
 
                     <div>
-                      <label className="text-xs text-text-muted block mb-1">{tx("Year")}</label>
-                      <input
+                      <label htmlFor="onboarding-page-9" className="text-xs text-text-muted block mb-1">{tx("Year")}</label>
+                      <input id="onboarding-page-9"
                         type="number"
                         min="2000"
                         max={new Date().getFullYear() + 1}
@@ -708,10 +708,10 @@ export default function OnboardingPage() {
                     </div>
 
                     <div>
-                      <label className="text-xs text-text-muted block mb-1">
+                      <label htmlFor="onboarding-page-10" className="text-xs text-text-muted block mb-1">
                         {tx("Plate")} <span className="text-danger">*</span>
                       </label>
-                      <input
+                      <input id="onboarding-page-10"
                         type="text"
                         required
                         value={carPlate}
@@ -722,10 +722,10 @@ export default function OnboardingPage() {
                     </div>
 
                     <div>
-                      <label className="text-xs text-text-muted block mb-1">
+                      <label htmlFor="onboarding-page-11" className="text-xs text-text-muted block mb-1">
                         {tx("Price per day (MAD)")}
                       </label>
-                      <input
+                      <input id="onboarding-page-11"
                         type="number"
                         min="50"
                         value={carPrice}
@@ -735,8 +735,8 @@ export default function OnboardingPage() {
                     </div>
 
                     <div>
-                      <label className="text-xs text-text-muted block mb-1">{tx("Fuel")}</label>
-                      <select
+                      <label htmlFor="onboarding-page-12" className="text-xs text-text-muted block mb-1">{tx("Fuel")}</label>
+                      <select id="onboarding-page-12"
                         value={carFuel}
                         onChange={(e) => setCarFuel(e.target.value)}
                         className="w-full bg-surface border border-hairline rounded-lg px-3 py-2 text-xs text-foreground outline-none focus:border-primary"
@@ -748,8 +748,8 @@ export default function OnboardingPage() {
                     </div>
 
                     <div>
-                      <label className="text-xs text-text-muted block mb-1">{tx("Gearbox")}</label>
-                      <select
+                      <label htmlFor="onboarding-page-13" className="text-xs text-text-muted block mb-1">{tx("Gearbox")}</label>
+                      <select id="onboarding-page-13"
                         value={carGearbox}
                         onChange={(e) => setCarGearbox(e.target.value)}
                         className="w-full bg-surface border border-hairline rounded-lg px-3 py-2 text-xs text-foreground outline-none focus:border-primary"

@@ -339,37 +339,37 @@ export default function CustomersPage() {
         <form onSubmit={handleAddCustomer} className="space-y-6">
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">{t('firstName')} *</p>
-              <input value={form.firstName} onChange={setField('firstName')} placeholder="Ahmed" className={inputCls} />
+              <label htmlFor="customers-page-f1" className="eyebrow block px-1">{t('firstName')} *</label>
+              <input id="customers-page-f1" value={form.firstName} onChange={setField('firstName')} placeholder="Ahmed" className={inputCls} />
             </div>
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">{t('lastName')} *</p>
-              <input value={form.lastName} onChange={setField('lastName')} placeholder="Benali" className={inputCls} />
+              <label htmlFor="customers-page-f2" className="eyebrow block px-1">{t('lastName')} *</label>
+              <input id="customers-page-f2" value={form.lastName} onChange={setField('lastName')} placeholder="Benali" className={inputCls} />
             </div>
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">{t('phone')} *</p>
-              <input value={form.phone} onChange={setField('phone')} placeholder="+212 6..." className={inputCls} />
+              <label htmlFor="customers-page-f3" className="eyebrow block px-1">{t('phone')} *</label>
+              <input id="customers-page-f3" value={form.phone} onChange={setField('phone')} placeholder="+212 6..." className={inputCls} />
             </div>
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">{t('email')}</p>
-              <input value={form.email} onChange={setField('email')} type="email" placeholder={t('optional')} className={inputCls} />
+              <label htmlFor="customers-page-f4" className="eyebrow block px-1">{t('email')}</label>
+              <input id="customers-page-f4" value={form.email} onChange={setField('email')} type="email" placeholder={t('optional')} className={inputCls} />
             </div>
           </div>
           <div className="grid grid-cols-3 gap-4">
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">{t('idType')}</p>
-              <select value={form.identityType} onChange={setField('identityType')} className={cn(inputCls, 'appearance-none')}>
+              <label htmlFor="customers-page-f5" className="eyebrow block px-1">{t('idType')}</label>
+              <select id="customers-page-f5" value={form.identityType} onChange={setField('identityType')} className={cn(inputCls, 'appearance-none')}>
                 <option value="CIN">CIN</option>
                 <option value="PASSPORT">{t('passport')}</option>
               </select>
             </div>
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">{t('idNumber')} *</p>
-              <input value={form.identityNumber} onChange={setField('identityNumber')} placeholder="AB123456" className={cn(inputCls, 'font-mono tabular')} />
+              <label htmlFor="customers-page-f6" className="eyebrow block px-1">{t('idNumber')} *</label>
+              <input id="customers-page-f6" value={form.identityNumber} onChange={setField('identityNumber')} placeholder="AB123456" className={cn(inputCls, 'font-mono tabular')} />
             </div>
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">{t('nationality')}</p>
-              <input value={form.nationality} onChange={setField('nationality')} placeholder="MA" className={inputCls} />
+              <label htmlFor="customers-page-f7" className="eyebrow block px-1">{t('nationality')}</label>
+              <input id="customers-page-f7" value={form.nationality} onChange={setField('nationality')} placeholder="MA" className={inputCls} />
             </div>
           </div>
           <div className="flex gap-4">

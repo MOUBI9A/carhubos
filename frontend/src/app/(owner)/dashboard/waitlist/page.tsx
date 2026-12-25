@@ -305,8 +305,8 @@ export default function WaitlistRefusals() {
       >
         <form onSubmit={handleAddRefusal} className="space-y-6">
           <div className="space-y-1.5">
-            <p className="eyebrow px-1">{tx("Client name")}</p>
-            <input
+            <label htmlFor="waitlist-page-f1" className="eyebrow block px-1">{tx("Client name")}</label>
+            <input id="waitlist-page-f1"
               name="name"
               required
               className="w-full bg-surface border border-hairline rounded-2xl px-4 py-3.5 text-sm text-foreground outline-none focus:border-primary transition-all placeholder:text-text-faint"
@@ -314,10 +314,10 @@ export default function WaitlistRefusals() {
             />
           </div>
           <div className="space-y-1.5">
-            <p className="eyebrow px-1">{tx("Phone")}</p>
+            <label htmlFor="waitlist-page-f2" className="eyebrow block px-1">{tx("Phone")}</label>
             <div className="relative">
               <Phone className="absolute start-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-faint" />
-              <input
+              <input id="waitlist-page-f2"
                 name="phone"
                 required
                 className="w-full bg-surface border border-hairline rounded-2xl ps-11 pe-4 py-3.5 text-sm text-foreground outline-none focus:border-primary transition-all placeholder:text-text-faint"
@@ -327,8 +327,8 @@ export default function WaitlistRefusals() {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">{tx("Type of car")}</p>
-              <select
+              <label htmlFor="waitlist-page-f3" className="eyebrow block px-1">{tx("Type of car")}</label>
+              <select id="waitlist-page-f3"
                 name="carType"
                 className="w-full bg-surface border border-hairline rounded-2xl px-4 py-3.5 text-sm text-foreground outline-none appearance-none focus:border-primary transition-all"
               >
@@ -339,10 +339,10 @@ export default function WaitlistRefusals() {
               </select>
             </div>
             <div className="space-y-1.5">
-              <p className="eyebrow px-1">{tx("Value of the rental (MAD)")}</p>
+              <label htmlFor="waitlist-page-f4" className="eyebrow block px-1">{tx("Value of the rental (MAD)")}</label>
               <div className="relative">
                 <DollarSign className="absolute start-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-faint" />
-                <input
+                <input id="waitlist-page-f4"
                   name="value"
                   type="number"
                   className="w-full bg-surface border border-hairline rounded-2xl ps-11 pe-4 py-3.5 text-sm text-foreground outline-none focus:border-primary transition-all placeholder:text-text-faint"

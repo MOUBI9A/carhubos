@@ -98,7 +98,7 @@ test.describe('Vault file manager', () => {
 
     await expect(page.getByText('No files yet')).toBeVisible();
     await expect(
-      page.getByText('Upload your first file to start building your vault.'),
+      page.getByText('Add your first file.'),
     ).toBeVisible();
   });
 
@@ -107,7 +107,7 @@ test.describe('Vault file manager', () => {
 
     await page.goto('/dashboard/vault-files');
 
-    await expect(page.getByText('insurance-policy.pdf', { exact: true })).toBeVisible();
+    await expect(page.getByText('insurance-policy.pdf', { exact: true }).first()).toBeVisible();
     await expect(page.getByRole('cell', { name: 'PDF', exact: true })).toBeVisible();
     await expect(page.getByText('240.0 KB')).toBeVisible();
   });
@@ -118,7 +118,7 @@ test.describe('Vault file manager', () => {
     await page.goto('/dashboard/vault-files');
     await expect(page.getByText('No files yet')).toBeVisible();
 
-    const dropzone = page.getByText('Drag & drop a file, or click to browse');
+    const dropzone = page.getByText('Drop a file here, or press to choose one');
     const dataTransfer = await page.evaluateHandle(() => {
       const dt = new DataTransfer();
       const file = new File(['just some text'], 'notes.txt', { type: 'text/plain' });
@@ -127,8 +127,8 @@ test.describe('Vault file manager', () => {
     });
     await dropzone.dispatchEvent('drop', { dataTransfer });
 
-    await expect(page.getByText('Invalid file')).toBeVisible();
-    await expect(page.getByText(/Unsupported file type/)).toBeVisible();
+    await expect(page.getByText('This file cannot be used')).toBeVisible();
+    await expect(page.getByText('Choose a photo (JPG, PNG) or a PDF.')).toBeVisible();
     expect(calls.post).toBe(0);
   });
 
@@ -145,8 +145,8 @@ test.describe('Vault file manager', () => {
       buffer: oversized,
     });
 
-    await expect(page.getByText('Invalid file')).toBeVisible();
-    await expect(page.getByText(/exceeds the 8MB limit/)).toBeVisible();
+    await expect(page.getByText('This file cannot be used')).toBeVisible();
+    await expect(page.getByText('This file is too big. The limit is 8 MB.')).toBeVisible();
     expect(calls.post).toBe(0);
   });
 
@@ -176,8 +176,8 @@ test.describe('Vault file manager', () => {
       buffer: Buffer.from('%PDF-1.4 fake pdf content'),
     });
 
-    await expect(page.getByText('File uploaded')).toBeVisible();
-    await expect(page.getByText('insurance-policy.pdf', { exact: true })).toBeVisible();
+    await expect(page.getByText('File added')).toBeVisible();
+    await expect(page.getByText('insurance-policy.pdf', { exact: true }).first()).toBeVisible();
     expect(calls.post).toBe(1);
   });
 
@@ -207,26 +207,26 @@ test.describe('Vault file manager', () => {
       buffer: Buffer.from('%PDF-1.4 fake pdf content'),
     });
 
-    await expect(page.getByText('Vault storage not configured')).toBeVisible();
+    await expect(page.getByText('Files are not available now')).toBeVisible();
     await expect(
-      page.getByText(/isn't configured yet.*uploads and downloads will fail/i),
+      page.getByText(/The storage for files is not ready yet/),
     ).toBeVisible();
-    await expect(page.getByText(/nothing was lost/i)).toBeVisible();
+    await expect(page.getByText(/Nothing is lost/i)).toBeVisible();
   });
 
   test('delete: cancel leaves the file, confirm calls DELETE and removes it from the list', async ({ page }) => {
     const { calls, setFiles } = await mockVaultApi(page, [SAMPLE_FILE]);
 
     await page.goto('/dashboard/vault-files');
-    await expect(page.getByText('insurance-policy.pdf', { exact: true })).toBeVisible();
+    await expect(page.getByText('insurance-policy.pdf', { exact: true }).first()).toBeVisible();
 
     await page.getByRole('button', { name: /Delete insurance-policy.pdf/i }).click();
     await expect(page.getByRole('heading', { name: 'Delete file' })).toBeVisible();
-    await expect(page.getByText('This cannot be undone')).toBeVisible();
+    await expect(page.getByText('This cannot be undone', { exact: true })).toBeVisible();
 
     await page.getByRole('button', { name: 'Cancel' }).click();
     await expect(page.getByRole('heading', { name: 'Delete file' })).not.toBeVisible();
-    await expect(page.getByText('insurance-policy.pdf', { exact: true })).toBeVisible();
+    await expect(page.getByText('insurance-policy.pdf', { exact: true }).first()).toBeVisible();
     expect(calls.delete).toBe(0);
 
     setFiles([SAMPLE_FILE]);

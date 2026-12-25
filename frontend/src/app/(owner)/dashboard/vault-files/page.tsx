@@ -27,13 +27,14 @@ import {
   VAULT_MAX_FILE_SIZE_BYTES,
 } from './useVaultFiles';
 import { useTx } from '@/i18n/tx';
+import { validateVaultFile } from '@/lib/vault';
 import { fullDay } from '@/lib/numbers';
 
 const MIME_LABELS: Record<string, string> = {
   'application/pdf': 'PDF',
-  'image/jpeg': 'JPEG image',
-  'image/png': 'PNG image',
-  'image/webp': 'WebP image',
+  'image/jpeg': 'JPG',
+  'image/png': 'PNG',
+  'image/webp': 'WebP',
 };
 
 function formatMimeType(mimeType: string): string {
@@ -48,20 +49,6 @@ function formatFileSize(bytes: number): string {
 
 function isImage(mimeType: string): boolean {
   return mimeType.startsWith('image/');
-}
-
-/** Client-side mirror of the backend's validation, so a bad file is rejected
- *  before it ever leaves the browser — saves bandwidth and gives the user
- *  instant feedback instead of a round-trip 400. The server re-validates
- *  independently (never trust a client-side check as the real boundary). */
-function validateFile(file: File): string | null {
-  if (!VAULT_ALLOWED_MIME_TYPES.includes(file.type as any)) {
-    return `Unsupported file type "${file.type || 'unknown'}". Allowed: PDF, JPEG, PNG, WebP.`;
-  }
-  if (file.size > VAULT_MAX_FILE_SIZE_BYTES) {
-    return `File exceeds the ${VAULT_MAX_FILE_SIZE_BYTES / (1024 * 1024)}MB limit.`;
-  }
-  return null;
 }
 
 export default function VaultFilesPage() {
@@ -90,7 +77,7 @@ export default function VaultFilesPage() {
     async (file: File | undefined | null) => {
       if (!file) return;
 
-      const validationError = validateFile(file);
+      const validationError = validateVaultFile(file);
       if (validationError) {
         showToast('danger', 'Invalid file', validationError);
         return;

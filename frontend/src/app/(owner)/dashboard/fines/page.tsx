@@ -1,5 +1,6 @@
 "use client";
 
+import { todayIso } from '@/components/booking/availability';
 import { useCallback, useEffect, useState } from 'react';
 import { useFormatter } from '@/i18n/format';
 import { Check, Copy, MessageCircle, Phone, Plus, Trash2 } from 'lucide-react';
@@ -223,7 +224,7 @@ export default function FinesPage() {
             </select>
           </label>
           <div className="grid grid-cols-2 gap-4">
-            <label className="text-sm font-medium">{tx('Day of the fine')}<input type="date" value={form.day} max={new Date().toISOString().slice(0, 10)} onChange={set('day')} className={input} /></label>
+            <label className="text-sm font-medium">{tx('Day of the fine')}<input type="date" value={form.day} max={todayIso()} onChange={set('day')} className={input} /></label>
             <label className="text-sm font-medium">{tx('Hour')}<input type="time" value={form.hour} onChange={set('hour')} className={input} /></label>
           </div>
           <div aria-live="polite">

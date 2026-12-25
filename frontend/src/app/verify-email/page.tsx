@@ -264,11 +264,11 @@ function VerifyEmailContent() {
             </p>
 
             <div className="mt-8 p-5 rounded-2xl bg-surface-raised border border-hairline text-start">
-              <label className="text-xs font-semibold text-text-muted block mb-2">
+              <label htmlFor="email-page-1" className="text-xs font-semibold text-text-muted block mb-2">
                 {tx("Your email")}
               </label>
               <div className="flex flex-col sm:flex-row gap-2">
-                <input
+                <input id="email-page-1"
                   type="email"
                   value={emailInput}
                   onChange={(e) => setEmailInput(e.target.value)}

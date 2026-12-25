@@ -309,7 +309,7 @@
     "couldNotUpdateGrant": "Your answer was not saved. Try again.",
     "failedTitle": "Failed",
     "couldNotMarkRead": "Could not mark notification read.",
-    "documentUploadedTitle": "Document Uploaded",
+    "documentUploadedTitle": "Document added",
     "fileAddedToVault": "Your file was added.",
     "vaultNotConfigured": "File storage is not connected yet.",
     "couldNotGenerateLink": "Could not generate a download link.",

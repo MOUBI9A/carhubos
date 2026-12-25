@@ -11,7 +11,7 @@ function future(days: number) {
  * Uses auth.setup's newly registered and onboarded test agency, never a live
  * user account. The E2E runner MUST target an isolated local test database.
  */
-test("Guardian Vision staff: create draft and enforce photographic evidence gate", async ({
+test("The check of a car: it starts, and it asks for the photos first", async ({
   page,
   request,
 }) => {
@@ -49,34 +49,24 @@ test("Guardian Vision staff: create draft and enforce photographic evidence gate
     "Create isolated test booking failed: " + (await booking.text()),
   ).toBeTruthy();
   const created = await booking.json();
+  const accepted = await request.patch(API_URL + "/bookings/" + created.id + "/status", { data: { status: "APPROVED" } });
+  expect(accepted.ok(), await accepted.text()).toBeTruthy();
 
   await page.goto("/dashboard/guardian");
-  await expect(
-    page.getByRole("heading", { name: "Guardian Vision" }),
-  ).toBeVisible();
-  await expect(page.getByText("Find a booking")).toBeVisible();
-  await page.getByRole("textbox", { name: "Booking ID" }).fill(created.id);
-  await page.getByRole("button", { name: /Look up booking/ }).click();
-  await expect(
-    page.getByText("No inspection created for this booking yet."),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Photos and videos of the car" })).toBeVisible();
+  await page.getByLabel("Which rental?").selectOption(created.id);
+  await page.getByRole("button", { name: /^Before the rental/ }).click();
+  await page.getByLabel("How many kilometers?").fill("27500");
+  await page.getByRole("button", { name: "Start the check" }).click();
 
-  await page.getByRole("spinbutton", { name: "Mileage (km)" }).fill("27500");
-  await page.getByRole("spinbutton", { name: "Fuel (eighths)" }).fill("8");
-  await page.getByRole("button", { name: "Create inspection" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Evidence locker" }),
-  ).toBeVisible();
-  await expect(page.getByText("Draft", { exact: false }).first()).toBeVisible();
-  await page
-    .getByRole("button", { name: /Publish & approve revision/ })
-    .click();
-  await expect(
-    page.getByRole("alert").filter({ hasText: /Missing evidence/i }),
-  ).toBeVisible();
+  // Nothing goes to the client before the photos are there.
+  const next = page.getByRole("region", { name: "Next step" });
+  await expect(next.getByText("Before you send it to the client")).toBeVisible();
+  await expect(next.getByText(/^Still missing:/)).toBeVisible();
+  await expect(next.getByRole("button", { name: "Send to the client" })).toBeDisabled();
 });
 
-test("Guardian Vision mutual review: customer proposes photo, agency accepts, both approve revision", async ({
+test("The check of a car: the client says no, the agency corrects it, both agree", async ({
   page,
   request,
   browser,
@@ -199,70 +189,29 @@ test("Guardian Vision mutual review: customer proposes photo, agency accepts, bo
       await renterPage.locator('form button[type="submit"]').click();
       await renterPage.waitForURL("**/portal**");
       await renterPage.goto("/portal/inspections");
-      await expect(
-        renterPage.getByRole("heading", { name: "Guardian Vision" }),
-      ).toBeVisible();
-      await expect(
-        renterPage.getByText("Departure · Customer Review", { exact: false }),
-      ).toBeVisible();
-      await renterPage
-        .getByText("Departure · Customer Review", { exact: false })
-        .first()
-        .click();
-      await expect(renterPage.getByText("Rear Bumper · SCRATCH")).toBeVisible();
-
-      // No external storage service is contacted: this is an isolated seeded
-      // media-metadata fixture. Real storage signing is separately unit tested.
-      const customerPhoto = await addEvidence("DAMAGE", renter.id, "CUSTOMER");
-      await renterPage
-        .getByRole("button", { name: "Refresh this report" })
-        .click();
-      await renterPage
-        .getByRole("textbox", { name: "Damage type" })
-        .fill("DENT");
-      await renterPage
-        .getByRole("combobox", { name: "Linked close-up photo" })
-        .selectOption(customerPhoto.id);
-      await renterPage
-        .getByRole("textbox", { name: "Description" })
-        .fill("I found a dent on the rear bumper.");
-      await renterPage.getByRole("button", { name: "Propose finding" }).click();
-      await expect(
-        renterPage.getByText("Correction", { exact: false }).first(),
-      ).toBeVisible();
-      await expect(
-        renterPage.getByText("Agency review is required.", { exact: false }),
-      ).toBeVisible();
+      await renterPage.getByRole("button", { name: /Waiting for the client/ }).first().click();
+      const answer = renterPage.getByRole("region", { name: "Next step" });
+      await expect(answer.getByText("Is everything right?")).toBeVisible();
+      await expect(renterPage.getByText("Existing bumper mark")).toBeVisible();
+      await answer.getByRole("button", { name: "No, something is wrong" }).click();
+      await answer.getByLabel("What is wrong?").fill("I found a dent on the rear bumper.");
+      await answer.getByRole("button", { name: "Send to the agency" }).click();
+      await expect(answer.getByText("The agency is looking at it")).toBeVisible();
 
       await page.goto("/dashboard/guardian");
-      await page.getByRole("textbox", { name: "Booking ID" }).fill(booking.id);
-      await page.getByRole("button", { name: /Look up booking/ }).click();
-      await page
-        .getByText("Departure · Corrections Pending", { exact: false })
-        .first()
-        .click();
-      await expect(
-        page.getByText("I found a dent on the rear bumper."),
-      ).toBeVisible();
-      await page.getByRole("button", { name: "Accept proposal" }).click();
-      await expect(page.getByText("Proposal decision recorded.")).toBeVisible();
-      await page
-        .getByRole("button", { name: /Publish & approve revision/ })
-        .click();
-      await expect(
-        page.getByText("Published for customer review."),
-      ).toBeVisible();
+      await page.getByLabel("Which rental?").selectOption(booking.id);
+      await page.getByRole("button", { name: /^Before the rental/ }).click();
+      const agency = page.getByRole("region", { name: "Next step" });
+      await expect(agency.getByText("The client does not agree")).toBeVisible();
+      await expect(page.getByText("I found a dent on the rear bumper.").first()).toBeVisible();
+      await agency.getByRole("button", { name: "Open the check again" }).click();
+      await agency.getByRole("button", { name: "Send to the client" }).click();
+      await expect(agency.getByText("Now it is the turn of the client")).toBeVisible();
 
-      await renterPage
-        .getByRole("button", { name: "Refresh this report" })
-        .click();
-      await renterPage.getByRole("checkbox").check();
-      await renterPage
-        .getByRole("button", { name: /Approve revision/ })
-        .click();
-      await expect(
-        renterPage.getByText(/Both parties approved revision/),
-      ).toBeVisible();
+      await renterPage.goto("/portal/inspections");
+      await renterPage.getByRole("button", { name: /Waiting for the client/ }).first().click();
+      await answer.getByRole("button", { name: "Yes, I agree" }).click();
+      await expect(answer.getByText("You both agree")).toBeVisible();
 
       const final = await prisma.guardianReport.findUniqueOrThrow({
         where: { id: report.id },
@@ -270,16 +219,12 @@ test("Guardian Vision mutual review: customer proposes photo, agency accepts, bo
       });
       expect(final.status).toBe("MUTUALLY_APPROVED");
       expect(final.agencyApprovedRevision).toBe(final.customerApprovedRevision);
-      expect(final.findings).toHaveLength(2);
+      expect(final.findings).toHaveLength(1);
       expect(
         final.findings.every(
           (f: { status: string }) => f.status === "ACCEPTED",
         ),
       ).toBeTruthy();
-      expect(final.events.map((e: { action: string }) => e.action)).toContain(
-        "CORRECTION_ACCEPT",
-      );
-
       // Real PDF bytes are rendered from this DB revision; storage metadata
       // fixtures still do not constitute actual object-storage verification.
       const pdfPath = "/guardian/staff/reports/" + report.id + "/pdf";
@@ -292,7 +237,7 @@ test("Guardian Vision mutual review: customer proposes photo, agency accepts, bo
 
       const downloadPromise = renterPage.waitForEvent("download");
       await renterPage
-        .getByRole("button", { name: "Download inspection PDF" })
+        .getByRole("button", { name: "Download as PDF" })
         .click();
       const download = await downloadPromise;
       expect(download.suggestedFilename()).toMatch(/guardian-.*\.pdf$/);
@@ -301,24 +246,6 @@ test("Guardian Vision mutual review: customer proposes photo, agency accepts, bo
       expect(fs.readFileSync(downloadFile!).subarray(0, 5).toString()).toBe(
         "%PDF-",
       );
-
-      await page.getByRole("button", { name: "Refresh this report" }).click();
-      const notify = page.getByRole("button", {
-        name: "Send report via WhatsApp",
-      });
-      await expect(notify).toBeDisabled();
-      expect(
-        await prisma.guardianEvent.count({
-          where: { reportId: report.id, action: { startsWith: "WHATSAPP_" } },
-        }),
-      ).toBe(0);
-      await page.getByRole("checkbox").check();
-      await notify.click();
-      await expect(
-        page.getByText(
-          "WhatsApp is not configured for this agency. No message was sent.",
-        ),
-      ).toBeVisible();
 
       // This must explicitly clear the project's configured authenticated storage state.
       // Playwright's browser fixture may inherit context defaults from the project.

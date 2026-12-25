@@ -1,23 +1,24 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Command Centre dashboard', () => {
-  test('renders the header and KPI cards', async ({ page }) => {
+test.describe('The first page of the owner', () => {
+  test('shows the day: what to do, the money and the cars', async ({ page }) => {
     await page.goto('/dashboard');
-
-    await expect(page.getByRole('heading', { name: 'Command center' })).toBeVisible();
-
-    // The four KPI cards driven by the react-query command-centre hook.
-    await expect(page.getByText('Net revenue · MTD')).toBeVisible();
-    await expect(page.getByText('Fleet Utilization')).toBeVisible();
-    await expect(page.getByText('Guardian Blocks')).toBeVisible();
-    await expect(page.getByText('Refusal Recoverable')).toBeVisible();
+    const todo = page.getByRole('region', { name: 'To do' });
+    for (const box of ['Bookings to accept', 'Cars leave today', 'Cars come back today', 'Cars are late', 'Payments to check', 'Papers to renew'])
+      await expect(todo.getByRole('link', { name: new RegExp(box) })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Money received this month' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your cars now' })).toBeVisible();
   });
 
-  test('shows the seeded fleet total', async ({ page }) => {
+  test('counts the cars of this agency only', async ({ page }) => {
     await page.goto('/dashboard');
-    // Two cars were seeded. The utilization card shows "<rented>/2"; the rented
-    // count may be 0 or 1 depending on whether the booking spec has run, so we
-    // assert only the total to stay order-independent.
-    await expect(page.getByText(/[0-2]\/2/).first()).toBeVisible();
+    // Two cars were added by the setup; whether one is on rent depends on the other tests.
+    await expect(page.getByRole('listitem').filter({ hasText: 'All cars' })).toContainText('2');
+  });
+
+  test('the history uses plain words, never codes', async ({ page }) => {
+    await page.goto('/dashboard');
+    await expect(page.getByRole('heading', { name: 'Recent activity' })).toBeVisible();
+    await expect(page.getByRole('main').getByText(/\b[A-Z]{3,}[ _][A-Z]{3,}\b/)).toHaveCount(0);
   });
 });
