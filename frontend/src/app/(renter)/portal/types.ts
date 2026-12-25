@@ -90,6 +90,8 @@ export interface PortalBookingCar {
   year: number;
   licensePlate: string;
   pricePerDay?: number;
+  /** The price rules of the agency, to show what more days cost. */
+  agency?: { prices?: unknown };
 }
 
 /** GET /portal/bookings item. */

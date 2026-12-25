@@ -176,3 +176,52 @@ export function buildReturnEmail(r: ReturnReminder, locale: EmailLocale) {
     footer: c.footer,
   });
 }
+
+/** To the owner, when a car reaches the kilometers of its next service. */
+export function buildServiceEmail(s: { ownerName: string; car: string; plate: string; km: number; at: number; link: string }, locale: EmailLocale) {
+  const car = `${plainName(s.car)} (${plainName(s.plate, 20)})`;
+  const name = safeFirstName(s.ownerName);
+  const km = (n: number) => `${new Intl.NumberFormat(locale === 'fr' ? 'fr-FR' : 'en-GB').format(n)} km`;
+  const c = {
+    en: {
+      subject: `${car} needs its service`,
+      title: 'This car needs its service',
+      hello: name ? `Hello ${name},` : 'Hello,',
+      body: 'Take it to the workshop for the oil change and the checks, before the next long rental.',
+      facts: ['Car', 'Kilometers now', 'Service planned at'],
+      button: 'Open the car in CarHub',
+      footer: 'CarHub counts the kilometers each time a car comes back.',
+    },
+    fr: {
+      subject: `Entretien à faire : ${car}`,
+      title: 'Cette voiture a besoin de son entretien',
+      hello: name ? `Bonjour ${name},` : 'Bonjour,',
+      body: 'Emmenez-la au garage pour la vidange et les contrôles, avant la prochaine longue location.',
+      facts: ['Voiture', 'Kilométrage actuel', 'Entretien prévu à'],
+      button: 'Ouvrir la voiture dans CarHub',
+      footer: 'CarHub compte les kilomètres à chaque retour de voiture.',
+    },
+    ar: {
+      subject: `${car} تحتاج إلى الصيانة`,
+      title: 'هذه السيارة تحتاج إلى الصيانة',
+      hello: name ? `مرحبًا ${name}،` : 'مرحبًا،',
+      body: 'خذها إلى الورشة لتغيير الزيت والفحص، قبل الكراء الطويل القادم.',
+      facts: ['السيارة', 'الكيلومترات الآن', 'الصيانة مبرمجة عند'],
+      button: 'فتح السيارة في CarHub',
+      footer: 'CarHub يحسب الكيلومترات كلما رجعت سيارة.',
+    },
+  }[locale];
+  return renderEmail(locale, {
+    subject: c.subject,
+    title: c.title,
+    lines: [c.hello, c.body],
+    facts: [
+      [c.facts[0], car],
+      [c.facts[1], km(s.km)],
+      [c.facts[2], km(s.at)],
+    ],
+    button: c.button,
+    link: s.link,
+    footer: c.footer,
+  });
+}

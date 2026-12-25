@@ -10,6 +10,8 @@ export interface Website {
   tagline: string | null;
   about: string | null;
   siteColor: string;
+  /** The price of the cheapest car on the website. */
+  fromPrice: number | null;
   siteOn: boolean;
   marketOn: boolean;
   isDemo: boolean;

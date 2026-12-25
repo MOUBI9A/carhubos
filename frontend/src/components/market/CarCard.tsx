@@ -53,7 +53,9 @@ export function CarCard({ car, stay, own = false }: { car: MarketCar; stay: { fr
             </span>
           )}
           <span className="shrink-0 text-end text-sm text-text-muted">
-            <span className="block font-semibold text-foreground">{format.number(car.total)} MAD</span>
+            {!!car.off && <span className="me-1.5 rounded-[6px] bg-success/10 px-1.5 py-0.5 text-xs font-semibold text-success" dir="ltr">−{car.off}%</span>}
+            <span className="font-semibold text-foreground">{format.number(car.total)} MAD</span>
+            <br />
             {fill(tx(stay.days === 1 ? 'for 1 day' : 'for {n} days'), { n: stay.days })}
           </span>
         </div>

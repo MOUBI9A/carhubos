@@ -1,4 +1,5 @@
 import { NO_ID_YET } from '../customers/id-number';
+import { ExtraKind, extraPrice, quote, readRules } from '../prices/price-rules';
 import { BadRequestException, ConflictException, HttpException, HttpStatus, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
@@ -68,12 +69,19 @@ export class RequestsService {
     });
     if (!car) throw new ConflictException('This car is not free on these days any more. Choose other days or another car.');
     const { agency } = car;
+    // What the visitor saw is what the agency gets: the price list can change before the answer.
+    const rules = readRules(agency.prices);
+    const lines = [...new Set(dto.extras ?? [])].flatMap((kind) => {
+      const e = rules.extras[kind];
+      return e ? [{ kind, amount: extraPrice(e, stay.days) }] : [];
+    });
+    const rental = quote(Number(car.pricePerDay), stay.from, stay.to, rules).total;
     const answer = {
       agency: { name: agency.name, phone: agency.businessPhone, slug: agency.subdomain, isDemo: agency.isDemo },
       car: `${car.brand} ${car.model}`,
       from: stay.from,
       to: stay.to,
-      total: car.pricePerDay.times(stay.days),
+      total: new Prisma.Decimal(lines.reduce((sum, l) => sum + l.amount, rental)).toDecimalPlaces(2),
     };
     // A program filled the hidden field: it sees a normal answer, and nothing is saved.
     if (dto.website) return answer;
@@ -104,6 +112,7 @@ export class RequestsService {
         phone,
         email: dto.email || null,
         message: clean(dto.message, 500) || null,
+        extras: lines.map((l) => `${l.kind}:${l.amount}`),
         locale: dto.locale ?? 'fr',
         source: dto.source ?? 'SITE',
       },
@@ -189,10 +198,21 @@ export class RequestsService {
     const request = await this.take(agencyId, id, 'ACCEPTED', actorId);
     try {
       const customer = await this.clientFor(agencyId, request);
+      const extras = request.extras.map((line) => {
+        const [kind, amount] = line.split(':');
+        return { kind: kind as ExtraKind, amount: Number(amount) };
+      });
       const booking = await this.bookings.create(
         agencyId,
-        { carId: request.carId, customerId: customer.id, startDate: request.startDate.toISOString(), endDate: request.endDate.toISOString() } as never,
+        {
+          carId: request.carId,
+          customerId: customer.id,
+          startDate: request.startDate.toISOString(),
+          endDate: request.endDate.toISOString(),
+          price: extras.reduce((sum, e) => sum - e.amount, request.price.toNumber()),
+        },
         actorId,
+        extras,
       );
       await this.bookings.updateStatus(agencyId, booking.id, 'APPROVED', actorId);
       await this.prisma.webRequest.update({ where: { id }, data: { bookingId: booking.id } });

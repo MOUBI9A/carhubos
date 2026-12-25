@@ -1,3 +1,4 @@
+import { quote, readRules } from '../prices/price-rules';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -26,7 +27,7 @@ const CAR_FIELDS = {
   gearbox: true,
   pricePerDay: true,
   createdAt: true,
-  agency: { select: { name: true, subdomain: true, city: true, logoUrl: true, isDemo: true } },
+  agency: { select: { name: true, subdomain: true, city: true, logoUrl: true, isDemo: true, prices: true } },
 } satisfies Prisma.CarSelect;
 
 type CarRow = Prisma.CarGetPayload<{ select: typeof CAR_FIELDS }>;
@@ -43,6 +44,7 @@ const SITE_FIELDS = {
   tagline: true,
   about: true,
   siteColor: true,
+  prices: true,
   openDays: true,
   openFrom: true,
   openTo: true,
@@ -90,11 +92,14 @@ export class MarketService {
 
   private card(car: CarRow, stay: Stay) {
     const { agency, createdAt, photos, imageUrl, ...rest } = car;
+    const price = quote(Number(car.pricePerDay), stay.from, stay.to, readRules(agency.prices));
     return {
       ...rest,
       category: categoryOf(car),
       photos: photos.length ? photos : imageUrl ? [imageUrl] : [],
-      total: car.pricePerDay.times(stay.days),
+      total: price.total,
+      // "-10% for a week" on the card.
+      off: price.off,
       agency: {
         name: agency.name,
         slug: agency.subdomain,
@@ -188,9 +193,12 @@ export class MarketService {
 
     const { bookings, agency, ...rest } = car;
     const free = await this.prisma.car.count({ where: { AND: [{ id }, this.carWhere(stay, { siteOn: true })] } });
-    const { emailLanguage, marketOn, ...site } = agency;
+    const { emailLanguage, marketOn, prices, ...site } = agency;
+    const rules = readRules(prices);
     return {
       ...this.card({ ...rest, agency }, stay),
+      // The page counts again when the visitor presses other days.
+      rules,
       from: stay.from,
       to: stay.to,
       days: stay.days,
@@ -218,7 +226,7 @@ export class MarketService {
       orderBy: { pricePerDay: 'asc' },
       take: 500,
     });
-    const { id, subdomain, emailLanguage, marketOn, ...site } = agency;
+    const { id, subdomain, emailLanguage, marketOn, prices, ...site } = agency;
     return {
       ...site,
       slug: subdomain,

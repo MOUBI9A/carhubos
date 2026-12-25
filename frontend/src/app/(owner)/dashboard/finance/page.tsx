@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils';
 import api from '@/lib/api';
 import { CATEGORY_LABEL, EXPENSE_CATEGORIES } from './categories';
 import { Can } from '@/components/Can';
+import { extraTitle } from '@/lib/extras';
 
 type Party = {
   customer?: { firstName?: string; lastName?: string } | null;
@@ -24,9 +25,10 @@ type Party = {
 type Expense = { id: string; category: string; description: string; amount: number; date: string };
 type Payment = {
   id: string; amount: number; method: string; type?: string; date?: string;
-  invoice?: { booking?: Party } | null;
+  /** `label` = the kind of cost when the bill is not for the rental itself. */
+  invoice?: { booking?: Party; label?: string | null } | null;
 };
-type OpenInvoice = { id: string; amount: number; left: number; booking?: Party };
+type OpenInvoice = { label?: string | null; id: string; amount: number; left: number; booking?: Party };
 
 const METHOD_WORD: Record<string, string> = {
   CASH: 'Cash', CARD: 'Card', BANK_TRANSFER: 'Bank transfer', TRANSFER: 'Bank transfer',
@@ -117,7 +119,7 @@ export default function PaymentsAndCostsPage() {
         id: p.id,
         date: p.date ?? '',
         title: who(p.invoice?.booking) || tx('Payment'),
-        detail: [carOf(p.invoice?.booking), tx(METHOD_WORD[p.method] ?? p.method)].filter(Boolean).join(', '),
+        detail: [carOf(p.invoice?.booking), p.invoice?.label && extraTitle({ kind: p.invoice.label }, tx), tx(METHOD_WORD[p.method] ?? p.method)].filter(Boolean).join(', '),
         amount: Number(p.amount),
         isIn: p.type !== 'REFUND',
         isCost: false,
@@ -272,7 +274,7 @@ export default function PaymentsAndCostsPage() {
                   <Avatar name={who(p.invoice?.booking)} size={40} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-foreground">{who(p.invoice?.booking) || '—'}</p>
-                    <p className="truncate text-sm text-text-muted">{carOf(p.invoice?.booking)}</p>
+                    <p className="truncate text-sm text-text-muted">{carOf(p.invoice?.booking)}{p.invoice?.label && `, ${extraTitle({ kind: p.invoice.label }, tx)}`}</p>
                   </div>
                   <p className="text-base font-semibold tabular text-foreground">{money(Number(p.amount))} MAD</p>
                   <Can right="payment.verify"><Button
@@ -360,7 +362,7 @@ export default function PaymentsAndCostsPage() {
               <p className="rounded-xl bg-surface-raised p-4 text-sm text-text-muted">{tx('Every rental is paid. There is nothing to collect.')}</p>
             ) : (
               <Combobox
-                options={openInvoices.map((i) => ({ id: i.id, label: `${who(i.booking) || '—'}, ${carOf(i.booking)}`, sublabel: `${money(Number(i.left))} MAD ${tx('to pay')}` }))}
+                options={openInvoices.map((i) => ({ id: i.id, label: `${who(i.booking) || '—'}, ${carOf(i.booking)}${i.label ? `, ${extraTitle({ kind: i.label }, tx)}` : ''}`, sublabel: `${money(Number(i.left))} MAD ${tx('to pay')}` }))}
                 value={invoiceId}
                 onChange={(id) => {
                   setInvoiceId(id);

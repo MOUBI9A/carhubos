@@ -1,5 +1,7 @@
 import { Type } from 'class-transformer';
-import { IsEmail, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, ValidateIf } from 'class-validator';
+import { OFFERED } from '../../prices/price-rules';
+import type { ExtraKind } from '../../prices/price-rules';
+import { ArrayMaxSize, IsArray, IsEmail, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, ValidateIf } from 'class-validator';
 import { CATEGORIES } from '../category';
 
 /** An empty value in the address ("?city=") means "no filter". */
@@ -32,6 +34,9 @@ export class AskForCarDto {
   @IsString() @Matches(/^\+?[\d\s().-]{8,24}$/, { message: 'Write a phone number the agency can call.' }) phone!: string;
   @Given('email') @IsEmail() @MaxLength(160) email?: string;
   @IsOptional() @IsString() @MaxLength(500) message?: string;
+
+  /** Child seat, second driver… from the price list of the agency. */
+  @IsOptional() @IsArray() @ArrayMaxSize(OFFERED.length) @IsIn(OFFERED, { each: true }) extras?: ExtraKind[];
 
   @IsOptional() @IsIn(['fr', 'ar', 'en']) locale?: string;
   @IsOptional() @IsIn(['SITE', 'MARKET']) source?: string;

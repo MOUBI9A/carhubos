@@ -91,6 +91,7 @@ export class PaymentsService {
       const left = invoice.amount.minus(paid);
       return {
         id: invoice.id,
+        label: invoice.label,
         amount: invoice.amount,
         left: left.lt(0) ? new Prisma.Decimal(0) : left,
         booking: invoice.booking,

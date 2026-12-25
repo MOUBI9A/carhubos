@@ -21,6 +21,8 @@ const formOf = (car: CarDetail): CarForm => ({
   gearbox: car.gearbox,
   category: car.category ?? '',
   seats: car.seats ? String(car.seats) : '',
+  mileage: car.mileage ? String(car.mileage) : '',
+  nextServiceKm: car.nextServiceKm ? String(car.nextServiceKm) : '',
 });
 
 /** Price, photos, details of one car, and whether clients see it on the website. */

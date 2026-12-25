@@ -8,6 +8,8 @@ import {
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
+import { quote } from '../prices/price-rules';
+import { PricesService } from '../prices/prices.service';
 import { sameDaysWhere } from './overlap';
 
 const DAY_MS = 86_400_000;
@@ -26,6 +28,7 @@ export class ExtensionsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly auditLogs: AuditLogsService,
+    private readonly prices: PricesService,
   ) {}
 
   /** The client asks. Only for a car they have now, and only if it is free after. */
@@ -52,13 +55,17 @@ export class ExtensionsService {
     }
     await this.assertCarFree(this.prisma, booking, to);
 
+    // The long price minus the old one, so ten days cost the same asked at once or in two times.
+    const rules = await this.prices.rules(booking.agencyId);
+    const until = (end: Date) => quote(Number(booking.car.pricePerDay), day(booking.startDate), day(end), rules).total;
+
     const request = await this.prisma.extensionRequest.create({
       data: {
         bookingId,
         agencyId: booking.agencyId,
         oldEndDate: booking.endDate,
         newEndDate: to,
-        extraPrice: booking.car.pricePerDay.times(days).toDecimalPlaces(2),
+        extraPrice: new Prisma.Decimal(Math.max(0, until(to) - until(booking.endDate))).toDecimalPlaces(2),
       },
     });
     await this.tell(

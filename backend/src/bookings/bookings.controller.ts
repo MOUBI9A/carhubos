@@ -1,10 +1,11 @@
-import { Controller, Get, Post, Body, Param, Query, UseGuards, Patch, Res } from '@nestjs/common';
+import { Controller, Delete, Get, Post, Body, Param, Query, UseGuards, Patch, Res } from '@nestjs/common';
 import { BookingsService } from './bookings.service';
 import { ExtensionsService } from './extensions.service';
 import { AnswerExtensionDto } from './dto/extension.dto';
 import { LocksService } from '../locks/locks.service';
 import { AutomationsService } from '../automations/automations.service';
-import { CreateBookingDto, UpdateBookingStatusDto } from './dto/bookings.dto';
+import { ExtrasService } from './extras.service';
+import { AddExtraDto, CreateBookingDto, UpdateBookingStatusDto } from './dto/bookings.dto';
 import { CaptureDepositDto, UpdateDepositDto } from './dto/deposit.dto';
 import { AuthGuard } from '../auth/auth.guard';
 import { CapabilitiesGuard } from '../common/guards/capabilities.guard';
@@ -20,11 +21,13 @@ export class BookingsController {
     private readonly automations: AutomationsService,
     private readonly extensions: ExtensionsService,
     private readonly locks: LocksService,
+    private readonly extras: ExtrasService,
   ) {}
 
   @Post()
   @RequireCapabilities('booking.create')
   async create(@CurrentUser() user: any, @Body() createBookingDto: CreateBookingDto) {
+    if (createBookingDto.price !== undefined) await this.bookingsService.assertMayChangePrice(user);
     // While a colleague is booking this car, nobody else can take it.
     await this.locks.assertFree(user, createBookingDto.carId, 'booking');
     const booking = await this.bookingsService.create(
@@ -66,11 +69,8 @@ export class BookingsController {
     @Query('carId') carId: string,
     @Query('startDate') startDate: string,
     @Query('endDate') endDate: string,
-    @Query('seasonality') seasonality?: string,
   ) {
-    return this.bookingsService.getPricingQuote(user.agencyId, carId, startDate, endDate, {
-      enableSeasonality: seasonality === 'true' || seasonality === '1',
-    });
+    return this.bookingsService.getPricingQuote(user.agencyId, carId, startDate, endDate);
   }
 
   @Get(':id')
@@ -86,7 +86,20 @@ export class BookingsController {
     @Param('id') id: string,
     @Body() dto: UpdateBookingStatusDto,
   ) {
-    return this.bookingsService.updateStatus(user.agencyId, id, dto.status, user.id);
+    return this.bookingsService.updateStatus(user.agencyId, id, dto.status, user.id, dto);
+  }
+
+  /** Adds a cost to the bill: child seat, fuel, damage… */
+  @Post(':id/extras')
+  @RequireCapabilities('booking.manage')
+  addExtra(@CurrentUser() user: any, @Param('id') id: string, @Body() dto: AddExtraDto) {
+    return this.extras.add(user.agencyId, id, dto, user.id);
+  }
+
+  @Delete(':id/extras/:extraId')
+  @RequireCapabilities('booking.manage')
+  removeExtra(@CurrentUser() user: any, @Param('id') id: string, @Param('extraId') extraId: string) {
+    return this.extras.remove(user.agencyId, id, extraId, user.id);
   }
 
   /** Yes or no to a client who asks to keep the car longer. */

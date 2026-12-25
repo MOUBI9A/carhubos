@@ -1,3 +1,5 @@
+import type { BookingExtra } from '@/lib/extras';
+
 // ── Bookings domain types (mirror backend Prisma shapes) ──────────────
 
 export type BookingStatus =
@@ -17,6 +19,7 @@ export interface BookingCar {
   imageUrl?: string | null;
   pricePerDay: number;
   status: string;
+  mileage?: number;
 }
 
 export interface BookingCustomer {
@@ -43,6 +46,13 @@ export interface Booking {
   car: BookingCar;
   customer: BookingCustomer;
   /** The client asks to keep the car longer; empty when nobody asked. */
+  /** Costs added to the rental price: child seat, fuel, late days… */
+  extras?: BookingExtra[];
+  /** What the car showed when it left and when it came back. Fuel: 8 = full. */
+  kmOut?: number | null;
+  kmIn?: number | null;
+  fuelOut?: number | null;
+  fuelIn?: number | null;
   extensions?: { id: string; newEndDate: string; extraPrice: number }[];
 }
 

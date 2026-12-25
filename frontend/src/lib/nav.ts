@@ -1,7 +1,7 @@
 import type { ElementType } from 'react';
 import {
   Activity, AlertTriangle, Ban, Building2, CalendarDays, Car, ClipboardCheck, ClipboardList, CreditCard, FileText, FolderOpen,
-  Globe, Handshake, History, Home, Inbox, LayoutDashboard, ListChecks, Plus, Settings, ShieldCheck, TrendingUp, UserCog, Users,
+  FileWarning, Globe, Handshake, History, Home, Inbox, LayoutDashboard, ListChecks, Plus, Settings, ShieldCheck, Tag, TrendingUp, UserCog, Users,
   Wallet, Wrench, Zap,
 } from 'lucide-react';
 
@@ -47,6 +47,7 @@ const TEAM: NavSection[] = [
       page('Car papers', '/dashboard/vault', ShieldCheck, 'fleet.view'),
       page('Condition reports', '/dashboard/guardian', ClipboardCheck, ['booking.view', 'inspection.perform']),
       page('Accidents', '/dashboard/accidents', AlertTriangle, 'fleet.view'),
+      page('Fines', '/dashboard/fines', FileWarning, 'booking.view'),
     ],
   },
   {
@@ -82,6 +83,7 @@ const TEAM: NavSection[] = [
     icon: Building2,
     pages: [
       page('Settings', '/dashboard/settings', Settings, 'settings.manage'),
+      page('Prices', '/dashboard/prices', Tag, 'settings.manage'),
       page('Team', '/dashboard/staff', UserCog, 'staff.manage'),
       page('Automatic tasks', '/dashboard/automations', Zap, 'settings.manage'),
       page('Files', '/dashboard/vault-files', FolderOpen, 'settings.manage'),

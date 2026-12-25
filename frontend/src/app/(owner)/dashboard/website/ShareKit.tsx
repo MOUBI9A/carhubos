@@ -54,7 +54,7 @@ export function ShareKit({ site, link }: { site: Website; link: string }) {
     const t = (text: string) => translate(text, lang);
     const city = cityName(site.city, lang);
     const url = car ? `${link}/${car.id}` : link;
-    const price = car?.pricePerDay ?? (cars.length ? Math.min(...cars.map((c) => c.pricePerDay)) : undefined);
+    const price = car?.pricePerDay ?? site.fromPrice ?? undefined;
     const title = car ? `${car.brand} ${car.model}` : site.tagline || fill(t(autoTagline), { city });
     const money = price ? format.number(price) : undefined;
     return {
@@ -77,7 +77,7 @@ export function ShareKit({ site, link }: { site: Website; link: string }) {
       ]
         .filter(Boolean)
         .join('\n'),
-      photo: car?.photos[0] ?? site.coverUrl ?? [...cars].sort((a, b) => b.pricePerDay - a.pricePerDay).find((c) => c.photos[0])?.photos[0],
+      photo: car?.photos[0] ?? site.coverUrl ?? [...cars].sort((a, b) => a.pricePerDay - b.pricePerDay).find((c) => c.photos[0])?.photos[0],
     };
   }, [lang, car, cars, link, site, format]);
 

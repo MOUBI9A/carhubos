@@ -27,6 +27,7 @@ const TITLE: Record<string, string> = {
   EXTENSION_REQUEST: 'A client asks for more days',
   CONSENT_APPROVED: 'A client shared documents with you',
   CONSENT_REVOKED: 'A client stopped sharing documents',
+  SERVICE_DUE: 'This car needs its service',
   REPAIR_ACCEPTED: 'A client accepted a repair price',
 };
 

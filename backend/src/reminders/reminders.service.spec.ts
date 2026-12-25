@@ -6,11 +6,13 @@ const DAY = 86_400_000;
 const today = new Date(new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Casablanca' }).format(new Date())).getTime();
 const at = (days: number) => new Date(today + days * DAY);
 
-function setup(over: { papers?: any[]; rentals?: any[]; success?: boolean } = {}) {
+function setup(over: { papers?: any[]; rentals?: any[]; cars?: any[]; success?: boolean } = {}) {
   const keys = new Set<string>();
   const prisma: any = {
     carDocument: { findMany: jest.fn().mockResolvedValue(over.papers ?? []) },
     booking: { findMany: jest.fn().mockResolvedValue(over.rentals ?? []) },
+    car: { findMany: jest.fn().mockResolvedValue(over.cars ?? []) },
+    notification: { createMany: jest.fn() },
     sentReminder: {
       findUnique: jest.fn(({ where }) => Promise.resolve(keys.has(where.key) ? { key: where.key } : null)),
       count: jest.fn(() => Promise.resolve(keys.size)),
@@ -23,7 +25,7 @@ function setup(over: { papers?: any[]; rentals?: any[]; success?: boolean } = {}
   };
   const send = jest.fn().mockResolvedValue({ success: over.success ?? true });
   const service = new RemindersService(prisma, { send } as any, { get: () => 'https://www.carhub.codes' } as any);
-  return { service, send, keys };
+  return { service, send, keys, prisma };
 }
 
 const agency = (over = {}) => ({
@@ -43,7 +45,7 @@ const rental = (days: number, over: any = {}) => ({
 describe('reminders', () => {
   it('writes to the owner before a paper ends, with a button to the official website', async () => {
     const { service, send } = setup({ papers: [paper(10)] });
-    await expect(service.run()).resolves.toEqual({ papers: 1, returns: 0 });
+    await expect(service.run()).resolves.toEqual({ papers: 1, returns: 0, services: 0 });
     const [to, mail] = send.mock.calls[0];
     expect(to).toBe('nadia@atlas-cars.ma');
     expect(mail.subject).toContain('technical inspection');
@@ -74,7 +76,7 @@ describe('reminders', () => {
 
   it('reminds the client two days before, not three, and not when the car leaves today', async () => {
     const two = setup({ rentals: [rental(2)] });
-    await expect(two.service.run()).resolves.toEqual({ papers: 0, returns: 1 });
+    await expect(two.service.run()).resolves.toEqual({ papers: 0, returns: 1, services: 0 });
     expect(two.send.mock.calls[0][1].html).toContain('https://wa.me/212600000100');
     expect(two.send.mock.calls[0][1].html).toContain('/portal/history');
     const three = setup({ rentals: [rental(3)] });
@@ -98,7 +100,7 @@ describe('reminders', () => {
 
   it('tries again later when the mail server fails', async () => {
     const s = setup({ papers: [paper(5)], success: false });
-    await expect(s.service.run()).resolves.toEqual({ papers: 0, returns: 0 });
+    await expect(s.service.run()).resolves.toEqual({ papers: 0, returns: 0, services: 0 });
     expect(s.keys.size).toBe(0);
   });
 
@@ -113,5 +115,18 @@ describe('reminders', () => {
     const a = buildPaperEmail({ ownerName: 'Nadia', car: 'Dacia Logan', plate: '1', type: 'VIGNETTE', expiry: at(1), daysLeft: 1, carhubUrl: 'https://x.ma' }, locale);
     expect(a.html).toContain('https://www.tax.gov.ma');
     expect(a.subject + a.text).not.toMatch(/undefined|null/);
+  });
+
+  it('announces the service of a car once, 500 km before', async () => {
+    const car = (mileage: number) => ({ id: 'c1', brand: 'Dacia', model: 'Logan', licensePlate: '1234-A-6', mileage, nextServiceKm: 60_000, agency: agency({ users: [{ id: 'u1', role: 'OWNER', name: 'Nadia Berrada', email: 'nadia@atlas-cars.ma' }] }) });
+    const early = setup({ cars: [car(59_400)] });
+    await early.service.run();
+    expect(early.send).not.toHaveBeenCalled();
+    const now = setup({ cars: [car(59_500)] });
+    await now.service.run();
+    await now.service.run();
+    expect(now.send).toHaveBeenCalledTimes(1);
+    expect(now.send.mock.calls[0][1].subject).toContain('needs its service');
+    expect(now.prisma.notification.createMany).toHaveBeenCalledTimes(1);
   });
 });

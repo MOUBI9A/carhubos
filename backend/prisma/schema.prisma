@@ -55,6 +55,8 @@ model Agency {
   facebook     String?
   tiktok       String?
 
+  prices Json @default("{}") // PriceRules (src/prices/price-rules.ts): long rentals, busy days, kilometers, extras
+
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
   deletedAt        DateTime? // Soft-delete tombstone; null = live. Never hard-delete an agency.
@@ -73,6 +75,8 @@ model Agency {
   hubListings      HubListing[]
   webhooks         WebhookSubscription[]
   renterReviews    RenterReview[]
+  bookingExtras    BookingExtra[]
+  trafficFines     TrafficFine[]
   blacklistEntries BlacklistEntry[]
   memberships      AgencyMembership[]
   consentGrants    ConsentGrant[]
@@ -99,6 +103,7 @@ model WebRequest {
   name        String
   phone       String
   email       String?
+  extras      String[]  @default([]) // The extras the visitor ticked (CHILD_SEAT…)
   message     String?
   locale      String    @default("fr")
   source      String    @default("SITE") // SITE (the agency's website), MARKET (the marketplace)
@@ -116,6 +121,55 @@ model WebRequest {
 
   @@index([agencyId, status, createdAt])
   @@index([carId])
+}
+
+/// One line added to the bill of a rental: child seat, fuel, damage…
+model BookingExtra {
+  id          String   @id @default(uuid())
+  kind        String // see EXTRA_KINDS in src/prices/price-rules.ts
+  label       String?
+  amount      Decimal  @db.Decimal(12, 2)
+  createdAt   DateTime @default(now())
+  createdById String?
+
+  agencyId  String
+  agency    Agency  @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  bookingId String
+  booking   Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  invoiceId String  @unique
+  invoice   Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  fine TrafficFine?
+
+  @@index([bookingId])
+  @@index([agencyId])
+}
+
+/// A traffic fine that came for a car, and who had the car at that moment.
+model TrafficFine {
+  id          String   @id @default(uuid())
+  happenedAt  DateTime
+  kind        String   @default("SPEED") // SPEED, PARKING, RED_LIGHT, OTHER
+  place       String?
+  number      String?
+  amount      Decimal  @db.Decimal(12, 2)
+  status      String   @default("NEW") // NEW, CHARGED (on the bill of the client), DONE
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @default(now()) @updatedAt
+  createdById String?
+
+  agencyId  String
+  agency    Agency        @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  carId     String
+  car       Car           @relation(fields: [carId], references: [id], onDelete: Cascade)
+  bookingId String?
+  booking   Booking?      @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  extraId   String?       @unique
+  extra     BookingExtra? @relation(fields: [extraId], references: [id], onDelete: SetNull)
+
+  @@index([agencyId, status])
+  @@index([carId])
+  @@index([bookingId])
 }
 
 /// Visits of an agency's website, one line per day. No personal data.
@@ -254,6 +308,7 @@ model Car {
   diagnosticVehicles DiagnosticVehicle[]
   workOrders  WorkOrder[]
   webRequests WebRequest[]
+  trafficFines TrafficFine[]
 
   @@unique([id, agencyId])
   @@unique([agencyId, licensePlate])
@@ -381,6 +436,13 @@ model Booking {
   depositMethod String   @default("CASH") // CASH, TRANSFER, CHEQUE
   status        String   @default("REQUESTED") // REQUESTED, APPROVED, ACTIVE, COMPLETED, CANCELLED
   contractUrl   String?
+  // At the desk, when the car leaves and when it comes back
+  kmOut         Int?
+  kmIn          Int?
+  fuelOut       Int? // 0-8 (eighths of the tank)
+  fuelIn        Int?
+  leftAt        DateTime?
+  backAt        DateTime?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
@@ -404,6 +466,8 @@ model Booking {
   accidents        Accident[]
   extensions       ExtensionRequest[]
   webRequest       WebRequest?
+  extras           BookingExtra[]
+  fines            TrafficFine[]
 
   @@index([carId])
   @@index([customerId])
@@ -417,6 +481,7 @@ model Invoice {
   amount    Decimal  @db.Decimal(12, 2)
   taxAmount Decimal  @default(0) @db.Decimal(12, 2) // 20% VAT
   status    String   @default("DUE") // DUE, PARTIAL, PAID, CANCELLED
+  label     String? // What this bill is for when it is not the rental itself (kind of extra)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -427,6 +492,7 @@ model Invoice {
 
   payments         Payment[]
   checkoutSessions CheckoutSession[]
+  extra            BookingExtra?
 
   @@index([bookingId])
   @@index([agencyId])

@@ -1,5 +1,7 @@
 /** Shared by the marketplace (/cars) and the websites of the agencies (/agency/…). */
 
+import type { PriceRules } from './price';
+
 export type CarKind = 'CITY' | 'SEDAN' | 'SUV' | 'VAN' | 'LUXURY';
 
 export interface MarketCar {
@@ -15,6 +17,8 @@ export interface MarketCar {
   pricePerDay: number;
   /** For the chosen days. */
   total: number;
+  /** % less because the rental is long; 0 = nothing. */
+  off?: number;
   agency: { name: string; slug: string; city: string; logoUrl: string | null; isDemo: boolean };
 }
 
@@ -59,6 +63,7 @@ export interface AgencySite {
 }
 
 export interface CarPageData extends Omit<MarketCar, 'agency'> {
+  rules: PriceRules;
   from: string;
   to: string;
   days: number;

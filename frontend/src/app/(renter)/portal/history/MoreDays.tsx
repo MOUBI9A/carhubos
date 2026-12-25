@@ -10,6 +10,7 @@ import { useDates } from '@/lib/useDates';
 import { useTx } from '@/i18n/tx';
 import { addDays } from '@/components/booking/availability';
 import api from '@/lib/api';
+import { quote, readRules } from '@/lib/price';
 import { cn } from '@/lib/utils';
 import type { PortalBooking } from '../types';
 
@@ -26,7 +27,9 @@ export function MoreDays({ booking, onAsked }: { booking: PortalBooking; onAsked
   const last = booking.extensions?.[0];
   const hasCar = booking.status === 'ACTIVE' || booking.status === 'OVERDUE';
   const end = booking.endDate.slice(0, 10);
-  const price = Number(booking.car.pricePerDay ?? 0) * days;
+  const rules = readRules(booking.car.agency?.prices);
+  const until = (last: string) => quote(Number(booking.car.pricePerDay ?? 0), booking.startDate.slice(0, 10), last, rules).total;
+  const price = Math.max(0, until(addDays(end, days)) - until(end));
 
   if (last?.status === 'PENDING')
     return (

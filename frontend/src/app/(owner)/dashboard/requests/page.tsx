@@ -14,6 +14,8 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { translate } from '@/i18n/dictionary';
 import { useTx } from '@/i18n/tx';
 import api from '@/lib/api';
+import { EXTRA_WORD } from '@/lib/extras';
+import type { ExtraKind } from '@/lib/price';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { useToast } from '@/lib/contexts/ToastContext';
 import { daysBetween, fill, telLink } from '@/lib/site';
@@ -30,6 +32,8 @@ interface WebRequest {
   phone: string;
   email: string | null;
   message: string | null;
+  /** "CHILD_SEAT:150": what the visitor ticked, with its price. */
+  extras: string[];
   locale: string;
   source: 'SITE' | 'MARKET';
   status: 'NEW' | 'ACCEPTED' | 'DECLINED';
@@ -157,6 +161,7 @@ export default function RequestsPage() {
                       <p className="mt-0.5 text-sm font-semibold">{format.number(r.price)} MAD <span className="font-normal text-text-muted">{fill(tx(days === 1 ? 'for 1 day' : 'for {n} days'), { n: days })}</span></p>
                     </div>
                   </div>
+                  {r.extras.length > 0 && <p className="text-sm text-foreground"><span className="text-text-muted">{tx('Extras')}: </span>{r.extras.map((e) => tx(EXTRA_WORD[e.split(':')[0] as ExtraKind] ?? 'Other cost')).join(', ')}</p>}
                   {r.message && <p className="flex gap-2 rounded-xl bg-surface-raised px-4 py-3 text-sm [overflow-wrap:anywhere]"><MessageSquareText className="mt-0.5 h-4 w-4 shrink-0 text-text-muted" />{r.message}</p>}
                   <p className="text-xs text-text-muted">
                     {format.relativeTime(new Date(r.createdAt), new Date())}, {tx(r.source === 'MARKET' ? 'from the CarHub marketplace' : 'from your website')}

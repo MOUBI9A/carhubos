@@ -69,6 +69,19 @@ export class CreateCarDto {
   @Max(60)
   seats?: number;
 
+  /** What the car shows now, and at how many kilometers it goes to the workshop. */
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(2_000_000)
+  mileage?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(2_000_000)
+  nextServiceKm?: number;
+
   /** Shown on the agency's website and on the marketplace. */
   @IsOptional()
   @IsBoolean()

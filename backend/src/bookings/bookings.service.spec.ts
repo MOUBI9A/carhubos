@@ -1,6 +1,7 @@
 import { BookingsService } from './bookings.service';
 import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { NO_RULES } from '../prices/price-rules';
 
 /**
  * Unit tests for the late-fee charge in updateStatus(): an OVERDUE booking
@@ -18,11 +19,11 @@ function makeTx() {
     },
     invoice: {
       findFirst: jest.fn(),
-      update: jest.fn().mockResolvedValue({}),
+      create: jest.fn().mockResolvedValue({ id: 'inv-late' }),
     },
+    bookingExtra: { create: jest.fn(({ data }: any) => Promise.resolve({ id: 'extra-1', ...data })) },
     payment: {
       create: jest.fn().mockResolvedValue({ id: 'pay-late' }),
-      aggregate: jest.fn(),
     },
     car: { update: jest.fn(), updateMany: jest.fn() },
   };
@@ -59,18 +60,9 @@ function makeOverdueBooking(daysAgo: number) {
     depositAmount: { gt: () => false },
     carId: 'car-1',
     endDate: new Date(FIXED_NOW - daysAgo * 86_400_000),
-    car: {
-      pricePerDay: {
-        times: (n: number) => ({
-          toDecimalPlaces: () => ({
-            toNumber: () => 300 * n,
-            toFixed: (d: number) => (300 * n).toFixed(d),
-            gt: () => 300 * n > 0,
-          }),
-        }),
-        toFixed: (d: number) => (300).toFixed(d),
-      },
-    },
+    startDate: new Date(FIXED_NOW - (daysAgo + 5) * 86_400_000),
+    kmOut: null as number | null,
+    car: { pricePerDay: new Prisma.Decimal(300), mileage: 40_000 },
   };
 }
 
@@ -84,15 +76,7 @@ describe('BookingsService.updateStatus — late fee', () => {
 
   it('charges a late fee when closing an OVERDUE booking with an open invoice', async () => {
     const tx = makeTx();
-    tx.invoice.findFirst.mockResolvedValue({
-      id: 'inv-1',
-      amount: { times: () => ({ toNumber: () => 100000 }) }, // 1000.00 MAD in cents
-    });
-    tx.payment.aggregate
-      .mockResolvedValueOnce({
-        _sum: { amount: { times: () => ({ toNumber: () => 100000 }) } },
-      }) // income
-      .mockResolvedValueOnce({ _sum: { amount: null } }); // refund
+    tx.invoice.findFirst.mockResolvedValue({ id: 'inv-1' });
 
     const prisma = makePrisma(tx);
     const services = makeServices();
@@ -116,8 +100,10 @@ describe('BookingsService.updateStatus — late fee', () => {
     expect(paymentArg.type).toBe('INCOME');
     // Owed, not yet received: it waits in "To check" until the client pays.
     expect(paymentArg.status).toBe('PENDING');
-    expect(paymentArg.invoiceId).toBe('inv-1');
-    expect(paymentArg.reference).toMatch(/Late fee/);
+    // Its own bill, so the rental that is already paid stays paid and this one shows as owed.
+    expect(paymentArg.invoiceId).toBe('inv-late');
+    expect(tx.invoice.create.mock.calls[0][0].data).toMatchObject({ label: 'LATE', status: 'DUE', bookingId: 'b1' });
+    expect(tx.bookingExtra.create.mock.calls[0][0].data).toMatchObject({ kind: 'LATE', label: '3' });
 
     // A LATE_FEE_CHARGE audit entry is written alongside the standard one.
     const auditActions = services.auditLogs.log.mock.calls.map((c) => c[2]);
@@ -169,6 +155,43 @@ describe('BookingsService.updateStatus — late fee', () => {
 
     expect(tx.invoice.findFirst).not.toHaveBeenCalled();
     expect(tx.payment.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('BookingsService.updateStatus: kilometers', () => {
+  function desk(prices: object) {
+    const tx = makeTx();
+    tx.invoice.findFirst.mockResolvedValue({ id: 'inv-1' });
+    const s = makeServices();
+    const svc = new BookingsService(
+      makePrisma(tx) as any, s.auditLogs as any, s.webhooks as any, s.pdfEngine as any, s.trust as any, s.entitlements as any,
+      undefined, { rules: jest.fn().mockResolvedValue({ ...NO_RULES, ...prices }) } as any,
+    );
+    // 5 days, left with 40 000 km.
+    const start = new Date('2026-07-15T00:00:00Z');
+    jest.spyOn(svc, 'findOne').mockResolvedValue({ ...makeOverdueBooking(0), status: 'ACTIVE', startDate: start, endDate: new Date('2026-07-20T00:00:00Z'), kmOut: 40_000 } as any);
+    return { tx, svc };
+  }
+
+  it('bills only the kilometers over the limit, and the car keeps the new number', async () => {
+    const { tx, svc } = desk({ kmPerDay: 200, kmPrice: 2 });
+    await svc.updateStatus('agency-1', 'b1', 'COMPLETED', 'actor-1', { km: 41_100, fuel: 8 });
+    expect(tx.car.update).toHaveBeenCalledWith({ where: { id: 'car-1' }, data: { mileage: 41_100 } });
+    expect(tx.booking.update.mock.calls[0][0].data).toMatchObject({ status: 'COMPLETED', kmIn: 41_100, fuelIn: 8 });
+    const extra = tx.bookingExtra.create.mock.calls[0][0].data;
+    expect(extra).toMatchObject({ kind: 'KM', label: '100' });
+    expect(Number(extra.amount)).toBe(200);
+  });
+
+  it('bills nothing when the agency offers these kilometers', async () => {
+    const { tx, svc } = desk({ kmPerDay: 200, kmPrice: 2 });
+    await svc.updateStatus('agency-1', 'b1', 'COMPLETED', 'actor-1', { km: 41_100, chargeKm: false });
+    expect(tx.bookingExtra.create).not.toHaveBeenCalled();
+  });
+
+  it('refuses a car that comes back with fewer kilometers', async () => {
+    const { svc } = desk({});
+    await expect(svc.updateStatus('agency-1', 'b1', 'COMPLETED', 'actor-1', { km: 39_000 })).rejects.toThrow('40000');
   });
 });
 
@@ -253,40 +276,17 @@ describe('BookingsService.findAll — overlap window + pagination', () => {
   });
 });
 
-describe('BookingsService.getPricingQuote — dynamic pricing', () => {
-  it('returns rate tier quote with weekly discount for 7 days', async () => {
+describe('BookingsService.getPricingQuote', () => {
+  it('uses the rules of the agency', async () => {
     const prisma = {
-      car: {
-        findFirst: jest.fn().mockResolvedValue({
-          id: 'car-1',
-          brand: 'Hyundai',
-          model: 'Tucson',
-          pricePerDay: new Prisma.Decimal(400),
-        }),
-      },
+      car: { findFirst: jest.fn().mockResolvedValue({ id: 'car-1', brand: 'Hyundai', model: 'Tucson', pricePerDay: new Prisma.Decimal(400) }) },
     };
-
     const svc = new BookingsService(
-      prisma as any,
-      {} as any,
-      {} as any,
-      {} as any,
-      {} as any,
-      {} as any,
+      prisma as any, {} as any, {} as any, {} as any, {} as any, {} as any,
+      undefined, { rules: jest.fn().mockResolvedValue({ ...NO_RULES, weekOff: 10 }) } as any,
     );
-
-    const quote = await svc.getPricingQuote(
-      'agency-1',
-      'car-1',
-      '2026-04-01T10:00:00Z',
-      '2026-04-08T10:00:00Z',
-    );
-
-    expect(quote.carId).toBe('car-1');
-    expect(quote.days).toBe(7);
-    expect(quote.durationTier).toBe('WEEKLY');
-    // 400 * 0.90 = 360 MAD/day -> 2520 MAD total
-    expect(quote.totalPriceMad.toString()).toBe('2520');
+    const price = await svc.getPricingQuote('agency-1', 'car-1', '2026-04-01', '2026-04-08');
+    expect(price).toMatchObject({ carId: 'car-1', days: 7, base: 2800, off: 10, total: 2520 });
   });
 
   it('throws NotFoundException when car does not exist or belongs to another agency', async () => {

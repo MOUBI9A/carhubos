@@ -6,6 +6,8 @@ import { CheckCircle2, MessageCircle, Phone } from 'lucide-react';
 import api from '@/lib/api';
 import { useTx } from '@/i18n/tx';
 import { daysBetween, fill, isBusy, telLink, whatsappLink, type CarPageData } from '@/lib/site';
+import { EXTRA_WORD } from '@/lib/extras';
+import { extraPrice, OFFERED, quote, type ExtraKind } from '@/lib/price';
 import { useDates } from '@/lib/useDates';
 import { DayPicker } from './DayPicker';
 import { PricePlate } from './PricePlate';
@@ -27,6 +29,7 @@ export function RequestBox({ car, own }: { car: CarPageData; own: boolean }) {
   const [form, setForm] = useState({ name: '', phone: '', email: '', message: '', website: '' });
   const [wrong, setWrong] = useState<'name' | 'phone' | 'email' | null>(null);
   const [error, setError] = useState('');
+  const [extras, setExtras] = useState<ExtraKind[]>([]);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const answer = useRef<HTMLDivElement>(null);
@@ -48,7 +51,12 @@ export function RequestBox({ car, own }: { car: CarPageData; own: boolean }) {
   }, []);
 
   const days = daysBetween(stay.from, stay.to);
-  const total = days * car.pricePerDay;
+  const price = quote(car.pricePerDay, stay.from, stay.to, car.rules);
+  const offered = OFFERED.flatMap((kind) => {
+    const e = car.rules.extras[kind];
+    return e ? [{ kind, ...e, total: extraPrice(e, days) }] : [];
+  });
+  const total = offered.filter((e) => extras.includes(e.kind)).reduce((sum, e) => sum + e.total, price.total);
   const taken = isBusy(busy, stay.from, stay.to);
   const message = fill(tx('Hello, I would like to rent the {car} from {from} to {to}.'), { car: name, from: dates.medium(stay.from), to: dates.medium(stay.to) });
   const chat = whatsappLink(agency.businessPhone, message);
@@ -86,6 +94,7 @@ export function RequestBox({ car, own }: { car: CarPageData; own: boolean }) {
         email: form.email.trim() || undefined,
         message: form.message.trim() || undefined,
         website: form.website || undefined,
+        extras: extras.length ? extras : undefined,
         locale,
         source: own ? 'SITE' : 'MARKET',
       });
@@ -122,6 +131,7 @@ export function RequestBox({ car, own }: { car: CarPageData; own: boolean }) {
             [tx('Car'), name],
             [tx('The car leaves'), dates.long(stay.from)],
             [tx('The car comes back'), dates.long(stay.to)],
+            ...(extras.length ? [[tx('Extras'), offered.filter((e) => extras.includes(e.kind)).map((e) => tx(EXTRA_WORD[e.kind])).join(', ')]] : []),
             [tx('Price'), `${format.number(total)} MAD`],
           ].map(([k, v]) => (
             <div key={k} className="flex justify-between gap-4 py-2.5"><dt className="text-text-muted">{k}</dt><dd className="text-end font-semibold">{v}</dd></div>
@@ -150,11 +160,28 @@ export function RequestBox({ car, own }: { car: CarPageData; own: boolean }) {
             <p className="text-sm text-text-muted">
               <span className="block font-medium text-foreground">{dates.medium(stay.from)} – {dates.medium(stay.to)}</span>
               {fill(tx(days === 1 ? 'for 1 day' : 'for {n} days'), { n: days })}
+              {price.off > 0 && <span className="font-semibold text-success">, {fill(tx('{n}% less'), { n: price.off })}</span>}
+              {price.busy > 0 && <span className="block">{tx('Weekends and holidays cost a little more.')}</span>}
             </p>
             <p className="text-2xl font-bold tracking-tight tabular">{format.number(total)} <span className="text-base font-semibold">MAD</span></p>
           </div>
         )}
       </div>
+
+      {offered.length > 0 && (
+        <fieldset className="mt-5">
+          <legend className="mb-2 text-sm font-medium">{tx('Do you need something more?')}</legend>
+          <div className="grid gap-2">
+            {offered.map((e) => (
+              <label key={e.kind} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-border px-4 py-2 has-checked:border-primary has-checked:bg-primary/5">
+                <input type="checkbox" checked={extras.includes(e.kind)} onChange={() => setExtras((list) => (list.includes(e.kind) ? list.filter((k) => k !== e.kind) : [...list, e.kind]))} className="h-5 w-5 accent-primary" />
+                <span className="min-w-0 flex-1 font-medium">{tx(EXTRA_WORD[e.kind])}</span>
+                <span className="shrink-0 text-sm text-text-muted">{format.number(e.price)} MAD{e.per === 'DAY' && ` ${tx('per day')}`}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
 
       <div className="mt-5 grid gap-4">
         <label className="grid gap-1.5 text-sm font-medium">

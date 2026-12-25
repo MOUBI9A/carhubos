@@ -17,6 +17,11 @@ import { useCarLock } from '@/lib/useCarLock';
 import { useTx, type Tx } from '@/i18n/tx';
 import api from '@/lib/api';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/lib/contexts/AuthContext';
+import { EXTRA_WORD } from '@/lib/extras';
+import { extraPrice, OFFERED, quote, type ExtraKind } from '@/lib/price';
+import { fill } from '@/lib/site';
+import { usePrices } from '@/lib/usePrices';
 import { addDays, bookingDays, isCarFree, todayIso } from './availability';
 
 const field =
@@ -80,6 +85,11 @@ export function NewBookingModal({
   const [deposit, setDeposit] = useState('');
   const [depositMethod, setDepositMethod] = useState('CASH');
   const [reason, setReason] = useState('');
+  const [extras, setExtras] = useState<ExtraKind[]>([]);
+  /** null = the normal price; text = a price agreed with the client. */
+  const [special, setSpecial] = useState<string | null>(null);
+  const { can } = useAuth();
+  const rules = usePrices(isOpen);
   const [adding, setAdding] = useState(false);
   const [person, setPerson] = useState({ firstName: '', lastName: '', phone: '', identityNumber: '' });
   const [saving, setSaving] = useState<'client' | 'booking' | null>(null);
@@ -97,6 +107,8 @@ export function NewBookingModal({
     setDeposit('');
     setDepositMethod('CASH');
     setReason('');
+    setExtras([]);
+    setSpecial(null);
     setAdding(!!initial?.newClient);
     setPerson({ firstName: '', lastName: '', phone: '', identityNumber: '' });
     let live = true;
@@ -151,7 +163,13 @@ export function NewBookingModal({
   const lock = useCarLock('booking', isOpen && carId ? carId : null);
 
   const car = cars?.find((c) => c.id === carId);
-  const total = car ? car.pricePerDay * days : 0;
+  const price = car && datesOk ? quote(Number(car.pricePerDay), start, end, rules) : null;
+  const offered = OFFERED.flatMap((kind) => {
+    const e = rules.extras[kind];
+    return e ? [{ kind, ...e, total: extraPrice(e, Math.max(days, 1)) }] : [];
+  });
+  const agreed = special !== null && Number(special) > 0 ? Number(special) : null;
+  const total = (agreed ?? price?.total ?? 0) + offered.filter((e) => extras.includes(e.kind)).reduce((sum, e) => sum + e.total, 0);
   const blocked = !!risk.data?.blocked;
   const ready = !!customerId && datesOk && !!car && !lock.by && (!blocked || !!reason.trim());
 
@@ -195,6 +213,8 @@ export function NewBookingModal({
         endDate: end,
         ...(amount > 0 ? { depositAmount: amount, depositMethod } : {}),
         ...(blocked ? { overrideReason: reason.trim() } : {}),
+        ...(agreed !== null ? { price: agreed } : {}),
+        ...(extras.length ? { extras } : {}),
       });
       showToast('success', tx('Booking saved'), tx('You find it in the calendar.'));
       onCreated();
@@ -371,7 +391,18 @@ export function NewBookingModal({
           )}
         </Step>
 
-        <Step n={4} title={tx('Deposit')} done={Number(deposit) > 0}>
+        <Step n={4} title={tx(offered.length ? 'Extras and deposit' : 'Deposit')} done={Number(deposit) > 0 || extras.length > 0}>
+          {offered.length > 0 && (
+            <div role="group" aria-label={tx('Extras')} className="mb-4 grid gap-2 sm:grid-cols-2">
+              {offered.map((e) => (
+                <label key={e.kind} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-border px-4 py-2 text-sm has-checked:border-primary has-checked:bg-primary/5">
+                  <input type="checkbox" checked={extras.includes(e.kind)} onChange={() => setExtras((list) => (list.includes(e.kind) ? list.filter((k) => k !== e.kind) : [...list, e.kind]))} className="h-5 w-5 accent-primary" />
+                  <span className="min-w-0 flex-1 font-medium text-foreground">{tx(EXTRA_WORD[e.kind])}</span>
+                  <span className="shrink-0 text-text-muted">{format.number(e.price)} MAD{e.per === 'DAY' && ` ${tx('per day')}`}</span>
+                </label>
+              ))}
+            </div>
+          )}
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block text-sm text-text-muted">
               {tx('Deposit in dirhams (you can leave it empty)')}
@@ -408,8 +439,19 @@ export function NewBookingModal({
                   {format.number(total)} <span className="text-base font-normal text-text-muted">MAD</span>
                 </p>
                 <p className="text-sm text-text-muted">
-                  {days} {tx(days === 1 ? 'day' : 'days')} × {format.number(car.pricePerDay)} MAD, {tx('VAT included')}
+                  {agreed !== null
+                    ? tx('Price agreed with the client')
+                    : <>{days} {tx(days === 1 ? 'day' : 'days')} × {format.number(car.pricePerDay)} MAD{price?.off ? <span className="font-medium text-success">, {fill(tx('{n}% less'), { n: price.off })}</span> : null}{price && price.busy > 0 ? `, ${tx('busy days')}` : ''}</>}, {tx('VAT included')}
                 </p>
+                {can('payment.verify') &&
+                  (special === null ? (
+                    <button type="button" onClick={() => setSpecial(String(price?.total ?? ''))} className="mt-0.5 h-8 text-sm font-semibold text-primary hover:underline">{tx('Change the price')}</button>
+                  ) : (
+                    <span className="mt-1.5 flex items-center gap-2 text-sm">
+                      <input autoFocus aria-label={tx('Price of the rental (MAD)')} value={special} onChange={(e) => setSpecial(e.target.value)} type="number" min={1} inputMode="decimal" className="h-10 w-32 rounded-lg border border-border bg-surface px-3 text-foreground outline-none focus:border-primary" />
+                      <button type="button" onClick={() => setSpecial(null)} className="font-semibold text-primary hover:underline">{tx('Normal price')}</button>
+                    </span>
+                  ))}
               </>
             ) : (
               <p className="text-sm text-text-muted">{tx('The price appears when you choose a car.')}</p>

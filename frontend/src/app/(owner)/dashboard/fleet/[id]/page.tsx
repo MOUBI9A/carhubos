@@ -14,6 +14,7 @@ import { CarPhoto } from '@/components/ui/AgencyImage';
 import { Avatar } from '@/components/ui/Avatar';
 import { TrustSeal } from '@/components/ui/Seal';
 import {
+  CheckCircle2,
   ShieldCheck,
   Wrench,
   TrendingUp,
@@ -359,6 +360,18 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
   const health = complianceHealth(score);
   const kmToService =
     car.nextServiceKm !== null ? car.nextServiceKm - car.mileage : null;
+
+  /** The workshop did the oil change: the next one is 10 000 km later. */
+  const serviceDone = async () => {
+    const next = car.mileage + 10_000;
+    try {
+      await api.patch(`/cars/${car.id}`, { nextServiceKm: next });
+      showToast('success', tx('Service done'), `${tx('Next service at (km)')}: ${next.toLocaleString()}`);
+      refetch();
+    } catch {
+      showToast('danger', tx('Not changed'), tx('Please try again.'));
+    }
+  };
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20">
@@ -744,7 +757,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                     {car.nextServiceKm !== null ? (
                       <>{tx("Planned at")} <span className="font-medium text-foreground font-mono tabular">{car.nextServiceKm.toLocaleString()} km</span>.</>
                     ) : (
-                      'No service threshold configured for this asset.'
+                      tx('Not planned yet. Press “Change this car” to write it.')
                     )}
                   </p>
                 </div>
@@ -761,6 +774,13 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                   </>
                 ) : (
                   <p className="text-xl font-semibold text-text-faint">—</p>
+                )}
+                {kmToService !== null && kmToService <= 1000 && (
+                  <Can right="fleet.manage">
+                    <Button size="sm" variant="outline" className="mt-2" onClick={serviceDone}>
+                      <CheckCircle2 className="h-4 w-4" /> {tx('Service done')}
+                    </Button>
+                  </Can>
                 )}
               </div>
             </Card>

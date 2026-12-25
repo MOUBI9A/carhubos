@@ -15,9 +15,11 @@ export interface CarForm {
   gearbox: string;
   category: string;
   seats: string;
+  mileage: string;
+  nextServiceKm: string;
 }
 
-export const EMPTY_CAR: CarForm = { brand: '', model: '', year: String(new Date().getFullYear()), licensePlate: '', pricePerDay: '', fuelType: 'DIESEL', gearbox: 'MANUAL', category: '', seats: '5' };
+export const EMPTY_CAR: CarForm = { brand: '', model: '', year: String(new Date().getFullYear()), licensePlate: '', pricePerDay: '', fuelType: 'DIESEL', gearbox: 'MANUAL', category: '', seats: '5', mileage: '', nextServiceKm: '' };
 
 const field = 'mt-1.5 w-full rounded-xl border border-hairline bg-surface px-4 py-3 text-base text-foreground outline-none transition-colors placeholder:text-text-faint focus:border-primary';
 
@@ -30,6 +32,7 @@ export function carProblem(form: CarForm): string | null {
   if (!(Number(form.pricePerDay) > 0)) return 'Write the price for one day.';
   const seats = Number(form.seats);
   if (form.seats && (!Number.isInteger(seats) || seats < 1 || seats > 60)) return 'Write how many seats the car has.';
+  if (form.mileage && form.nextServiceKm && Number(form.nextServiceKm) < Number(form.mileage) - 100_000) return 'Check the kilometers of the next service.';
   return null;
 }
 
@@ -43,6 +46,8 @@ export const carBody = (form: CarForm) => ({
   gearbox: form.gearbox,
   ...(form.category ? { category: form.category } : {}),
   ...(form.seats ? { seats: Number(form.seats) } : {}),
+  ...(form.mileage ? { mileage: Number(form.mileage) } : {}),
+  ...(form.nextServiceKm ? { nextServiceKm: Number(form.nextServiceKm) } : {}),
 });
 
 /** The same fields to add a car and to change it. */
@@ -59,6 +64,8 @@ export function CarFields({ form, onChange }: { form: CarForm; onChange: (form: 
         <label className={label}>{tx('License plate')}<input value={form.licensePlate} onChange={set('licensePlate')} placeholder="12345-A-6" maxLength={20} dir="ltr" className={cn(field, 'rtl:text-right')} /></label>
         <label className={label}>{tx('Price for one day (MAD)')}<input value={form.pricePerDay} onChange={set('pricePerDay')} type="number" min={0} step="0.01" inputMode="decimal" placeholder="350" className={field} /></label>
         <label className={label}>{tx('Seats')}<input value={form.seats} onChange={set('seats')} type="number" min={1} max={60} inputMode="numeric" className={field} /></label>
+        <label className={label}>{tx('Kilometers now')}<input value={form.mileage} onChange={set('mileage')} type="number" min={0} inputMode="numeric" placeholder="45000" className={field} /></label>
+        <label className={label}>{tx('Next service at (km)')}<input value={form.nextServiceKm} onChange={set('nextServiceKm')} type="number" min={0} inputMode="numeric" placeholder="55000" className={field} /></label>
         <label className={label}>
           {tx('Fuel')}
           <select value={form.fuelType} onChange={set('fuelType')} className={field}>

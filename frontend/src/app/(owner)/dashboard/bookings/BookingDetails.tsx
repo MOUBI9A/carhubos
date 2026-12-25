@@ -18,6 +18,10 @@ import { firstDay, lastDay } from './calendar';
 import { BOOKING_STATUS_STYLES, BOOKING_TRANSITIONS, type Booking, type BookingStatus } from './types';
 import { Can } from '@/components/Can';
 import { hasIdNumber } from '@/lib/id-number';
+import { usePrices } from '@/lib/usePrices';
+import { fuelWord } from '@/lib/extras';
+import { BillLines } from './BillLines';
+import { DeskStep, type DeskAnswer } from './DeskStep';
 import { IdNumberBox } from './IdNumberBox';
 
 const field =
@@ -56,6 +60,8 @@ export function BookingDetails({
   const [amount, setAmount] = useState('');
   const [confirming, setConfirming] = useState<'CANCELLED' | 'CLAIM' | null>(null);
   const [busy, setBusy] = useState(false);
+  const [desk, setDesk] = useState(false);
+  const rules = usePrices(!!booking);
   const [downloading, setDownloading] = useState(false);
   const [stars, setStars] = useState(5);
   const [comment, setComment] = useState('');
@@ -64,6 +70,7 @@ export function BookingDetails({
     setCurrent(booking);
     setAmount('');
     setConfirming(null);
+    setDesk(false);
   }, [booking]);
 
   const run = async (work: () => Promise<void>, failed: string) => {
@@ -84,9 +91,10 @@ export function BookingDetails({
     }
   };
 
-  const move = (b: Booking, to: BookingStatus) =>
+  const move = (b: Booking, to: BookingStatus, { fuelCost, ...answer }: DeskAnswer = {}) =>
     run(async () => {
-      await api.patch(`/bookings/${b.id}/status`, { status: to });
+      await api.patch(`/bookings/${b.id}/status`, { status: to, ...answer });
+      if (fuelCost) await api.post(`/bookings/${b.id}/extras`, { kind: 'FUEL', amount: fuelCost });
       showToast('success', tx(DONE_TEXT[to] ?? 'Booking updated'), `${b.customer.firstName} ${b.customer.lastName}`);
       onClose();
       onChanged();
@@ -225,10 +233,15 @@ export function BookingDetails({
                   </span>
                 </dd>
               </div>
-              <div className="flex items-center justify-between gap-4 py-3">
-                <dt className="text-text-muted">{tx('Total price')}</dt>
-                <dd className="font-semibold text-foreground">{format.number(b.totalPrice)} MAD</dd>
-              </div>
+              {b.kmOut != null && (
+                <div className="flex items-center justify-between gap-4 py-3">
+                  <dt className="text-text-muted">{tx('Kilometers')}</dt>
+                  <dd className="flex flex-wrap items-center justify-end gap-x-2 text-end text-foreground">
+                    <span className="font-medium">{format.number(b.kmOut)}</span>{b.fuelOut != null && <span className="text-text-muted">({fuelWord(b.fuelOut, tx)})</span>}
+                    {b.kmIn != null && <><ArrowRight className="h-3.5 w-3.5 text-text-faint rtl:rotate-180" /> <span className="font-medium">{format.number(b.kmIn)}</span>{b.fuelIn != null && <span className="text-text-muted">({fuelWord(b.fuelIn, tx)})</span>}</>}
+                  </dd>
+                </div>
+              )}
               <div className="flex items-center justify-between gap-4 py-3">
                 <dt className="text-text-muted">{tx('Deposit')}</dt>
                 <dd className="text-end font-medium text-foreground">
@@ -237,6 +250,14 @@ export function BookingDetails({
                 </dd>
               </div>
             </dl>
+            <BillLines
+              booking={b}
+              rules={rules}
+              onChanged={(part) => {
+                setCurrent({ ...b, ...part });
+                onChanged();
+              }}
+            />
 
             {b.extensions?.[0] && (
               <section className="rounded-2xl border border-primary/40 bg-primary/5 p-4 sm:p-5">
@@ -271,8 +292,11 @@ export function BookingDetails({
               />
             )}
 
-            {next && (
-              <Can right="booking.manage"><Button size="lg" className="w-full" disabled={needsId && next.to === 'ACTIVE'} isLoading={busy} onClick={() => move(b, next.to)}>
+            {next && desk && (next.to === 'ACTIVE' || next.to === 'COMPLETED') && (
+              <DeskStep booking={b} back={next.to === 'COMPLETED'} rules={rules} busy={busy} onCancel={() => setDesk(false)} onDone={(answer) => move(b, next.to, answer)} />
+            )}
+            {next && !desk && (
+              <Can right="booking.manage"><Button size="lg" className="w-full" disabled={needsId && next.to === 'ACTIVE'} isLoading={busy} onClick={() => (next.to === 'ACTIVE' || next.to === 'COMPLETED' ? setDesk(true) : move(b, next.to))}>
                 {tx(next.label)}
               </Button></Can>
             )}

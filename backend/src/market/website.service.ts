@@ -58,17 +58,22 @@ export class WebsiteService {
 
   async mine(agencyId: string) {
     const first = addDays(today(), -29);
-    const [agency, visits, requests, waiting, cars, withPhoto] = await Promise.all([
+    const [agency, visits, requests, waiting, cars, withPhoto, cheapest] = await Promise.all([
       this.prisma.agency.findFirst({ where: { id: agencyId, deletedAt: null }, select: FIELDS }),
       this.prisma.siteVisit.aggregate({ _sum: { views: true }, where: { agencyId, day: { gte: first } } }),
       this.prisma.webRequest.count({ where: { agencyId, createdAt: { gte: new Date(Date.now() - 30 * DAY_MS) } } }),
       this.prisma.webRequest.count({ where: { agencyId, status: 'NEW' } }),
       this.prisma.car.count({ where: { agencyId, onWebsite: true, status: { in: ['AVAILABLE', 'RENTED'] } } }),
       this.prisma.car.count({ where: { agencyId, onWebsite: true, status: { in: ['AVAILABLE', 'RENTED'] }, imageUrl: { not: null } } }),
+      this.prisma.car.findFirst({
+        where: { agencyId, onWebsite: true, status: { in: ['AVAILABLE', 'RENTED'] } },
+        orderBy: { pricePerDay: 'asc' },
+        select: { pricePerDay: true },
+      }),
     ]);
     if (!agency) throw new NotFoundException('Agency not found');
     const { subdomain, ...rest } = agency;
-    return { ...rest, slug: subdomain, stats: { visits: visits._sum.views ?? 0, requests, waiting, cars, withPhoto } };
+    return { ...rest, slug: subdomain, fromPrice: cheapest?.pricePerDay ?? null, stats: { visits: visits._sum.views ?? 0, requests, waiting, cars, withPhoto } };
   }
 
   async update(agencyId: string, dto: UpdateWebsiteDto, actorId: string) {

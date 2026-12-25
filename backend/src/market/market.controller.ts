@@ -30,7 +30,8 @@ export class MarketController {
   }
 
   @Get('sites/:slug')
-  @Header('Cache-Control', 'public, max-age=20')
+  // Never kept: the owner opens the website right after a change and must see it.
+  @Header('Cache-Control', 'no-store')
   site(@Param('slug') slug: string) {
     return this.market.site(slug);
   }

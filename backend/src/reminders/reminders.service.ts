@@ -3,13 +3,15 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
 import { toEmailLocale } from '../email/verification-email';
-import { buildPaperEmail, buildReturnEmail } from './reminder-emails';
+import { buildPaperEmail, buildReturnEmail, buildServiceEmail } from './reminder-emails';
 
 const DAY_MS = 86_400_000;
 /** Two messages per paper: one with time to act, one when it becomes urgent. */
 const PAPER_STEPS = [14, 3];
 /** A new agency with many old papers must not empty the daily email allowance. */
 const MAX_EMAILS_PER_AGENCY_A_DAY = 15;
+/** The oil change is announced this many kilometers before. */
+export const SERVICE_SOON_KM = 500;
 
 /** Bookings and papers are saved as plain days (midnight UTC); "today" is the day in Morocco. */
 const dayNumber = (d: Date) => Math.floor(d.getTime() / DAY_MS);
@@ -39,11 +41,12 @@ export class RemindersService {
   }
 
   /** Safe to call often: every message goes out once. Never throws. */
-  async run(agencyId?: string): Promise<{ papers: number; returns: number }> {
-    const done = { papers: 0, returns: 0 };
+  async run(agencyId?: string): Promise<{ papers: number; returns: number; services: number }> {
+    const done = { papers: 0, returns: 0, services: 0 };
     try {
       done.papers = await this.papers(agencyId);
       done.returns = await this.returns(agencyId);
+      done.services = await this.services(agencyId);
     } catch (err) {
       this.logger.error(`Reminders failed: ${(err as Error).message}`);
     }
@@ -95,6 +98,53 @@ export class RemindersService {
       );
       const key = `paper:${paper.id}:${paper.expiryDate.toISOString().slice(0, 10)}:${step}`;
       if (await this.once(key, agency.id, () => this.email.send(to, mail))) sent++;
+    }
+    return sent;
+  }
+
+  /** The car drove enough: oil change, brakes… One bell and one email for each service. */
+  private async services(agencyId?: string): Promise<number> {
+    const cars = await this.prisma.car.findMany({
+      where: {
+        nextServiceKm: { gt: 0 },
+        mileage: { gt: 0 },
+        status: { not: 'OUT_OF_SERVICE' },
+        agency: { status: 'ACTIVE', deletedAt: null },
+        ...(agencyId ? { agencyId } : {}),
+      },
+      include: { agency: { include: { users: { where: { role: { in: ['OWNER', 'MANAGER'] } }, orderBy: { createdAt: 'asc' } } } } },
+      take: 2000,
+    });
+    let sent = 0;
+    for (const car of cars) {
+      const left = (car.nextServiceKm ?? 0) - car.mileage;
+      if (left > SERVICE_SOON_KM) continue;
+      const { agency } = car;
+      const owner = agency.users.find((u) => u.role === 'OWNER');
+      const name = `${car.brand} ${car.model} (${car.licensePlate})`;
+      const key = `service:${car.id}:${car.nextServiceKm}`;
+      const done = await this.once(key, agency.id, async () => {
+        await this.prisma.notification.createMany({
+          data: agency.users.map((u) => ({
+            userId: u.id,
+            type: 'SERVICE_DUE',
+            title: 'This car needs its service',
+            body: `${name}, ${car.mileage} km`,
+            relatedType: 'Car',
+            relatedId: car.id,
+          })),
+        });
+        const to = owner?.email ?? agency.contactEmail;
+        if (!isRealAddress(to)) return { success: true };
+        return this.email.send(
+          to,
+          buildServiceEmail(
+            { ownerName: owner?.name ?? '', car: `${car.brand} ${car.model}`, plate: car.licensePlate, km: car.mileage, at: car.nextServiceKm ?? 0, link: `${this.site}/dashboard/fleet/${car.id}` },
+            toEmailLocale(agency.emailLanguage),
+          ),
+        );
+      });
+      if (done) sent++;
     }
     return sent;
   }
