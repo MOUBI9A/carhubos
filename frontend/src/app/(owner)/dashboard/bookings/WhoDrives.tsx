@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from 'react';
-import { Pencil } from 'lucide-react';
+import Link from 'next/link';
+import { Camera, Pencil } from 'lucide-react';
+import { Can } from '@/components/Can';
 import { Button } from '@/components/ui/Button';
 import { useTx } from '@/i18n/tx';
 import api from '@/lib/api';
@@ -83,6 +85,12 @@ export function WhoDrives({ booking, onSaved }: { booking: Booking; onSaved: (pa
         <Pencil className="h-4 w-4 shrink-0" />
         {tx(known.length === words.length ? 'Change' : two ? 'Add the driving licences and the address' : 'Add the driving licence and the address')}
       </button>
+      <Can right="customer.manage">
+        <Link href={`/dashboard/customers/${customer.id}#papers`} className="flex min-h-10 items-center gap-1.5 font-semibold text-primary hover:underline">
+          <Camera className="h-4 w-4 shrink-0" />
+          {tx('Photos of the licence and the ID card')}
+        </Link>
+      </Can>
     </div>
   );
 }

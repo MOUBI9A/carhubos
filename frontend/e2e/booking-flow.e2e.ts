@@ -1,10 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 
-function dateFromToday(days: number) {
-  const date = new Date();
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
-}
+const plus = (day: string, days: number) => new Date(Date.parse(`${day}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 
 /** The daily work: one window, four short steps. */
 test.describe('New booking', () => {
@@ -15,9 +11,13 @@ test.describe('New booking', () => {
     await expect(dialog).toBeVisible();
     return dialog;
   };
+  /** Counted from the first day the window offers: today in Morocco, as the app sees it. */
   const days = async (dialog: Awaited<ReturnType<typeof open>>, from: number, to: number) => {
-    await dialog.getByLabel('The car leaves on').fill(dateFromToday(from));
-    await dialog.getByLabel('The car comes back on').fill(dateFromToday(to));
+    const leaves = dialog.getByLabel('The car leaves on');
+    await expect(leaves).not.toHaveValue('');
+    const today = await leaves.inputValue();
+    await leaves.fill(plus(today, from));
+    await dialog.getByLabel('The car comes back on').fill(plus(today, to));
   };
 
   test('client, days, car, save: the booking is made', async ({ page }) => {
@@ -38,7 +38,8 @@ test.describe('New booking', () => {
     await expect(booking.getByText('Confirmed')).toBeVisible();
     await expect(booking.getByRole('button', { name: 'Give the car to the client' })).toBeVisible();
     await booking.getByRole('button', { name: 'Change the days, the car or the price' }).click();
-    await booking.getByLabel('The car comes back on').fill(dateFromToday(35));
+    const back = booking.getByLabel('The car comes back on');
+    await back.fill(plus(await back.inputValue(), 1));
     await expect(booking.getByText(/^5 days, before: /)).toBeVisible();
     await booking.getByRole('button', { name: 'Save the change' }).click();
     await expect(booking.getByText('Tell the client on WhatsApp')).toBeVisible();

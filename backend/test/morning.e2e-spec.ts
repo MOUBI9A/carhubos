@@ -53,9 +53,9 @@ describe('The morning alert (live DB)', () => {
 
     const send = jest.fn().mockResolvedValue(1);
     await new MorningService(prisma, { send } as unknown as PushService).daily(now);
-    const said = new Map(send.mock.calls.flatMap(([ids, message]) => ids.map((id: string) => [id, JSON.parse(phoneText(message, 'fr'))])));
+    const said = new Map<string, { title: string; body: string; url: string }>(send.mock.calls.flatMap(([ids, message]) => ids.map((id: string) => [id, JSON.parse(phoneText(message, 'fr'))])));
     expect(said.get(busy.team.OWNER)).toMatchObject({ title: 'Votre journée', body: '1 départ, 1 retour, 1 voiture en retard, 1 client doit payer', url: '/' });
-    expect(said.get(busy.team.AGENT).body).toBe('1 départ, 1 retour, 1 voiture en retard');
+    expect(said.get(busy.team.AGENT)?.body).toBe('1 départ, 1 retour, 1 voiture en retard');
     expect([quiet.team.OWNER, noPhone.team.OWNER].some((id) => said.has(id))).toBe(false);
   });
 });

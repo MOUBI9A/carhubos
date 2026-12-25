@@ -233,10 +233,10 @@ export default function HomePage() {
       {/* What needs you now */}
       <section aria-label={tx('To do')}>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
-          <TodoTile href="/dashboard/bookings" icon={BellRing} label={tx('Bookings to accept')} count={agenda.requests} tone="warning" />
-          <TodoTile href="/dashboard/bookings" icon={ArrowUpRight} label={tx('Cars leave today')} count={agenda.pickups.length} tone="info" />
-          <TodoTile href="/dashboard/bookings" icon={ArrowDownLeft} label={tx('Cars come back today')} count={agenda.returns.length} tone="success" />
-          <TodoTile href="/dashboard/bookings" icon={Clock} label={tx('Cars are late')} count={agenda.late.length} tone="danger" />
+          <TodoTile href="/dashboard/bookings?show=accept" icon={BellRing} label={tx('Bookings to accept')} count={agenda.requests} tone="warning" />
+          <TodoTile href="/dashboard/bookings?show=out" icon={ArrowUpRight} label={tx('Cars leave today')} count={agenda.pickups.length} tone="info" />
+          <TodoTile href="/dashboard/bookings?show=back" icon={ArrowDownLeft} label={tx('Cars come back today')} count={agenda.returns.length} tone="success" />
+          <TodoTile href="/dashboard/bookings?show=late" icon={Clock} label={tx('Cars are late')} count={agenda.late.length} tone="danger" />
           <TodoTile
             href="/dashboard/finance?show=owe"
             icon={Wallet}

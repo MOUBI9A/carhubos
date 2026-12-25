@@ -26,7 +26,7 @@ function sanitizeFilename(name: string): string {
  * signatures. Multipart MIME metadata is supplied by the client and is not a
  * security boundary by itself.
  */
-function matchesDeclaredMimeType(mimeType: string, buffer: Buffer): boolean {
+export function matchesDeclaredMimeType(mimeType: string, buffer: Buffer): boolean {
   if (mimeType === 'application/pdf') {
     return buffer.subarray(0, 5).toString('ascii') === '%PDF-';
   }

@@ -90,6 +90,8 @@ export function VaultAccessPanel({
   const tx = useTx();
   const { showToast } = useToast();
   const [renterUserId, setRenterUserId] = useState<string | null>(null);
+  /** The form opens only when somebody wants it: most clients have no account. */
+  const [asking, setAsking] = useState(false);
   const [qrInput, setQrInput] = useState('');
   const [scope, setScope] = useState<string[]>([]);
   const [isRequesting, setIsRequesting] = useState(false);
@@ -170,6 +172,7 @@ export function VaultAccessPanel({
   const handleUnlink = () => {
     window.localStorage.removeItem(storageKey(customerId));
     setRenterUserId(null);
+    setAsking(true);
     setAccess({ kind: 'idle' });
     setShowRequestForm(false);
   };
@@ -246,8 +249,8 @@ export function VaultAccessPanel({
     <Card>
       <CardHeader className="p-0 mb-5 items-start">
         <div>
-          <CardTitle>{tx("Digital vault access")}</CardTitle>
-          <CardDescription className="mt-1">{tx("Consent-gated documents from the renter's own portal")}</CardDescription>
+          <CardTitle>{tx("Papers in the client’s CarHub account")}</CardTitle>
+          <CardDescription className="mt-1">{tx("A client with an account can show you their papers. They decide.")}</CardDescription>
         </div>
         {renterUserId && (
           <Button variant="ghost" size="sm" onClick={handleUnlink} aria-label={tx("Unlink renter")}>
@@ -256,6 +259,10 @@ export function VaultAccessPanel({
         )}
       </CardHeader>
 
+      {!asking && !renterUserId ? (
+        <Button variant="outline" className="w-full" onClick={() => setAsking(true)}>{tx("Ask for them")}</Button>
+      ) : (
+      <>
       <div className="flex items-start gap-2.5 p-3 mb-4 rounded-xl bg-warning/10 border border-warning/20">
         <AlertTriangle className="w-4 h-4 text-warning shrink-0 mt-0.5" />
         <p className="text-xs text-warning leading-relaxed">
@@ -338,6 +345,8 @@ export function VaultAccessPanel({
           )}
         </div>
       ) : null}
+      </>
+      )}
     </Card>
   );
 }

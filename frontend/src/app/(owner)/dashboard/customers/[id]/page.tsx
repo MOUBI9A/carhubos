@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from 'next-intl';
-import { useMemo, useState, use } from 'react';
+import { useEffect, useMemo, useState, use } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -21,7 +21,6 @@ import {
   Trash2,
   RefreshCw,
   CalendarDays,
-  FileText,
   Wallet,
   History,
 } from 'lucide-react';
@@ -54,6 +53,7 @@ import { telLink, whatsappLink } from '@/lib/site';
 import { countryName } from '@/lib/countries';
 import { count } from '@/lib/numbers';
 import { ClientForm } from '../ClientForm';
+import { ClientPapers } from '../ClientPapers';
 
 const action = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border px-5 text-sm font-semibold text-foreground hover:bg-foreground/5';
 
@@ -110,6 +110,11 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
   const [isMutating, setIsMutating] = useState(false);
 
   const [booking, setBooking] = useState(false);
+  // "Photos of the licence" in a booking opens this page at the right place.
+  const ready = !!customer;
+  useEffect(() => {
+    if (ready && window.location.hash === '#papers') document.getElementById('papers')?.scrollIntoView();
+  }, [ready]);
   // The same object while the window is open, or it would start again.
   const forThisClient = useMemo(() => (customer ? { client: customer } : undefined), [customer]);
 
@@ -352,51 +357,14 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
         {/* Sidebar */}
         <div className="space-y-6">
           <Card>
-            <CardHeader className="p-0 mb-5">
+            <div id="papers" className="scroll-mt-24" />
+            <CardHeader className="mb-2 p-0">
               <div>
-                <CardTitle>{t('identityVault')}</CardTitle>
-                <CardDescription className="mt-1">
-                  {customer.documents.length} {t(customer.documents.length !== 1 ? 'documentsOnFile' : 'documentOnFile')}
-                </CardDescription>
+                <CardTitle>{tx('Licence and ID card')}</CardTitle>
+                <CardDescription className="mt-1">{tx('Photos your team takes when the client comes.')}</CardDescription>
               </div>
             </CardHeader>
-            {customer.documents.length === 0 ? (
-              <div className="text-center py-8">
-                <AgencyImage slot="empty" alt="" ratio="1 / 1" rounded="rounded-xl" className="w-14 mx-auto mb-3" />
-                <p className="text-sm font-medium text-foreground">{t('noDocumentsScanned')}</p>
-                <p className="text-xs text-text-muted mt-1 max-w-[220px] mx-auto">
-                  {t('documentsWillBeListed')}
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {customer.documents.map((doc) => (
-                  <div key={doc.id} className="flex items-center justify-between p-3 bg-surface rounded-xl border border-hairline">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <FileText className="w-4 h-4 text-text-muted shrink-0" />
-                      <div className="min-w-0">
-                        <p dir="auto" className="text-xs font-medium text-foreground truncate">
-                          {tx(word(PAPER, doc.type))}
-                        </p>
-                        {doc.expiryDate && (
-                          <p className="text-xs text-text-faint">
-                            {t('expiresLabel')} {formatDate(doc.expiryDate)}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                    <a
-                      href={doc.fileUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-xs font-medium text-primary hover:text-primary/80 transition-colors shrink-0"
-                    >
-                      {t('view')}
-                    </a>
-                  </div>
-                ))}
-              </div>
-            )}
+            <ClientPapers customer={customer} onChanged={refetch} />
           </Card>
 
           <VaultAccessPanel

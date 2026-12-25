@@ -62,7 +62,8 @@ test.describe('Customer detail — Digital vault access panel', () => {
     });
 
     await page.goto(`/dashboard/customers/${CUSTOMER_ID}`);
-    await expect(page.getByText('Documents of the client')).toBeVisible();
+    await expect(page.getByText('Papers in the client’s CarHub account')).toBeVisible();
+    await page.getByRole('button', { name: 'Ask for them' }).click();
 
     await page.getByRole('button', { name: 'Ask the client' }).click();
     await expect(page.getByText('Write the code of the client first.')).toBeVisible();
@@ -100,8 +101,9 @@ test.describe('Customer detail — Digital vault access panel', () => {
     });
 
     await page.goto(`/dashboard/customers/${CUSTOMER_ID}`);
+    await page.getByRole('button', { name: 'Ask for them' }).click();
     await page.getByPlaceholder('Scan or paste the code').fill('renter-qr-code-1');
-    await page.getByText('Driving licence', { exact: true }).click();
+    await page.getByLabel('Driving licence', { exact: true }).click();
     await page.getByRole('button', { name: 'Ask the client' }).click();
 
     await expect(page.getByText('Question sent')).toBeVisible();

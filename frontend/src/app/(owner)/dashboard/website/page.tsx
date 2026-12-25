@@ -217,14 +217,14 @@ export default function WebsitePage() {
             <p className="text-sm opacity-90">{site.siteOn ? tx('Your address') : tx('Your website is off')}</p>
             <p dir="ltr" className="mt-1 text-xl font-semibold [overflow-wrap:anywhere] sm:text-2xl rtl:text-right">{shortLink(link)}</p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
             {[
-              { icon: ExternalLink, text: 'Open', href: link },
               { icon: MessageCircle, text: 'Send on WhatsApp', href: `https://wa.me/?text=${encodeURIComponent(`${site.name}\n${link}`)}` },
+              { icon: ExternalLink, text: 'Open', href: link },
             ].map((b) => (
-              <a key={b.text} href={b.href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-[#1a1923] hover:bg-white/90"><b.icon className="h-4 w-4" />{tx(b.text)}</a>
+              <a key={b.text} href={b.href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center justify-center gap-2 first:col-span-2 rounded-xl bg-white px-4 text-sm font-semibold text-[#1a1923] hover:bg-white/90"><b.icon className="h-4 w-4" />{tx(b.text)}</a>
             ))}
-            <button type="button" onClick={copy} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/60 px-4 text-sm font-semibold hover:bg-white/10"><Copy className="h-4 w-4" />{tx('Copy the link')}</button>
+            <button type="button" onClick={copy} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/60 px-4 text-sm font-semibold hover:bg-white/10"><Copy className="h-4 w-4" />{tx('Copy the link')}</button>
           </div>
         </div>
         <dl className="mt-6 grid grid-cols-3 gap-4 border-t border-white/25 pt-5">

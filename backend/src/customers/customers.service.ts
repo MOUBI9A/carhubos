@@ -15,6 +15,7 @@ import {
   UpdateCustomerDto,
 } from './dto/customers.dto';
 import { randomUUID } from 'crypto';
+import { ClientPapersService } from './client-papers.service';
 import { NO_ID_YET } from './id-number';
 import { phoneKey } from '../common/phone';
 import { TrustService } from '../trust/trust.service';
@@ -25,6 +26,7 @@ export class CustomersService {
     private prisma: PrismaService,
     private auditLogs: AuditLogsService,
     @Optional() private trust?: TrustService,
+    @Optional() private papers?: ClientPapersService,
   ) {}
 
   async create(agencyId: string, createCustomerDto: CreateCustomerDto) {
@@ -146,7 +148,8 @@ export class CustomersService {
             },
           },
         },
-        documents: { orderBy: { createdAt: 'desc' } },
+        // Never the place of the file: a look goes through ClientPapersService.
+        documents: { orderBy: { createdAt: 'desc' }, select: { id: true, type: true, expiryDate: true, createdAt: true } },
       },
     });
     if (!customer) {
@@ -214,9 +217,12 @@ export class CustomersService {
       throw new NotFoundException('Customer not found');
     }
     try {
-      return await this.prisma.customer.delete({
+      const files = (await this.papers?.filesOf(id)) ?? [];
+      const gone = await this.prisma.customer.delete({
         where: { id },
       });
+      await this.papers?.drop(files);
+      return gone;
     } catch (err) {
       // Booking FK is onDelete: Restrict — protect rental/financial history
       if (

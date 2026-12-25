@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addDays, todayIso } from '@/components/booking/availability';
-import { keepsCar, mondayOf, monthGrid, placeBar, shiftMonth } from './calendar';
+import type { Booking } from './types';
+import { keepsCar, listParts, mondayOf, monthGrid, placeBar, shiftMonth } from './calendar';
 
 const b = (startDate: string, endDate: string) => ({ startDate: `${startDate}T00:00:00Z`, endDate: `${endDate}T00:00:00Z` });
 
@@ -40,5 +41,14 @@ describe('a car that is out', () => {
     expect(placeBar(rental('ACTIVE', today), today, 14)).toMatchObject({ start: 0, span: 1 });
     expect(placeBar(rental('OVERDUE', addDays(today, -1)), today, 14)).toMatchObject({ start: 0, span: 1 });
     expect(placeBar(rental('APPROVED', today), today, 14)).toBeNull();
+  });
+  it('lists the work first: cars that are out, today and later, then the days before', () => {
+    const row = (id: string, status: string, start: string, end: string) => ({ ...b(start, end), id, status }) as unknown as Booking;
+    const rows = [row('old', 'COMPLETED', '2026-12-02', '2026-12-05'), row('newer', 'COMPLETED', '2026-12-20', '2026-12-22'), row('soon', 'APPROVED', '2026-12-28', '2026-12-30'), row('today', 'APPROVED', '2026-12-26', '2026-12-30'), row('out', 'ACTIVE', '2026-12-10', '2026-12-29'), row('late', 'OVERDUE', '2026-12-18', '2026-12-24')];
+    const { now, days, past } = listParts(rows, '2026-12-26');
+    expect(now.map((x) => x.id)).toEqual(['late', 'out']);
+    expect(days.map(([day]) => day)).toEqual(['2026-12-26', '2026-12-28']);
+    expect(past.map(([day]) => day)).toEqual(['2026-12-20', '2026-12-02']);
+    expect(listParts(rows, '').days).toHaveLength(6);
   });
 });

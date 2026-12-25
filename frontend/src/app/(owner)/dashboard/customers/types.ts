@@ -23,7 +23,6 @@ export interface Customer {
 export interface CustomerDocument {
   id: string;
   type: string; // DRIVING_LICENSE, CIN_FRONT, CIN_BACK, PASSPORT
-  fileUrl: string;
   expiryDate?: string | null;
   createdAt: string;
 }

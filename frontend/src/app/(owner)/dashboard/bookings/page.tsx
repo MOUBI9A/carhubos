@@ -19,7 +19,8 @@ import { BOOKING_STATUSES, BOOKING_STATUS_STYLES, type Booking, type BookingStat
 import { firstDay, placeBar, mondayOf, monthGrid, shiftMonth, type CalendarView } from './calendar';
 import { PlannerView } from './PlannerView';
 import { MonthView } from './MonthView';
-import { BookingRow } from './BookingRow';
+import { ListView } from './ListView';
+import { isTodo, TodoList, type Todo } from './TodoList';
 import { BookingDetails } from './BookingDetails';
 import { Can } from '@/components/Can';
 import { useAuth } from '@/lib/contexts/AuthContext';
@@ -44,6 +45,8 @@ export default function BookingsPage() {
   const [status, setStatus] = useState<BookingStatus | 'ALL'>('ALL');
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState<Booking | null>(null);
+  const [todo, setTodo] = useState<Todo | null>(null);
+  const [round, setRound] = useState(0);
   const [creating, setCreating] = useState<{ carId?: string; startDate?: string } | null>(null);
 
   const show = (id: string) => void api.get<Booking>(`/bookings/${id}`).then((r) => setOpen(r.data)).catch(() => {});
@@ -61,6 +64,8 @@ export default function BookingsPage() {
     if (params.get('new')) setCreating({});
     const id = params.get('booking');
     if (id) show(id);
+    const list = params.get('show');
+    if (isTodo(list)) setTodo(list);
     if (params.get('new') || id) window.history.replaceState(null, '', window.location.pathname);
   }, []);
 
@@ -102,7 +107,7 @@ export default function BookingsPage() {
       (data?.bookings ?? []).filter((b) =>
         view === 'cars'
           ? placeBar(b, days[0], days.length) !== null
-          : view === 'month' || firstDay(b).slice(0, 7) === anchor.slice(0, 7),
+          : view === 'month' || firstDay(b).slice(0, 7) === anchor.slice(0, 7) || (anchor.slice(0, 7) === todayIso().slice(0, 7) && (b.status === 'ACTIVE' || b.status === 'OVERDUE')),
       ),
     [data?.bookings, view, anchor, days],
   );
@@ -125,14 +130,6 @@ export default function BookingsPage() {
     const withMatch = new Set(shown.map((b) => b.carId));
     return all.filter((c) => withMatch.has(c.id) || (!!words && status === 'ALL' && `${c.brand} ${c.model} ${c.licensePlate}`.toLowerCase().includes(words)));
   }, [data?.cars, inWindow, shown, words, status]);
-
-  const listByDay = useMemo(() => {
-    const groups = new Map<string, Booking[]>();
-    [...shown]
-      .sort((a, b) => a.startDate.localeCompare(b.startDate))
-      .forEach((b) => groups.set(firstDay(b), [...(groups.get(firstDay(b)) ?? []), b]));
-    return [...groups.entries()];
-  }, [shown]);
 
   if (error) {
     return (
@@ -171,6 +168,8 @@ export default function BookingsPage() {
             <Plus className="h-4 w-4" /> {tx('Add cars')}
           </Link>
         </Card>
+      ) : todo ? (
+        <TodoList todo={todo} round={round} onOpen={setOpen} onAll={() => setTodo(null)} />
       ) : (
         <>
           {/* What you see, and when */}
@@ -204,7 +203,7 @@ export default function BookingsPage() {
                 <ChevronRight className="h-5 w-5 rtl:rotate-180" />
               </button>
             </div>
-            <Button variant="outline" disabled={atToday} onClick={() => setAnchor(todayIso())}>
+            <Button variant="outline" disabled={atToday} className={atToday ? 'max-sm:hidden' : undefined} onClick={() => setAnchor(todayIso())}>
               {tx('Today')}
             </Button>
 
@@ -281,32 +280,26 @@ export default function BookingsPage() {
               onOpen={setOpen}
               onCreate={(startDate) => can('booking.create') && setCreating({ startDate })}
             />
-          ) : listByDay.length === 0 ? (
+          ) : shown.length === 0 ? (
             <Card className="py-14 text-center">
               <p className="text-base font-semibold text-foreground">{tx('No bookings here')}</p>
               <p className="mt-1 text-sm text-text-muted">{tx('Try another month or another filter.')}</p>
             </Card>
           ) : (
-            <div className="space-y-5">
-              {listByDay.map(([day, rows]) => (
-                <section key={day}>
-                  <h2 className={cn('mb-2 text-sm font-semibold first-letter:uppercase', day === today ? 'text-primary' : 'text-text-muted')}>
-                    {day === today ? `${tx('Today')}, ` : ''}
-                    {dates.long(day)}
-                  </h2>
-                  <div className="divide-y divide-hairline overflow-hidden rounded-2xl border border-hairline bg-surface shadow-soft">
-                    {rows.map((b) => (
-                      <BookingRow key={b.id} booking={b} onOpen={setOpen} />
-                    ))}
-                  </div>
-                </section>
-              ))}
-            </div>
+            // Looking for somebody, or another month: every day is shown.
+            <ListView key={anchor.slice(0, 7)} bookings={shown} today={today} whole={!!words || status !== 'ALL' || anchor.slice(0, 7) !== today.slice(0, 7)} onOpen={setOpen} />
           )}
         </>
       )}
 
-      <BookingDetails booking={open} onClose={() => setOpen(null)} onChanged={refetch} />
+      <BookingDetails
+        booking={open}
+        onClose={() => setOpen(null)}
+        onChanged={() => {
+          refetch();
+          setRound((n) => n + 1);
+        }}
+      />
       <NewBookingModal
         isOpen={!!creating}
         initial={creating ?? undefined}

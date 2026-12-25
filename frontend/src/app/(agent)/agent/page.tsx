@@ -145,10 +145,10 @@ export default function AgentToday() {
       {day && !failed && (
         <>
           <section aria-label={tx('To do')} className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <TodoTile href="/dashboard/bookings" icon={BellRing} label={tx('Bookings to accept')} count={day.requests} tone="warning" />
-            <TodoTile href="/dashboard/bookings" icon={ArrowUpRight} label={tx('Cars leave today')} count={day.agenda.pickups.length} tone="info" />
-            <TodoTile href="/dashboard/bookings" icon={ArrowDownLeft} label={tx('Cars come back today')} count={day.agenda.returns.length} tone="success" />
-            <TodoTile href="/dashboard/bookings" icon={Clock} label={tx('Cars are late')} count={day.agenda.late.length} tone="danger" />
+            <TodoTile href="/dashboard/bookings?show=accept" icon={BellRing} label={tx('Bookings to accept')} count={day.requests} tone="warning" />
+            <TodoTile href="/dashboard/bookings?show=out" icon={ArrowUpRight} label={tx('Cars leave today')} count={day.agenda.pickups.length} tone="info" />
+            <TodoTile href="/dashboard/bookings?show=back" icon={ArrowDownLeft} label={tx('Cars come back today')} count={day.agenda.returns.length} tone="success" />
+            <TodoTile href="/dashboard/bookings?show=late" icon={Clock} label={tx('Cars are late')} count={day.agenda.late.length} tone="danger" />
           </section>
 
           <div className="grid gap-6 lg:grid-cols-5 lg:gap-8">

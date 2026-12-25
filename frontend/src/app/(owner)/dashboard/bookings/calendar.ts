@@ -53,3 +53,22 @@ export function placeBar(b: Rental, first: string, count: number) {
   if (end <= start) return null;
   return { start, span: end - start, cutStart: from < 0, cutEnd: until > count };
 }
+
+/**
+ * The list of a month in the order of the work: the cars that are out (the first to come back first),
+ * then today and the next days, then the days before, the newest first. Without `today` it is only a month.
+ */
+export function listParts(bookings: Booking[], today: string): { now: Booking[]; days: [string, Booking[]][]; past: [string, Booking[]][] } {
+  const out = (b: Booking) => !!today && (b.status === 'ACTIVE' || b.status === 'OVERDUE');
+  const groups = new Map<string, Booking[]>();
+  [...bookings]
+    .filter((b) => !out(b))
+    .sort((a, b) => a.startDate.localeCompare(b.startDate))
+    .forEach((b) => groups.set(firstDay(b), [...(groups.get(firstDay(b)) ?? []), b]));
+  const all = [...groups.entries()];
+  return {
+    now: bookings.filter(out).sort((a, b) => a.endDate.localeCompare(b.endDate)),
+    days: all.filter(([day]) => day >= today),
+    past: today ? all.filter(([day]) => day < today).reverse() : [],
+  };
+}
