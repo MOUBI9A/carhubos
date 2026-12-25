@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import React, { useState, useEffect, useCallback } from 'react';
+import { ContractSettings } from './ContractSettings';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/badge';
@@ -243,6 +244,8 @@ export default function OwnerSettings() {
         </Card>
 
         {/* Staff Management */}
+        <ContractSettings />
+
         <Card className="md:col-span-2">
           <CardHeader>
             <div className="flex items-center gap-3">

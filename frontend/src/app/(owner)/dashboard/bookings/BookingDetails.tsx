@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { useFormatter } from 'next-intl';
-import { ArrowRight, CalendarPlus, Download, Phone, Star } from 'lucide-react';
+import { ArrowRight, CalendarPlus, Phone, Star } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Avatar } from '@/components/ui/Avatar';
@@ -21,6 +21,7 @@ import { hasIdNumber } from '@/lib/id-number';
 import { usePrices } from '@/lib/usePrices';
 import { fuelWord } from '@/lib/extras';
 import { BillLines } from './BillLines';
+import { ContractBox } from './ContractBox';
 import { DeskStep, type DeskAnswer } from './DeskStep';
 import { IdNumberBox } from './IdNumberBox';
 
@@ -62,7 +63,6 @@ export function BookingDetails({
   const [busy, setBusy] = useState(false);
   const [desk, setDesk] = useState(false);
   const rules = usePrices(!!booking);
-  const [downloading, setDownloading] = useState(false);
   const [stars, setStars] = useState(5);
   const [comment, setComment] = useState('');
 
@@ -148,27 +148,6 @@ export function BookingDetails({
       showToast('success', tx('Deposit'), `${format.number(value)} MAD`);
       onChanged();
     }, 'The deposit was not changed');
-  };
-
-  const downloadContract = async (id: string) => {
-    setDownloading(true);
-    showToast('pulse', tx('Preparing the contract…'), tx('This takes a few seconds.'));
-    try {
-      const { data } = await api.get(`/bookings/${id}/contract`, { responseType: 'blob' });
-      const url = URL.createObjectURL(data);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `contract-${id.slice(0, 8)}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-      showToast('success', tx('Contract ready'), tx('The PDF is in your downloads.'));
-    } catch {
-      showToast('danger', tx('The contract was not created'), tx('Please try again.'));
-    } finally {
-      setDownloading(false);
-    }
   };
 
   const sendReview = (e: React.FormEvent) => {
@@ -362,10 +341,17 @@ export function BookingDetails({
               </section>
             )}
 
+            {b.status !== 'CANCELLED' && (
+              <ContractBox
+                booking={b}
+                onSigned={(contracts) => {
+                  setCurrent({ ...b, contracts });
+                  onChanged();
+                }}
+              />
+            )}
+
             <div className="flex flex-col gap-2 sm:flex-row">
-              <Button variant="outline" className="flex-1" onClick={() => downloadContract(b.id)} isLoading={downloading}>
-                <Download className="h-4 w-4" /> {tx('Download the contract')}
-              </Button>
               {canCancel && confirming !== 'CANCELLED' && (
                 <Can right="booking.manage"><Button variant="ghost" className="flex-1 text-danger hover:text-danger" onClick={() => setConfirming('CANCELLED')}>
                   {tx('Cancel the booking')}

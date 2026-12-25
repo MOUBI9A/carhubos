@@ -7,7 +7,7 @@ export const DEFAULT_THEME: Theme = 'light';
 const APP_PATHS = '(dashboard|admin|agent|portal|onboarding|verify-email|estimate-approval)';
 
 /** Websites for visitors: the marketplace and the agencies. Always light, whatever the team member chose. */
-const SITE_PATHS = '(cars|agency)';
+const SITE_PATHS = '(cars|agency|sign)';
 
 export function isAppPath(pathname: string): boolean {
   return new RegExp(`^/${APP_PATHS}(/|$)`).test(pathname);

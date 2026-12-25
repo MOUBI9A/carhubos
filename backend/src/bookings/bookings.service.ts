@@ -343,6 +343,8 @@ export class BookingsService {
         // Finance UI needs invoice ids/status for partial payment recording.
         invoices: { select: { id: true, amount: true, status: true, taxAmount: true, label: true } },
         extras: { orderBy: { createdAt: 'asc' } },
+        // "Signed" on the booking, without the text and the drawing.
+        contracts: { where: { status: 'SIGNED' }, select: { id: true, signedAt: true, signerName: true }, orderBy: { signedAt: 'desc' }, take: 1 },
         // A client waiting for more days: shown on the booking until somebody answers.
         extensions: {
           where: { status: 'PENDING' },
@@ -371,6 +373,8 @@ export class BookingsService {
         customer: true,
         invoices: true,
         extras: { orderBy: { createdAt: 'asc' } },
+        // "Signed" on the booking, without the text and the drawing.
+        contracts: { where: { status: 'SIGNED' }, select: { id: true, signedAt: true, signerName: true }, orderBy: { signedAt: 'desc' }, take: 1 },
         extensions: { where: { status: 'PENDING' }, select: { id: true, newEndDate: true, extraPrice: true } },
       },
     });
@@ -533,29 +537,6 @@ export class BookingsService {
     }
 
     return updatedBooking;
-  }
-
-  async generateContractPdf(agencyId: string, id: string) {
-    const booking = await this.prisma.booking.findFirst({
-      where: { id, agencyId },
-      include: {
-        car: true,
-        customer: true,
-        agency: true,
-      },
-    });
-
-    if (!booking) {
-      throw new NotFoundException('Booking not found');
-    }
-
-    // Prepare default data for missing fields if any
-    const enrichedBooking = {
-      ...booking,
-      depositAmount: booking.depositAmount || 0,
-    };
-
-    return this.pdfEngine.generateContract(enrichedBooking);
   }
 
   /**

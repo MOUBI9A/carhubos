@@ -55,6 +55,8 @@ model Agency {
   facebook     String?
   tiktok       String?
 
+  contractTerms String? // One rule per line; empty = the standard rules
+
   prices Json @default("{}") // PriceRules (src/prices/price-rules.ts): long rentals, busy days, kilometers, extras
 
   createdAt        DateTime  @default(now())
@@ -695,7 +697,11 @@ model Contract {
   content       String
   status        String    @default("DRAFT") // DRAFT, SENT, SIGNED, EXPIRED
   signedAt      DateTime?
-  signatureData String? // Base64
+  signatureData String? // PNG as a data URL
+  signerName    String?
+  signedFrom    String? // DESK, LINK
+  token         String?   @unique // private link for the client
+  tokenEnds     DateTime?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 

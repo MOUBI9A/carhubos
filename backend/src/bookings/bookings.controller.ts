@@ -4,6 +4,8 @@ import { ExtensionsService } from './extensions.service';
 import { AnswerExtensionDto } from './dto/extension.dto';
 import { LocksService } from '../locks/locks.service';
 import { AutomationsService } from '../automations/automations.service';
+import { sendPdf } from '../contracts/contracts.controller';
+import { ContractsService } from '../contracts/contracts.service';
 import { ExtrasService } from './extras.service';
 import { AddExtraDto, CreateBookingDto, UpdateBookingStatusDto } from './dto/bookings.dto';
 import { CaptureDepositDto, UpdateDepositDto } from './dto/deposit.dto';
@@ -22,6 +24,7 @@ export class BookingsController {
     private readonly extensions: ExtensionsService,
     private readonly locks: LocksService,
     private readonly extras: ExtrasService,
+    private readonly contracts: ContractsService,
   ) {}
 
   @Post()
@@ -138,14 +141,6 @@ export class BookingsController {
     @Param('id') id: string,
     @Res() res: Response,
   ) {
-    const pdfBuffer = await this.bookingsService.generateContractPdf(user.agencyId, id);
-    
-    res.set({
-      'Content-Type': 'application/pdf',
-      'Content-Disposition': `attachment; filename=contract-${id.slice(0, 8)}.pdf`,
-      'Content-Length': pdfBuffer.length,
-    });
-    
-    res.end(pdfBuffer);
+    sendPdf(res, await this.contracts.pdfOf(user.agencyId, id), `contract-${id.slice(0, 8)}`);
   }
 }

@@ -46,6 +46,8 @@ export interface Booking {
   car: BookingCar;
   customer: BookingCustomer;
   /** The client asks to keep the car longer; empty when nobody asked. */
+  /** Only a signed contract is listed here. */
+  contracts?: { id: string; signedAt: string; signerName: string | null }[];
   /** Costs added to the rental price: child seat, fuel, late days… */
   extras?: BookingExtra[];
   /** What the car showed when it left and when it came back. Fuel: 8 = full. */

@@ -35,6 +35,8 @@ export class AgenciesService {
     emailLanguage?: string;
     insuranceUrl?: string;
     remindClients?: boolean;
+    taxId?: string;
+    contractTerms?: string;
   }) {
     return this.prisma.agency.update({
       where: { id: agencyId },

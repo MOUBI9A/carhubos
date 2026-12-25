@@ -94,22 +94,19 @@ describe('Multi-tenant boundary — agency A can never reach agency B resources'
   });
 
   it('ContractsService.sign 404s across tenants', async () => {
+    const contract = { id: RESOURCE_ID, agencyId: AGENCY_B, bookingId: 'b', status: 'SENT', content: JSON.stringify({ v: 1, client: 'A B', sections: [] }) };
     const prisma = {
       contract: {
-        findFirst: jest.fn(({ where }: any) =>
-          Promise.resolve(
-            where.id === RESOURCE_ID && where.agencyId === AGENCY_B
-              ? { id: RESOURCE_ID, status: 'SENT' }
-              : null,
-          ),
-        ),
-        update: jest.fn().mockResolvedValue({}),
+        findFirst: jest.fn(({ where }: any) => Promise.resolve(where.id === RESOURCE_ID && where.agencyId === AGENCY_B ? contract : null)),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        findUniqueOrThrow: jest.fn().mockResolvedValue({ ...contract, status: 'SIGNED' }),
       },
     };
-    const svc = new ContractsService(prisma as any);
+    const svc = new ContractsService(prisma as any, {} as any, { log: jest.fn() } as any, { get: () => undefined } as any);
+    const drawing = `data:image/png;base64,${'A'.repeat(600)}`;
 
-    await expect(svc.sign(AGENCY_A, RESOURCE_ID, 'sig')).rejects.toBeInstanceOf(NotFoundException);
-    await expect(svc.sign(AGENCY_B, RESOURCE_ID, 'sig')).resolves.toBeDefined();
+    await expect(svc.sign(AGENCY_A, RESOURCE_ID, drawing)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(svc.sign(AGENCY_B, RESOURCE_ID, drawing)).resolves.toMatchObject({ status: 'SIGNED' });
   });
 
   it('HubService.listAsset 404s across tenants (car ownership check)', async () => {

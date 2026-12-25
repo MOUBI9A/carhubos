@@ -18,6 +18,7 @@ const api = axios.create({
 // "/" runs its own role-based redirect, so leave it alone too.
 const PUBLIC_PREFIXES = [
   '/landing',
+  '/sign/',
   '/login',
   '/signup',
   '/forgot-password',

@@ -51,6 +51,18 @@ class UpdateAgencyDto {
   @IsOptional()
   @IsBoolean()
   remindClients?: boolean;
+
+  /** ICE or patent number, printed on the contract. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  taxId?: string;
+
+  /** The rules printed on the contract, one per line; empty = the standard rules. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(6000)
+  contractTerms?: string;
 }
 
 /**
