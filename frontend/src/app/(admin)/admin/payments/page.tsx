@@ -6,6 +6,7 @@ import { useFormatter } from '@/i18n/format';
 import { Check, Download, FileImage, Pencil, X } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { PageHead } from '@/components/PageHead';
 import { Modal } from '@/components/ui/Modal';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useTx } from '@/i18n/tx';
@@ -132,10 +133,7 @@ export default function PaymentsPage() {
 
   return (
     <div className="max-w-6xl space-y-10 pb-20">
-      <header>
-        <h1 className="text-3xl font-semibold tracking-tight text-foreground">{tx('Payments')}</h1>
-        <p className="mt-1 text-base text-text-muted">{tx('The agencies pay you by bank transfer. You look at your bank account and say when the money is there.')}</p>
-      </header>
+      <PageHead title={tx('Payments')} text={tx('The agencies pay you by bank transfer. You look at your bank account and say when the money is there.')} />
 
       <section>
         <h2 className="text-xl font-semibold text-foreground">{tx('To check')} {waiting.length > 0 && <span className="text-text-muted">({waiting.length})</span>}</h2>

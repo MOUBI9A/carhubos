@@ -23,16 +23,14 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        'glass rounded-3xl py-16 px-8 flex flex-col items-center justify-center text-center animate-in fade-in duration-500',
+        'flex flex-col items-center justify-center rounded-2xl border border-hairline bg-surface px-6 py-12 text-center shadow-soft',
         className,
       )}
     >
-      <div className="w-16 h-16 rounded-3xl bg-foreground/5 border border-hairline flex items-center justify-center mb-5">
-        <Icon className="w-7 h-7 text-text-faint" />
-      </div>
-      <p className="text-xs font-semibold text-text-muted ">{title}</p>
+      <Icon className="mb-4 h-9 w-9 text-text-faint" strokeWidth={1.5} />
+      <p className="text-lg font-semibold text-foreground">{title}</p>
       {description && (
-        <p className="text-xs font-medium text-text-faint mt-2 max-w-xs leading-relaxed">
+        <p className="mt-1 max-w-sm text-sm leading-relaxed text-text-muted">
           {description}
         </p>
       )}

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Camera, Check, Film, Loader2, Plus } from "lucide-react";
 import api from "@/lib/api";
 import { cn } from "@/lib/utils";

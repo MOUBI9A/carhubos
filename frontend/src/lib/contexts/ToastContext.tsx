@@ -7,9 +7,7 @@ import {
   CheckCircle2, 
   Info, 
   X, 
-  Bell,
   Zap,
-  TrendingUp
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { defaultLocale, isLocale, LOCALE_COOKIE, type Locale } from '@/i18n/config';
@@ -74,13 +72,17 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      <div aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-20 z-[200] flex flex-col gap-3 sm:inset-x-auto sm:end-6 sm:w-96 lg:bottom-6">
+      <div
+        aria-live="polite"
+        // On a phone at the top, one at a time: the buttons to press next are at the bottom.
+        className="pointer-events-none fixed inset-x-3 top-[max(0.75rem,env(safe-area-inset-top))] z-[200] flex flex-col gap-3 max-sm:[&>*:not(:last-child)]:hidden sm:inset-x-auto sm:bottom-20 sm:end-6 sm:top-auto sm:w-96 lg:bottom-6"
+      >
         <AnimatePresence>
           {toasts.map((toast) => (
             <motion.div
               key={toast.id}
-              initial={{ opacity: 0, x: 50, scale: 0.9 }}
-              animate={{ opacity: 1, x: 0, scale: 1 }}
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.2 } }}
               className="pointer-events-auto"
             >

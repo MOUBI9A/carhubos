@@ -9,6 +9,7 @@ import { Can } from '@/components/Can';
 import { AgencyImage } from '@/components/ui/AgencyImage';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { PageHead } from '@/components/PageHead';
 import { Modal } from '@/components/ui/Modal';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { translate } from '@/i18n/dictionary';
@@ -118,13 +119,9 @@ export default function RequestsPage() {
 
   return (
     <div className="space-y-6 pb-20">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">{tx('Requests from your website')}</h1>
-          <p className="mt-1.5 text-sm text-text-muted">{tx('Call the client, then press Accept. The car goes into the calendar.')}</p>
-        </div>
+      <PageHead title={tx('Requests from your website')} text={tx('Call the client, then press Accept. The car goes into the calendar.')}>
         <Can right="settings.manage"><Link href="/dashboard/website" className={action}><Globe className="h-4 w-4" />{tx('My website')}</Link></Can>
-      </header>
+      </PageHead>
 
       <div role="group" aria-label={tx('Show only')} className="flex gap-2">
         {([['NEW', 'Waiting'], ['DONE', 'Answered']] as const).map(([key, word]) => (

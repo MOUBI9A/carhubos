@@ -29,15 +29,20 @@ describe('Automotive Adversarial & Financial Integrity Stress', () => {
       workOrder: {
         findMany: jest.fn(),
         findUnique: jest.fn(),
+        findFirst: jest.fn().mockResolvedValue(null),
         create: jest.fn(),
         update: jest.fn(),
         count: jest.fn().mockResolvedValue(0),
+      },
+      agency: {
+        findUnique: jest.fn().mockResolvedValue({ vatRate: 20 }),
       },
       diagnosticVehicle: {
         findUnique: jest.fn(),
       },
       car: {
         findUnique: jest.fn(),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       invoice: {
         create: jest.fn(),

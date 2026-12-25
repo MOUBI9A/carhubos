@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useTx } from '@/i18n/tx';
 import { count } from '@/lib/numbers';
 import { fill } from '@/lib/site';

@@ -5,14 +5,11 @@ import {
   Activity,
   AlertTriangle,
   Bluetooth,
-  CheckCircle,
   Gauge,
   Play,
-  Radio,
   Square,
   Thermometer,
   Usb,
-  Zap,
 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';

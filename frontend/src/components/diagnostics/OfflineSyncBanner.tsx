@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { GarageOfflineBuffer } from './offlineBuffer';
 import { useTx } from '@/i18n/tx';
 

@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 import { getLocale } from 'next-intl/server';
+import { Fresh } from '@/components/Fresh';
 import { MarketHome } from '@/components/market/MarketHome';
 import { translate } from '@/i18n/dictionary';
 import { cityName, fill, type MarketResult } from '@/lib/site';
-import { one, origin, read } from '@/lib/site-server';
+import { madeNow, one, origin, read } from '@/lib/site-server';
 
 type Search = Promise<Record<string, string | string[] | undefined>>;
 const KEYS = ['city', 'from', 'to', 'type', 'gearbox', 'fuel', 'maxPrice', 'sort', 'page'] as const;
@@ -31,5 +32,10 @@ export default async function Page({ searchParams }: { searchParams: Search }) {
     // One filter in the address was wrong: show the marketplace without filters.
     (await read<MarketResult>('/public/market'));
   if (!result) throw new Error('The marketplace did not answer');
-  return <MarketHome result={result} />;
+  return (
+    <>
+      <Fresh madeAt={madeNow()} />
+      <MarketHome result={result} />
+    </>
+  );
 }

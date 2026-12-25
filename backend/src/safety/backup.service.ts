@@ -7,7 +7,7 @@ import { ErrorsService } from './errors.service';
 
 const BUCKET = 'backups';
 const KEEP = 14;
-const PAGE = 500;
+const PAGE = 1000;
 const NAME = /^carhub-\d{4}-\d{2}-\d{2}\.jsonl\.gz$/;
 
 export interface BackupFile {
@@ -73,7 +73,7 @@ export class BackupService {
 
   /** Every table at one same moment, so a booking never points to a client who is not in the copy. */
   async dump(at = new Date().toISOString()): Promise<Buffer> {
-    const zip = createGzip({ level: 9 });
+    const zip = createGzip({ level: 6 });
     const parts: Buffer[] = [];
     zip.on('data', (part: Buffer) => parts.push(part));
     const line = async (text: string) => {
@@ -87,11 +87,15 @@ export class BackupService {
         await line(JSON.stringify({ carhub: 1, at, migration: last?.name ?? null, tables: tables.map((t) => t.name) }));
         for (const { name } of tables) {
           const table = `"${name.replace(/"/g, '""')}"`;
-          for (let from = 0; ; from += PAGE) {
-            const rows = await tx.$queryRawUnsafe<{ row: string }[]>(`SELECT row_to_json(t)::text AS row FROM ${table} t ORDER BY t.ctid LIMIT ${PAGE} OFFSET ${from}`);
+          // A cursor walks through the table one time. Pages with OFFSET start again from the top
+          // each time: with 100 agencies that took more than two minutes and the copy failed.
+          await tx.$executeRawUnsafe(`DECLARE copy NO SCROLL CURSOR FOR SELECT row_to_json(t)::text AS row FROM ${table} t`);
+          for (;;) {
+            const rows = await tx.$queryRawUnsafe<{ row: string }[]>(`FETCH ${PAGE} FROM copy`);
             for (const { row } of rows) await line(`{"t":${JSON.stringify(name)},"r":${row}}`);
             if (rows.length < PAGE) break;
           }
+          await tx.$executeRawUnsafe('CLOSE copy');
         }
       },
       { isolationLevel: 'RepeatableRead', timeout: 120_000, maxWait: 10_000 },

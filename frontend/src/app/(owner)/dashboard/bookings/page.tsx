@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { AlertTriangle, CalendarDays, Car, ChevronLeft, ChevronRight, List, Plus, RefreshCw, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Card } from '@/components/ui/Card';
+import { PageHead } from '@/components/PageHead';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { NewBookingModal } from '@/components/booking/NewBookingModal';
@@ -150,16 +151,12 @@ export default function BookingsPage() {
 
   return (
     <div className="space-y-5 pb-10">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">{t('bookingPlanner')}</h1>
-          <p className="mt-1 text-sm text-text-muted">{tx('Who has which car, day by day')}</p>
-        </div>
-        <Can right="booking.create"><Button size="lg" onClick={() => setCreating({})}>
+      <PageHead title={t('bookingPlanner')} text={tx('Who has which car, day by day')}>
+        <Can right="booking.create"><Button onClick={() => setCreating({})}>
           <Plus className="h-5 w-5" />
           {tx('New booking')}
         </Button></Can>
-      </header>
+      </PageHead>
 
       {noCars ? (
         <Card className="flex flex-col items-center gap-5 py-14 text-center">

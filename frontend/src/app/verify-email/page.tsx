@@ -7,7 +7,6 @@ import {
   MailCheck,
   MailWarning,
   CheckCircle2,
-  AlertTriangle,
   ArrowRight,
   RefreshCw,
   LogOut,

@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import React, { useState, useEffect, useCallback } from 'react';
 import { Card } from '@/components/ui/Card';
+import { Figures, PageHead } from '@/components/PageHead';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { Badge } from '@/components/ui/badge';
@@ -17,7 +18,6 @@ import {
   CheckCircle2,
   DollarSign,
   Loader2,
-  RefreshCw,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/lib/contexts/ToastContext';
@@ -136,55 +136,21 @@ export default function WaitlistRefusals() {
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20">
-      <header className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-foreground">{t('waitlist')}</h1>
-          <p className="mt-1.5 text-sm text-text-muted">{tx("Clients who asked for a car when none was free")}</p>
-        </div>
-        <div className="flex items-center gap-3">
-          <Button variant="outline" onClick={fetchRefusals}>
-            <RefreshCw className="w-4 h-4 me-2" />
-            {tx("Refresh")}
-          </Button>
+      <PageHead title={t('waitlist')} text={tx("Clients who asked for a car when none was free")}>
           <Can right="customer.manage"><Button onClick={() => setIsRefusalModalOpen(true)}>
             <Plus className="w-4 h-4 me-2" />
             {tx("Add a client")}
           </Button></Can>
-        </div>
-      </header>
+      </PageHead>
 
-      {/* Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="rounded-2xl bg-surface border border-hairline p-4">
-          <p className="text-2xl font-semibold text-foreground font-mono tabular">{waitingRefusals.length}</p>
-          <p className="eyebrow mt-1 flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-warning" />
-            {tx("Clients waiting")}
-          </p>
-        </div>
-        <div className="rounded-2xl bg-surface border border-hairline p-4">
-          <p className="text-2xl font-semibold text-foreground font-mono tabular">
-            {count(totalOpportunityLoss)}
-          </p>
-          <p className="eyebrow mt-1 flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-danger" />
-            {tx("MAD you could still earn")}
-          </p>
-        </div>
-        <div className="rounded-2xl bg-surface border border-hairline p-4">
-          <div className="flex items-center justify-between">
-            <p className="text-2xl font-semibold text-foreground font-mono tabular">{recoveryRate}%</p>
-            <Zap className="w-4 h-4 text-success" />
-          </div>
-          <p className="eyebrow mt-1">{tx("Won back")}</p>
-          <div className="h-1 w-full bg-surface-raised rounded-full overflow-hidden mt-3">
-            <div
-              className="h-full bg-success rounded-full transition-all duration-700"
-              style={{ width: `${recoveryRate}%` }}
-            />
-          </div>
-        </div>
-      </div>
+      <Figures
+        label={tx('Waiting list')}
+        items={[
+          { label: tx('Clients waiting'), dot: 'bg-warning', value: waitingRefusals.length },
+          { label: tx('Money you could still earn'), value: count(totalOpportunityLoss), unit: 'MAD' },
+          { label: tx('Won back'), dot: 'bg-success', value: `${recoveryRate}%` },
+        ]}
+      />
 
       {/* Queue */}
       <div className="space-y-4">
@@ -213,9 +179,9 @@ export default function WaitlistRefusals() {
               {waitingRefusals.map((item) => (
                 <div
                   key={item.id}
-                  className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5 px-5 py-4 hover:bg-surface-raised transition-colors"
+                  className="flex flex-wrap items-center gap-x-5 gap-y-3 px-4 py-4 transition-colors hover:bg-surface-raised sm:flex-nowrap sm:px-5"
                 >
-                  <div className="flex items-center gap-4 flex-1 min-w-0">
+                  <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
                     <Avatar name={item.customerName} size={40} />
                     <div className="min-w-0">
                       <p dir="auto" className="truncate text-sm font-medium text-foreground">{item.customerName}</p>
@@ -229,19 +195,19 @@ export default function WaitlistRefusals() {
                   </div>
 
                   <div className="sm:w-28 sm:text-end shrink-0">
-                    <p className="text-sm font-mono tabular text-foreground">
+                    <p className="text-sm font-semibold tabular text-foreground sm:font-normal">
                       {count(item.potentialRevenue)} MAD
                     </p>
                   </div>
 
-                  <span className="flex sm:w-24 justify-end shrink-0">
+                  <span className="hidden w-24 shrink-0 justify-end sm:flex">
                     <Badge variant="outline">
                       <span className={cn('me-1 w-1.5 h-1.5 rounded-full', STATUS_META[item.status].dot)} />
                       {tx(STATUS_META[item.status].label)}
                     </Badge>
                   </span>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex shrink-0 items-center gap-2 max-sm:w-full max-sm:ps-[3.25rem]">
                     <Can right="customer.manage"><Button
                       size="sm"
                       onClick={() => markRecovered(item.id)}

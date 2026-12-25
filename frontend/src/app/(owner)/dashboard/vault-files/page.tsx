@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { Card } from '@/components/ui/Card';
+import { PageHead } from '@/components/PageHead';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { SkeletonRows } from '@/components/ui/Skeleton';
@@ -157,10 +158,7 @@ export default function VaultFilesPage() {
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20">
-      <header>
-        <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-foreground">{t('vaultFiles')}</h1>
-        <p className="mt-1.5 text-sm text-text-muted">{t('agencyWideStorage')}</p>
-      </header>
+      <PageHead title={t('vaultFiles')} text={t('agencyWideStorage')} />
 
       {storageUnavailable && (
         <div className="flex items-center gap-3 p-4 rounded-2xl bg-warning/10 border border-warning/20">
@@ -235,6 +233,7 @@ export default function VaultFilesPage() {
           </div>
         ) : filteredFiles.length === 0 ? (
           <EmptyState
+            className="rounded-none border-0 shadow-none"
             icon={FileText}
             title={files && files.length === 0 ? t('noFilesYet') : tx("No matches")}
             description={

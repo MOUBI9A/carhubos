@@ -41,7 +41,7 @@ export function HelpCenter() {
 
   return (
     <div className="mx-auto max-w-3xl pb-10">
-      <h1 className="text-3xl font-semibold tracking-tight text-foreground">{tx('How can we help?')}</h1>
+      <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">{tx('How can we help?')}</h1>
       <label className="relative mt-5 block">
         <span className="sr-only">{tx('Search')}</span>
         <Search aria-hidden className="pointer-events-none absolute start-4 top-1/2 h-5 w-5 -translate-y-1/2 text-text-muted" />

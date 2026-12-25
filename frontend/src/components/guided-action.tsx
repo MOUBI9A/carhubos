@@ -13,14 +13,12 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/badge';
 import { 
   Car, 
-  CheckCircle2, 
   Upload, 
   Camera, 
   Fuel, 
   Gauge, 
   ChevronRight,
   ShieldCheck,
-  AlertCircle
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';

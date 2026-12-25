@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
+import { PageHead } from '@/components/PageHead';
 import { Button } from '@/components/ui/Button';
 import { Skeleton, SkeletonCard } from '@/components/ui/Skeleton';
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
@@ -23,7 +24,7 @@ import {
 import { useFormat } from '@/lib/useFormat';
 import { useTranslations } from 'next-intl';
 import { useTx } from '@/i18n/tx';
-import { useAdminOverview, useFounderMetrics, type FounderMetrics } from './useAdminOverview';
+import { useAdminOverview, useFounderMetrics } from './useAdminOverview';
 import { PLAN, word } from '@/lib/words';
 
 /* Data viz stays violet — a single sequential ramp, no rainbow. */
@@ -142,16 +143,12 @@ export default function AdminPulse() {
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
-      <header className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight text-foreground">{t('globalPulse')}</h1>
-          <p className="text-sm text-text-muted mt-1">{t('platformHealth')}</p>
-        </div>
+      <PageHead title={t('globalPulse')} text={t('platformHealth')}>
         <Button onClick={() => router.push('/admin/agencies')}>
           <Plus className="w-4 h-4 me-2" />
           {t('manageAgencies')}
         </Button>
-      </header>
+      </PageHead>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <Card>

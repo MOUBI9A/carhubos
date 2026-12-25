@@ -1,7 +1,17 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
+import { LIVE_FOR, LIVE_PAGES, STILL_FOR, STILL_PAGES } from "./src/lib/ready-pages";
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
+
+/** A ready copy of a page near the visitor (src/lib/ready-pages.ts). Only the hosting reads this header; browsers still ask every time. */
+const page = [{ type: "header" as const, key: "accept", value: "(.*)text/html(.*)" }];
+const copy = (source: string, value: string, missing: { type: "header" | "host"; key?: string; value?: string }[] = []) => ({
+  source,
+  has: page,
+  missing: [{ type: "header" as const, key: "rsc" }, ...missing] as never,
+  headers: [{ key: "Vercel-CDN-Cache-Control", value }],
+});
 
 const nextConfig: NextConfig = {
   output: "standalone",
@@ -28,6 +38,10 @@ const nextConfig: NextConfig = {
         source,
         headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
       })),
+      ...STILL_PAGES.map((source) => copy(source, STILL_FOR)),
+      ...LIVE_PAGES.map((source) => copy(source, LIVE_FOR)),
+      // The same pages at the own address of an agency, where they start at "/".
+      ...["/", "/:car([0-9a-f]{8}-[0-9a-f-]{27})"].map((source) => copy(source, LIVE_FOR, [{ type: "host", value: "(www\\.)?carhub\\.codes" }, { type: "host", value: "(.*)\\.vercel\\.app" }])),
       // Pictures of the first page: a phone keeps them for a day.
       { source: "/img/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }] },
     ];

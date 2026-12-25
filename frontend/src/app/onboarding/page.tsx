@@ -2,10 +2,9 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
   Building2,
-  MapPin,
   Car,
   CheckCircle2,
   ArrowRight,
@@ -14,12 +13,8 @@ import {
   FileSpreadsheet,
   ShieldCheck,
   Sparkles,
-  Phone,
-  Mail,
   Coins,
-  Clock,
   AlertCircle,
-  Trash2,
   Check,
 } from 'lucide-react';
 import api from '@/lib/api';

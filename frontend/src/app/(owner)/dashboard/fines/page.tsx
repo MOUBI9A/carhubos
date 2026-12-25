@@ -8,6 +8,7 @@ import { Can } from '@/components/Can';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { PageHead } from '@/components/PageHead';
 import { CarPhoto } from '@/components/ui/AgencyImage';
 import { Modal } from '@/components/ui/Modal';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -147,13 +148,9 @@ export default function FinesPage() {
   const waiting = fines?.filter((f) => f.status === 'NEW') ?? [];
   return (
     <div className="space-y-8">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">{tx('Traffic fines')}</h1>
-          <p className="mt-1.5 text-sm text-text-muted">{tx('Write the car, the day and the hour. CarHub finds who was driving.')}</p>
-        </div>
-        <Can right="booking.manage"><Button size="lg" onClick={() => setOpen(true)}><Plus className="h-5 w-5" />{tx('Add a fine')}</Button></Can>
-      </header>
+      <PageHead title={tx('Traffic fines')} text={tx('Write the car, the day and the hour. CarHub finds who was driving.')}>
+        <Can right="booking.manage"><Button onClick={() => setOpen(true)}><Plus className="h-4 w-4" />{tx('Add a fine')}</Button></Can>
+      </PageHead>
 
       {failed ? (
         <Card className="py-14 text-center"><p className="font-semibold">{tx('This page could not load')}</p><Button variant="outline" className="mt-4" onClick={load}>{tx('Try again')}</Button></Card>

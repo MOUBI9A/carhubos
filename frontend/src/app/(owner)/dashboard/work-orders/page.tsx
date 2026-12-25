@@ -1,747 +1,225 @@
 "use client";
 
-import React, { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useTranslations } from 'next-intl';
-import api from '@/lib/api';
-import {
-  Wrench,
-  Plus,
-  Clock,
-  CheckCircle2,
-  AlertCircle,
-  FileCheck,
-  CheckSquare,
-  ShieldAlert,
-  Car,
-  ChevronRight,
-  Filter,
-  FileDown,
-  Share2,
-  Check,
-} from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { Check, Copy, FileDown, MessageCircle, Pencil, Plus, TriangleAlert, Wrench } from 'lucide-react';
+import { Figures, PageHead } from '@/components/PageHead';
+import { CarPhoto } from '@/components/ui/AgencyImage';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { Modal } from '@/components/ui/Modal';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { useTx } from '@/i18n/tx';
+import api from '@/lib/api';
 import { useToast } from '@/lib/contexts/ToastContext';
-import { count } from '@/lib/numbers';
+import { count, fullDay } from '@/lib/numbers';
+import { fill } from '@/lib/site';
+import { cn } from '@/lib/utils';
+import { RepairForm } from './RepairForm';
+import { carName, isOpen, nextSteps, stageOf, URGENCY, type Group, type Repair, type Step } from './repair';
 
-interface PartItem {
-  partNumber: string;
-  name: string;
-  quantity: number;
-  unitPrice: number;
-}
+const quiet = 'inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-text-muted hover:bg-surface-raised hover:text-foreground';
 
-interface WorkOrder {
-  id: string;
-  orderNumber: string;
-  status: string;
-  priority: string;
-  description: string;
-  laborHours: number;
-  laborRate: number;
-  laborTotal: number;
-  partsTotal: number;
-  taxAmount: number;
-  totalAmount: number;
-  currency: string;
-  dtcCleared: boolean;
-  verificationNotes: string | null;
-  scheduledAt: string | null;
-  startedAt: string | null;
-  completedAt: string | null;
-  vehicle?: {
-    id: string;
-    brand: string;
-    model: string;
-    year: number | null;
-    vin: string | null;
-  };
-  fleetCar?: {
-    id: string;
-    brand: string;
-    model: string;
-    licensePlate: string;
-  };
-  assignedTechnician?: {
-    id: string;
-    name: string;
-    email: string;
-  };
-}
-
-const NEXT_STATUSES: Record<string, string[]> = {
-  DRAFT: ['AWAITING_APPROVAL', 'APPROVED', 'CANCELLED'],
-  AWAITING_APPROVAL: ['APPROVED', 'DRAFT', 'CANCELLED'],
-  APPROVED: ['SCHEDULED', 'IN_PROGRESS', 'CANCELLED'],
-  SCHEDULED: ['IN_PROGRESS', 'CANCELLED'],
-  IN_PROGRESS: ['WAITING_FOR_PARTS', 'BLOCKED', 'READY_FOR_QUALITY_CHECK', 'CANCELLED'],
-  WAITING_FOR_PARTS: ['IN_PROGRESS', 'BLOCKED', 'CANCELLED'],
-  BLOCKED: ['IN_PROGRESS', 'WAITING_FOR_PARTS', 'CANCELLED'],
-  READY_FOR_QUALITY_CHECK: ['QUALITY_CHECK', 'IN_PROGRESS'],
-  QUALITY_CHECK: ['COMPLETED', 'IN_PROGRESS'],
-  COMPLETED: ['INVOICED'],
-  INVOICED: [],
-  CANCELLED: [],
-};
-
-const STAGE_WORD: Record<string, string> = {
-  ALL: 'All',
-  DRAFT: 'New',
-  APPROVED: 'Accepted',
-  SCHEDULED: 'Planned',
-  IN_PROGRESS: 'In progress',
-  WAITING_FOR_PARTS: 'Waiting for parts',
-  QUALITY_CHECK: 'Final check',
-  COMPLETED: 'Finished',
-  INVOICED: 'Invoiced',
-  CANCELLED: 'Cancelled',
-};
-
-const PRIORITY_WORD: Record<string, string> = { LOW: 'Low', MEDIUM: 'Medium', HIGH: 'High', URGENT: 'Urgent' };
-
-export default function WorkOrdersPage() {
-  const { showToast } = useToast();
-  const t = useTranslations('workOrders');
+/** Cars in the workshop: what must be done, what it costs, and one button for the next step. */
+export default function RepairsPage() {
   const tx = useTx();
-  const queryClient = useQueryClient();
+  const { showToast } = useToast();
+  const wanted = useSearchParams().get('car') ?? undefined;
+  const [repairs, setRepairs] = useState<Repair[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [only, setOnly] = useState<Group | null>(null);
+  const [shown, setShown] = useState(20);
+  const [form, setForm] = useState<{ repair: Repair | null } | null>(wanted ? { repair: null } : null);
+  const [checking, setChecking] = useState<Repair | null>(null);
+  const [link, setLink] = useState<{ repair: Repair; url: string } | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [note, setNote] = useState('');
+  const [stopping, setStopping] = useState<Repair | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
 
-  const [filterStatus, setFilterStatus] = useState<string>('ALL');
-  const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [selectedOrder, setSelectedOrder] = useState<WorkOrder | null>(null);
-  const [isStatusOpen, setIsStatusOpen] = useState(false);
-  const [isVerifyOpen, setIsVerifyOpen] = useState(false);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const load = useCallback(() => {
+    api
+      .get<Repair[]>('/work-orders')
+      .then(({ data }) => {
+        setRepairs(data);
+        setFailed(false);
+      })
+      .catch(() => setFailed(true));
+  }, []);
+  useEffect(load, [load]);
 
-  // Form states
-  const [description, setDescription] = useState('');
-  const [priority, setPriority] = useState<'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT'>('MEDIUM');
-  const [laborHours, setLaborHours] = useState(1.5);
-  const [laborRate, setLaborRate] = useState(300);
-  const [parts, setParts] = useState<PartItem[]>([]);
-  const [partNo, setPartNo] = useState('');
-  const [partName, setPartName] = useState('');
-  const [partQty, setPartQty] = useState(1);
-  const [partPrice, setPartPrice] = useState(0);
+  const run = async (id: string, job: () => Promise<unknown>, done?: [string, string]) => {
+    setBusy(id);
+    try {
+      await job();
+      if (done) showToast('success', ...done);
+      return true;
+    } catch (err) {
+      const said = (err as { response?: { status?: number } }).response?.status;
+      showToast('danger', 'Not saved', said === 409 ? 'Somebody else just changed this repair. Look at it again.' : 'Check your connection and try again.');
+      return false;
+    } finally {
+      setBusy(null);
+      load();
+    }
+  };
+  const move = (r: Repair, to: string, done?: [string, string]) => run(r.id, () => api.patch(`/work-orders/${r.id}/status`, { status: to }), done);
 
-  // Status transition state
-  const [targetStatus, setTargetStatus] = useState('');
-  const [transitionNotes, setTransitionNotes] = useState('');
-
-  // Verification state
-  const [verificationNotes, setVerificationNotes] = useState('');
-  const [dtcCleared, setDtcCleared] = useState(true);
-
-  // Queries
-  const { data: orders = [], isLoading } = useQuery<WorkOrder[]>({
-    queryKey: ['work-orders', filterStatus],
-    queryFn: async () => {
-      const params = filterStatus !== 'ALL' ? { status: filterStatus } : {};
-      const res = await api.get('/work-orders', { params });
-      return res.data;
-    },
-  });
-
-  const { data: diagnosticVehicles = [] } = useQuery({
-    queryKey: ['diagnostic-vehicles'],
-    queryFn: async () => {
-      const res = await api.get('/diagnostics/vehicles');
-      return res.data;
-    },
-  });
-
-  const [selectedVehicleId, setSelectedVehicleId] = useState<string>('');
-
-  // Mutations
-  const notSaved = () => showToast('danger', 'Not saved', 'Check the details and try again.');
-
-  const createMutation = useMutation({
-    mutationFn: async (payload: any) => {
-      const res = await api.post('/work-orders', payload);
-      return res.data;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['work-orders'] });
-      setIsCreateOpen(false);
-      resetCreateForm();
-      showToast('success', 'Repair saved', 'You find it in the list.');
-    },
-    onError: notSaved,
-  });
-
-  const statusMutation = useMutation({
-    mutationFn: async ({ id, status, notes }: { id: string; status: string; notes?: string }) => {
-      const res = await api.patch(`/work-orders/${id}/status`, { status, notes });
-      return res.data;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['work-orders'] });
-      setIsStatusOpen(false);
-      showToast('success', 'Repair updated', '');
-    },
-    onError: notSaved,
-  });
-
-  const verifyMutation = useMutation({
-    mutationFn: async ({ id, verificationNotes, dtcCleared }: { id: string; verificationNotes: string; dtcCleared: boolean }) => {
-      const res = await api.post(`/work-orders/${id}/verify`, { verificationNotes, dtcCleared });
-      return res.data;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['work-orders'] });
-      setIsVerifyOpen(false);
-      showToast('success', 'Repair checked', '');
-    },
-    onError: notSaved,
-  });
-
-  const resetCreateForm = () => {
-    setDescription('');
-    setPriority('MEDIUM');
-    setLaborHours(1.5);
-    setLaborRate(300);
-    setParts([]);
-    setSelectedVehicleId('');
+  const press = async (r: Repair, step: Step) => {
+    if (!('open' in step)) {
+      await move(r, step.to, step.to === 'IN_PROGRESS' && r.fleetCarId ? ['The work goes on', 'Nobody can rent this car until the repair is finished.'] : ['Repair updated', '']);
+    } else if (step.open === 'check') {
+      setNote('');
+      setChecking(r);
+    } else {
+      await run(r.id, async () => {
+        const { data } = await api.get<{ sharePath: string }>(`/work-orders/${r.id}/share-link`);
+        if (r.status === 'DRAFT') await api.patch(`/work-orders/${r.id}/status`, { status: 'AWAITING_APPROVAL' });
+        setCopied(false);
+        setLink({ repair: r, url: `${window.location.origin}${data.sharePath}` });
+      });
+    }
   };
 
-  const handleAddPart = () => {
-    if (!partNo || !partName || partQty <= 0) return;
-    setParts([...parts, { partNumber: partNo, name: partName, quantity: partQty, unitPrice: partPrice }]);
-    setPartNo('');
-    setPartName('');
-    setPartQty(1);
-    setPartPrice(0);
+  const check = async (good: boolean) => {
+    if (!checking) return;
+    const ok = await run(
+      checking.id,
+      () => api.post(`/work-orders/${checking.id}/verify`, { dtcCleared: good, ...(note.trim() ? { verificationNotes: note.trim() } : {}) }),
+      good ? ['The repair is finished', checking.fleetCarId ? 'The car is free again. The price is in the costs of the car.' : ''] : ['The work goes on', ''],
+    );
+    if (ok) setChecking(null);
   };
 
-  const handleCreateSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    createMutation.mutate({
-      vehicleId: selectedVehicleId || undefined,
-      description,
-      priority,
-      laborHours,
-      laborRate,
-      parts,
+  const paper = (r: Repair) =>
+    run(r.id, async () => {
+      const { data } = await api.get(`/work-orders/${r.id}/pdf`, { responseType: 'blob', timeout: 60_000 });
+      const url = URL.createObjectURL(new Blob([data], { type: 'application/pdf' }));
+      const a = Object.assign(document.createElement('a'), { href: url, download: `${r.orderNumber}.pdf` });
+      a.click();
+      URL.revokeObjectURL(url);
     });
-  };
 
-  const priorityColor = (p: string) => {
-    switch (p) {
-      case 'URGENT':
-        return 'bg-danger/10 text-danger border-danger/20';
-      case 'HIGH':
-        return 'bg-warning/10 text-warning border-warning/20';
-      case 'MEDIUM':
-        return 'bg-info/10 text-info border-info/20';
-      default:
-        return 'bg-surface-raised text-text-muted border-hairline';
-    }
-  };
-
-  const statusColor = (s: string) => {
-    switch (s) {
-      case 'COMPLETED':
-      case 'INVOICED':
-        return 'bg-success/10 text-success border-success/20';
-      case 'IN_PROGRESS':
-        return 'bg-info/10 text-info border-info/20';
-      case 'QUALITY_CHECK':
-      case 'READY_FOR_QUALITY_CHECK':
-        return 'bg-primary/10 text-primary border-primary/20';
-      case 'WAITING_FOR_PARTS':
-      case 'BLOCKED':
-        return 'bg-warning/10 text-warning border-warning/20';
-      case 'CANCELLED':
-        return 'bg-danger/10 text-danger border-danger/20';
-      default:
-        return 'bg-surface-raised text-text-muted border-hairline';
-    }
-  };
+  const inGroup = (g: Group) => repairs?.filter((r) => stageOf(r.status).group === g).length;
+  // What still needs somebody comes first.
+  const list = (repairs ?? []).filter((r) => !only || stageOf(r.status).group === only).sort((a, b) => Number(isOpen(b)) - Number(isOpen(a)) || b.createdAt.localeCompare(a.createdAt));
+  const figure = (group: Group, label: string, dot: string) => ({ label: tx(label), dot, value: failed ? 0 : inGroup(group), on: only === group, onPress: () => { setOnly(only === group ? null : group); setShown(20); } });
 
   return (
-    <div className="space-y-8 pb-20">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-foreground">{t('title')}</h1>
+    <div className="space-y-6 pb-20">
+      <PageHead title={tx('Repairs')} text={tx('What is broken, what it costs, and when the car is ready')}>
+        <Button onClick={() => setForm({ repair: null })}><Plus className="h-4 w-4" />{tx('New repair')}</Button>
+      </PageHead>
+
+      <Figures label={tx('Show only')} items={[figure('TODO', 'Not started', 'bg-text-faint'), figure('WORK', 'In progress', 'bg-info'), figure('PARTS', 'Waiting for parts', 'bg-warning'), figure('DONE', 'Finished', 'bg-success')]} />
+
+      {failed && !repairs ? (
+        <Card className="text-center"><p className="font-semibold">{tx('Connection problem')}</p><Button variant="outline" className="mt-4" onClick={load}>{tx('Try again')}</Button></Card>
+      ) : !repairs ? (
+        <div className="space-y-3" aria-busy><Skeleton className="h-32 rounded-2xl" /><Skeleton className="h-32 rounded-2xl" /></div>
+      ) : list.length === 0 ? (
+        <EmptyState
+          icon={Wrench}
+          title={tx(only ? 'Nothing here' : 'No repair right now')}
+          description={tx(only ? 'Press the number again to see all repairs.' : 'A car makes a noise or needs new brakes? Write it here. CarHub counts the price and keeps the history of the car.')}
+          action={only ? undefined : <Button onClick={() => setForm({ repair: null })}><Plus className="h-4 w-4" />{tx('New repair')}</Button>}
+        />
+      ) : (
+        <ul className="space-y-3">
+          {list.slice(0, shown).map((r) => {
+            const stage = stageOf(r.status);
+            const steps = nextSteps(r);
+            const open = isOpen(r);
+            const urgent = open && (r.priority === 'URGENT' || r.priority === 'HIGH');
+            return (
+              <li key={r.id} className={cn('rounded-2xl border border-hairline bg-surface p-4 shadow-soft sm:p-5', busy === r.id && 'pointer-events-none opacity-60')}>
+                <div className="flex gap-4">
+                  {r.fleetCar && <CarPhoto src={r.fleetCar.imageUrl} alt="" className="hidden w-28 shrink-0 self-start sm:block" />}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                      <h2 className="text-lg font-semibold text-foreground">{carName(r) || tx('Another car')}</h2>
+                      <span className={cn('rounded-full px-2.5 py-0.5 text-sm font-medium', stage.color)}>{tx(stage.word)}</span>
+                      {urgent && <span className="inline-flex items-center gap-1 text-sm font-medium text-danger"><TriangleAlert className="h-4 w-4" />{tx(URGENCY[r.priority])}</span>}
+                    </div>
+                    <p className="mt-0.5 text-sm text-text-muted">
+                      {r.fleetCar && <><bdi dir="ltr">{r.fleetCar.licensePlate}</bdi>, </>}
+                      <bdi dir="ltr">{r.orderNumber}</bdi>, {fullDay(r.completedAt ?? r.createdAt)}
+                    </p>
+                    <p dir="auto" className="mt-2 line-clamp-3 whitespace-pre-line text-foreground">{r.description}</p>
+                  </div>
+                  <div className="shrink-0 text-end">
+                    <p className="text-lg font-semibold tabular text-foreground">{count(r.totalAmount, { maximumFractionDigits: 0 })} <span className="text-sm font-normal text-text-muted">MAD</span></p>
+                    <p className="hidden text-sm text-text-muted sm:block">{fill(tx('work {w}, parts {p}'), { w: count(r.laborTotal, { maximumFractionDigits: 0 }), p: count(r.partsTotal, { maximumFractionDigits: 0 }) })}</p>
+                  </div>
+                </div>
+                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-hairline pt-3">
+                  {steps.map((step, i) => (
+                    <Button key={step.word} variant={i ? 'outline' : 'primary'} onClick={() => press(r, step)} className="max-sm:flex-1">{tx(step.word)}</Button>
+                  ))}
+                  <span className="flex flex-wrap items-center sm:ms-auto">
+                    {open && <button type="button" onClick={() => setForm({ repair: r })} className={quiet}><Pencil className="h-4 w-4" />{tx('Change')}</button>}
+                    <button type="button" onClick={() => paper(r)} className={quiet}><FileDown className="h-4 w-4" />PDF</button>
+                    {open && !['READY_FOR_QUALITY_CHECK', 'QUALITY_CHECK'].includes(r.status) && <button type="button" onClick={() => setStopping(r)} className={cn(quiet, 'hover:text-danger')}>{tx('Stop')}</button>}
+                  </span>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {list.length > shown && <div className="text-center"><Button variant="outline" onClick={() => setShown((n) => n + 20)}>{tx('Show more')}</Button></div>}
+
+      {form && (
+        <RepairForm
+          repair={form.repair}
+          carId={wanted}
+          onClose={() => setForm(null)}
+          onSaved={(isNew) => {
+            setForm(null);
+            setOnly(null);
+            showToast('success', isNew ? 'Repair saved' : 'Repair updated', isNew ? 'You find it in the list.' : '');
+            load();
+          }}
+        />
+      )}
+
+      <Modal isOpen={!!checking} onClose={() => setChecking(null)} title={tx('Final check')} description={checking ? carName(checking) : undefined}>
+        <div className="space-y-5">
+          <p className="text-foreground">{tx('Drive the car for a few minutes. Does everything work, and are all warning lights off?')}</p>
+          <label className="block text-sm font-medium">
+            {tx('Note (optional)')}
+            <textarea rows={2} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} placeholder={tx('For example: test of 10 km, no noise')} className="mt-1.5 w-full rounded-xl border border-hairline bg-surface px-4 py-3 text-base outline-none placeholder:text-text-faint focus:border-primary focus:ring-2 focus:ring-primary/20" />
+          </label>
+          <div className="grid gap-3">
+            <Button size="lg" isLoading={busy === checking?.id} onClick={() => check(true)}><Check className="h-5 w-5" />{tx('Yes, the repair is finished')}</Button>
+            <Button size="lg" variant="outline" disabled={busy === checking?.id} onClick={() => check(false)}>{tx('Not yet, the work goes on')}</Button>
           </div>
-          <p className="text-sm text-text-muted mt-1">{t('description')}</p>
         </div>
-        <button
-          onClick={() => setIsCreateOpen(true)}
-          className="inline-flex items-center gap-2 rounded-full bg-action px-5 py-2.5 text-sm font-semibold text-action-foreground transition hover:opacity-90 cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          {t('newOrder')}
-        </button>
-      </div>
+      </Modal>
 
-      {/* KPI Highlights Bar */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-surface border border-hairline rounded-2xl p-5">
-          <p className="text-xs text-text-muted font-medium">{tx("All repairs")}</p>
-          <p className="text-2xl font-semibold mt-1">{orders.length}</p>
-        </div>
-        <div className="bg-surface border border-hairline rounded-2xl p-5">
-          <p className="text-xs text-info font-medium">{tx("In progress")}</p>
-          <p className="text-2xl font-semibold mt-1">
-            {orders.filter((o) => o.status === 'IN_PROGRESS').length}
-          </p>
-        </div>
-        <div className="bg-surface border border-hairline rounded-2xl p-5">
-          <p className="text-xs text-warning font-medium">{tx("Waiting for parts")}</p>
-          <p className="text-2xl font-semibold mt-1">
-            {orders.filter((o) => o.status === 'WAITING_FOR_PARTS').length}
-          </p>
-        </div>
-        <div className="bg-surface border border-hairline rounded-2xl p-5">
-          <p className="text-xs text-success font-medium">{tx("Finished")}</p>
-          <p className="text-2xl font-semibold mt-1">
-            {orders.filter((o) => o.status === 'COMPLETED' || o.status === 'INVOICED').length}
-          </p>
-        </div>
-      </div>
-
-      {/* Filter Tabs */}
-      <div className="flex items-center gap-2 border-b border-hairline pb-2 overflow-x-auto">
-        {['ALL', 'DRAFT', 'APPROVED', 'IN_PROGRESS', 'WAITING_FOR_PARTS', 'QUALITY_CHECK', 'COMPLETED'].map((s) => (
-          <button
-            key={s}
-            onClick={() => setFilterStatus(s)}
-            className={`px-3 py-1.5 text-xs font-medium rounded-lg transition whitespace-nowrap ${
-              filterStatus === s
-                ? 'bg-surface-elevated text-foreground border border-hairline'
-                : 'text-text-muted hover:text-foreground'
-            }`}
-          >
-            {tx(STAGE_WORD[s] ?? s)}
-          </button>
-        ))}
-      </div>
-
-      {/* Orders Table */}
-      <div className="bg-surface border border-hairline rounded-2xl overflow-hidden">
-        {isLoading ? (
-          <div className="p-12 text-center text-text-muted">{tx("Loading…")}</div>
-        ) : orders.length === 0 ? (
-          <div className="p-12 text-center space-y-2">
-            <Wrench className="w-10 h-10 mx-auto text-text-faint" />
-            <h3 className="font-semibold text-foreground">{t('noOrders')}</h3>
-            <p className="text-sm text-text-muted max-w-sm mx-auto">{t('emptyDescription')}</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-start text-sm border-collapse">
-              <thead>
-                <tr className="border-b border-hairline text-xs text-text-muted bg-surface/20">
-                  <th className="py-3 px-4">{t('orderNumber')}</th>
-                  <th className="py-3 px-4">{t('vehicle')}</th>
-                  <th className="py-3 px-4">{t('priority')}</th>
-                  <th className="py-3 px-4">{t('status')}</th>
-                  <th className="py-3 px-4 text-end">{t('labor')}</th>
-                  <th className="py-3 px-4 text-end">{t('parts')}</th>
-                  <th className="py-3 px-4 text-end">{t('total')}</th>
-                  <th className="py-3 px-4 text-end">{t('actions')}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-hairline">
-                {orders.map((order) => (
-                  <tr key={order.id} className="hover:bg-surface/50 transition">
-                    <td className="py-3 px-4 font-mono font-medium text-foreground whitespace-nowrap">
-                      {order.orderNumber}
-                      {order.dtcCleared && (
-                        <span className="ms-2 inline-flex items-center text-xs text-success gap-0.5">
-                          <CheckCircle2 className="w-3 h-3" /> {tx('Fault codes cleared')}
-                        </span>
-                      )}
-                    </td>
-                    <td className="py-3 px-4 text-text-muted">
-                      {order.vehicle ? (
-                        <span>{order.vehicle.brand} {order.vehicle.model} ({order.vehicle.year ?? 'N/A'})</span>
-                      ) : order.fleetCar ? (
-                        <span>{order.fleetCar.brand} {order.fleetCar.model} · {order.fleetCar.licensePlate}</span>
-                      ) : (
-                        <span className="italic">{tx("Workshop")}</span>
-                      )}
-                    </td>
-                    <td className="py-3 px-4">
-                      <span className={`inline-block px-2 py-0.5 rounded text-xs font-semibold border ${priorityColor(order.priority)}`}>
-                        {tx(PRIORITY_WORD[order.priority] ?? order.priority)}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4">
-                      <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-medium border ${statusColor(order.status)}`}>
-                        {tx(STAGE_WORD[order.status] ?? order.status)}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 text-end font-mono whitespace-nowrap">{count(Number(order.laborTotal))} MAD</td>
-                    <td className="py-3 px-4 text-end font-mono whitespace-nowrap">{count(Number(order.partsTotal))} MAD</td>
-                    <td className="py-3 px-4 text-end font-mono whitespace-nowrap font-semibold text-foreground">
-                      {count(Number(order.totalAmount))} MAD
-                    </td>
-                    <td className="py-3 px-4 text-end">
-                      <div className="flex items-center justify-end gap-2">
-                        {order.status === 'COMPLETED' ? (
-                          <button
-                            onClick={() => {
-                              setSelectedOrder(order);
-                              setTargetStatus('INVOICED');
-                              setIsStatusOpen(true);
-                            }}
-                            className="px-2.5 py-1 text-xs font-semibold bg-success/10 text-success hover:bg-success/20 border border-success/30 rounded-full transition whitespace-nowrap cursor-pointer"
-                          >
-                            {tx("Make invoice")}
-                          </button>
-                        ) : NEXT_STATUSES[order.status]?.length > 0 && (
-                          <button
-                            onClick={() => {
-                              setSelectedOrder(order);
-                              setTargetStatus(NEXT_STATUSES[order.status][0]);
-                              setIsStatusOpen(true);
-                            }}
-                            className="px-2.5 py-1 text-xs font-medium bg-surface-elevated hover:bg-surface border border-hairline rounded-full transition whitespace-nowrap cursor-pointer"
-                          >
-                            {t('advanceStatus')}
-                          </button>
-                        )}
-                        {(order.status === 'QUALITY_CHECK' || order.status === 'IN_PROGRESS') && (
-                          <button
-                            onClick={() => {
-                              setSelectedOrder(order);
-                              setVerificationNotes(order.verificationNotes ?? '');
-                              setDtcCleared(order.dtcCleared);
-                              setIsVerifyOpen(true);
-                            }}
-                            className="px-2.5 py-1 text-xs font-medium bg-primary/15 text-primary hover:bg-primary/25 border border-primary/30 rounded-full transition whitespace-nowrap cursor-pointer"
-                          >
-                            {t('postRepairVerify')}
-                          </button>
-                        )}
-                        <button
-                          onClick={async () => {
-                            try {
-                              const res = await api.get(`/work-orders/${order.id}/pdf`, {
-                                responseType: 'blob',
-                              });
-                              const blob = new Blob([res.data], { type: 'application/pdf' });
-                              const url = window.URL.createObjectURL(blob);
-                              const a = document.createElement('a');
-                              a.href = url;
-                              a.download = `JobCard-${order.orderNumber}.pdf`;
-                              document.body.appendChild(a);
-                              a.click();
-                              a.remove();
-                              window.URL.revokeObjectURL(url);
-                            } catch (e) {
-                              console.error('Failed to download Work Order PDF', e);
-                            }
-                          }}
-                          title={tx("Download PDF")}
-                          className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-surface-elevated hover:bg-surface border border-hairline rounded-full transition whitespace-nowrap text-text-muted hover:text-foreground cursor-pointer"
-                        >
-                          <FileDown className="w-3.5 h-3.5 text-primary" />
-                          <span>PDF</span>
-                        </button>
-                        <button
-                          onClick={async () => {
-                            try {
-                              const res = await api.get(`/work-orders/${order.id}/share-link`);
-                              const link = `${window.location.origin}${res.data.sharePath}`;
-                              try {
-                                await navigator.clipboard.writeText(link);
-                                setCopiedId(order.id);
-                                setTimeout(() => setCopiedId(null), 2500);
-                                showToast('success', 'Link copied', 'Send it to the client. They can read the price and accept it.');
-                              } catch {
-                                // Some browsers refuse to copy: show the link instead.
-                                window.prompt(tx('Copy this link for the client'), link);
-                              }
-                            } catch {
-                              showToast('danger', 'The link was not made', 'Please try again.');
-                            }
-                          }}
-                          title={tx("Copy a link where the client can accept the repair")}
-                          className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-surface-elevated hover:bg-surface border border-hairline rounded-full transition whitespace-nowrap text-text-muted hover:text-foreground cursor-pointer"
-                        >
-                          {copiedId === order.id ? (
-                            <>
-                              <Check className="w-3.5 h-3.5 text-success" />
-                              <span className="text-success">{tx("Copied")}</span>
-                            </>
-                          ) : (
-                            <>
-                              <Share2 className="w-3.5 h-3.5 text-primary" />
-                              <span>{tx("Client link")}</span>
-                            </>
-                          )}
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      <Modal isOpen={!!link} onClose={() => setLink(null)} title={tx('Send the price')} description={link ? carName(link.repair) : undefined}>
+        {link && (
+          <div className="space-y-4">
+            <p className="text-text-muted">{tx('The client opens this link, reads the price and accepts it. You get a message when the client says yes.')}</p>
+            <p dir="ltr" className="break-all rounded-xl bg-surface-raised p-3 text-sm text-foreground">{link.url}</p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <a href={`https://wa.me/?text=${encodeURIComponent(`${tx('The price of your repair:')} ${link.url}`)}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-action px-5 font-semibold text-action-foreground hover:bg-action-hover"><MessageCircle className="h-5 w-5" />WhatsApp</a>
+              <Button size="lg" variant="outline" onClick={() => navigator.clipboard?.writeText(link.url).then(() => setCopied(true), () => undefined)}>{copied ? <Check className="h-5 w-5 text-success" /> : <Copy className="h-5 w-5" />}{tx(copied ? 'Copied' : 'Copy the link')}</Button>
+            </div>
           </div>
         )}
-      </div>
+      </Modal>
 
-      {/* Create Modal */}
-      {isCreateOpen && (
-        <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50 animate-fade-in">
-          <div className="bg-surface border border-hairline rounded-2xl max-w-xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
-            <h2 className="text-lg font-bold text-foreground">{t('newOrder')}</h2>
-            <form onSubmit={handleCreateSubmit} className="space-y-4 text-sm">
-              <div>
-                <label htmlFor="orders-page-1" className="block text-xs font-medium text-text-muted mb-1">{t('vehicle')}</label>
-                <select id="orders-page-1"
-                  value={selectedVehicleId}
-                  onChange={(e) => setSelectedVehicleId(e.target.value)}
-                  className="w-full bg-surface-elevated border border-hairline rounded-lg px-3 py-2 text-foreground"
-                >
-                  <option value="">{tx("Choose a diagnostic vehicle (optional)")}</option>
-                  {diagnosticVehicles.map((v: any) => (
-                    <option key={v.id} value={v.id}>
-                      {v.brand} {v.model} ({v.year ?? 'N/A'}) {v.vin ? `· ${v.vin}` : ''}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label htmlFor="orders-page-2" className="block text-xs font-medium text-text-muted mb-1">{t('priority')}</label>
-                <select id="orders-page-2"
-                  value={priority}
-                  onChange={(e: any) => setPriority(e.target.value)}
-                  className="w-full bg-surface-elevated border border-hairline rounded-lg px-3 py-2 text-foreground"
-                >
-                  <option value="LOW">{tx('Low')}</option>
-                  <option value="MEDIUM">{tx('Medium')}</option>
-                  <option value="HIGH">{tx('High')}</option>
-                  <option value="URGENT">{tx('Urgent')}</option>
-                </select>
-              </div>
-
-              <div>
-                <label htmlFor="orders-page-3" className="block text-xs font-medium text-text-muted mb-1">{t('descriptionLabel')}</label>
-                <textarea id="orders-page-3"
-                  required
-                  rows={2}
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  className="w-full bg-surface-elevated border border-hairline rounded-lg px-3 py-2 text-foreground"
-                  placeholder={tx("e.g. Replace Cylinder 1 Ignition Coil and perform intake leak test")}
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label htmlFor="orders-page-4" className="block text-xs font-medium text-text-muted mb-1">{t('laborHours')}</label>
-                  <input id="orders-page-4"
-                    type="number"
-                    step="0.25"
-                    min="0"
-                    value={laborHours}
-                    onChange={(e) => setLaborHours(parseFloat(e.target.value) || 0)}
-                    className="w-full bg-surface-elevated border border-hairline rounded-lg px-3 py-2 text-foreground"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="orders-page-5" className="block text-xs font-medium text-text-muted mb-1">{t('laborRate')}</label>
-                  <input id="orders-page-5"
-                    type="number"
-                    step="10"
-                    min="0"
-                    value={laborRate}
-                    onChange={(e) => setLaborRate(parseFloat(e.target.value) || 0)}
-                    className="w-full bg-surface-elevated border border-hairline rounded-lg px-3 py-2 text-foreground"
-                  />
-                </div>
-              </div>
-
-              {/* Parts section */}
-              <div className="border border-hairline rounded-lg p-3 space-y-3 bg-surface/30">
-                <p className="text-xs font-medium text-foreground">{t('parts')}</p>
-                <div className="grid grid-cols-12 gap-2 text-xs">
-                  <input
-                    placeholder={t('partNumber')}
-                    value={partNo}
-                    onChange={(e) => setPartNo(e.target.value)}
-                    className="col-span-3 bg-surface-elevated border border-hairline rounded px-2 py-1.5"
-                  />
-                  <input
-                    placeholder={t('partName')}
-                    value={partName}
-                    onChange={(e) => setPartName(e.target.value)}
-                    className="col-span-4 bg-surface-elevated border border-hairline rounded px-2 py-1.5"
-                  />
-                  <input
-                    type="number"
-                    min="1"
-                    placeholder={t('quantity')}
-                    value={partQty}
-                    onChange={(e) => setPartQty(parseInt(e.target.value) || 1)}
-                    className="col-span-2 bg-surface-elevated border border-hairline rounded px-2 py-1.5"
-                  />
-                  <input
-                    type="number"
-                    min="0"
-                    placeholder={t('unitPrice')}
-                    value={partPrice}
-                    onChange={(e) => setPartPrice(parseFloat(e.target.value) || 0)}
-                    className="col-span-2 bg-surface-elevated border border-hairline rounded px-2 py-1.5"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleAddPart}
-                    className="col-span-1 bg-action text-action-foreground rounded font-bold"
-                  >
-                    +
-                  </button>
-                </div>
-                {parts.length > 0 && (
-                  <ul className="divide-y divide-hairline text-xs">
-                    {parts.map((p, idx) => (
-                      <li key={idx} className="py-1 flex justify-between">
-                        <span>{p.quantity}x {p.name} ({p.partNumber})</span>
-                        <span className="font-mono">{count((p.quantity * p.unitPrice))} MAD</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setIsCreateOpen(false)}
-                  className="px-4 py-2 border border-hairline rounded-lg text-text-muted hover:text-foreground"
-                >
-                  {t('cancel')}
-                </button>
-                <button
-                  type="submit"
-                  disabled={createMutation.isPending}
-                  className="px-4 py-2 bg-action text-action-foreground hover:opacity-90 rounded-lg font-medium"
-                >
-                  {createMutation.isPending ? tx("Saving…") : t('save')}
-                </button>
-              </div>
-            </form>
+      <Modal isOpen={!!stopping} onClose={() => setStopping(null)} title={tx('Stop this repair?')} description={stopping ? carName(stopping) : undefined} size="sm">
+        <div className="space-y-5">
+          <p className="text-text-muted">{tx('It stays in the list as cancelled. A stopped repair costs nothing and cannot start again.')}</p>
+          <div className="grid grid-cols-2 gap-3">
+            <Button size="lg" variant="outline" onClick={() => setStopping(null)}>{tx('Keep it')}</Button>
+            <Button size="lg" variant="danger" onClick={async () => { if (stopping && (await move(stopping, 'CANCELLED', ['Repair cancelled', '']))) setStopping(null); }}>{tx('Stop')}</Button>
           </div>
         </div>
-      )}
-
-      {/* Advance Status Modal */}
-      {isStatusOpen && selectedOrder && (
-        <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50 animate-fade-in">
-          <div className="bg-surface border border-hairline rounded-2xl max-w-md w-full p-6 space-y-4">
-            <h2 className="text-lg font-bold text-foreground">{t('advanceStatus')} — {selectedOrder.orderNumber}</h2>
-            <div className="space-y-3 text-sm">
-              <div>
-                <p className="text-xs text-text-muted">{t('currentStatus')}</p>
-                <span className={`inline-block mt-1 px-2.5 py-0.5 rounded text-xs font-semibold border ${statusColor(selectedOrder.status)}`}>
-                  {tx(STAGE_WORD[selectedOrder.status] ?? selectedOrder.status)}
-                </span>
-              </div>
-              <div>
-                <label htmlFor="orders-page-6" className="block text-xs font-medium text-text-muted mb-1">{t('targetStatus')}</label>
-                <select id="orders-page-6"
-                  value={targetStatus}
-                  onChange={(e) => setTargetStatus(e.target.value)}
-                  className="w-full bg-surface-elevated border border-hairline rounded-lg px-3 py-2 text-foreground"
-                >
-                  {NEXT_STATUSES[selectedOrder.status]?.map((s) => (
-                    <option key={s} value={s}>{tx(STAGE_WORD[s] ?? s)}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label htmlFor="orders-page-7" className="block text-xs font-medium text-text-muted mb-1">{t('notes')}</label>
-                <textarea id="orders-page-7"
-                  rows={2}
-                  value={transitionNotes}
-                  onChange={(e) => setTransitionNotes(e.target.value)}
-                  placeholder={tx("Notes explaining this progression…")}
-                  className="w-full bg-surface-elevated border border-hairline rounded-lg px-3 py-2 text-foreground"
-                />
-              </div>
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setIsStatusOpen(false)}
-                  className="px-4 py-2 border border-hairline rounded-lg text-text-muted"
-                >
-                  {t('cancel')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => statusMutation.mutate({ id: selectedOrder.id, status: targetStatus, notes: transitionNotes })}
-                  disabled={statusMutation.isPending}
-                  className="px-4 py-2 bg-action text-action-foreground hover:opacity-90 rounded-lg font-medium"
-                >
-                  {statusMutation.isPending ? tx("Updating…") : t('submitStatus')}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Post-Repair Verification Modal */}
-      {isVerifyOpen && selectedOrder && (
-        <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50 animate-fade-in">
-          <div className="bg-surface border border-hairline rounded-2xl max-w-md w-full p-6 space-y-4">
-            <div className="flex items-center gap-2 text-primary">
-              <CheckSquare className="w-5 h-5" />
-              <h2 className="text-lg font-bold text-foreground">{t('postRepairVerify')}</h2>
-            </div>
-            <p className="text-xs text-text-muted">
-              {tx('Confirm that the repair is done, the car was tested on the road and the fault codes are cleared.')}
-            </p>
-            <div className="space-y-4 text-sm">
-              <label className="flex items-center gap-2 cursor-pointer bg-surface/50 p-3 rounded-lg border border-hairline">
-                <input
-                  type="checkbox"
-                  checked={dtcCleared}
-                  onChange={(e) => setDtcCleared(e.target.checked)}
-                  className="w-4 h-4 accent-primary rounded"
-                />
-                <span className="text-xs font-medium text-foreground">{t('dtcCleared')}</span>
-              </label>
-
-              <div>
-                <label htmlFor="orders-page-8" className="block text-xs font-medium text-text-muted mb-1">{t('verificationNotes')}</label>
-                <textarea id="orders-page-8"
-                  rows={3}
-                  required
-                  value={verificationNotes}
-                  onChange={(e) => setVerificationNotes(e.target.value)}
-                  placeholder={tx("e.g. Cleared DTC P0301; road tested 12km on highway and city. No pending or historical codes. Idle RPM stable at 780.")}
-                  className="w-full bg-surface-elevated border border-hairline rounded-lg px-3 py-2 text-foreground text-xs"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setIsVerifyOpen(false)}
-                  className="px-4 py-2 border border-hairline rounded-lg text-text-muted text-xs"
-                >
-                  {t('cancel')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => verifyMutation.mutate({ id: selectedOrder.id, verificationNotes, dtcCleared })}
-                  disabled={verifyMutation.isPending || !verificationNotes.trim()}
-                  className="px-4 py-2 bg-action text-action-foreground hover:opacity-90 rounded-lg text-xs font-medium"
-                >
-                  {verifyMutation.isPending ? tx("Verifying…") : t('confirmVerification')}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      </Modal>
     </div>
   );
 }

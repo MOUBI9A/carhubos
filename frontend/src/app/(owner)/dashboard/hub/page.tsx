@@ -1,15 +1,12 @@
 "use client";
 
 import { useTranslations } from 'next-intl';
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useToast } from '@/lib/contexts/ToastContext';
 import {
   Search,
   Car,
   ShieldCheck,
-  Zap,
-  Users,
-  BarChart3,
   Plus,
   ArrowRight,
   AlertTriangle,
@@ -19,12 +16,13 @@ import {
 import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { Card } from '@/components/ui/Card';
+import { Figures, PageHead } from '@/components/PageHead';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { Combobox } from '@/components/ui/Combobox';
 import { CarPhoto } from '@/components/ui/AgencyImage';
 import { Badge } from '@/components/ui/badge';
-import { Skeleton, SkeletonCard } from '@/components/ui/Skeleton';
+import { SkeletonCard } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { useHubDiscover, useListOnHub, useMyHubListings, type HubListing } from './useHub';
 import { useFleet } from '../fleet/useFleet';
@@ -139,55 +137,21 @@ export default function HubPage() {
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20">
       {/* Header section */}
-      <header className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-foreground">
-            {t('hubMarketplace')}
-          </h1>
-          <p className="mt-1.5 text-sm text-text-muted">
-            {tx("Borrow a car from another agency, or lend one of yours")}
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <Button onClick={() => setIsListingModalOpen(true)}>
+      <PageHead title={t('hubMarketplace')} text={tx("Borrow a car from another agency, or lend one of yours")}>
+        <Button onClick={() => setIsListingModalOpen(true)}>
             <Plus className="w-4 h-4 me-2" />
             {tx("Offer a car")}
           </Button>
-        </div>
-      </header>
+      </PageHead>
 
-      {/* Stats row — real aggregates over the discover feed */}
-      {isLoading ? (
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-20 rounded-2xl" />
-          ))}
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          {[
-            { label: 'Cars offered', value: count(stats.activeListings), icon: Car },
-            { label: 'Agencies', value: count(stats.agencyCount), icon: Users },
-            { label: 'Average price per day', value: count(stats.avgRate), unit: 'MAD', icon: BarChart3 },
-            { label: 'All cars, per day', value: count(stats.totalValue), unit: 'MAD', icon: Zap },
-          ].map((stat, i) => (
-            <Card key={i}>
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="eyebrow">{tx(stat.label)}</p>
-                  <p className="mt-1 text-2xl font-semibold text-foreground font-mono tabular">
-                    {stat.value}
-                    {stat.unit && <span className="ms-1 text-xs font-normal text-text-faint">{stat.unit}</span>}
-                  </p>
-                </div>
-                <div className="w-10 h-10 rounded-xl bg-surface-raised border border-hairline flex items-center justify-center text-text-muted shrink-0">
-                  <stat.icon className="w-5 h-5" />
-                </div>
-              </div>
-            </Card>
-          ))}
-        </div>
-      )}
+      <Figures
+        label={tx('Cars of other agencies')}
+        items={[
+          { label: tx('Cars offered'), value: isLoading ? undefined : count(stats.activeListings) },
+          { label: tx('Agencies'), value: isLoading ? undefined : count(stats.agencyCount) },
+          { label: tx('Average price per day'), value: isLoading ? undefined : count(stats.avgRate), unit: 'MAD' },
+        ]}
+      />
 
       {/* Tabs */}
       <div className="flex gap-1 p-1 bg-surface rounded-2xl w-fit border border-hairline">

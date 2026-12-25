@@ -269,7 +269,7 @@ function EstimatePanel({ session, canEstimate, busy, onSave }: { session: Diagno
         unitPrice: part.price,
       },
     ]);
-    showToast('success', 'Part Added to Estimate', `${part.brand} ${part.name}`);
+    showToast('success', 'Part added', `${part.brand} ${part.name}`);
   };
 
   const handleCreateWorkOrder = async () => {
@@ -284,7 +284,7 @@ function EstimatePanel({ session, canEstimate, busy, onSave }: { session: Diagno
       const res = await api.post('/work-orders', {
         vehicleId: session.vehicleId,
         sessionId: session.id,
-        description: `Diagnostic repair: ${session.vehicle.brand} ${session.vehicle.model} (${session.dtcs.map((d) => d.code).join(', ') || 'Fault investigation'})`,
+        description: [tx('Repair after the check of the car'), session.dtcs.map((d) => d.code).join(', ')].filter(Boolean).join(': '),
         priority: session.dtcs.some((d) => d.code.startsWith('P03')) ? 'HIGH' : 'MEDIUM',
         laborHours,
         laborRate,
@@ -296,10 +296,10 @@ function EstimatePanel({ session, canEstimate, busy, onSave }: { session: Diagno
         })),
       });
 
-      showToast('success', 'Work Order Created', res.data.orderNumber);
+      showToast('success', 'Repair saved', res.data.orderNumber);
       router.push('/dashboard/work-orders');
     } catch {
-      showToast('danger', 'Error', 'Failed to create work order from estimate');
+      showToast('danger', 'Not saved', 'Check your connection and try again.');
     } finally {
       setCreatingWorkOrder(false);
     }

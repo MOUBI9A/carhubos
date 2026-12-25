@@ -4,8 +4,10 @@ import {
   isLocale,
   LOCALE_COOKIE,
   negotiateLocale,
+  type Locale,
 } from './i18n/config';
 import { doorOf, isHousePage, mainSite, type Door } from './lib/hosts';
+import { copyAddress, hasReadyCopy, isPageOpening } from './lib/ready-pages';
 
 type Home = { slug: string; host: string | null; useOwn: boolean; address: string };
 const known = new Map<string, { at: number; home: Home | null }>();
@@ -28,7 +30,7 @@ async function whoLives(host: string, request: NextRequest): Promise<Home | null
 }
 
 /** At the door of an agency only its website exists; everything else is at carhub.codes. */
-async function agencySite(request: NextRequest, door: Exclude<Door, { kind: 'main' }>) {
+async function agencySite(request: NextRequest, door: Exclude<Door, { kind: 'main' }>, locale: Locale) {
   const { pathname, search } = request.nextUrl;
   let slug = '';
   if (door.kind === 'name') slug = door.slug;
@@ -50,12 +52,14 @@ async function agencySite(request: NextRequest, door: Exclude<Door, { kind: 'mai
   url.pathname = `/agency/${slug}${pathname === '/' ? '' : pathname}`;
   const headers = new Headers(request.headers);
   headers.set('x-agency-site', '1');
-  return NextResponse.rewrite(url, { request: { headers } });
+  return NextResponse.rewrite(isPageOpening(request.headers.get('accept')) ? copyAddress(url, locale) : url, { request: { headers } });
 }
 
 export async function proxy(request: NextRequest) {
   const door = doorOf(request.headers.get('x-forwarded-host') ?? request.headers.get('host'));
-  if (door.kind !== 'main') return withLanguage(request, await agencySite(request, door));
+  const known = request.cookies.get(LOCALE_COOKIE)?.value;
+  const locale = isLocale(known) ? known : negotiateLocale(request.headers.get('accept-language')) || defaultLocale;
+  if (door.kind !== 'main') return withLanguage(request, await agencySite(request, door, locale), locale);
 
   // Logged-out visitors do not need to boot the client AuthProvider and wait for
   // /auth/me just to discover that the public landing page is their destination.
@@ -68,13 +72,15 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(landingUrl);
   }
 
-  return withLanguage(request, NextResponse.next());
+  if (isPageOpening(request.headers.get('accept')) && hasReadyCopy(request.nextUrl.pathname)) {
+    return withLanguage(request, NextResponse.rewrite(copyAddress(request.nextUrl, locale)), locale);
+  }
+  return withLanguage(request, NextResponse.next(), locale);
 }
 
 /** The first visit chooses the language of the browser and remembers it. */
-function withLanguage(request: NextRequest, response: NextResponse) {
+function withLanguage(request: NextRequest, response: NextResponse, locale: Locale) {
   if (isLocale(request.cookies.get(LOCALE_COOKIE)?.value)) return response;
-  const locale = negotiateLocale(request.headers.get('accept-language')) || defaultLocale;
   response.cookies.set(LOCALE_COOKIE, locale, {
     path: '/',
     maxAge: 60 * 60 * 24 * 365,

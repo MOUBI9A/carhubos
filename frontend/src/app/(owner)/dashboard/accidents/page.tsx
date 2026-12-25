@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
+import { PageHead } from '@/components/PageHead';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { Badge } from '@/components/ui/badge';
@@ -193,11 +194,6 @@ export default function AccidentsPage() {
     }
   }, [accidents, selectedId]);
 
-  const activeCount = useMemo(
-    () => (accidents ?? []).filter((a) => a.status !== 'RESOLVED').length,
-    [accidents],
-  );
-
   const resetReportForm = () => {
     setCarId('');
     setSeverity('MINOR');
@@ -301,25 +297,12 @@ export default function AccidentsPage() {
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20">
-      <header className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-foreground">
-            {t('accidents')}
-          </h1>
-          <p className="mt-1.5 text-sm text-text-muted flex items-center gap-2">
-            <ShieldAlert className="w-3.5 h-3.5 text-danger" />
-            {isLoading
-              ? tx("Loading incident dossiers…")
-              : error
-                ? tx("Could not load incidents")
-                : `${activeCount} ${tx('open')} · ${(accidents ?? []).length} ${tx('total')}`}
-          </p>
-        </div>
+      <PageHead title={t('accidents')} text={tx("Damage and accidents of your cars, from the first call to the end of the repair")}>
         <Can right="fleet.manage"><Button onClick={() => setIsReportModalOpen(true)}>
           <Plus className="w-4 h-4 me-2" />
           {tx("Add an accident")}
         </Button></Can>
-      </header>
+      </PageHead>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Incident List */}
@@ -390,18 +373,18 @@ export default function AccidentsPage() {
                 )}
                 onClick={() => setSelectedId(accident.id)}
               >
-                <div className="p-6 flex items-center gap-5">
+                <div className="flex items-center gap-4 p-4 sm:gap-5 sm:p-5">
                   <div
                     className={cn(
-                      'w-14 h-14 rounded-2xl flex items-center justify-center border shrink-0 transition-transform group-hover:scale-105 duration-300',
+                      'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border',
                       getSeverityColor(accident.severity),
                     )}
                   >
-                    <AlertOctagon className="w-6 h-6" />
+                    <AlertOctagon className="h-5 w-5" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-3 mb-1">
-                      <h3 dir="auto" className="font-semibold tracking-tight text-foreground truncate">
+                    <div className="mb-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <h3 dir="auto" className="font-semibold tracking-tight text-foreground">
                         {accident.car.brand} {accident.car.model}
                       </h3>
                       <Badge
@@ -417,18 +400,12 @@ export default function AccidentsPage() {
                         {tx(formatSeverity(accident.severity))}
                       </Badge>
                     </div>
-                    <div className="flex items-center gap-3 text-xs text-text-muted">
-                      <span className="font-mono tabular">{accident.car.licensePlate}</span>
-                      <span className="w-1 h-1 rounded-full bg-text-faint" />
-                      <span>{formatDate(accident.occurredAt, locale)}</span>
-                    </div>
-                  </div>
-                  <div className="text-end flex flex-col items-end gap-1.5 shrink-0">
-                    <p className="text-xs font-medium text-primary">
-                      {tx(formatStatus(accident.status))}
+                    <p className="text-sm text-text-muted">
+                      <bdi dir="ltr" className="whitespace-nowrap">{accident.car.licensePlate}</bdi>, {formatDate(accident.occurredAt, locale)}
                     </p>
-                    <ChevronRight className="w-4 h-4 text-text-faint group-hover:translate-x-0.5 group-hover:text-primary transition-all" />
+                    <p className="mt-0.5 text-sm font-medium text-primary">{tx(formatStatus(accident.status))}</p>
                   </div>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-text-faint rtl:rotate-180" />
                 </div>
               </Card>
             ))
@@ -436,7 +413,7 @@ export default function AccidentsPage() {
         </div>
 
         {/* Dossier detail panel */}
-        <div className="lg:col-span-5">
+        <div className={cn('lg:col-span-5', !selectedAccident && 'hidden lg:block')}>
           {selectedAccident ? (
             <Card className="sticky top-24 animate-in fade-in slide-in-from-right-4 duration-500">
               <CardHeader className="items-start">

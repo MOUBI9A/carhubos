@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { PageHead } from '@/components/PageHead';
 import {
   AlertTriangle,
   Check,
@@ -283,14 +284,12 @@ export function GuardianWorkspace({ customer = false }: { customer?: boolean }) 
 
   return (
     <div className="space-y-6 pb-12">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">{tx("Photos and videos of the car")}</h1>
-        <p className="mt-1.5 max-w-2xl text-sm text-text-muted">
-          {customer
-            ? tx("Look at the car together with the agency. If something is missing, add it. Then say if you agree.")
-            : tx("Film the car before and after each rental. If there is a new scratch, everybody can see when it happened.")}
-        </p>
-      </header>
+      <PageHead
+        title={tx("Photos and videos of the car")}
+        text={customer
+          ? tx("Look at the car together with the agency. If something is missing, add it. Then say if you agree.")
+          : tx("Film the car before and after each rental. If there is a new scratch, everybody can see when it happened.")}
+      />
 
       <div aria-live="polite" className="space-y-2 empty:hidden">
         {error && (

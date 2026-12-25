@@ -1,6 +1,7 @@
 'use client';
 
 import { CAR_STATUS_LABEL, type CarStatus } from '../fleet/types';
+import { PageHead } from '@/components/PageHead';
 import { useTranslations } from 'next-intl';
 import React, { useState, useCallback, useRef, useEffect } from 'react';
 import {
@@ -134,15 +135,7 @@ export default function SearchPage() {
 
   return (
     <div className="space-y-8 animate-in fade-in duration-700 pb-20 max-w-5xl mx-auto">
-      {/* Header */}
-      <div className="flex flex-col gap-1.5">
-        <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-foreground">
-          {t('searchEngine')}
-        </h1>
-        <p className="text-sm text-text-muted">
-          {t('searchAcrossFleet')}
-        </p>
-      </div>
+      <PageHead title={t('searchEngine')} text={t('searchAcrossFleet')} />
 
       {/* Search Input */}
       <div className="relative group">

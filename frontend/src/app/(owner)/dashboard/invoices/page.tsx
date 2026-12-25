@@ -9,6 +9,7 @@ import { Can } from '@/components/Can';
 import { MonthSwitch, today } from '@/components/MonthSwitch';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { PageHead } from '@/components/PageHead';
 import { Modal } from '@/components/ui/Modal';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useTx } from '@/i18n/tx';
@@ -78,10 +79,7 @@ export default function InvoicesPage() {
 
   return (
     <div className="space-y-6 pb-10">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">{tx('Invoices')}</h1>
-        <p className="mt-1 text-sm text-text-muted">{tx('The invoices you gave to your clients. You make a new one inside a booking.')}</p>
-      </header>
+      <PageHead title={tx('Invoices')} text={tx('The invoices you gave to your clients. You make a new one inside a booking.')} />
 
       <section className="overflow-hidden rounded-2xl border border-hairline bg-surface shadow-soft">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline p-3 sm:px-5">

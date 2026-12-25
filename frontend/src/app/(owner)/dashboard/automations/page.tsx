@@ -2,7 +2,8 @@
 
 import { useTranslations } from 'next-intl';
 import React, { useState, useEffect, useCallback } from 'react';
-import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
+import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
+import { PageHead } from '@/components/PageHead';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { Badge } from '@/components/ui/badge';
@@ -13,7 +14,6 @@ import {
   ChevronRight,
   Activity,
   Loader2,
-  RefreshCw,
   History,
   Bell,
   Wrench,
@@ -170,38 +170,21 @@ export default function AutomationHub() {
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20">
-      <header className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-foreground">
-            {t('automationHub')}
-          </h1>
-          <p className="mt-1.5 text-sm text-text-muted">
-            {t('noCodeRules')}
-          </p>
-        </div>
-        <div className="flex gap-3">
-          <Button variant="outline" onClick={fetchAutomations}>
-            <RefreshCw className="w-4 h-4 me-2" />
-            {t('refresh')}
-          </Button>
+      <PageHead title={t('automationHub')} text={t('noCodeRules')}>
           <Button onClick={() => setIsAddRuleModalOpen(true)}>
             <Plus className="w-4 h-4 me-2" />
             {t('newAutomationRule')}
           </Button>
-        </div>
-      </header>
+      </PageHead>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Main Canvas */}
         <div className="lg:col-span-2 space-y-6">
           {/* System rules header */}
-          <CardHeader className="px-0">
-            <div className="flex items-center gap-3">
-              <CardTitle>{t('coreSystemRules')}</CardTitle>
-              <Badge variant="outline">{t('protected')}</Badge>
-            </div>
-            <CardDescription>{t('alwaysOnCannotDisable')}</CardDescription>
-          </CardHeader>
+          <div>
+            <h2 className="text-lg font-semibold tracking-tight text-foreground">{t('coreSystemRules')}</h2>
+            <p className="mt-0.5 text-sm text-text-muted">{t('alwaysOnCannotDisable')}</p>
+          </div>
 
           <div className="space-y-4">
             {SYSTEM_RULES.map((rule) => {

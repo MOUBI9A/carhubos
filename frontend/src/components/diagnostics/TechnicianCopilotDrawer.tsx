@@ -9,7 +9,6 @@ import {
   Clock,
   ShieldAlert,
   Flame,
-  FileText,
   Copy,
   ChevronRight,
   Info,

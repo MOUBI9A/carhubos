@@ -49,6 +49,8 @@ for await (const line of createInterface({ input: createReadStream(file).pipe(cr
     // The links between tables wait outside, then come back and check every row.
     out(`CREATE TEMP TABLE links ON COMMIT DROP AS SELECT conrelid::regclass::text AS t, conname::text AS c, pg_get_constraintdef(oid) AS d FROM pg_constraint WHERE contype = 'f' AND connamespace = 'public'::regnamespace;`);
     out(`DO $$ DECLARE l record; BEGIN FOR l IN SELECT * FROM links LOOP EXECUTE format('ALTER TABLE %s DROP CONSTRAINT %I', l.t, l.c); END LOOP; END $$;`);
+    // The migrations already write some rows (the plans); the copy has its own.
+    out(`DO $$ DECLARE t text; BEGIN FOR t IN SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> '_prisma_migrations' LOOP EXECUTE format('DELETE FROM %I', t); END LOOP; END $$;`);
     continue;
   }
   const { t, r } = JSON.parse(line);

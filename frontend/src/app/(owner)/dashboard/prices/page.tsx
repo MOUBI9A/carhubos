@@ -5,6 +5,7 @@ import { useLocale } from 'next-intl';
 import { useFormatter } from '@/i18n/format';
 import { Plus, Trash2 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
+import { PageHead } from '@/components/PageHead';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { addDays, todayIso } from '@/components/booking/availability';
@@ -165,10 +166,7 @@ export default function PricesPage() {
 
   return (
     <form onSubmit={save} className="space-y-8 pb-24">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">{tx('Prices and extras')}</h1>
-        <p className="mt-1.5 text-sm text-text-muted">{tx('You write the price of one day on each car. CarHub does the rest, in every booking and on your website.')}</p>
-      </header>
+      <PageHead title={tx('Prices and extras')} text={tx('You write the price of one day on each car. CarHub does the rest, in every booking and on your website.')} />
 
       <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="space-y-8">

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ShieldAlert, LogOut } from 'lucide-react';
 import { useAuth } from '@/lib/contexts/AuthContext';

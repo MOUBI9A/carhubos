@@ -8,6 +8,7 @@ import { Can } from '@/components/Can';
 import { Stars } from '@/components/Stars';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { PageHead } from '@/components/PageHead';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useTx } from '@/i18n/tx';
 import api from '@/lib/api';
@@ -51,10 +52,7 @@ export default function ReviewsPage() {
   const seen = mine?.rows.filter((r) => !r.hiddenAt) ?? [];
   return (
     <div className="space-y-6 pb-10">
-      <header>
-        <h1 className="text-3xl font-semibold tracking-tight text-foreground">{tx('Client reviews')}</h1>
-        <p className="mt-1 text-text-muted">{tx('What clients say after a rental. Everybody can read it on your website.')}</p>
-      </header>
+      <PageHead title={tx('Client reviews')} text={tx('What clients say after a rental. Everybody can read it on your website.')} />
 
       {!mine ? (
         <Skeleton className="h-64 w-full rounded-2xl" />

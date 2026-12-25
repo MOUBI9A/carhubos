@@ -5,6 +5,7 @@ import { hasIdNumber } from '@/lib/id-number';
 import { useTranslations } from 'next-intl';
 import React, { useState, useEffect, useCallback } from 'react';
 import { Card, CardTitle } from '@/components/ui/Card';
+import { PageHead } from '@/components/PageHead';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { Badge } from '@/components/ui/badge';
@@ -16,10 +17,8 @@ import {
   UserX,
   Search,
   SearchX,
-  Globe,
   ShieldCheck,
   Loader2,
-  RefreshCw,
   CheckCircle2,
   AlertTriangle,
   User,
@@ -132,48 +131,12 @@ export default function NetworkBlacklist() {
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20">
-      <header className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-foreground">
-            {t('networkBlacklist')}
-          </h1>
-          <p className="mt-1.5 flex items-center gap-2 eyebrow">
-            <Globe className="w-3 h-3 text-danger" />
-            {tx("Clients you do not want to rent to")}
-          </p>
-        </div>
-        <div className="flex gap-3">
-          <Button variant="outline" onClick={fetchBlacklist}>
-            <RefreshCw className="w-4 h-4 me-2" />
-            {tx("Refresh")}
-          </Button>
+      <PageHead title={t('networkBlacklist')} text={tx("Clients you do not want to rent to")}>
           {role !== 'AGENT' && (<Button onClick={() => setIsReportModalOpen(true)} variant="danger">
             <UserX className="w-4 h-4 me-2" />
             {tx("Add a client")}
           </Button>)}
-        </div>
-      </header>
-
-      {/* Stats HUD */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Card className="bg-danger/5 border-danger/20">
-          <p className="eyebrow text-danger">{tx("Blocked clients")}</p>
-          <p className="mt-3 text-3xl font-semibold tracking-tight text-foreground font-mono tabular">
-            {blacklist.length}
-          </p>
-          <p className="mt-1 text-xs text-text-muted">{tx("On the list now")}</p>
-        </Card>
-        <Card>
-          <p className="eyebrow">{tx("Who sees it")}</p>
-          <p className="mt-3 text-3xl font-semibold tracking-tight text-foreground">{tx("Your agency")}</p>
-          <p className="mt-1 text-xs text-text-muted">{tx("Only your team")}</p>
-        </Card>
-        <Card className="bg-primary/5 border-primary/20">
-          <p className="eyebrow text-primary">{tx("Protection")}</p>
-          <p className="mt-3 text-3xl font-semibold tracking-tight text-foreground">{tx("Active")}</p>
-          <p className="mt-1 text-xs text-text-muted">{tx("New bookings are blocked")}</p>
-        </Card>
-      </div>
+      </PageHead>
 
       {/* Search */}
       <div className="flex items-center gap-4">

@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLocale } from 'next-intl';
 import { useFormatter } from '@/i18n/format';
 import { AlertTriangle, ArrowRight, CheckCircle2, Download, Lightbulb, RefreshCw } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
+import { PageHead } from '@/components/PageHead';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { AreaChart, ChartCard, ColumnChart, RankBars, type ChartPoint } from '@/components/charts';
@@ -124,11 +125,7 @@ export default function MoneyOverviewPage() {
 
   return (
     <div className="space-y-6 pb-10 lg:space-y-8">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">{tx('Money overview')}</h1>
-          <p className="mt-1 text-sm text-text-muted">{tx('What comes in, what goes out, and what stays')}</p>
-        </div>
+      <PageHead title={tx('Money overview')} text={tx('What comes in, what goes out, and what stays')}>
         <Button
           variant="outline"
           onClick={() => {
@@ -146,7 +143,7 @@ export default function MoneyOverviewPage() {
           <Download className="h-4 w-4" />
           {tx('Download results')}
         </Button>
-      </header>
+      </PageHead>
 
       <section aria-label={tx('This month')} className="overflow-hidden rounded-2xl border border-hairline bg-hairline shadow-soft">
         <div className="grid gap-px sm:grid-cols-2 xl:grid-cols-4">

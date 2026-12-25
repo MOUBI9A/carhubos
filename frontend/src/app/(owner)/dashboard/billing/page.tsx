@@ -7,6 +7,7 @@ import { AlertTriangle, CalendarCheck, Car, Check, Download, HardDrive, Mail, Me
 import { InEveryPlan, MonthOrYear, PlanTable } from '@/components/PlanTable';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { PageHead } from '@/components/PageHead';
 import { Modal } from '@/components/ui/Modal';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useTx } from '@/i18n/tx';
@@ -124,10 +125,7 @@ export default function BillingPage() {
 
   return (
     <div ref={top} className="max-w-6xl scroll-mt-6 space-y-8 pb-20">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">{tx('Plan and billing')}</h1>
-        <p className="mt-1.5 text-sm text-text-muted">{tx('What your agency has, how much it uses, and how to pay.')}</p>
-      </header>
+      <PageHead title={tx('Plan and billing')} text={tx('What your agency has, how much it uses, and how to pay.')} />
 
       {data.order && data.salesOpen && <PayOrder data={data} onChange={setData} mayPay={mayPay} />}
 

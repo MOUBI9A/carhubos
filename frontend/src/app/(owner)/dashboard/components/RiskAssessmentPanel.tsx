@@ -1,6 +1,5 @@
 "use client";
 
-import React from 'react';
 import { ShieldAlert, ShieldCheck, ShieldQuestion, ShieldX, type LucideIcon } from 'lucide-react';
 import { Stars } from '@/components/Stars';
 import { useDates } from '@/lib/useDates';

@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Card } from '@/components/ui/Card';
+import { PageHead } from '@/components/PageHead';
 import { Button } from '@/components/ui/Button';
 import { Avatar } from '@/components/ui/Avatar';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -91,16 +92,12 @@ export default function AuditLogs() {
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
-      <header className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight text-foreground">{t('auditLogs')}</h1>
-          <p className="text-sm text-text-muted mt-1">{tx('Who changed what, and when')}</p>
-        </div>
+      <PageHead title={t('auditLogs')} text={tx('Who changed what, and when')}>
         <Button variant="outline" onClick={() => load(1, false)} disabled={isLoading}>
           <RefreshCw className={cn('w-4 h-4 me-2', isLoading && 'animate-spin')} />
           {tx("Refresh")}
         </Button>
-      </header>
+      </PageHead>
 
       {error ? (
         <Card className="flex items-center gap-3 border-danger/30 bg-danger/5">

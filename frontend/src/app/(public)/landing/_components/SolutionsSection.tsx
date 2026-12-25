@@ -1,6 +1,5 @@
 "use client";
 
-import React from 'react';
 import Link from 'next/link';
 import { ArrowRight, DatabaseBackup, FileWarning, History, KeyRound, Lock, MessageSquare, ShieldCheck, Star, UserCheck } from 'lucide-react';
 import { useTx } from '@/i18n/tx';

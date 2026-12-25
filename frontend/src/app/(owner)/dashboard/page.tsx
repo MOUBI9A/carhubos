@@ -1,7 +1,7 @@
 "use client";
 
 import { EVENT, word } from '@/lib/words';
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useFormatter } from '@/i18n/format';

@@ -5,6 +5,7 @@ import { Eye, EyeOff } from 'lucide-react';
 import { Stars } from '@/components/Stars';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { PageHead } from '@/components/PageHead';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useTx } from '@/i18n/tx';
 import api from '@/lib/api';
@@ -38,10 +39,7 @@ export default function AdminReviews() {
 
   return (
     <div className="space-y-6 pb-10">
-      <header>
-        <h1 className="text-3xl font-semibold tracking-tight text-foreground">{tx('Client reviews')}</h1>
-        <p className="mt-1 max-w-prose text-text-muted">{tx('Hide a review only for insults, private data or lies. A bad opinion stays.')}</p>
-      </header>
+      <PageHead title={tx('Client reviews')} text={tx('Hide a review only for insults, private data or lies. A bad opinion stays.')} />
       {!rows ? (
         <Skeleton className="h-64 w-full rounded-2xl" />
       ) : !rows.length ? (

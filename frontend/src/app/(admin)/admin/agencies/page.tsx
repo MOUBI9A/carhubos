@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Card } from '@/components/ui/Card';
+import { PageHead } from '@/components/PageHead';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -53,18 +54,12 @@ export default function AgencyManagement() {
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20">
-      <header className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight text-foreground">{t('agencyManagement')}</h1>
-          <p className="text-sm text-text-muted mt-1">
-            {tx("Agencies, their plan and their team")}
-          </p>
-        </div>
+      <PageHead title={t('agencyManagement')} text={tx("Agencies, their plan and their team")}>
         <Button onClick={() => router.push('/admin/provision')}>
           <Plus className="w-4 h-4 me-2" />
           {t('provision')}
         </Button>
-      </header>
+      </PageHead>
 
       {isLoading ? (
         <Card><div className="space-y-3">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-14 w-full rounded-xl" />)}</div></Card>

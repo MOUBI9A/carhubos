@@ -3,9 +3,10 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { ContractSettings } from './ContractSettings';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
+import { PageHead } from '@/components/PageHead';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/badge';
 import { Avatar } from '@/components/ui/Avatar';
@@ -17,12 +18,10 @@ import {
   Mail,
   Save,
   Plus,
-  Trash2,
   Loader2,
   Phone,
   Globe,
   MapPin,
-  RefreshCw,
   CheckCircle2,
   Copy,
 } from 'lucide-react';
@@ -140,24 +139,14 @@ export default function OwnerSettings() {
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20">
-      <header className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-foreground">{t('agencySettings')}</h1>
-          <p className="mt-1.5 text-sm text-text-muted">{t('operationalRulesPreferences')}</p>
-        </div>
-        <div className="flex items-center gap-3">
-          {agency && (
+      <PageHead title={t('agencySettings')} text={t('operationalRulesPreferences')}>
+        {agency && (
             <Badge variant="outline" className="hidden md:inline-flex gap-1.5">
               <CheckCircle2 className="w-3.5 h-3.5 text-primary" />
               {tx(word(PLAN, agency.subscriptionTier))}
             </Badge>
           )}
-          <Button variant="outline" onClick={fetchAgency}>
-            <RefreshCw className="w-4 h-4 me-2" />
-            {t('refresh')}
-          </Button>
-        </div>
-      </header>
+      </PageHead>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         {/* Business Identity */}

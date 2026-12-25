@@ -5,6 +5,7 @@ import { useLocale } from 'next-intl';
 import { useFormatter } from '@/i18n/format';
 import { ArrowDownLeft, ArrowUpRight, CheckCircle2, CreditCard, FileSpreadsheet, Plus, Search, Trash2 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
+import { PageHead } from '@/components/PageHead';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { Avatar } from '@/components/ui/Avatar';
@@ -201,13 +202,8 @@ export default function PaymentsAndCostsPage() {
 
   return (
     <div className="space-y-6 pb-10">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">{tx('Payments and costs')}</h1>
-          <p className="mt-1 text-sm text-text-muted">{tx('Everything that came in and went out, month by month')}</p>
-        </div>
-        <div className="page-actions">
-          <Can right="expense.manage"><Button variant="outline" onClick={() => setForm('cost')}>
+      <PageHead title={tx('Payments and costs')} text={tx('Everything that came in and went out, month by month')}>
+        <Can right="expense.manage"><Button variant="outline" onClick={() => setForm('cost')}>
             <Plus className="h-4 w-4" />
             {tx('Add cost')}
           </Button></Can>
@@ -215,8 +211,7 @@ export default function PaymentsAndCostsPage() {
             <CreditCard className="h-4 w-4" />
             {tx('Add payment')}
           </Button></Can>
-        </div>
-      </header>
+      </PageHead>
 
       <section className="overflow-hidden rounded-2xl border border-hairline bg-surface shadow-soft">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline p-3 sm:px-5">

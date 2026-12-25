@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Card } from '@/components/ui/Card';
+import { Figures, PageHead } from '@/components/PageHead';
 import { Button } from '@/components/ui/Button';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -166,34 +167,21 @@ export default function GuardianVault() {
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20">
-      <header className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-foreground">{t('guardianVault')}</h1>
-          <p className="mt-1.5 text-sm text-text-muted">{t('fleetComplianceDocuments')}</p>
-        </div>
-        <div className="flex gap-3">
-          <Can right="fleet.manage"><Button onClick={() => setIsUploadModalOpen(true)}>
+      <PageHead title={t('guardianVault')} text={t('fleetComplianceDocuments')}>
+        <Can right="fleet.manage"><Button onClick={() => setIsUploadModalOpen(true)}>
             <Upload className="w-4 h-4 me-2" />
             {t('newUpload')}
           </Button></Can>
-        </div>
-      </header>
+      </PageHead>
 
-      {/* Summary HUD */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <button onClick={() => setFilter('all')} className={cn("rounded-2xl bg-surface border border-hairline p-6 text-start transition-all hover:bg-surface-raised", filter === 'all' && "ring-1 ring-primary/40")}>
-           <p className="eyebrow mb-2">{t('allDocuments')}</p>
-           <p className="text-3xl font-semibold tracking-tight text-foreground font-mono tabular">{counts.all}</p>
-        </button>
-        <button onClick={() => setFilter('expiring')} className={cn("rounded-2xl bg-surface border border-hairline p-6 text-start transition-all hover:bg-surface-raised", filter === 'expiring' && "ring-1 ring-primary/40")}>
-           <p className="eyebrow text-warning mb-2">{t('expiringDocuments')}</p>
-           <p className="text-3xl font-semibold tracking-tight text-foreground font-mono tabular">{counts.expiring}</p>
-        </button>
-        <button onClick={() => setFilter('expired')} className={cn("rounded-2xl bg-surface border border-hairline p-6 text-start transition-all hover:bg-surface-raised", filter === 'expired' && "ring-1 ring-primary/40")}>
-           <p className="eyebrow text-danger mb-2">{t('expiredDocuments')}</p>
-           <p className="text-3xl font-semibold tracking-tight text-foreground font-mono tabular">{counts.expired}</p>
-        </button>
-      </div>
+      <Figures
+        label={tx('Show only')}
+        items={[
+          { label: t('allDocuments'), value: isLoading ? undefined : counts.all, on: filter === 'all', onPress: () => setFilter('all') },
+          { label: t('expiringDocuments'), dot: 'bg-warning', value: isLoading ? undefined : counts.expiring, on: filter === 'expiring', onPress: () => setFilter('expiring') },
+          { label: t('expiredDocuments'), dot: 'bg-danger', value: isLoading ? undefined : counts.expired, on: filter === 'expired', onPress: () => setFilter('expired') },
+        ]}
+      />
 
       {/* Document List */}
       <Card padding="none" className="overflow-hidden">
@@ -220,6 +208,7 @@ export default function GuardianVault() {
           </div>
         ) : filteredDocs.length === 0 ? (
           <EmptyState
+            className="rounded-none border-0 shadow-none"
             icon={ShieldCheck}
             title={documents.length === 0 ? t('allDocuments') : tx("No matches")}
             description={
@@ -229,61 +218,41 @@ export default function GuardianVault() {
             }
           />
         ) : (
-        <div className="overflow-x-auto">
-        <table className="w-full text-sm border-collapse">
-          <thead>
-            <tr className="border-b border-hairline">
-              <th className="eyebrow px-6 py-3 text-start">{t('documentHeader')}</th>
-              <th className="eyebrow px-6 py-3 text-start">{t('vehicleHeader')}</th>
-              <th className="eyebrow px-6 py-3 text-start">{t('validityHeader')}</th>
-              <th className="eyebrow px-6 py-3 text-end">{t('actionsHeader')}</th>
-            </tr>
-          </thead>
-          <tbody>
+        <div>
+        <ul className="divide-y divide-hairline">
             {filteredDocs.slice(0, visible).map((doc) => {
               const style = STATUS_STYLES[doc.status];
               return (
-              <tr key={doc.id} className="border-b border-hairline last:border-0 hover:bg-surface-raised transition-colors group">
-                <td className="px-6 py-4">
-                  <div className="flex items-center gap-3">
-                    <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center border", style.icon)}>
-                      <FileText className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium text-foreground">{tx(TYPE_LABELS[doc.type] ?? doc.type)}</p>
-                      <p className="mt-0.5 text-xs text-text-faint">{doc.vaultFileId || doc.fileUrl ? tx('Photo or file saved') : tx("No file attached")}</p>
-                    </div>
-                  </div>
-                </td>
-                <td className="px-6 py-4">
-                   <div>
-                      <p className="text-sm font-medium text-foreground">{doc.car.brand} {doc.car.model}</p>
-                      <p className="mt-0.5 font-mono tabular text-xs text-text-faint">{doc.car.licensePlate}</p>
-                   </div>
-                </td>
-                <td className="px-6 py-4">
-                   <div className="flex flex-col">
-                      <span className={cn("text-xs font-medium", style.text)}>{expiryLabel(doc, tx)}</span>
-                      <span className="eyebrow mt-0.5">{tx(style.label)}</span>
-                   </div>
-                </td>
-                <td className="px-6 py-4 text-end">
-                  <div className="flex items-center justify-end gap-2">
+              <li key={doc.id} className="grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-4 sm:grid-cols-[2.5rem_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:px-6">
+                <span className={cn("flex h-10 w-10 items-center justify-center rounded-xl border max-sm:row-span-2", style.icon)}>
+                  <FileText className="h-5 w-5" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block font-medium text-foreground">{tx(TYPE_LABELS[doc.type] ?? doc.type)}</span>
+                  <span className="hidden text-sm text-text-muted sm:block">{doc.vaultFileId || doc.fileUrl ? tx('Photo or file saved') : tx("No file attached")}</span>
+                </span>
+                <span className="min-w-0 max-sm:col-start-2 max-sm:row-start-2">
+                  <span className="block text-foreground sm:font-medium">{doc.car.brand} {doc.car.model}</span>
+                  <bdi dir="ltr" className="whitespace-nowrap text-sm text-text-muted">{doc.car.licensePlate}</bdi>
+                </span>
+                <span className="max-sm:col-start-3 max-sm:row-start-1 max-sm:text-end">
+                  <span className={cn("block text-sm font-semibold", style.text)}>{expiryLabel(doc, tx)}</span>
+                  <span className="hidden text-sm text-text-muted sm:block">{tx(style.label)}</span>
+                </span>
+                <span className="flex items-center justify-end gap-1 max-sm:col-start-3 max-sm:row-start-2">
                     {(doc.vaultFileId || doc.fileUrl) && (
-                      <Button variant="ghost" size="sm" onClick={() => openFile(doc)}>
+                      <Button variant="ghost" size="sm" className="max-sm:px-2" onClick={() => openFile(doc)}>
                         {tx('Open')}
                       </Button>
                     )}
-                    <Can right="fleet.manage"><Button variant={doc.status === 'VALID' ? 'ghost' : 'outline'} size="sm" onClick={() => setRenewing(doc)}>
+                    <Can right="fleet.manage"><Button variant={doc.status === 'VALID' ? 'ghost' : 'outline'} size="sm" className="max-sm:px-3" onClick={() => setRenewing(doc)}>
                       {tx('Renew')}
                     </Button></Can>
-                  </div>
-                </td>
-              </tr>
+                </span>
+              </li>
               );
             })}
-          </tbody>
-        </table>
+        </ul>
           {filteredDocs.length > visible && (
             <div className="border-t border-hairline p-3 text-center">
               <Button variant="ghost" size="sm" onClick={() => setVisible((n) => n + 30)}>

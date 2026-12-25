@@ -1,6 +1,5 @@
 "use client";
 
-import React from 'react';
 import Image from 'next/image';
 import { useLocale } from 'next-intl';
 import { Baby, BellRing, CircleHelp, FileSpreadsheet, FileWarning, Gauge, Languages, ReceiptText, Smartphone, Star, Tag, Wrench, type LucideIcon } from 'lucide-react';

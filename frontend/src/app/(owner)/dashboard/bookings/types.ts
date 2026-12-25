@@ -136,7 +136,7 @@ export const BOOKING_STATUS_STYLES: Record<
     chip: 'text-success bg-success/10',
     block: 'bg-success/10 border-success/60',
     dot: 'bg-success',
-    label: 'Finished',
+    label: 'Rental finished',
     help: 'The car came back.',
   },
   CANCELLED: {

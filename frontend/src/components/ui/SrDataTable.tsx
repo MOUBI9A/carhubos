@@ -1,4 +1,3 @@
-import React from 'react';
 
 /**
  * A visually-hidden data table — the screen-reader equivalent of a chart.

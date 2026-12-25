@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, Check, Play, Plus, RefreshCw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Card } from '@/components/ui/Card';
+import { PageHead } from '@/components/PageHead';
 import { Button } from '@/components/ui/Button';
 import { Avatar } from '@/components/ui/Avatar';
 import { Modal } from '@/components/ui/Modal';
@@ -107,18 +108,14 @@ export function TaskBoard() {
 
   return (
     <div className="space-y-6 pb-10 lg:space-y-8">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">{t('title')}</h1>
-          <p className="mt-1 text-sm text-text-muted">{t('subtitle')}</p>
-        </div>
+      <PageHead title={t('title')} text={t('subtitle')}>
         {mayChange && (
-          <Button size="lg" onClick={() => setAdding(true)}>
-            <Plus className="h-5 w-5" />
+          <Button onClick={() => setAdding(true)}>
+            <Plus className="h-4 w-4" />
             {t('newTask')}
           </Button>
         )}
-      </header>
+      </PageHead>
 
       {failed ? (
         <Card className="flex flex-col items-center gap-4 p-10 text-center">

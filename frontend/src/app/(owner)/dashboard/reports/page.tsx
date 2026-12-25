@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Car, Download, Loader2, ShieldCheck, TrendingUp, Users } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
+import { PageHead } from '@/components/PageHead';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/lib/contexts/ToastContext';
 import { downloadExcel, type ExcelCell } from '@/lib/excel';
@@ -124,10 +125,7 @@ export default function ReportsPage() {
 
   return (
     <div className="space-y-8 pb-20">
-      <header>
-        <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-foreground">{t('reportFactory')}</h1>
-        <p className="mt-1.5 text-sm text-text-muted">{t('reportsSubtitle')}</p>
-      </header>
+      <PageHead title={t('reportFactory')} text={t('reportsSubtitle')} />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-5xl">
         {REPORTS.map((report) => (

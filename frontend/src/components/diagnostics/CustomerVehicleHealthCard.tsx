@@ -7,7 +7,6 @@ import {
   CheckCircle,
   Clock,
   HelpCircle,
-  Info,
   ShieldAlert,
   ShieldCheck,
   Wrench,

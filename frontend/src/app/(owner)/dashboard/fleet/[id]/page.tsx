@@ -9,7 +9,6 @@ import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { Skeleton, SkeletonRows } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { Badge } from '@/components/ui/badge';
 import { CarPhoto } from '@/components/ui/AgencyImage';
 import { Avatar } from '@/components/ui/Avatar';
 import { TrustSeal } from '@/components/ui/Seal';
@@ -77,19 +76,10 @@ const TABS: Array<{ id: TabId; label: string; icon: React.ElementType }> = [
   { id: 'analytics', label: 'Money', icon: TrendingUp },
 ];
 
-const BOOKING_STATUS_STYLES: Record<string, string> = {
-  REQUESTED: 'text-text-faint bg-surface-raised border-hairline',
-  APPROVED: 'text-info bg-info/10 border-info/20',
-  ACTIVE: 'text-primary bg-primary/10 border-primary/20',
-  OVERDUE: 'text-warning bg-warning/10 border-warning/20',
-  COMPLETED: 'text-success bg-success/10 border-success/20',
-  CANCELLED: 'text-danger bg-danger/10 border-danger/20',
-};
 
 const inputCls =
   'w-full bg-surface border border-hairline rounded-2xl px-4 py-3.5 text-sm font-medium text-foreground outline-none focus:border-primary transition-all placeholder:text-text-faint';
 
-const BOOKING_WORD: Record<string, string> = { REQUESTED: 'Requested', APPROVED: 'Approved', ACTIVE: 'Active', OVERDUE: 'Overdue', COMPLETED: 'Completed', CANCELLED: 'Cancelled' };
 const REPAIR_WORD: Record<string, string> = { VIDANGE: 'Oil and service', TIRES: 'Tires', BRAKES: 'Brakes', REPAIR: 'Repair', GENERAL: 'General check' };
 const REPAIR_STATE: Record<string, string> = { COMPLETED: 'Finished', IN_GARAGE: 'In the garage', PENDING: 'Planned', SCHEDULED: 'Planned' };
 const SPEC_WORD: Record<string, string> = { PETROL: 'Petrol', DIESEL: 'Diesel', HYBRID: 'Hybrid', ELECTRIC: 'Electric', AUTOMATIC: 'Automatic', MANUAL: 'Manual' };

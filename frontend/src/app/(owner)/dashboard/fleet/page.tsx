@@ -4,12 +4,13 @@ import { useTranslations } from 'next-intl';
 import React, { useCallback, useMemo, useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Card } from '@/components/ui/Card';
+import { Figures, PageHead } from '@/components/PageHead';
 import { CarPhoto, AgencyImage } from '@/components/ui/AgencyImage';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/Button';
 import { ImportModal } from '@/components/ImportModal';
 import { Modal } from '@/components/ui/Modal';
-import { SkeletonCard, Skeleton } from '@/components/ui/Skeleton';
+import { SkeletonCard } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import {
   AlertTriangle,
@@ -157,54 +158,26 @@ export default function CarsPage() {
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20">
       {/* ═══════ Header ═══════ */}
-      <header className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-foreground">{t('fleet')}</h1>
-          <p className="mt-1.5 text-sm text-text-muted">
-            {tx("Every car, its status and its papers")}
-          </p>
-        </div>
+      <PageHead title={t('fleet')} text={tx("Every car, its status and its papers")}>
         <Can right="fleet.manage">
-          <div className="page-actions">
-            <Button variant="outline" onClick={() => setIsImportOpen(true)}><FileSpreadsheet className="h-4 w-4" />{tx('From Excel')}</Button>
-            <Button onClick={() => setIsAddModalOpen(true)}>
-              <Plus className="w-4 h-4 me-2" />
-              {tx("Add car")}
-            </Button>
-          </div>
+          <Button variant="outline" onClick={() => setIsImportOpen(true)}><FileSpreadsheet className="h-4 w-4" />{tx('From Excel')}</Button>
+          <Button onClick={() => setIsAddModalOpen(true)}>
+            <Plus className="h-4 w-4" />
+            {tx("Add car")}
+          </Button>
         </Can>
-      </header>
+      </PageHead>
 
-      {/* ═══════ Stats strip ═══════ */}
-      {isLoading ? (
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <Skeleton key={i} className="h-20 rounded-2xl" />
-          ))}
-        </div>
-      ) : (
-        <div role="group" aria-label={tx('Show only')} className="grid grid-cols-2 gap-3 md:grid-cols-5">
-          {(['ALL', ...CAR_STATUSES] as const).map((s) => (
-            <button
-              key={s}
-              type="button"
-              aria-pressed={statusFilter === s}
-              onClick={() => setStatusFilter(statusFilter === s ? 'ALL' : s)}
-              className={cn(
-                'rounded-2xl border bg-surface p-4 text-start transition-colors hover:border-primary/50',
-                s === 'ALL' && 'col-span-2 md:col-span-1',
-                statusFilter === s ? 'border-primary ring-1 ring-primary' : 'border-hairline',
-              )}
-            >
-              <span className="block text-2xl font-semibold tabular text-foreground">{s === 'ALL' ? stats.total : stats[s]}</span>
-              <span className="mt-1 flex items-center gap-2 text-sm text-text-muted">
-                {s !== 'ALL' && <span className={cn('h-2 w-2 rounded-full', STATUS_STYLES[s].dot)} />}
-                {s === 'ALL' ? tx('All cars') : tx(CAR_STATUS_LABEL[s])}
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
+      <Figures
+        label={tx('Show only')}
+        items={(['ALL', ...CAR_STATUSES] as const).map((s) => ({
+          label: s === 'ALL' ? tx('All cars') : tx(CAR_STATUS_LABEL[s]),
+          dot: s === 'ALL' ? undefined : STATUS_STYLES[s].dot,
+          value: isLoading ? undefined : s === 'ALL' ? stats.total : stats[s],
+          on: statusFilter === s,
+          onPress: () => setStatusFilter(statusFilter === s ? 'ALL' : s),
+        }))}
+      />
 
       {/* ═══════ Search + filters ═══════ */}
       <div>

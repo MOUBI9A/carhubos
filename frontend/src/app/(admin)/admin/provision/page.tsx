@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Loader2, Plus } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
+import { PageHead } from '@/components/PageHead';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -53,10 +54,7 @@ export default function AddAgencyPage() {
 
   return (
     <div className="max-w-3xl space-y-8 pb-20">
-      <header>
-        <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-foreground">{t('provision')}</h1>
-        <p className="mt-1.5 text-sm text-text-muted">{tx('Create a new rental agency and the account of its owner.')}</p>
-      </header>
+      <PageHead title={t('provision')} text={tx('Create a new rental agency and the account of its owner.')} />
 
       <Card padding="lg">
         <form className="space-y-8" onSubmit={submit}>

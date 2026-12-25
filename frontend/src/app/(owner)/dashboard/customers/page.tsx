@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Card } from '@/components/ui/Card';
+import { Figures, PageHead } from '@/components/PageHead';
 import { Button } from '@/components/ui/Button';
 import { ImportModal } from '@/components/ImportModal';
 import { Modal } from '@/components/ui/Modal';
@@ -150,17 +151,8 @@ export default function CustomersPage() {
   return (
     <div className="space-y-8 animate-in fade-in duration-500 pb-20">
       {/* ═══════ Header ═══════ */}
-      <header className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-foreground">
-            {t('customerDirectory')}
-          </h1>
-          <p className="mt-1.5 text-sm text-text-muted">
-            {t('customersSubtitle')}
-          </p>
-        </div>
-        <div className="page-actions">
-          <Can right="customer.manage"><Button variant="outline" onClick={() => setIsImportOpen(true)}><FileSpreadsheet className="h-4 w-4" />{tx('From Excel')}</Button></Can>
+      <PageHead title={t('customerDirectory')} text={t('customersSubtitle')}>
+        <Can right="customer.manage"><Button variant="outline" onClick={() => setIsImportOpen(true)}><FileSpreadsheet className="h-4 w-4" />{tx('From Excel')}</Button></Can>
           <Button variant="outline" onClick={exportCsv} isLoading={isExporting}>
             <Download className="w-4 h-4 me-2" />
             {t('exportCsv')}
@@ -169,54 +161,17 @@ export default function CustomersPage() {
             <Plus className="w-4 h-4 me-2" />
             {t('addCustomer')}
           </Button></Can>
-        </div>
-      </header>
+      </PageHead>
 
-      {/* ═══════ Stats strip ═══════ */}
-      {!stats ? (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-20 rounded-2xl" />
-          ))}
-        </div>
-      ) : (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <div className="rounded-2xl bg-surface border border-hairline p-4">
-            <p className="text-2xl font-semibold text-foreground font-mono tabular">{format.number(stats.total)}</p>
-            <p className="eyebrow mt-1">{t('directorySize')}</p>
-          </div>
-          <button
-            className={cn(
-              'rounded-2xl bg-surface border border-hairline p-4 text-start transition-all hover:bg-surface-raised',
-              statusFilter === 'ACTIVE' && 'ring-1 ring-primary/40',
-            )}
-            onClick={() => setStatusFilter(statusFilter === 'ACTIVE' ? 'ALL' : 'ACTIVE')}
-          >
-            <p className="text-2xl font-semibold text-foreground font-mono tabular">{format.number(stats.active)}</p>
-            <p className="eyebrow mt-1 flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-success" />
-              {t('activeClients')}
-            </p>
-          </button>
-          <button
-            className={cn(
-              'rounded-2xl bg-surface border border-hairline p-4 text-start transition-all hover:bg-surface-raised',
-              statusFilter === 'BLACKLISTED' && 'ring-1 ring-primary/40',
-            )}
-            onClick={() => setStatusFilter(statusFilter === 'BLACKLISTED' ? 'ALL' : 'BLACKLISTED')}
-          >
-            <p className="text-2xl font-semibold text-foreground font-mono tabular">{format.number(stats.blacklisted)}</p>
-            <p className="eyebrow mt-1 flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-danger" />
-              {t('blacklistedClients')}
-            </p>
-          </button>
-          <div className="rounded-2xl bg-surface border border-hairline p-4">
-            <p className="text-2xl font-semibold text-foreground font-mono tabular">{format.number(stats.totalBookings)}</p>
-            <p className="eyebrow mt-1">{t('totalRentals')}</p>
-          </div>
-        </div>
-      )}
+      <Figures
+        label={tx('Show only')}
+        items={[
+          { label: t('directorySize'), value: stats && format.number(stats.total), on: statusFilter === 'ALL', onPress: () => setStatusFilter('ALL') },
+          { label: t('activeClients'), dot: 'bg-success', value: stats && format.number(stats.active), on: statusFilter === 'ACTIVE', onPress: () => setStatusFilter(statusFilter === 'ACTIVE' ? 'ALL' : 'ACTIVE') },
+          { label: t('blacklistedClients'), dot: 'bg-danger', value: stats && format.number(stats.blacklisted), on: statusFilter === 'BLACKLISTED', onPress: () => setStatusFilter(statusFilter === 'BLACKLISTED' ? 'ALL' : 'BLACKLISTED') },
+          { label: t('totalRentals'), value: stats && format.number(stats.totalBookings) },
+        ]}
+      />
 
       {/* ═══════ Search ═══════ */}
       <div className="relative">

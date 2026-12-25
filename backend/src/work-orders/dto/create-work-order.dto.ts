@@ -1,22 +1,28 @@
+import { PartialType } from '@nestjs/mapped-types';
 import {
+  ArrayMaxSize,
   IsArray,
   IsEnum,
   IsNotEmpty,
   IsNumber,
   IsOptional,
   IsString,
+  MaxLength,
   Min,
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class WorkOrderItemDto {
+  /** The number on the box; most agencies do not write it. */
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  partNumber: string;
+  @MaxLength(60)
+  partNumber?: string;
 
   @IsString()
   @IsNotEmpty()
+  @MaxLength(120)
   name: string;
 
   @IsNumber()
@@ -51,6 +57,7 @@ export class CreateWorkOrderDto {
 
   @IsString()
   @IsNotEmpty()
+  @MaxLength(2000)
   description: string;
 
   @IsOptional()
@@ -73,6 +80,7 @@ export class CreateWorkOrderDto {
 
   @IsOptional()
   @IsArray()
+  @ArrayMaxSize(50)
   @ValidateNested({ each: true })
   @Type(() => WorkOrderItemDto)
   parts?: WorkOrderItemDto[];
@@ -81,3 +89,6 @@ export class CreateWorkOrderDto {
   @IsString()
   scheduledAt?: string;
 }
+
+/** What can still be changed while the repair is open. */
+export class UpdateWorkOrderDto extends PartialType(CreateWorkOrderDto) {}

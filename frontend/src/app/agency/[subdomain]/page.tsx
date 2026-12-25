@@ -2,11 +2,12 @@ import type { Metadata } from 'next';
 import { getLocale } from 'next-intl/server';
 import { notFound, redirect } from 'next/navigation';
 import { cache } from 'react';
+import { Fresh } from '@/components/Fresh';
 import { AgencyHome } from '@/components/market/AgencyHome';
 import { translate } from '@/i18n/dictionary';
 import { autoAbout, autoTagline, cityName, fill, type AgencySite, type MarketResult } from '@/lib/site';
 import { SiteBase } from '@/lib/site-base';
-import { one, read, siteBase } from '@/lib/site-server';
+import { madeNow, one, read, siteBase } from '@/lib/site-server';
 
 type Props = { params: Promise<{ subdomain: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -45,6 +46,7 @@ export default async function Page({ params, searchParams }: Props) {
   if (!result) throw new Error('The cars did not load');
   return (
     <SiteBase base={await siteBase(site.slug)}>
+      <Fresh madeAt={madeNow()} />
       <AgencyHome site={site} result={result} />
     </SiteBase>
   );

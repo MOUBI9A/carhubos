@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ArrowRight, Camera, FileText, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
+import { PageHead } from '@/components/PageHead';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { AgencyImage, CarPhoto } from '@/components/ui/AgencyImage';
@@ -101,16 +102,12 @@ export default function Inspections() {
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20">
-      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight text-foreground">{t('title')}</h1>
-          <p className="mt-1 text-sm text-text-muted">{t('subtitle')}</p>
-        </div>
+      <PageHead title={t('title')} text={t('subtitle')}>
         <Button onClick={() => setIsInspectionModalOpen(true)}>
           <Camera className="w-4 h-4 me-2" />
           {t('initialize')}
         </Button>
-      </header>
+      </PageHead>
 
       {isLoading ? (
         <div className="min-h-64 flex items-center justify-center text-text-muted">{t('loading')}</div>

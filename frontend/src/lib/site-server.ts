@@ -38,3 +38,6 @@ export async function read<T>(path: string, query: Record<string, string | undef
 
 /** Address values can come twice ("?city=a&city=b"); the first one counts. */
 export const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value)?.slice(0, 80);
+
+/** When this page was written, for components/Fresh.tsx. */
+export const madeNow = () => Date.now();

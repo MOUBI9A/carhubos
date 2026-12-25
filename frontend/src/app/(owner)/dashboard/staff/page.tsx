@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Card } from '@/components/ui/Card';
+import { PageHead } from '@/components/PageHead';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/badge';
 import { Avatar } from '@/components/ui/Avatar';
@@ -228,24 +229,12 @@ export default function StaffPage() {
   return (
     <div className="space-y-8 animate-in fade-in duration-500 pb-20">
       {/* ═══════ Header ═══════ */}
-      <header className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-foreground">
-            {t('teamAccess')}
-          </h1>
-          <p className="mt-1.5 text-sm text-text-muted">{t('teamRolesAndCapabilities')}</p>
-        </div>
-        <div className="flex items-center gap-3">
-          <Button variant="outline" onClick={refetch}>
-            <RefreshCw className="w-4 h-4 me-2" />
-            {t('refresh')}
-          </Button>
+      <PageHead title={t('teamAccess')} text={t('teamRolesAndCapabilities')}>
           <Button onClick={() => setIsAddOpen(true)}>
             <Plus className="w-4 h-4 me-2" />
             {t('addStaff')}
           </Button>
-        </div>
-      </header>
+      </PageHead>
 
       {/* ═══════ Directory ═══════ */}
       {isLoading ? (

@@ -5,6 +5,7 @@ import { useFormatter } from '@/i18n/format';
 import { CheckCircle2, Copy, Eye, Plug, Send, Trash2, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { PageHead } from '@/components/PageHead';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useTx } from '@/i18n/tx';
 import api from '@/lib/api';
@@ -64,10 +65,7 @@ export default function ConnectPage() {
 
   return (
     <div className="max-w-3xl space-y-6 pb-20">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">{tx('Connect your own tools')}</h1>
-        <p className="mt-1.5 text-sm text-text-muted">{tx('You use another program, for example for accounting, or Zapier, Make or Google Sheets? CarHub can tell it about every booking.')}</p>
-      </header>
+      <PageHead title={tx('Connect your own tools')} text={tx('You use another program, for example for accounting, or Zapier, Make or Google Sheets? CarHub can tell it about every booking.')} />
 
       <Card>
         <form onSubmit={add} className="space-y-4">

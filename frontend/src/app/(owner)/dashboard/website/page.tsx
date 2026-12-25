@@ -7,6 +7,7 @@ import { Copy, ExternalLink, Eye, ImagePlus, Loader2, MessageCircle, Trash2 } fr
 import { AgencyImage } from '@/components/ui/AgencyImage';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { PageHead } from '@/components/PageHead';
 import { Skeleton } from '@/components/ui/Skeleton';
 import api from '@/lib/api';
 import { useToast } from '@/lib/contexts/ToastContext';
@@ -208,10 +209,7 @@ export default function WebsitePage() {
 
   return (
     <div className="space-y-8 pb-28">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">{tx('My website')}</h1>
-        <p className="mt-1.5 text-sm text-text-muted">{tx('Made by itself from your agency and your cars. Share the link everywhere.')}</p>
-      </header>
+      <PageHead title={tx('My website')} text={tx('Made by itself from your agency and your cars. Share the link everywhere.')} />
 
       <Card className="!bg-primary text-primary-foreground">
         <div className="flex flex-wrap items-end justify-between gap-6">
