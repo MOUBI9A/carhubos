@@ -99,7 +99,7 @@ export function AgencyHome({ site, result }: { site: AgencySite; result: MarketR
     <AgencyFrame site={site}>
       {/* The agency's colour on one side, its best picture on the other. */}
       <section className="bg-primary text-primary-foreground">
-        <div className="mx-auto grid max-w-[90rem] lg:min-h-[31rem] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+        <div className="grid lg:min-h-[31rem] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
           <div className="order-2 flex flex-col justify-center px-4 pb-24 pt-9 sm:px-6 lg:order-1 lg:py-16 lg:pe-14 lg:ps-[max(1.5rem,calc((100vw-72rem)/2+1.5rem))]">
             <h1 className="text-4xl font-bold leading-[1.08] tracking-tight [overflow-wrap:anywhere] sm:text-5xl">{site.name}</h1>
             <p className="mt-4 max-w-md text-xl leading-snug opacity-95">{site.tagline || fill(tx(autoTagline), words)}</p>
@@ -108,7 +108,7 @@ export function AgencyHome({ site, result }: { site: AgencySite; result: MarketR
               <p className="mt-7 flex flex-wrap items-center gap-3 font-medium">{tx('Cars from')} <PricePlate size="lg" price={format.number(site.fromPrice)} unit={tx('day')} /></p>
             )}
           </div>
-          <AgencyImage src={site.coverUrl} alt="" slot="agency" rounded="rounded-none" fill className="order-1 min-h-56 sm:min-h-80 lg:order-2" />
+          <AgencyImage src={site.coverUrl} alt="" slot="agency" rounded="rounded-none" fill eager className="order-1 min-h-56 sm:min-h-80 lg:order-2" />
         </div>
       </section>
 

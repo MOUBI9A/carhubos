@@ -252,10 +252,11 @@ export class MarketService {
       select: {
         subdomain: true,
         updatedAt: true,
+        marketOn: true,
         cars: { where: { onWebsite: true, status: { in: ['AVAILABLE', 'RENTED'] } }, select: { id: true, updatedAt: true }, take: 500 },
       },
       take: 2000,
     });
-    return agencies.map((a) => ({ slug: a.subdomain, updatedAt: a.updatedAt, cars: a.cars }));
+    return agencies.map((a) => ({ slug: a.subdomain, updatedAt: a.updatedAt, cars: a.marketOn ? a.cars : [] }));
   }
 }

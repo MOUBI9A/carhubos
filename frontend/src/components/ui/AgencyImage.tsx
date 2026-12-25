@@ -28,6 +28,7 @@ export function AgencyImage({
   className,
   overlay,
   fill = false,
+  eager = false,
 }: {
   src?: string | null;
   alt: string;
@@ -38,6 +39,8 @@ export function AgencyImage({
   overlay?: React.ReactNode;
   /** Fill the parent (h-full w-full) instead of using an aspect ratio. */
   fill?: boolean;
+  /** The first picture of a page: load it at once. */
+  eager?: boolean;
 }) {
   const Glyph = SLOT_GLYPH[slot];
   const [broken, setBroken] = React.useState<string | null>(null);
@@ -51,7 +54,8 @@ export function AgencyImage({
           <img
             src={src}
             alt={alt}
-            loading="lazy"
+            loading={eager ? 'eager' : 'lazy'}
+            fetchPriority={eager ? 'high' : undefined}
             onError={() => setBroken(src)}
             className="w-full h-full object-cover"
             style={{ filter: 'saturate(0.92) contrast(1.03) brightness(0.97)' }}
