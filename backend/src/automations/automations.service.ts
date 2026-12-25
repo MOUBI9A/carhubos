@@ -8,6 +8,7 @@ import { TwilioService } from '../integrations/twilio/twilio.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { TrustService } from '../trust/trust.service';
 import { AutomationEngine } from './automation-engine.service';
+import { DemoService } from './demo.service';
 import { dayKey } from '../analytics/day';
 import {
   CreateAutomationDto,
@@ -39,6 +40,7 @@ export class AutomationsService {
     // Optional so the unit specs that build this by hand keep compiling.
     private reminders?: RemindersService,
     private entitlements?: EntitlementsService,
+    private demo?: DemoService,
   ) {}
 
   /** One WhatsApp message by itself: only while the plan of the agency has some left. */
@@ -241,6 +243,8 @@ export class AutomationsService {
   }
 
   async handleOverdueReturns(agencyId?: string) {
+    // First: the rentals of an example agency are never late because the example got old.
+    await this.demo?.fresh(agencyId);
     this.logger.log('Checking for overdue returns...');
 
     const now = new Date();

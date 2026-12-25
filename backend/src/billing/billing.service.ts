@@ -254,7 +254,7 @@ export class BillingService {
       const number = await nextInvoiceNumber(tx, now);
       await tx.platformInvoice.update({
         where: { id },
-        data: { status: 'PAID', paidAt: now, issuedAt: now, number, periodStart: from, periodEnd: until, subscriptionId: next.id, refusedNote: null, seller: this.seller(settings) as object, buyer: this.buyer(order.agency) as object },
+        data: { status: 'PAID', paidAt: now, issuedAt: now, number, periodStart: from, periodEnd: until, subscriptionId: next.id, refusedNote: null, seller: { ...this.seller(settings) }, buyer: { ...this.buyer(order.agency) } },
       });
       return { order, until, before: sub?.plan.key ?? null, subId: next.id, number };
     });

@@ -11,7 +11,7 @@ const booking = (over: any = {}) =>
     agency: { name: 'Atlas Cars', address: 'Casablanca', businessPhone: '0600000100', taxId: '0012', logoUrl: null, emailLanguage: 'fr', prices: { kmPerDay: 200, kmPrice: 1.5 }, contractTerms: null },
     extras: [{ kind: 'CHILD_SEAT', label: null, amount: 280 }],
     ...over,
-  }) as any;
+  });
 const values = (d: ReturnType<typeof buildContract>) => d.sections.flatMap((s) => s.rows.map((r) => r.value)).join(' | ');
 
 describe('the contract', () => {

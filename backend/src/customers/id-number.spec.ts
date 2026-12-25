@@ -20,7 +20,7 @@ describe('the ID number of a client who came from a website', () => {
 
   it('is saved, and the shared score follows it', async () => {
     const { svc, update, trust } = setup(row());
-    await svc.update('a1', 'c1', { identityType: 'CIN', identityNumber: ' BE778812 ' } as any);
+    await svc.update('a1', 'c1', { identityType: 'CIN', identityNumber: ' BE778812 ' });
     expect(update.mock.calls[0][0].data.identityNumber).toBe('BE778812');
     expect(trust.moveToNewId).toHaveBeenCalledWith(row(), 'CIN', 'BE778812');
   });
@@ -33,7 +33,7 @@ describe('the ID number of a client who came from a website', () => {
 
   it('changes nothing in the shared score when only the phone changes', async () => {
     const { svc, trust } = setup(row({ identityNumber: 'BE778812' }));
-    await svc.update('a1', 'c1', { phone: '0600' } as any);
+    await svc.update('a1', 'c1', { phone: '0600' });
     expect(trust.moveToNewId).not.toHaveBeenCalled();
   });
 });

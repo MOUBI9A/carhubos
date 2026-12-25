@@ -8,7 +8,7 @@ export interface Signature {
 }
 
 /** Names, plates and rules are typed by people: nothing of it may become code on the page. */
-const esc = (value: unknown) =>
+const esc = (value: string | number | null | undefined) =>
   String(value ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')

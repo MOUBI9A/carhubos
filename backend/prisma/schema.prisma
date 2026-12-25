@@ -45,6 +45,7 @@ model Agency {
   siteOn       Boolean  @default(true)
   marketOn     Boolean  @default(true)
   isDemo       Boolean  @default(false) // An example agency: marked as such, nobody answers
+  demoDay      DateTime? @db.Date // The day its example data was arranged for (automations/demo.service.ts)
   tagline      String?
   about        String?
   coverUrl     String?

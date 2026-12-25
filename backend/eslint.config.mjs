@@ -7,10 +7,10 @@ import tseslint from 'typescript-eslint';
 export default tseslint.config(
   {
     // dist/ is a gitignored local build artifact, never linted; prisma/*.js
-    // (seed + catalog scripts) are plain Node scripts outside the tsconfig
+    // (seed + catalog scripts) and scripts/*.mjs are plain Node scripts outside the tsconfig
     // "include" — they run standalone via `node -r dotenv/config`, so
     // type-aware linting doesn't apply to them.
-    ignores: ['eslint.config.mjs', 'dist/**', 'prisma/**/*.js'],
+    ignores: ['eslint.config.mjs', 'dist/**', 'prisma/**/*.js', 'scripts/**/*.mjs'],
   },
   eslint.configs.recommended,
   ...tseslint.configs.recommendedTypeChecked,

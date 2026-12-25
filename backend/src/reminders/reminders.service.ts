@@ -69,7 +69,8 @@ export class RemindersService {
     const papers = await this.prisma.carDocument.findMany({
       where: {
         expiryDate: { gte: new Date(now.getTime() - DAY_MS), lte: new Date(now.getTime() + (PAPER_STEPS[0] + 1) * DAY_MS) },
-        car: { status: { not: 'OUT_OF_SERVICE' }, agency: { status: 'ACTIVE', deletedAt: null }, ...(agencyId ? { agencyId } : {}) },
+        // Not the example agencies: their dates move every day, so the same email would come every day.
+        car: { status: { not: 'OUT_OF_SERVICE' }, agency: { status: 'ACTIVE', deletedAt: null, isDemo: false }, ...(agencyId ? { agencyId } : {}) },
       },
       include: {
         car: {
@@ -165,7 +166,7 @@ export class RemindersService {
         status: 'ACTIVE',
         startDate: { lt: now },
         endDate: { gt: now, lte: new Date(now.getTime() + 3 * DAY_MS) },
-        agency: { status: 'ACTIVE', deletedAt: null, remindClients: true },
+        agency: { status: 'ACTIVE', deletedAt: null, isDemo: false, remindClients: true },
         ...(agencyId ? { agencyId } : {}),
       },
       include: { car: true, customer: true, agency: true },
