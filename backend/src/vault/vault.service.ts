@@ -1,10 +1,11 @@
 import {
   BadRequestException,
-  Injectable,
+  Injectable, Optional,
   Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { randomUUID } from 'crypto';
+import { EntitlementsService } from '../entitlements/entitlements.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { VaultStorageService } from './vault-storage.service';
 import {
@@ -70,6 +71,7 @@ export class VaultService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly storage: VaultStorageService,
+    @Optional() private readonly entitlements?: EntitlementsService,
   ) {}
 
   async upload(
@@ -96,6 +98,7 @@ export class VaultService {
       );
     }
 
+    await this.entitlements?.assertSpace(agencyId, file.size);
     const storagePath = `${agencyId}/${randomUUID()}-${sanitizeFilename(file.originalname)}`;
 
     await this.storage.upload(storagePath, file.buffer, file.mimetype);

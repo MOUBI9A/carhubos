@@ -21,7 +21,9 @@ export const SUBSCRIPTION: Record<string, string> = {
 };
 
 export const PLAN: Record<string, string> = {
-  BETA: 'Investor preview',
+  BETA: 'Beta, everything free',
+  FREE: 'Free',
+  MINI: 'Mini',
   STARTER: 'Starter',
   PRO: 'Pro',
   BUSINESS: 'Business',
@@ -107,6 +109,13 @@ export const EVENT: Record<string, string> = {
   ONBOARDING_COMPLETED: 'Agency set up',
   TENANT_PROVISION: 'Agency added',
   SUBSCRIPTION_UPDATE: 'Plan changed',
+  PLAN_ORDER: 'Plan ordered',
+  PLAN_STOP: 'Free plan chosen',
+  PLAN_KEEP: 'Plan kept',
+  PAYMENT_SENT: 'Payment sent',
+  PAYMENT_REFUSED: 'Payment not found',
+  CONNECT_DOMAIN: 'Own domain added',
+  REMOVE_DOMAIN: 'Own domain removed',
   PLATFORM_INVOICE_ISSUE: 'Invoice sent',
   PLATFORM_INVOICE_PAID: 'Invoice paid',
   IMPERSONATE_START: 'CarHub opened the account',

@@ -1,16 +1,21 @@
 import {
-  Injectable,
+  ForbiddenException,
+  Injectable, Optional,
   Logger,
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { EntitlementsService } from '../entitlements/entitlements.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
 export class AiVisionService {
   private readonly logger = new Logger(AiVisionService.name);
 
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    @Optional() private entitlements?: EntitlementsService,
+  ) {}
 
   private getMode(): 'disabled' | 'simulation' {
     const configured = (process.env.AI_VISION_MODE ?? '').trim().toLowerCase();
@@ -42,6 +47,9 @@ export class AiVisionService {
       select: { id: true },
     });
     if (!car) throw new NotFoundException('Car not found');
+    if (this.entitlements && !(await this.entitlements.take(agencyId, 'ai'))) {
+      throw new ForbiddenException({ message: 'The AI checks of this month are used up.', code: 'PLAN_LIMIT_REACHED', resource: 'ai' });
+    }
 
     // Keep the parameter intentionally referenced: the preview route still
     // validates that an image was uploaded even though no inference runs yet.

@@ -1,5 +1,6 @@
 import 'server-only';
 import { headers } from 'next/headers';
+import { doorOf } from '@/lib/hosts';
 
 /** The address of this website, for links that leave it (search engines, WhatsApp previews). */
 export async function origin(): Promise<string> {
@@ -8,6 +9,21 @@ export async function origin(): Promise<string> {
   const h = await headers();
   const host = h.get('x-forwarded-host') ?? h.get('host') ?? 'localhost:3002';
   return `${host.startsWith('localhost') || host.startsWith('127.') ? 'http' : 'https'}://${host}`;
+}
+
+/** At its own address the pages of an agency start at "/"; the front door (proxy.ts) says so. */
+export async function siteBase(slug: string): Promise<string> {
+  return (await headers()).get('x-agency-site') === '1' ? '' : `/agency/${slug}`;
+}
+
+/** The agency that lives at the address in the browser, for the files the front door does not touch. */
+export async function agencyAtThisAddress(): Promise<{ slug: string; url: string } | null> {
+  const h = await headers();
+  const door = doorOf(h.get('x-forwarded-host') ?? h.get('host'));
+  if (door.kind === 'main') return null;
+  const slug = door.kind === 'name' ? door.slug : (await read<{ slug: string }>(`/public/hosts/${encodeURIComponent(door.host)}`).catch(() => null))?.slug;
+  const site = slug ? await read<{ slug: string; url: string }>(`/public/sites/${encodeURIComponent(slug)}`).catch(() => null) : null;
+  return site && { slug: site.slug, url: site.url };
 }
 
 /** Reads open data for a page before it is sent. `null` = it does not exist; an error = try again. */

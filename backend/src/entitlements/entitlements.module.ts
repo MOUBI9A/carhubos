@@ -1,5 +1,6 @@
 import { Global, Module } from '@nestjs/common';
 import { PrismaModule } from '../prisma/prisma.module';
+import { PlatformSettingsService } from '../billing/settings.service';
 import { EntitlementsController } from './entitlements.controller';
 import { EntitlementsService } from './entitlements.service';
 
@@ -11,7 +12,7 @@ import { EntitlementsService } from './entitlements.service';
 @Module({
   imports: [PrismaModule],
   controllers: [EntitlementsController],
-  providers: [EntitlementsService],
-  exports: [EntitlementsService],
+  providers: [EntitlementsService, PlatformSettingsService],
+  exports: [EntitlementsService, PlatformSettingsService],
 })
 export class EntitlementsModule {}

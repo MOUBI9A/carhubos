@@ -1,6 +1,8 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { RemindersService } from '../reminders/reminders.service';
 import { Cron, CronExpression } from '@nestjs/schedule';
+import { soon } from '../billing/soon';
+import { EntitlementsService } from '../entitlements/entitlements.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { TwilioService } from '../integrations/twilio/twilio.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -36,7 +38,15 @@ export class AutomationsService {
     private engine: AutomationEngine,
     // Optional so the unit specs that build this by hand keep compiling.
     private reminders?: RemindersService,
+    private entitlements?: EntitlementsService,
   ) {}
+
+  /** One WhatsApp message by itself: only while the plan of the agency has some left. */
+  private async whatsapp(agencyId: string, to: string, text: string) {
+    // Nothing is counted while WhatsApp is not connected: nothing leaves then.
+    if (!soon().whatsapp && this.entitlements && !(await this.entitlements.take(agencyId, 'whatsapp'))) return;
+    await this.twilio.sendWhatsAppMessage(to, text);
+  }
 
   private readonly lastCatchUp = new Map<string, number>();
 
@@ -221,7 +231,7 @@ export class AutomationsService {
 
       // Extract raw message from link (for real twilio send)
       const rawText = decodeURIComponent(message.split('text=')[1]);
-      await this.twilio.sendWhatsAppMessage(agencyPhone, rawText);
+      await this.whatsapp(doc.car.agencyId, agencyPhone, rawText);
     }
   }
 
@@ -286,7 +296,7 @@ export class AutomationsService {
       });
 
       const rawText = decodeURIComponent(message.split('text=')[1]);
-      await this.twilio.sendWhatsAppMessage(booking.customer.phone, rawText);
+      await this.whatsapp(booking.agencyId, booking.customer.phone, rawText);
     }
   }
 

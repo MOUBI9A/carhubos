@@ -1,261 +1,199 @@
 "use client";
 
-import { useTranslations } from 'next-intl';
-import React from 'react';
-import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
+import { useRef, useState } from 'react';
+import { useFormatter, useLocale } from 'next-intl';
+import { AlertTriangle, CalendarCheck, Car, Check, Download, HardDrive, Mail, MessageCircle, ScanSearch, Users } from 'lucide-react';
+import { InEveryPlan, MonthOrYear, PlanTable } from '@/components/PlanTable';
 import { Button } from '@/components/ui/Button';
-import { SkeletonRows } from '@/components/ui/Skeleton';
-import { AgencyImage } from '@/components/ui/AgencyImage';
-import {
-  Car,
-  Users,
-  CalendarCheck,
-  Sparkles,
-  AlertTriangle,
-  RefreshCw,
-  Receipt,
-  Check,
-} from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { useFormat } from '@/lib/useFormat';
-import { useBilling, type BillingSnapshot } from './useBilling';
+import { Card } from '@/components/ui/Card';
+import { Modal } from '@/components/ui/Modal';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { useTx } from '@/i18n/tx';
+import api from '@/lib/api';
+import { useAuth } from '@/lib/contexts/AuthContext';
+import { useToast } from '@/lib/contexts/ToastContext';
+import { space, type PlanInfo } from '@/lib/plans';
+import { useFormat } from '@/lib/useFormat';
+import { cn } from '@/lib/utils';
+import { errorText } from '../website/types';
+import { PayOrder } from './PayOrder';
+import { useBilling, type Billing } from './useBilling';
 
-const STATUS_STYLES: Record<string, { chip: string; label: string }> = {
-  TRIAL: { chip: 'text-info bg-info/10 border-info/20', label: 'Trial' },
-  ACTIVE: { chip: 'text-success bg-success/10 border-success/20', label: 'Active' },
-  PAST_DUE: { chip: 'text-warning bg-warning/10 border-warning/20', label: 'Payment late' },
-  SUSPENDED: { chip: 'text-danger bg-danger/10 border-danger/20', label: 'Paused' },
-  CANCELED: { chip: 'text-text-faint bg-surface border-hairline', label: 'Cancelled' },
-};
+function Used({ icon: Icon, label, used, limit, show = (n) => String(n) }: { icon: typeof Car; label: string; used: number; limit: number | null; show?: (n: number) => string }) {
+  const tx = useTx();
+  const share = limit ? Math.min(1, used / limit) : 0;
+  const full = limit !== null && used >= limit;
+  return (
+    <li className="py-3.5">
+      <div className="flex items-center justify-between gap-4 text-sm">
+        <span className="flex items-center gap-2.5 text-foreground"><Icon className="h-4 w-4 text-text-muted" />{tx(label)}</span>
+        <span className="tabular-nums text-text-muted"><b className="font-semibold text-foreground">{show(used)}</b> {limit === null ? '' : `/ ${show(limit)}`}</span>
+      </div>
+      {limit !== null && (
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-foreground/8">
+          <div className={cn('h-full rounded-full', full ? 'bg-danger' : share >= 0.8 ? 'bg-warning' : 'bg-primary')} style={{ width: `${Math.max(share * 100, used ? 2 : 0)}%` }} />
+        </div>
+      )}
+    </li>
+  );
+}
 
-const INVOICE_STYLES: Record<string, string> = {
-  PAID: 'text-success bg-success/10 border-success/20',
-  ISSUED: 'text-warning bg-warning/10 border-warning/20',
-  DRAFT: 'text-text-muted bg-surface border-hairline',
-  VOID: 'text-text-faint bg-surface border-hairline line-through',
-};
-
-const FEATURE_LABELS: Record<string, string> = {
-  '*': 'Every feature',
-  trust_network: 'Trust Network',
-  hub: 'B2B Hub',
-  ai_vision: 'AI Vision',
-  reports: 'Report Factory',
-  api_access: 'API & Webhooks',
-  priority_support: 'Priority Support',
-};
-
-function daysLeft(iso: string | null): number | null {
-  if (!iso) return null;
-  const diff = new Date(iso).getTime() - Date.now();
-  return diff <= 0 ? 0 : Math.ceil(diff / (24 * 60 * 60 * 1000));
+/** One sentence: what do I have, and until when? */
+function Now({ data }: { data: Billing }) {
+  const tx = useTx();
+  const { date } = useFormat();
+  const until = data.endsAt ? <b>{date(data.endsAt)}</b> : null;
+  if (!data.salesOpen && data.status !== 'SUSPENDED') return <p>{tx('Everything is free for now, without limits. When the plans start, you get a free month first, and we tell you before.')}</p>;
+  if (data.status === 'TRIAL') return <p>{tx('Your free trial runs until')} {until}. {tx('After that, choose a plan or stay on the free one. Nothing is deleted.')}</p>;
+  if (data.status === 'PAST_DUE') return <p className="flex gap-2.5"><AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning" /><span>{tx('The paid time is over. Everything still works until')} {until}. {tx('Then your agency moves to the free plan. Nothing is deleted.')}</span></p>;
+  if (data.status === 'SUSPENDED' || data.status === 'CANCELED') return <p>{tx('Your agency is paused.')} {tx('Write to support@carhub.codes and we help you.')}</p>;
+  if (data.priceMonthly === 0) return <p>{tx('You are on the free plan, for as long as you want.')}</p>;
+  if (!until) return <p>{tx('Your plan has no end.')}</p>;
+  return <p>{tx('Paid until')} {until}. {data.cancelAtEnd && tx('Then your agency moves to the free plan. Nothing is deleted.')}</p>;
 }
 
 export default function BillingPage() {
-  const t = useTranslations('ownerPages');
   const tx = useTx();
-  const { data, isLoading, error, refetch } = useBilling();
+  const format = useFormatter();
+  const locale = useLocale();
+  const { money, date } = useFormat();
+  const { can } = useAuth();
+  const { showToast } = useToast();
+  const { data, setData, failed, load } = useBilling();
+  const [months, setMonths] = useState<1 | 12>(1);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [stopping, setStopping] = useState(false);
+  const top = useRef<HTMLDivElement>(null);
+  const mayPay = can('billing.manage');
+
+  if (failed)
+    return (
+      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4 text-center">
+        <p className="font-semibold">{tx('Connection problem')}</p>
+        <Button variant="outline" onClick={load}>{tx('Try again')}</Button>
+      </div>
+    );
+  if (!data) return <div className="space-y-6" aria-busy><Skeleton className="h-14 w-72 rounded-xl" /><Skeleton className="h-40 rounded-2xl" /><Skeleton className="h-96 rounded-2xl" /></div>;
+
+  const run = async (key: string, ask: () => Promise<{ data: Billing }>, done?: string) => {
+    setBusy(key);
+    try {
+      setData((await ask()).data);
+      if (done) showToast('success', tx(done), '');
+      top.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return true;
+    } catch (err) {
+      const answer = (err as { response?: { data?: { code?: string; resource?: string; limit?: number; current?: number } } })?.response?.data;
+      const small = answer?.code === 'PLAN_TOO_SMALL';
+      showToast('danger', tx(small ? 'This plan is too small for your agency.' : 'It did not work'), small ? `${tx(answer.resource === 'cars' ? 'Cars' : 'People in the team')}: ${answer.current} / ${answer.limit}` : tx(errorText(err, 'Check your internet and try again.')));
+      return false;
+    } finally {
+      setBusy(null);
+    }
+  };
+  const order = (plan: PlanInfo) => run(plan.key, () => api.post<Billing>('/agency/billing/orders', { planKey: plan.key, months }));
+  const pdf = async (id: string, number: string) => {
+    setBusy(id);
+    try {
+      const { data: blob } = await api.get<Blob>(`/agency/billing/invoices/${id}/pdf`, { responseType: 'blob', timeout: 60_000 });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${number}.pdf`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    } catch {
+      showToast('danger', tx('It did not work'), tx('Check your internet and try again.'));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const { usage: u, limits: l } = data;
+  const paying = data.priceMonthly > 0 && data.status !== 'TRIAL';
+  const action = (plan: PlanInfo) => {
+    const mine = plan.key === data.planKey;
+    if (!data.salesOpen) return mine ? <span className="flex min-h-11 items-center gap-2 text-sm font-semibold text-primary"><Check className="h-4 w-4" />{tx('Your plan')}</span> : <span className="block min-h-11" />;
+    if (plan.priceMonthly === 0) return mine ? <span className="flex min-h-11 items-center gap-2 text-sm font-semibold text-primary"><Check className="h-4 w-4" />{tx('Your plan')}</span> : mayPay && !data.cancelAtEnd ? <Button variant="outline" className="w-full" onClick={() => setStopping(true)}>{tx('Choose')}</Button> : <span className="block min-h-11" />;
+    if (!mayPay) return <span className="block min-h-11" />;
+    return (
+      <Button variant={mine || plan.key === 'PRO' ? 'primary' : 'outline'} className="w-full" disabled={data.order?.status === 'SENT'} isLoading={busy === plan.key} onClick={() => order(plan)}>
+        {tx(mine && paying ? 'Pay the next time' : 'Choose')}
+      </Button>
+    );
+  };
 
   return (
-    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-20 max-w-5xl">
-      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-foreground">
-            {t('billing')}
-          </h1>
-          <p className="mt-1.5 text-sm text-text-muted">
-            {tx("Your CarHub subscription, usage & invoices")}
-          </p>
-        </div>
+    <div ref={top} className="max-w-6xl scroll-mt-6 space-y-8 pb-20">
+      <header>
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">{tx('Plan and billing')}</h1>
+        <p className="mt-1.5 text-sm text-text-muted">{tx('What your agency has, how much it uses, and how to pay.')}</p>
       </header>
 
-      {isLoading ? (
-        <Card><SkeletonRows rows={4} /></Card>
-      ) : error ? (
+      {data.order && data.salesOpen && <PayOrder data={data} onChange={setData} mayPay={mayPay} />}
+
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <Card>
-          <div className="flex flex-col items-center text-center gap-3 py-10">
-            <div className="w-12 h-12 rounded-2xl bg-danger/10 flex items-center justify-center border border-danger/20">
-              <AlertTriangle className="w-5 h-5 text-danger" />
-            </div>
-            <p className="text-xs font-medium text-text-muted max-w-xs">{error}</p>
-            <Button variant="outline" size="sm" onClick={refetch}>
-              <RefreshCw className="w-3.5 h-3.5 me-2" /> {tx("Try again")}
-            </Button>
-          </div>
+          <p className="text-sm text-text-muted">{tx('Your plan')}</p>
+          <p className="mt-1 text-3xl font-semibold tracking-tight text-foreground">{data.planKey === 'BETA' ? tx('Everything, free') : data.planName}</p>
+          {paying && <p className="mt-1 text-sm text-text-muted">{money(data.priceMonthly)} / {tx('month')}</p>}
+          <div className="mt-4 text-base leading-relaxed text-foreground"><Now data={data} /></div>
+          {data.cancelAtEnd && mayPay && <Button variant="outline" className="mt-5" isLoading={busy === 'keep'} onClick={() => run('keep', () => api.post<Billing>('/agency/billing/stop', { stop: false }), 'Your plan goes on')}>{tx('Keep my plan')}</Button>}
         </Card>
-      ) : data ? (
-        <BillingBody data={data} />
-      ) : null}
-    </div>
-  );
-}
+        <Card>
+          <h2 className="text-lg font-semibold text-foreground">{tx('What you use')}</h2>
+          <ul className="mt-2 divide-y divide-hairline">
+            <Used icon={Car} label="Cars" used={u.cars} limit={l.maxCars} />
+            <Used icon={Users} label="People in the team" used={u.staff} limit={l.maxStaff} />
+            <Used icon={CalendarCheck} label="Bookings this month" used={u.bookingsThisMonth} limit={l.maxBookingsPerMonth} />
+            <Used icon={Mail} label="Automatic emails this month" used={u.emails} limit={l.maxEmails} />
+            <Used icon={HardDrive} label="Space for photos, videos and papers" used={u.storageMb} limit={l.maxStorageMb} show={(n) => space(n, locale)} />
+            {!data.soon.whatsapp && <Used icon={MessageCircle} label="Automatic WhatsApp messages this month" used={u.whatsapp} limit={l.maxWhatsapp} />}
+            {!data.soon.ai && <Used icon={ScanSearch} label="Photos checked by AI this month" used={u.ai} limit={l.maxAi} />}
+          </ul>
+        </Card>
+      </div>
 
-function BillingBody({ data }: { data: BillingSnapshot }) {
-  const tx = useTx();
-  const { money: fmtMoney, date: fmtDate } = useFormat();
-  const status = STATUS_STYLES[data.status] ?? STATUS_STYLES.ACTIVE;
-  const trial = daysLeft(data.trialEndsAt);
-
-  return (
-    <div className="space-y-8">
-      {/* Beta notice */}
-      <Card>
-        <div className="flex items-start gap-3">
-          <Sparkles className="w-5 h-5 text-info shrink-0 mt-0.5" />
-          <p className="text-sm text-text-muted leading-relaxed">
-            {tx("You're on the")} <span className="font-semibold text-foreground">{tx("CarHub beta")}</span> {tx("— every plan is free while we build. Your plan limits and features below are already live; billing starts when the beta ends. To change your plan, just reach out.")}
-          </p>
+      <section>
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h2 className="text-xl font-semibold tracking-tight text-foreground">{tx(data.salesOpen ? 'Choose a plan' : 'The plans, for later')}</h2>
+            <p className="mt-1 text-sm text-text-muted">{tx(data.salesOpen ? 'You pay by bank transfer. Days you already paid are never lost.' : 'Nobody pays now. These are the prices for later.')}</p>
+          </div>
+          <MonthOrYear months={months} onChange={setMonths} />
         </div>
-      </Card>
+        <div className="lg:rounded-2xl lg:border lg:border-hairline lg:bg-surface lg:p-6">
+          <PlanTable plans={data.plans} soon={data.soon} months={months} current={data.planKey} action={action} />
+        </div>
+        <InEveryPlan />
+      </section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-        {/* Plan card */}
-        <Card className="lg:col-span-1">
-          <CardHeader className="items-start">
-            <div className="flex items-center justify-between w-full">
-              <CardTitle>{tx("Your plan")}</CardTitle>
-              <span className={cn('inline-flex items-center rounded-full border px-3 py-1 text-xs font-medium', status.chip)}>
-                {tx(status.label)}
-              </span>
-            </div>
-          </CardHeader>
-          <div className="flex items-end gap-2">
-            <p className="metal-text text-4xl font-semibold tracking-tight">{data.planName}</p>
-          </div>
-          <p className="text-sm text-text-muted font-medium mt-1">
-            {data.priceMonthly > 0 ? (
-              <>
-                <span className="font-mono tabular text-foreground">{fmtMoney(data.priceMonthly)}</span> {tx("/ month")}
-              </>
-            ) : (
-              'Free during beta'
-            )}
-          </p>
-          {trial !== null && (
-            <p className="text-xs text-text-muted mt-3">
-              {trial > 0 ? `Trial ends in ${trial} day${trial !== 1 ? 's' : ''} (${fmtDate(data.trialEndsAt)})` : tx("Trial ended")}
-            </p>
-          )}
-          <div className="mt-6 pt-6 border-t border-hairline space-y-2">
-            <p className="eyebrow mb-3">{tx("Included")}</p>
-            {data.features.map((f) => (
-              <div key={f} className="flex items-center gap-2 text-xs text-text-muted">
-                <Check className="w-3.5 h-3.5 text-success shrink-0" />
-                {FEATURE_LABELS[f] ?? f}
-              </div>
+      {data.invoices.length > 0 && (
+        <section>
+          <h2 className="text-xl font-semibold tracking-tight text-foreground">{tx('Invoices')}</h2>
+          <ul className="mt-4 divide-y divide-hairline rounded-2xl border border-hairline bg-surface">
+            {data.invoices.map((i) => (
+              <li key={i.id} className="flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-3.5">
+                <span className="min-w-0 flex-1 basis-48">
+                  <bdi dir="ltr" className="block font-semibold text-foreground">{i.number}</bdi>
+                  <span className="block text-sm text-text-muted">{i.plan ? `${i.plan.name}, ${tx(i.months === 12 ? '1 year' : '1 month')}` : i.note}{i.periodEnd && ` (${tx('until')} ${date(i.periodEnd)})`}</span>
+                </span>
+                <span className="text-sm text-text-muted">{date(i.paidAt ?? i.issuedAt)}</span>
+                <span className="font-semibold tabular-nums text-foreground">{format.number(i.amount)} {i.currency}</span>
+                {i.status === 'PAID' ? <Button variant="ghost" size="sm" isLoading={busy === i.id} onClick={() => pdf(i.id, i.number)}><Download className="h-4 w-4" />PDF</Button> : <span className="text-sm font-medium text-warning">{tx('To pay')}</span>}
+              </li>
             ))}
-          </div>
-        </Card>
-
-        {/* Usage meters */}
-        <Card className="lg:col-span-2">
-          <CardHeader className="items-start">
-            <div>
-              <CardTitle>{tx("What you use now")}</CardTitle>
-              <CardDescription className="normal-case tracking-normal text-text-muted font-medium text-xs mt-1">
-                {tx("How much of your plan you're using right now.")}
-              </CardDescription>
-            </div>
-          </CardHeader>
-          <div className="space-y-6 mt-2">
-            <UsageMeter icon={Car} label={tx("Cars")} current={data.usage.cars} limit={data.limits.maxCars} />
-            <UsageMeter icon={Users} label={tx("Team members")} current={data.usage.staff} limit={data.limits.maxStaff} />
-            <UsageMeter icon={CalendarCheck} label={tx("Bookings this month")} current={data.usage.bookingsThisMonth} limit={data.limits.maxBookingsPerMonth} />
-          </div>
-        </Card>
-      </div>
-
-      {/* Invoices */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Receipt className="w-4 h-4 text-text-faint" /> {tx("Invoices")}
-          </CardTitle>
-        </CardHeader>
-        {data.invoices.length === 0 ? (
-          <div className="flex flex-col items-center gap-5 py-10 text-center">
-            <AgencyImage slot="empty" alt="" ratio="1 / 1" rounded="rounded-2xl" className="w-16" />
-            <div>
-              <p className="font-medium text-foreground">{tx("No invoices yet")}</p>
-              <p className="mx-auto mt-1 max-w-xs text-sm text-text-muted">
-                {tx("The beta is free. Invoices will show here later.")}
-              </p>
-            </div>
-          </div>
-        ) : (
-          <div className="overflow-x-auto -mx-2">
-            <table className="w-full text-sm min-w-[520px]">
-              <thead>
-                <tr className="eyebrow text-start">
-                  <th className="px-2 py-2 text-start">{tx("Invoice")}</th>
-                  <th className="px-2 py-2 text-end">{tx("Amount")}</th>
-                  <th className="px-2 py-2 text-start">{tx("Status")}</th>
-                  <th className="px-2 py-2 text-start">{tx("Date")}</th>
-                  <th className="px-2 py-2 text-start">{tx("Paid")}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-hairline">
-                {data.invoices.map((inv) => (
-                  <tr key={inv.id} className="text-text-muted hover:bg-surface-raised transition-colors">
-                    <td className="px-2 py-3 font-mono tabular text-xs text-foreground">{inv.number}</td>
-                    <td className="px-2 py-3 text-end font-mono tabular font-semibold text-foreground">{fmtMoney(inv.amount)} {inv.currency}</td>
-                    <td className="px-2 py-3">
-                      <span className={cn('px-2 py-0.5 rounded-md text-xs font-medium border', INVOICE_STYLES[inv.status])}>
-                        {inv.status.toLowerCase()}
-                      </span>
-                    </td>
-                    <td className="px-2 py-3 text-xs">{fmtDate(inv.issuedAt)}</td>
-                    <td className="px-2 py-3 text-xs">{fmtDate(inv.paidAt)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
-    </div>
-  );
-}
-
-function UsageMeter({
-  icon: Icon,
-  label,
-  current,
-  limit,
-}: {
-  icon: React.ElementType;
-  label: string;
-  current: number;
-  limit: number | null;
-}) {
-  const tx = useTx();
-  const unlimited = limit === null;
-  const pct = unlimited ? 8 : Math.min(100, Math.round((current / Math.max(1, limit)) * 100));
-  const near = !unlimited && pct >= 80;
-
-  return (
-    <div>
-      <div className="flex items-center justify-between mb-2">
-        <span className="flex items-center gap-2 text-xs font-medium text-text-muted">
-          <Icon className="w-4 h-4 text-text-faint" /> {tx(label)}
-        </span>
-        <span className="text-xs font-semibold font-mono tabular text-foreground">
-          {current} <span className="text-text-faint">/ {unlimited ? '∞' : limit}</span>
-        </span>
-      </div>
-      <div className="h-2 w-full bg-surface-raised rounded-full overflow-hidden">
-        <div
-          className={cn(
-            'h-full rounded-full transition-all',
-            unlimited ? 'bg-primary/40' : near ? 'bg-warning' : 'bg-primary',
-          )}
-          style={{ width: `${pct}%` }}
-        />
-      </div>
-      {unlimited && (
-        <p className="eyebrow mt-1">{tx("No limit")}</p>
+          </ul>
+        </section>
       )}
+
+      <Modal isOpen={stopping} onClose={() => setStopping(false)} size="sm" title={tx('Go to the free plan?')}>
+        <p className="text-base text-foreground">{tx(paying ? 'You keep everything until the last paid day. Then the limits of the free plan start.' : 'The limits of the free plan start now.')}</p>
+        <p className="mt-2 text-sm text-text-muted">{tx('Your cars, clients and bookings stay. You only cannot add new ones above the limit.')}</p>
+        <div className="mt-6 flex justify-end gap-2">
+          <Button variant="ghost" onClick={() => setStopping(false)}>{tx('Cancel')}</Button>
+          <Button isLoading={busy === 'stop'} onClick={async () => { if (await run('stop', () => api.post<Billing>('/agency/billing/stop', { stop: true }), 'Saved')) setStopping(false); }}>{tx('Go to free')}</Button>
+        </div>
+      </Modal>
     </div>
   );
 }

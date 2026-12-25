@@ -9,6 +9,7 @@ import { EmailService } from '../email/email.service';
 import { toEmailLocale } from '../email/verification-email';
 import { PushService } from '../push/push.service';
 import { tell } from '../push/tell';
+import { EntitlementsService } from '../entitlements/entitlements.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { isRealAddress } from '../reminders/reminders.service';
 import { checkStay, DAY_MS, today, toDate } from './days';
@@ -44,6 +45,7 @@ export class RequestsService {
     private readonly bookings: BookingsService,
     private readonly email: EmailService,
     private readonly config: ConfigService,
+    private readonly entitlements: EntitlementsService,
     @Optional() private readonly push?: PushService,
   ) {}
 
@@ -138,7 +140,7 @@ export class RequestsService {
       });
       const owner = agency.users[0];
       const to = owner?.email ?? agency.contactEmail;
-      if (r.tooMany || !isRealAddress(to)) return;
+      if (r.tooMany || !isRealAddress(to) || !(await this.entitlements.take(agency.id, 'emails'))) return;
       await this.email.send(
         to,
         buildNewRequestEmail(
@@ -263,7 +265,7 @@ export class RequestsService {
   private async tellTheVisitor(id: string) {
     try {
       const r = await this.prisma.webRequest.findUnique({ where: { id }, include: { car: CAR, agency: true } });
-      if (!r || !isRealAddress(r.email)) return;
+      if (!r || !isRealAddress(r.email) || !(await this.entitlements.take(r.agencyId, 'emails'))) return;
       const phone = whatsappNumber(r.agency.businessPhone);
       await this.email.send(
         r.email,

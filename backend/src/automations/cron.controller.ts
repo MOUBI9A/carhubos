@@ -1,4 +1,6 @@
 import { Controller, ForbiddenException, Get, Headers } from '@nestjs/common';
+import { BillingService } from '../billing/billing.service';
+import { DomainsService } from '../domains/domains.service';
 import { BackupService } from '../safety/backup.service';
 import { ErrorsService } from '../safety/errors.service';
 import { AutomationsService } from './automations.service';
@@ -10,6 +12,8 @@ export class CronController {
     private readonly automations: AutomationsService,
     private readonly backups: BackupService,
     private readonly errors: ErrorsService,
+    private readonly billing: BillingService,
+    private readonly domains: DomainsService,
   ) {}
 
   @Get('daily')
@@ -21,8 +25,19 @@ export class CronController {
     // First the copy: what comes after changes data.
     const copy = await this.backups.nightly();
     const done = await this.automations.daily();
+    // One broken part must not stop the others; what went wrong goes to the list of problems.
+    const safe = async <T>(place: string, job: () => Promise<T>): Promise<T | null> => {
+      try {
+        return await job();
+      } catch (err) {
+        await this.errors.note(this.errors.fromError(place, err));
+        return null;
+      }
+    };
+    const plans = await safe('The plans, every morning', () => this.billing.daily());
+    const addresses = await safe('The addresses, every morning', () => this.domains.daily());
     await this.errors.tidy();
     const pages = await this.errors.morning();
-    return { ...done, copy: copy?.name ?? null, pages };
+    return { ...done, copy: copy?.name ?? null, pages, plans, addresses };
   }
 }

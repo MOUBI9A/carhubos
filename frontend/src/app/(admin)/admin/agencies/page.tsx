@@ -17,7 +17,7 @@ import { useAdminOverview, type PlatformAgency } from '../useAdminOverview';
 import { useTx } from '@/i18n/tx';
 import { PLAN, SUBSCRIPTION, word } from '@/lib/words';
 
-const PLANS = ['BETA', 'STARTER', 'PRO', 'BUSINESS'];
+const PLANS = ['BETA', 'FREE', 'MINI', 'STARTER', 'PRO', 'BUSINESS'];
 const STATUSES = ['TRIAL', 'ACTIVE', 'PAST_DUE', 'SUSPENDED', 'CANCELED'];
 
 const STATUS_CHIP: Record<string, string> = {
@@ -206,7 +206,7 @@ function ManageModal({
       <div className="space-y-6">
         <div className="space-y-1.5">
           <p className="eyebrow px-1">{tx("Plan")}</p>
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-3 gap-2">
             {PLANS.map((p) => (
               <button
                 key={p}

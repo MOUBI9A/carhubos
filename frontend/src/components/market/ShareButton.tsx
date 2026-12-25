@@ -5,11 +5,11 @@ import { Check, Share2 } from 'lucide-react';
 import { useTx } from '@/i18n/tx';
 
 /** Opens the share window of the phone; on a computer it copies the link. */
-export function ShareButton({ title, path }: { title: string; path: string }) {
+export function ShareButton({ title, url: to }: { title: string; url: string }) {
   const tx = useTx();
   const [copied, setCopied] = useState(false);
   const share = async () => {
-    const url = `${window.location.origin}${path}`;
+    const url = new URL(to, window.location.origin).href;
     if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
       try {
         await navigator.share({ title, url });

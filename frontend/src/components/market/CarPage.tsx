@@ -8,6 +8,7 @@ import { AgencyImage } from '@/components/ui/AgencyImage';
 import { useTx } from '@/i18n/tx';
 import { FUEL_WORD, GEARBOX_WORD } from '@/lib/car-list';
 import { cityName, fill, KIND_WORD, SERVICE_WORD, stayQuery, type CarPageData, type MarketCar } from '@/lib/site';
+import { useSiteBase } from '@/lib/site-base';
 import { cn } from '@/lib/utils';
 import { CarCard } from './CarCard';
 import { AgencyFrame, AgencyLogo, MarketFrame, wrap } from './Frames';
@@ -42,7 +43,8 @@ export function CarPage({ car, more, own }: { car: CarPageData; more: MarketCar[
   const { agency } = car;
   const name = `${car.brand} ${car.model}`;
   const city = cityName(agency.city, locale);
-  const home = own ? `/agency/${agency.slug}` : '/cars';
+  const base = useSiteBase(agency.slug);
+  const home = own ? base || '/' : '/cars';
   const facts = [
     { icon: CalendarDays, text: format.number(car.year, { useGrouping: false }) },
     { icon: Settings2, text: tx(GEARBOX_WORD[car.gearbox] ?? car.gearbox) },
@@ -68,7 +70,7 @@ export function CarPage({ car, more, own }: { car: CarPageData; more: MarketCar[
               <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{name}</h1>
               <p className="mt-2 flex items-center gap-2 text-text-muted"><MapPin className="h-4 w-4" />{city}</p>
             </div>
-            <ShareButton title={`${name}, ${agency.name}`} path={own ? `/agency/${agency.slug}/${car.id}` : `/cars/${car.id}`} />
+            <ShareButton title={`${name}, ${agency.name}`} url={own ? `${agency.url}/${car.id}` : `/cars/${car.id}`} />
           </div>
           <ul className="mt-6 flex flex-wrap gap-x-8 gap-y-4 border-y border-hairline py-5 font-medium">
             <li className="flex items-center gap-2.5"><KindIcon kind={car.category} className="h-5 w-auto text-primary [&_.fill-surface]:fill-background" />{tx(KIND_WORD[car.category])}</li>
@@ -96,14 +98,14 @@ export function CarPage({ car, more, own }: { car: CarPageData; more: MarketCar[
           </div>
 
           {!own && (
-            <Link href={`/agency/${agency.slug}`} className="mt-9 flex items-center gap-4 rounded-2xl bg-surface p-5 ring-1 ring-hairline hover:ring-2 hover:ring-primary">
+            <a href={agency.url} className="mt-9 flex items-center gap-4 rounded-2xl bg-surface p-5 ring-1 ring-hairline hover:ring-2 hover:ring-primary">
               <AgencyLogo site={agency} size={56} />
               <span className="min-w-0">
                 <span className="block truncate text-lg font-semibold">{agency.name}</span>
                 <span className="block text-sm font-semibold text-primary">{tx('See the website of this agency')}</span>
               </span>
               {agency.isDemo && <span className="ms-auto rounded-md bg-[#fff3cf] px-2 py-1 text-xs font-semibold text-[#5c4300]">{tx('Example')}</span>}
-            </Link>
+            </a>
           )}
         </div>
       </div>

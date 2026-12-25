@@ -9,7 +9,9 @@ import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { ROLE_PRESETS } from '../common/capabilities';
-import { DEFAULT_PLAN_KEY, TRIAL_DAYS } from '../common/plans';
+import { startSubscription } from '../billing/start';
+import { nextInvoiceNumber } from '../billing/number';
+import { DEFAULT_PLAN_KEY } from '../common/plans';
 import {
   IssueInvoiceDto,
   UpdateSubscriptionDto,
@@ -64,26 +66,7 @@ export class SaasAdminService {
           },
         });
 
-        // Put the tenant on the beta plan immediately (best-effort — if plans
-        // aren't seeded yet, entitlements fail open to BETA during the beta).
-        const betaPlan = await tx.plan.findUnique({
-          where: { key: DEFAULT_PLAN_KEY },
-        });
-        if (betaPlan) {
-          const now = new Date();
-          await tx.subscription.create({
-            data: {
-              agencyId: agency.id,
-              planId: betaPlan.id,
-              status: 'ACTIVE',
-              trialEndsAt: new Date(
-                now.getTime() + TRIAL_DAYS * 24 * 60 * 60 * 1000,
-              ),
-              currentPeriodStart: now,
-              note: 'Founder-provisioned (CarHub beta).',
-            },
-          });
-        }
+        await startSubscription(tx, agency.id, 'Added by the CarHub team.');
 
         const owner = await tx.user.create({
           data: {
@@ -329,10 +312,7 @@ export class SaasAdminService {
       select: { id: true },
     });
 
-    // Sequential-ish human invoice number: CARHUB-<year>-<seq>.
-    const year = new Date().getFullYear();
-    const count = await this.prisma.platformInvoice.count();
-    const number = `CARHUB-${year}-${String(count + 1).padStart(4, '0')}`;
+    const number = await nextInvoiceNumber(this.prisma);
 
     const invoice = await this.prisma.platformInvoice.create({
       data: {

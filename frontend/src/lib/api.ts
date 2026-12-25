@@ -35,6 +35,8 @@ const PUBLIC_PREFIXES = [
   '/estimate-approval/',
 ];
 function isPublicPath(pathname: string): boolean {
+  // At the address of an agency everything is public.
+  if (document.documentElement.dataset.site === '1') return true;
   return pathname === '/' || PUBLIC_PREFIXES.some((p) => pathname.startsWith(p));
 }
 
@@ -57,6 +59,9 @@ api.interceptors.response.use(
           window.location.href = '/verify-email';
         } else if (code === 'ONBOARDING_INCOMPLETE' && !pathname.startsWith('/onboarding')) {
           window.location.href = '/onboarding';
+        } else if (code === 'PLAN_LIMIT_REACHED' || code === 'PLAN_FEATURE' || code === 'SUBSCRIPTION_SUSPENDED') {
+          // One window explains it, wherever the person is (components/PlanLimit).
+          window.dispatchEvent(new CustomEvent('carhub:plan-stop', { detail: error.response.data }));
         }
       }
     }

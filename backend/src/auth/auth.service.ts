@@ -19,7 +19,8 @@ import { makeTicket } from './two-step';
 import * as crypto from 'crypto';
 import { LoginDto, RegisterDto, ResendVerificationDto, DeleteAccountDto } from './dto/auth.dto';
 import { ROLE_PRESETS } from '../common/capabilities';
-import { DEFAULT_PLAN_KEY, TRIAL_DAYS } from '../common/plans';
+import { startSubscription } from '../billing/start';
+import { DEFAULT_PLAN_KEY } from '../common/plans';
 import { slugForAgency } from '../market/slug';
 
 /** How long a "new password" link works. */
@@ -80,25 +81,7 @@ export class AuthService {
         });
         agencyId = agency.id;
 
-        // SaaS lifecycle: put every new agency on the beta plan immediately
-        const betaPlan = await tx.plan.findUnique({
-          where: { key: DEFAULT_PLAN_KEY },
-        });
-        if (betaPlan) {
-          const now = new Date();
-          await tx.subscription.create({
-            data: {
-              agencyId,
-              planId: betaPlan.id,
-              status: 'ACTIVE',
-              trialEndsAt: new Date(
-                now.getTime() + TRIAL_DAYS * 24 * 60 * 60 * 1000,
-              ),
-              currentPeriodStart: now,
-              note: 'Auto-provisioned on signup (CarHub beta).',
-            },
-          });
-        }
+        await startSubscription(tx, agencyId, 'Signed up on the website.');
       }
 
       const user = await tx.user.create({

@@ -187,7 +187,7 @@ export function AgencyHome({ site, result }: { site: AgencySite; result: MarketR
               <p className="flex items-center gap-2 font-semibold"><Share2 className="h-5 w-5 text-primary" />{tx('Follow and share')}</p>
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <SocialLinks site={site} />
-                <ShareButton title={site.name} path={`/agency/${site.slug}`} />
+                <ShareButton title={site.name} url={site.url} />
               </div>
             </div>
           </div>

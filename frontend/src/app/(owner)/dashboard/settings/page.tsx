@@ -73,6 +73,7 @@ export default function OwnerSettings() {
   const [isSaving, setIsSaving] = useState(false);
 
   const [agency, setAgency] = useState<Agency | null>(null);
+  const [address, setAddress] = useState<string | null>(null);
   const [form, setForm] = useState({
     name: '',
     contactEmail: '',
@@ -102,6 +103,7 @@ export default function OwnerSettings() {
 
   useEffect(() => {
     fetchAgency();
+    api.get<{ address: string }>('/website/domain').then(({ data }) => setAddress(data.address), () => undefined);
   }, [fetchAgency]);
 
   const handleSaveAgency = async () => {
@@ -125,7 +127,7 @@ export default function OwnerSettings() {
     );
   }
 
-  const pageLink = agency ? `${window.location.origin}/agency/${agency.subdomain || agency.id}` : '';
+  const pageLink = agency ? (address ?? `${window.location.origin}/agency/${agency.subdomain || agency.id}`) : '';
   const copyLink = async () => {
     try {
       await navigator.clipboard.writeText(pageLink);

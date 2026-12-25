@@ -4,7 +4,7 @@
  *
  *   node -r dotenv/config prisma/seed-plans.js
  *
- * 1. Upserts the 4 plans (BETA/STARTER/PRO/BUSINESS) on their unique key.
+ * 1. Upserts the 6 plans (BETA/FREE/MINI/STARTER/PRO/BUSINESS) on their unique key.
  * 2. Backfills every live agency (deletedAt = null) that has no subscription with
  *    an ACTIVE BETA subscription (trialEndsAt = now + 14d) and mirrors
  *    Agency.subscriptionTier = 'BETA'.
@@ -32,6 +32,10 @@ async function main() {
         maxCars: p.maxCars,
         maxStaff: p.maxStaff,
         maxBookingsPerMonth: p.maxBookingsPerMonth,
+        maxEmails: p.maxEmails,
+        maxWhatsapp: p.maxWhatsapp,
+        maxAi: p.maxAi,
+        maxStorageMb: p.maxStorageMb,
         features: p.features,
         isPublic: p.isPublic,
         sortOrder: p.sortOrder,
@@ -44,6 +48,10 @@ async function main() {
         maxCars: p.maxCars,
         maxStaff: p.maxStaff,
         maxBookingsPerMonth: p.maxBookingsPerMonth,
+        maxEmails: p.maxEmails,
+        maxWhatsapp: p.maxWhatsapp,
+        maxAi: p.maxAi,
+        maxStorageMb: p.maxStorageMb,
         features: p.features,
         isPublic: p.isPublic,
         sortOrder: p.sortOrder,

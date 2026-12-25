@@ -3,10 +3,12 @@ import { AutomationsService } from './automations.service';
 import { AutomationEngine } from './automation-engine.service';
 import { AutomationsController } from './automations.controller';
 import { CronController } from './cron.controller';
+import { BillingModule } from '../billing/billing.module';
+import { DomainsModule } from '../domains/domains.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 
 @Module({
-  imports: [NotificationsModule],
+  imports: [NotificationsModule, BillingModule, DomainsModule],
   controllers: [AutomationsController, CronController],
   providers: [AutomationsService, AutomationEngine],
   // Exported so request-path services (e.g. bookings for BOOKING_CREATED) can

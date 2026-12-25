@@ -31,9 +31,18 @@ const TITLE: Record<string, string> = {
   CONTRACT_SIGNED: 'A client signed the contract',
   SERVICE_DUE: 'This car needs its service',
   REPAIR_ACCEPTED: 'A client accepted a repair price',
+  PLAN_PAID: 'We received your payment. Your plan is active',
+  PLAN_REFUSED: 'We did not find your payment. Look at your plan',
+  PLAN_RENEW: 'Your plan ends soon',
+  PLAN_LATE: 'Your plan has ended. One week is left to pay',
+  PLAN_FREE: 'Your agency is now on the free plan',
+  PLAN_TRIAL_SOON: 'Your free trial ends soon',
+  PLAN_OPENED: 'CarHub has plans now, and you have a free month',
+  PAYMENT_TO_CHECK: 'A payment to check',
+  DOMAIN_READY: 'Your own address works',
 };
 
-const TEAM = ['OWNER', 'MANAGER', 'AGENT'];
+const TEAM = ['OWNER', 'MANAGER', 'AGENT', 'ROOT_ADMIN'];
 
 /** New things to know, one click away: online requests, shared documents and the agency's own rules. */
 export function NotificationBell({ className }: { className?: string }) {
@@ -96,6 +105,12 @@ export function NotificationBell({ className }: { className?: string }) {
       router.push(`/dashboard/fleet/${m.relatedId}`);
     } else if (m.type === 'WEB_REQUEST') {
       router.push('/dashboard/requests');
+    } else if (m.type === 'PAYMENT_TO_CHECK') {
+      router.push('/admin/payments');
+    } else if (m.type.startsWith('PLAN_')) {
+      router.push('/dashboard/billing');
+    } else if (m.type === 'DOMAIN_READY') {
+      router.push('/dashboard/website');
     } else if (m.type === 'REPAIR_ACCEPTED' && can('work_order.manage')) {
       router.push('/dashboard/work-orders');
     } else if (m.type.startsWith('CONSENT') && can('customer.view')) {

@@ -17,6 +17,7 @@ model Agency {
   id               String    @id @default(uuid())
   name             String
   subdomain        String?   @unique
+  readySubdomain   String? // the subdomain that is known to open; another one waits for its certificate
   city             String    @default("Casablanca")
   address          String? // Official headquarters
   taxId            String? // ICE / Patent Number
@@ -92,6 +93,8 @@ model Agency {
   workOrders         WorkOrder[]
   webRequests        WebRequest[]
   siteVisits         SiteVisit[]
+  usageMonths        UsageMonth[]
+  domain             AgencyDomain?
 
   @@index([deletedAt])
 }
@@ -952,7 +955,7 @@ model RenterDocument {
 /// is charged during beta.
 model Plan {
   id                  String   @id @default(cuid())
-  key                 String   @unique // BETA | STARTER | PRO | BUSINESS
+  key                 String   @unique // BETA | FREE | MINI | STARTER | PRO | BUSINESS
   name                String
   description         String?
   priceMonthly        Decimal  @default(0) @db.Decimal(12, 2) // MAD, VAT-inclusive
@@ -960,6 +963,10 @@ model Plan {
   maxCars             Int? // null = unlimited
   maxStaff            Int? // null = unlimited (seats incl. owner)
   maxBookingsPerMonth Int? // null = unlimited
+  maxEmails           Int? // automatic emails a month
+  maxWhatsapp         Int? // automatic WhatsApp messages a month
+  maxAi               Int? // photos checked by AI a month
+  maxStorageMb        Int? // photos, videos and papers
   features            String[] // feature flags this plan unlocks, e.g. trust_network, hub, ai_vision
   isPublic            Boolean  @default(true) // BETA is private (hidden from the public pricing table)
   sortOrder           Int      @default(0)
@@ -967,6 +974,7 @@ model Plan {
   updatedAt           DateTime @updatedAt
 
   subscriptions    Subscription[]
+  invoices         PlatformInvoice[]
   checkoutSessions CheckoutSession[]
 }
 
@@ -980,6 +988,9 @@ model Subscription {
   currentPeriodStart DateTime  @default(now())
   currentPeriodEnd   DateTime?
   canceledAt         DateTime?
+  months             Int       @default(1) // paid by the month (1) or by the year (12)
+  monthlyRate        Decimal?  @db.Decimal(12, 2) // what one month really cost: days left are worth this
+  cancelAtEnd        Boolean   @default(false) // the owner wants the free plan after the paid time
   note               String?
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
@@ -1000,7 +1011,7 @@ model Subscription {
 model PlatformInvoice {
   id          String    @id @default(cuid())
   number      String    @unique // human invoice number, e.g. CARHUB-2026-0001
-  status      String    @default("ISSUED") // DRAFT | ISSUED | PAID | VOID
+  status      String    @default("ISSUED") // DRAFT | ISSUED | SENT (the agency says it paid) | PAID | VOID
   amount      Decimal   @db.Decimal(12, 2) // MAD, VAT-inclusive
   currency    String    @default("MAD")
   periodStart DateTime?
@@ -1010,6 +1021,17 @@ model PlatformInvoice {
   note        String?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
+
+  // An order paid by bank transfer (src/billing)
+  reference   String?   @unique // what the agency writes on the transfer
+  months      Int       @default(1)
+  sentAt      DateTime?
+  proofPath   String? // The photo or PDF of the transfer, in the private vault
+  refusedNote String?
+  seller      Json? // Copied when it is paid, so an old invoice never changes
+  buyer       Json?
+  planId      String?
+  plan        Plan?     @relation(fields: [planId], references: [id], onDelete: SetNull)
 
   agencyId       String
   agency         Agency        @relation(fields: [agencyId], references: [id], onDelete: Cascade)
@@ -1257,4 +1279,50 @@ model ErrorEvent {
   solvedAt DateTime?
 
   @@index([lastAt])
+}
+
+/// What the CarHub team decides: are the plans for sale, and where the money goes. One row.
+model PlatformSettings {
+  id             String    @id @default("main")
+  salesOpen      Boolean   @default(false)
+  openedAt       DateTime?
+  trialDays      Int       @default(14)
+  bankHolder     String?
+  bankName       String?
+  bankRib        String?
+  bankIban       String?
+  bankSwift      String?
+  companyName    String?
+  companyAddress String?
+  companyIce     String?
+  companyPhone   String?
+  vatRate        Int       @default(0) // 0 = the seller has no VAT
+  updatedAt      DateTime  @default(now()) @updatedAt
+}
+
+/// How much an agency used this month of what costs CarHub money.
+model UsageMonth {
+  agencyId String
+  agency   Agency @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  month    String // 2026-12
+  emails   Int    @default(0)
+  whatsapp Int    @default(0)
+  ai       Int    @default(0)
+
+  @@id([agencyId, month])
+}
+
+/// The own address of an agency: www.atlas-rent.ma
+model AgencyDomain {
+  id        String    @id @default(uuid())
+  domain    String    @unique // without www
+  host      String // the address people see: www.atlas-rent.ma
+  status    String    @default("WAITING") // WAITING (records to add), TEAM (the CarHub team connects it), ACTIVE
+  records   Json      @default("[]") // What the owner writes at the seller of the domain
+  checkedAt DateTime?
+  activeAt  DateTime?
+  createdAt DateTime  @default(now())
+
+  agencyId String @unique
+  agency   Agency @relation(fields: [agencyId], references: [id], onDelete: Cascade)
 }

@@ -6,7 +6,8 @@ import { Fuel, MapPin, Settings2, Users } from 'lucide-react';
 import { AgencyImage } from '@/components/ui/AgencyImage';
 import { useTx } from '@/i18n/tx';
 import { FUEL_WORD, GEARBOX_WORD } from '@/lib/car-list';
-import { carLink, cityName, fill, stayQuery, type MarketCar } from '@/lib/site';
+import { cityName, fill, stayQuery, type MarketCar } from '@/lib/site';
+import { useSiteBase } from '@/lib/site-base';
 import { PricePlate } from './PricePlate';
 
 export function CarFacts({ car, className = '' }: { car: Pick<MarketCar, 'fuelType' | 'gearbox' | 'seats'>; className?: string }) {
@@ -25,10 +26,11 @@ export function CarCard({ car, stay, own = false }: { car: MarketCar; stay: { fr
   const tx = useTx();
   const locale = useLocale();
   const format = useFormatter();
+  const base = useSiteBase(car.agency.slug);
   const name = `${car.brand} ${car.model}`;
   return (
     <Link
-      href={`${carLink(car, own)}?${stayQuery(stay)}`}
+      href={`${own ? base : '/cars'}/${car.id}?${stayQuery(stay)}`}
       className="group flex h-full flex-col overflow-hidden rounded-2xl bg-surface shadow-[0_1px_2px_rgba(26,25,35,.06),0_10px_28px_-18px_rgba(26,25,35,.35)] outline-none ring-1 ring-hairline transition-shadow hover:ring-2 hover:ring-primary focus-visible:ring-2 focus-visible:ring-primary"
     >
       <div className="relative">

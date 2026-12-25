@@ -6,7 +6,9 @@ import { MessageCircle, Phone } from 'lucide-react';
 import { BrandMark } from '@/components/BrandMark';
 import { LocaleSwitcher } from '@/components/LocaleSwitcher';
 import { useTx } from '@/i18n/tx';
+import { mainSite } from '@/lib/hosts';
 import { siteColor, telLink, whatsappLink, type AgencySite } from '@/lib/site';
+import { useSiteBase } from '@/lib/site-base';
 import { cn } from '@/lib/utils';
 
 export const wrap = 'mx-auto w-full max-w-6xl px-4 sm:px-6';
@@ -69,7 +71,8 @@ export function AgencyLogo({ site, size = 44 }: { site: Pick<AgencySite, 'name' 
 export function AgencyFrame({ site, children, bar = true }: { site: AgencySite; children: ReactNode; bar?: boolean }) {
   const tx = useTx();
   const chat = whatsappLink(site.businessPhone, tx('Hello, I would like to rent a car.'));
-  const home = `/agency/${site.slug}`;
+  const base = useSiteBase(site.slug);
+  const home = base || '/';
   const link = 'hidden rounded-lg px-3 py-2 text-sm font-medium text-text-muted hover:text-foreground md:block';
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground" style={{ '--color-primary': siteColor(site.siteColor), '--color-ring': siteColor(site.siteColor) } as CSSProperties}>
@@ -98,12 +101,14 @@ export function AgencyFrame({ site, children, bar = true }: { site: AgencySite; 
       <footer className={cn('border-t border-hairline bg-surface', !bar && 'mt-20', bar && site.businessPhone && 'pb-20 sm:pb-0')}>
         <div className={cn(wrap, 'flex flex-wrap items-center justify-between gap-4 py-6 text-sm text-text-muted')}>
           <p>{site.name}, {site.city}</p>
-          <p className="flex items-center gap-2">
-            {tx('Website made with')}
-            <Link href="/landing" className="flex items-center gap-1.5 font-semibold text-foreground">
-              <BrandMark className="h-5 w-5 text-[#6a3cc8]" />CarHub
-            </Link>
-          </p>
+          {!site.hideBrand && (
+            <p className="flex items-center gap-2">
+              {tx('Website made with')}
+              <a href={mainSite('/landing')} className="flex items-center gap-1.5 font-semibold text-foreground">
+                <BrandMark className="h-5 w-5 text-[#6a3cc8]" />CarHub
+              </a>
+            </p>
+          )}
         </div>
       </footer>
       {/* On a phone the two ways to talk to the agency stay under the thumb. */}

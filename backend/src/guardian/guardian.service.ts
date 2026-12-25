@@ -1,11 +1,12 @@
 import {
   BadRequestException,
   ConflictException,
-  Injectable,
+  Injectable, Optional,
   NotFoundException,
 } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
 import { Prisma } from '@prisma/client';
+import { EntitlementsService } from '../entitlements/entitlements.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { VaultStorageService } from '../vault/vault-storage.service';
 
@@ -59,6 +60,7 @@ export class GuardianService {
   constructor(
     private prisma: PrismaService,
     private storage: VaultStorageService,
+    @Optional() private entitlements?: EntitlementsService,
   ) {}
   /** Serialize all mutations on the report row, then re-read state inside the transaction.
    * This also makes findings, approval revisions and audit events commit together. */
@@ -507,6 +509,7 @@ export class GuardianService {
         );
     }
     this.validateFile(file, kind);
+    await this.entitlements?.assertSpace(report.agencyId, file.size);
     const sha256 = createHash('sha256').update(file.buffer).digest('hex');
     if (
       ['DAMAGE', 'REPAIR'].includes(kind) &&

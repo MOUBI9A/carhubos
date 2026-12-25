@@ -13,6 +13,15 @@ const TITLE: Record<string, Record<EmailLocale, string>> = {
   CONSENT_REQUESTED: { fr: 'Une agence demande vos documents', ar: 'وكالة تطلب وثائقك', en: 'An agency asks for your documents' },
   CONSENT_APPROVED: { fr: 'Un client a partagé ses documents', ar: 'زبون شارك وثائقه', en: 'A client shared documents with you' },
   CONSENT_REVOKED: { fr: 'Un client a arrêté le partage', ar: 'زبون أوقف المشاركة', en: 'A client stopped sharing documents' },
+  PLAN_PAID: { fr: 'Paiement reçu : votre offre est active', ar: 'وصل الدفع: عرضك مفعل', en: 'Payment received: your plan is active' },
+  PLAN_REFUSED: { fr: 'Nous n’avons pas trouvé votre paiement', ar: 'لم نجد دفعك', en: 'We did not find your payment' },
+  PLAN_RENEW: { fr: 'Votre offre se termine bientôt', ar: 'عرضك ينتهي قريبا', en: 'Your plan ends soon' },
+  PLAN_LATE: { fr: 'Votre offre est terminée. Il reste une semaine pour payer', ar: 'انتهى عرضك. بقي أسبوع للدفع', en: 'Your plan has ended. One week is left to pay' },
+  PLAN_FREE: { fr: 'Votre agence est maintenant sur l’offre gratuite', ar: 'وكالتك الآن في العرض المجاني', en: 'Your agency is now on the free plan' },
+  PLAN_TRIAL_SOON: { fr: 'Votre essai gratuit se termine bientôt', ar: 'تجربتك المجانية تنتهي قريبا', en: 'Your free trial ends soon' },
+  PLAN_OPENED: { fr: 'CarHub a des offres, et vous avez un mois gratuit', ar: 'لدى CarHub عروض، ولك شهر مجاني', en: 'CarHub has plans now, and you have a free month' },
+  PAYMENT_TO_CHECK: { fr: 'Un paiement à vérifier', ar: 'دفع يجب التحقق منه', en: 'A payment to check' },
+  DOMAIN_READY: { fr: 'Votre propre adresse marche', ar: 'عنوانك الخاص يعمل', en: 'Your own address works' },
   TEST: { fr: 'Les alertes marchent sur cet appareil', ar: 'التنبيهات تعمل على هذا الجهاز', en: 'Alerts work on this device' },
 };
 
@@ -30,6 +39,9 @@ export function pageOf(m: PushMessage): string {
   if (m.type.startsWith('EXTENSION_') && m.type !== 'EXTENSION_REQUEST') return '/portal/history';
   if (m.type === 'CONSENT_REQUESTED') return '/portal';
   if (m.type.startsWith('CONSENT_')) return '/dashboard/customers';
+  if (m.type.startsWith('PLAN_')) return '/dashboard/billing';
+  if (m.type === 'PAYMENT_TO_CHECK') return '/admin/payments';
+  if (m.type === 'DOMAIN_READY') return '/dashboard/website';
   if (m.type === 'REPAIR_ACCEPTED') return '/dashboard/work-orders';
   if (m.relatedType === 'Booking' && m.relatedId) return `/dashboard/bookings?booking=${m.relatedId}`;
   if (m.relatedType === 'Car' && m.relatedId) return `/dashboard/fleet/${m.relatedId}`;

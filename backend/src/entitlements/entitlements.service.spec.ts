@@ -48,6 +48,10 @@ describe('EntitlementsService', () => {
         maxCars: null,
         maxStaff: null,
         maxBookingsPerMonth: null,
+        maxEmails: null,
+        maxWhatsapp: null,
+        maxAi: null,
+        maxStorageMb: null,
       });
       expect(ent.features).toContain('*');
     });

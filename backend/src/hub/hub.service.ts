@@ -1,5 +1,6 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, Optional, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { EntitlementsService } from '../entitlements/entitlements.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 // discoverAssets scans every OTHER agency's active listings — unlike most
@@ -11,12 +12,16 @@ const HUB_DISCOVER_CAP = 100;
 
 @Injectable()
 export class HubService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    @Optional() private entitlements?: EntitlementsService,
+  ) {}
 
   /**
    * Agencies list their idle cars for the network
    */
   async listAsset(agencyId: string, carId: string, b2bRate: number) {
+    await this.entitlements?.assertFeature(agencyId, 'hub');
     const car = await this.prisma.car.findFirst({
       where: { id: carId, agencyId },
       select: { id: true },

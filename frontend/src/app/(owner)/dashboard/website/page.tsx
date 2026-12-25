@@ -16,6 +16,7 @@ import { addDays, autoAbout, autoTagline, CITIES, cityName, fill, SERVICE_WORD, 
 import { useDates } from '@/lib/useDates';
 import { useTx } from '@/i18n/tx';
 import { cn } from '@/lib/utils';
+import { OwnAddress, type Door } from './OwnAddress';
 import { ShareKit } from './ShareKit';
 import { errorText, type Website } from './types';
 
@@ -70,6 +71,17 @@ export default function WebsitePage() {
   /** Changes when the website changed, so the small preview loads again. */
   const [version, setVersion] = useState(1);
   const preview = useRef<HTMLIFrameElement>(null);
+  const [door, setDoor] = useState<Door | null>(null);
+  const slugNow = site?.slug;
+  useEffect(() => {
+    if (!slugNow) return;
+    let live = true;
+    // A new name gets its certificate now; until then the link on carhub.codes is shown.
+    api.get<Door>('/website/domain', { timeout: 60_000 }).then(({ data }) => live && setDoor(data), () => undefined);
+    return () => {
+      live = false;
+    };
+  }, [slugNow]);
 
   const take = useCallback((data: Website) => {
     setSite(data);
@@ -105,7 +117,7 @@ export default function WebsitePage() {
     return <div className="space-y-6" aria-busy><Skeleton className="h-16 w-72 rounded-xl" /><Skeleton className="h-44 rounded-2xl" /><Skeleton className="h-96 rounded-2xl" /></div>;
   }
 
-  const link = `${window.location.origin}/agency/${site.slug}`;
+  const link = door?.address ?? `${window.location.origin}/agency/${site.slug}`;
   const set = (key: keyof Form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setForm((f) => f && { ...f, [key]: e.target.value });
   const toggle = <T,>(list: T[], item: T) => (list.includes(item) ? list.filter((x) => x !== item) : [...list, item]);
 
@@ -337,12 +349,14 @@ export default function WebsitePage() {
             <label className="mt-6 block text-sm font-medium">
               {tx('Web name')}
               <span className="mt-1.5 flex items-center rounded-xl border border-hairline bg-surface focus-within:border-primary" dir="ltr">
-                <span className="ps-4 text-text-muted">carhub.codes/agency/</span>
-                <input value={form.slug} onChange={set('slug')} maxLength={40} className="min-w-0 flex-1 bg-transparent py-3 pe-4 text-base font-semibold outline-none" />
+                <input value={form.slug} onChange={set('slug')} maxLength={40} autoCapitalize="none" spellCheck={false} className="min-w-0 flex-1 bg-transparent py-3 ps-4 text-base font-semibold outline-none" />
+                <span className="pe-4 text-text-muted">.{door?.root ?? 'carhub.codes'}</span>
               </span>
               {form.slug !== site.slug && <span className="mt-1.5 block font-normal text-warning">{tx('Careful: the old link and the old pictures stop working.')}</span>}
             </label>
           </Card>
+
+          {door && <OwnAddress door={door} onChange={setDoor} />}
         </div>
 
         <aside className="hidden xl:sticky xl:top-8 xl:block">

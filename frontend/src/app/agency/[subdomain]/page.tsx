@@ -5,7 +5,8 @@ import { cache } from 'react';
 import { AgencyHome } from '@/components/market/AgencyHome';
 import { translate } from '@/i18n/dictionary';
 import { autoAbout, autoTagline, cityName, fill, type AgencySite, type MarketResult } from '@/lib/site';
-import { one, origin, read } from '@/lib/site-server';
+import { SiteBase } from '@/lib/site-base';
+import { one, read, siteBase } from '@/lib/site-server';
 
 type Props = { params: Promise<{ subdomain: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -19,11 +20,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const words = { name: site.name, city: cityName(site.city, locale) };
   const title = `${site.name}: ${site.tagline || fill(translate(autoTagline, locale), words)}`;
   const description = (site.about || fill(translate(autoAbout, locale), words)).replace(/\s+/g, ' ').slice(0, 200);
-  const url = `${await origin()}/agency/${site.slug}`;
+  const url = site.url;
   return {
     title,
     description,
     alternates: { canonical: url },
+    ...(site.logoUrl ? { icons: { icon: site.logoUrl, apple: site.logoUrl } } : {}),
     ...(site.isDemo ? { robots: { index: false } } : {}),
     openGraph: { title, description, url, siteName: site.name, type: 'website', images: site.coverUrl ? [site.coverUrl] : undefined },
     twitter: { card: 'summary_large_image' },
@@ -41,5 +43,9 @@ export default async function Page({ params, searchParams }: Props) {
   const cars = `/public/sites/${site.slug}/cars`;
   const result = (await read<MarketResult>(cars, query)) ?? (await read<MarketResult>(cars));
   if (!result) throw new Error('The cars did not load');
-  return <AgencyHome site={site} result={result} />;
+  return (
+    <SiteBase base={await siteBase(site.slug)}>
+      <AgencyHome site={site} result={result} />
+    </SiteBase>
+  );
 }

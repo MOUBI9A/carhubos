@@ -1,4 +1,5 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Optional, Logger } from '@nestjs/common';
+import { EntitlementsService } from '../entitlements/entitlements.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SubscribeWebhookDto } from './dto/subscribe-webhook.dto';
 import axios from 'axios';
@@ -11,9 +12,13 @@ import { createSsrfSafeLookup } from './webhook-ssrf-guard';
 export class WebhooksService {
   private readonly logger = new Logger(WebhooksService.name);
 
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    @Optional() private entitlements?: EntitlementsService,
+  ) {}
 
   async subscribe(agencyId: string, data: SubscribeWebhookDto) {
+    await this.entitlements?.assertFeature(agencyId, 'api_access');
     return this.prisma.webhookSubscription.create({
       data: {
         url: data.url,

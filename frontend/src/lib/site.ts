@@ -38,6 +38,10 @@ export interface MarketResult {
 export interface AgencySite {
   name: string;
   slug: string;
+  /** The address people see and share: atlas-rent.carhub.codes, or the own domain. */
+  url: string;
+  /** The plan lets the website leave out our name. */
+  hideBrand?: boolean;
   city: string;
   address: string | null;
   businessPhone: string | null;
@@ -152,5 +156,4 @@ export const isBusy = (busy: { from: string; to: string }[], from: string, to: s
 
 export const stayQuery = (stay: { from: string; to: string }) => `from=${stay.from}&to=${stay.to}`;
 
-/** "/cars/…" on the marketplace, "/agency/atlas/…" on the website of the agency. */
-export const carLink = (car: { id: string; agency: { slug: string } }, own: boolean) => (own ? `/agency/${car.agency.slug}/${car.id}` : `/cars/${car.id}`);
+

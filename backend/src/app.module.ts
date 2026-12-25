@@ -45,6 +45,8 @@ import { TrustModule } from './trust/trust.module';
 import { AgencyStaffModule } from './agency-staff/agency-staff.module';
 import { ConsentModule } from './consent/consent.module';
 import { PortalModule } from './portal/portal.module';
+import { BillingModule } from './billing/billing.module';
+import { DomainsModule } from './domains/domains.module';
 import { EntitlementsModule } from './entitlements/entitlements.module';
 import { AccidentsModule } from './accidents/accidents.module';
 import { PaymentGatewayModule } from './payment-gateway/payment-gateway.module';
@@ -112,6 +114,8 @@ const throttleLimit = Number(process.env.THROTTLE_LIMIT ?? 100);
     ConsentModule,
     PortalModule,
     EntitlementsModule,
+    BillingModule,
+    DomainsModule,
     AccidentsModule,
     PaymentGatewayModule,
     CheckoutModule,

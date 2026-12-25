@@ -8,6 +8,7 @@ import { BottomBar } from './BottomBar';
 import { BrandMark } from './BrandMark';
 import { NotificationBell } from './NotificationBell';
 import { PhoneAppBoot, PhoneAppCard } from './PhoneApp';
+import { PlanLimit } from './PlanLimit';
 import { openCommandPalette } from './CommandPalette';
 import { isClosed } from '@/lib/nav';
 import { useTx } from '@/i18n/tx';
@@ -96,6 +97,7 @@ export function DashboardLayout({
   return (
     <div className="min-h-screen bg-background text-foreground">
       <PhoneAppBoot />
+      <PlanLimit />
       <ImpersonationBanner />
       <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 

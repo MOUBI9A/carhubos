@@ -2,6 +2,7 @@ import { Injectable, Logger, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PushService } from '../push/push.service';
 import { tell } from '../push/tell';
+import { EntitlementsService } from '../entitlements/entitlements.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
 import { toEmailLocale } from '../email/verification-email';
@@ -37,7 +38,14 @@ export class RemindersService {
     private readonly email: EmailService,
     private readonly config: ConfigService,
     @Optional() private readonly push?: PushService,
+    @Optional() private readonly entitlements?: EntitlementsService,
   ) {}
+
+  /** One email of this agency. When the emails of its plan are used up, it waits for the next month. */
+  private async write(agencyId: string, to: string, mail: { subject: string; html: string; text: string }) {
+    if (this.entitlements && !(await this.entitlements.take(agencyId, 'emails'))) return { success: false, error: 'the emails of this month are used up' };
+    return this.email.send(to, mail);
+  }
 
   private get site() {
     return (this.config.get<string>('PUBLIC_APP_URL') || 'http://localhost:3002').replace(/\/$/, '');
@@ -100,7 +108,7 @@ export class RemindersService {
         toEmailLocale(agency.emailLanguage),
       );
       const key = `paper:${paper.id}:${paper.expiryDate.toISOString().slice(0, 10)}:${step}`;
-      if (await this.once(key, agency.id, () => this.email.send(to, mail))) sent++;
+      if (await this.once(key, agency.id, () => this.write(agency.id, to, mail))) sent++;
     }
     return sent;
   }
@@ -136,7 +144,8 @@ export class RemindersService {
         });
         const to = owner?.email ?? agency.contactEmail;
         if (!isRealAddress(to)) return { success: true };
-        return this.email.send(
+        return this.write(
+          agency.id,
           to,
           buildServiceEmail(
             { ownerName: owner?.name ?? '', car: `${car.brand} ${car.model}`, plate: car.licensePlate, km: car.mileage, at: car.nextServiceKm ?? 0, link: `${this.site}/dashboard/fleet/${car.id}` },
@@ -187,7 +196,7 @@ export class RemindersService {
         toEmailLocale(agency.emailLanguage),
       );
       const key = `return:${rental.id}:${rental.endDate.toISOString().slice(0, 10)}`;
-      if (await this.once(key, agency.id, () => this.email.send(to, mail))) sent++;
+      if (await this.once(key, agency.id, () => this.write(agency.id, to, mail))) sent++;
     }
     return sent;
   }

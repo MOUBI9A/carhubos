@@ -1,6 +1,7 @@
-import { BadRequestException, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { randomUUID } from 'crypto';
+import { EntitlementsService } from '../entitlements/entitlements.service';
 
 const BUCKET = 'public-photos';
 export const PHOTO_LIMIT = 4 * 1024 * 1024;
@@ -24,6 +25,8 @@ const MIME = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' } as cons
 @Injectable()
 export class PublicPhotosService {
   private readonly logger = new Logger(PublicPhotosService.name);
+
+  constructor(@Optional() private readonly entitlements?: EntitlementsService) {}
   private client: SupabaseClient | null = null;
   private bucketReady = false;
 
@@ -44,6 +47,7 @@ export class PublicPhotosService {
     const type = photoType(file.buffer);
     if (!type) throw new BadRequestException('Only photos: JPG, PNG or WebP.');
 
+    await this.entitlements?.assertSpace(agencyId, file.buffer.length);
     await this.openBucket();
     const path = `${agencyId}/${kind}/${randomUUID()}.${type}`;
     const { error } = await this.storage.from(BUCKET).upload(path, file.buffer, {

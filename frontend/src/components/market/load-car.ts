@@ -29,13 +29,13 @@ export async function carMetadata(id: string, slug?: string): Promise<Metadata> 
   const name = `${car.brand} ${car.model} ${car.year}`;
   const title = `${name}, ${car.pricePerDay} MAD`;
   const description = fill(translate('Rent this car from {agency} in {city}. {price} MAD per day.', locale), { agency: car.agency.name, city: cityName(car.agency.city, locale), price: car.pricePerDay });
-  const site = await origin();
+  const here = slug ? `${car.agency.url}/${car.id}` : `${await origin()}/cars/${car.id}`;
   return {
     title: `${title} | ${slug ? car.agency.name : 'CarHub'}`,
     description,
-    alternates: { canonical: `${site}/cars/${car.id}` },
+    alternates: { canonical: here },
     ...(car.agency.isDemo ? { robots: { index: false } } : {}),
-    openGraph: { title, description, siteName: slug ? car.agency.name : 'CarHub', type: 'website', url: slug ? `${site}/agency/${slug}/${car.id}` : `${site}/cars/${car.id}`, images: car.photos.slice(0, 1) },
+    openGraph: { title, description, siteName: slug ? car.agency.name : 'CarHub', type: 'website', url: here, images: car.photos.slice(0, 1) },
     twitter: { card: 'summary_large_image' },
   };
 }

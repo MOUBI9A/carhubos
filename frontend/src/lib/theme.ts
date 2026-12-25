@@ -22,8 +22,11 @@ export function readTheme(): Theme {
   return (saved?.[1] as Theme) ?? DEFAULT_THEME;
 }
 
+/** At its own address, every page belongs to the website of the agency. The server says so on <html>. */
+export const isOwnAddress = () => typeof document !== 'undefined' && document.documentElement.dataset.site === '1';
+
 export function applyTheme(pathname: string): Theme {
-  const site = isSitePath(pathname);
+  const site = isOwnAddress() || isSitePath(pathname);
   const app = site || isAppPath(pathname);
   const theme = site ? 'light' : app ? readTheme() : 'dark';
   const html = document.documentElement;
@@ -38,4 +41,4 @@ export function saveTheme(theme: Theme) {
 }
 
 /** Runs before the first paint, so a page never flashes in the wrong look. */
-export const THEME_SCRIPT = `(function(){try{var p=location.pathname,s=/^\\/${SITE_PATHS}(\\/|$)/.test(p),a=s||/^\\/${APP_PATHS}(\\/|$)/.test(p),m=document.cookie.match(/(?:^|; )${THEME_COOKIE}=(light|dark)/),t=s?'light':a?(m?m[1]:'${DEFAULT_THEME}'):'dark',h=document.documentElement;h.dataset.app=a?'1':'';h.dataset.theme=t;h.classList.toggle('dark',t==='dark')}catch(e){}})()`;
+export const THEME_SCRIPT = `(function(){try{var p=location.pathname,s=document.documentElement.dataset.site==='1'||/^\\/${SITE_PATHS}(\\/|$)/.test(p),a=s||/^\\/${APP_PATHS}(\\/|$)/.test(p),m=document.cookie.match(/(?:^|; )${THEME_COOKIE}=(light|dark)/),t=s?'light':a?(m?m[1]:'${DEFAULT_THEME}'):'dark',h=document.documentElement;h.dataset.app=a?'1':'';h.dataset.theme=t;h.classList.toggle('dark',t==='dark')}catch(e){}})()`;

@@ -1,5 +1,12 @@
-/** Names that would be confusing as the web name of an agency. */
-const TAKEN = new Set(['admin', 'agency', 'api', 'app', 'carhub', 'cars', 'demo', 'login', 'new', 'support', 'www']);
+/** The name becomes <name>.carhub.codes: nothing that sounds like CarHub itself, or that the domain already uses. */
+const TAKEN = new Set(
+  (
+    'admin agency agent agencies api app apps account accounts assets auth autoconfig autodiscover bank beta billing blog carhub cars cdn contact dashboard demo dev dns docs email ' +
+    'files ftp guide help host hub imap img info invoice invoices landing legal live login mail manage mobile mx my new news noreply ns ns1 ns2 order orders owner pay payment payments ' +
+    'plan plans pop portal pricing privacy resend root rsend secure security send shop sign signin signup smtp staging static status store support team terms test ' +
+    'verify vercel web webmail website www www1 www2'
+  ).split(' '),
+);
 
 /** "Atlas Rent, Fès" becomes "atlas-rent-fes". Empty when nothing can be written in Latin letters. */
 export function slugify(name: string): string {

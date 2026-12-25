@@ -1,6 +1,9 @@
 import { quote, readRules } from '../prices/price-rules';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { planHasFeature } from '../common/plans';
+import { DomainsService } from '../domains/domains.service';
+import { EntitlementsService } from '../entitlements/entitlements.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CATEGORIES, categoryOf, type Category } from './category';
 import { addDays, readStay, today, toDate, type Stay } from './days';
@@ -57,6 +60,8 @@ const SITE_FIELDS = {
   isDemo: true,
   marketOn: true,
   emailLanguage: true,
+  readySubdomain: true,
+  domain: { select: { host: true, status: true } },
 } satisfies Prisma.AgencySelect;
 
 const plain = (s: string) =>
@@ -68,7 +73,10 @@ const plain = (s: string) =>
 
 @Injectable()
 export class MarketService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly entitlements: EntitlementsService,
+  ) {}
 
   /** A car that can really leave on these days: free, with valid papers, from an agency that is open. */
   carWhere(stay: Pick<Stay, 'from' | 'end'>, agency: Prisma.AgencyWhereInput): Prisma.CarWhereInput {
@@ -208,7 +216,7 @@ export class MarketService {
         from: b.startDate.toISOString().slice(0, 10),
         to: b.status === 'OVERDUE' ? addDays(first, 1) : b.endDate.toISOString().slice(0, 10),
       })),
-      agency: { ...site, slug: site.subdomain, language: emailLanguage, onMarket: marketOn },
+      agency: { ...(await this.home(agency.id, site)), language: emailLanguage, onMarket: marketOn },
     };
   }
 
@@ -226,10 +234,9 @@ export class MarketService {
       orderBy: { pricePerDay: 'asc' },
       take: 500,
     });
-    const { id, subdomain, emailLanguage, marketOn, prices, ...site } = agency;
+    const { id, emailLanguage, marketOn, prices, ...site } = agency;
     return {
-      ...site,
-      slug: subdomain,
+      ...(await this.home(id, site)),
       city: site.city.trim(),
       language: emailLanguage,
       onMarket: marketOn,
@@ -238,6 +245,19 @@ export class MarketService {
       // Without its own cover, the website opens on the best car of the agency.
       coverUrl: site.coverUrl ?? [...cars].reverse().find((c) => c.imageUrl)?.imageUrl ?? null,
       hasCover: !!site.coverUrl,
+    };
+  }
+
+  /** The address people should see and share, and whether the website may leave out our name. */
+  private async home<T extends { subdomain: string | null; readySubdomain: string | null; domain: { host: string; status: string } | null }>(agencyId: string, agency: T) {
+    const { subdomain, readySubdomain, domain, ...rest } = agency;
+    const { features } = await this.entitlements.getEntitlements(agencyId);
+    return {
+      ...rest,
+      slug: subdomain,
+      url: DomainsService.address({ subdomain, readySubdomain, domain }, planHasFeature(features, 'own_domain')),
+      // Only a plan that says so: during the beta every website still names CarHub.
+      hideBrand: features.includes('no_branding'),
     };
   }
 
@@ -258,13 +278,18 @@ export class MarketService {
     const agencies = await this.prisma.agency.findMany({
       where: { deletedAt: null, status: 'ACTIVE', siteOn: true, isDemo: false, subdomain: { not: null }, cars: { some: { onWebsite: true } } },
       select: {
+        id: true,
         subdomain: true,
+        readySubdomain: true,
+        domain: { select: { host: true, status: true } },
         updatedAt: true,
         marketOn: true,
         cars: { where: { onWebsite: true, status: { in: ['AVAILABLE', 'RENTED'] } }, select: { id: true, updatedAt: true }, take: 500 },
       },
       take: 2000,
     });
-    return agencies.map((a) => ({ slug: a.subdomain, updatedAt: a.updatedAt, cars: a.marketOn ? a.cars : [] }));
+    // An agency with its own address has its own list of pages there.
+    const own = `${(process.env.PUBLIC_APP_URL || 'http://localhost:3002').replace(/\/$/, '')}/`;
+    return agencies.map((a) => ({ slug: a.subdomain, updatedAt: a.updatedAt, here: DomainsService.address(a, true).startsWith(own), cars: a.marketOn ? a.cars : [] }));
   }
 }
