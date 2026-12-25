@@ -31,11 +31,14 @@ const plexMono = IBM_Plex_Mono({
   weight: ["400", "500", "600"],
   variable: "--font-plex",
   display: "swap",
+  preload: false,
 });
 const notoArabic = Noto_Sans_Arabic({
   subsets: ["arabic"],
   variable: "--font-noto-arabic",
   display: "swap",
+  // 166 KB: the browser takes them only when there is Arabic text on the page.
+  preload: false,
   weight: ["400", "500", "600", "700"],
 });
 
