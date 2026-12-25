@@ -6,10 +6,11 @@ import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { AgencyImage, CarPhoto } from '@/components/ui/AgencyImage';
-import { History, Calendar, AlertTriangle, RefreshCw, Plus } from 'lucide-react';
+import { History, Calendar, AlertTriangle, ReceiptText, RefreshCw, Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import api from '@/lib/api';
 import { useTranslations } from 'next-intl';
+import { useTx } from '@/i18n/tx';
 import { useFormat } from '@/lib/useFormat';
 import { MoreDays } from './MoreDays';
 import { BOOKING_STATUS_STYLES, BOOKING_STATUS_KEYS, type PortalBooking } from '../types';
@@ -44,6 +45,7 @@ function useRenterBookings(loadFailedMessage: string) {
 }
 
 export default function RentalHistory() {
+  const tx = useTx();
   const t = useTranslations('renterHistory');
   const { date, money } = useFormat();
   const { bookings, isLoading, error, refetch } = useRenterBookings(t('loadFailed'));
@@ -159,6 +161,9 @@ export default function RentalHistory() {
                   <div className="text-start md:text-end">
                     <p className="eyebrow text-text-faint">{t('totalPrice')}</p>
                     <p className="text-lg font-semibold font-mono tabular text-foreground mt-0.5">{money(item.totalPrice)}</p>
+                    {item.bills?.[0] && (
+                      <a href={`${api.defaults.baseURL}/public/bills/${item.bills[0].token}`} target="_blank" rel="noopener noreferrer" className="mt-1.5 inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-primary"><ReceiptText className="h-4 w-4" />{tx('Invoice')}</a>
+                    )}
                   </div>
                 </div>
               </div>

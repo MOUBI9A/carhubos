@@ -19,6 +19,7 @@ const api = axios.create({
 const PUBLIC_PREFIXES = [
   '/landing',
   '/sign/',
+  '/review/',
   '/login',
   '/signup',
   '/forgot-password',

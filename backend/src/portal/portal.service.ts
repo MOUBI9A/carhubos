@@ -1,3 +1,4 @@
+import { LINK_DAYS } from '../bills/bills.service';
 import {
   BadRequestException,
   Injectable,
@@ -181,6 +182,8 @@ export class PortalService {
         endDate: true,
         totalPrice: true,
         createdAt: true,
+        // The invoice of the agency, as long as its private link works.
+        bills: { where: { kind: 'INVOICE', credit: null, issuedAt: { gte: new Date(Date.now() - LINK_DAYS * 86_400_000) } }, orderBy: { issuedAt: 'desc' }, take: 1, select: { number: true, token: true } },
         extensions: {
           orderBy: { createdAt: 'desc' },
           take: 1,

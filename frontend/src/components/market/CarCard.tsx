@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useFormatter, useLocale } from 'next-intl';
 import { Fuel, MapPin, Settings2, Users } from 'lucide-react';
 import { AgencyImage } from '@/components/ui/AgencyImage';
+import { Score } from '@/components/Stars';
 import { useTx } from '@/i18n/tx';
 import { FUEL_WORD, GEARBOX_WORD } from '@/lib/car-list';
 import { cityName, fill, stayQuery, type MarketCar } from '@/lib/site';
@@ -50,7 +51,7 @@ export function CarCard({ car, stay, own = false }: { car: MarketCar; stay: { fr
             <span className="text-sm font-semibold text-primary group-hover:underline">{tx('See this car')}</span>
           ) : (
             <span className="min-w-0 text-sm text-text-muted">
-              <span className="block truncate font-medium text-foreground">{car.agency.name}</span>
+              <span className="flex items-center gap-2"><span className="truncate font-medium text-foreground">{car.agency.name}</span>{car.agency.stars && <Score {...car.agency.stars} />}</span>
               <span className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5 shrink-0" />{cityName(car.agency.city, locale)}</span>
             </span>
           )}

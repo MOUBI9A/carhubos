@@ -12,7 +12,7 @@ import { CapabilitiesGuard } from '../common/guards/capabilities.guard';
 import { RequireCapabilities } from '../common/decorators/require-capabilities.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { AllowIncompleteOnboarding } from '../common/decorators/allow-incomplete-onboarding.decorator';
-import { IsBoolean, IsIn, IsOptional, IsString, IsEmail, IsUrl, MaxLength, ValidateIf } from 'class-validator';
+import { IsBoolean, IsIn, IsInt, IsOptional, IsString, IsEmail, IsUrl, Max, MaxLength, Min, ValidateIf } from 'class-validator';
 
 class UpdateAgencyDto {
   @IsOptional()
@@ -64,6 +64,24 @@ class UpdateAgencyDto {
   @IsString()
   @MaxLength(6000)
   contractTerms?: string;
+
+  /** The VAT inside the prices; 0 = this agency charges none. */
+  @IsOptional()
+  @IsIn([0, 10, 14, 20])
+  vatRate?: number;
+
+  /** RC, IF, patente…: printed at the foot of every invoice. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(400)
+  billLine?: string;
+
+  /** The first invoice number, for an agency that already made some elsewhere. */
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(99999)
+  billStart?: number;
 }
 
 /** Clients and the CarHub team belong to no agency. */

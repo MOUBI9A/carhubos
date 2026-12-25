@@ -1,6 +1,7 @@
 import { Controller, ForbiddenException, Get, Headers } from '@nestjs/common';
 import { BillingService } from '../billing/billing.service';
 import { DomainsService } from '../domains/domains.service';
+import { ReviewsService } from '../reviews/reviews.service';
 import { BackupService } from '../safety/backup.service';
 import { ErrorsService } from '../safety/errors.service';
 import { AutomationsService } from './automations.service';
@@ -14,6 +15,7 @@ export class CronController {
     private readonly errors: ErrorsService,
     private readonly billing: BillingService,
     private readonly domains: DomainsService,
+    private readonly reviews: ReviewsService,
   ) {}
 
   @Get('daily')
@@ -36,8 +38,9 @@ export class CronController {
     };
     const plans = await safe('The plans, every morning', () => this.billing.daily());
     const addresses = await safe('The addresses, every morning', () => this.domains.daily());
+    const opinions = await safe('Asking clients for their opinion', () => this.reviews.daily());
     await this.errors.tidy();
     const pages = await this.errors.morning();
-    return { ...done, copy: copy?.name ?? null, pages, plans, addresses };
+    return { ...done, copy: copy?.name ?? null, pages, plans, addresses, opinions };
   }
 }

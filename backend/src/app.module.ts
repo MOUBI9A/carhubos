@@ -59,6 +59,8 @@ import { OnboardingModule } from './onboarding/onboarding.module';
 import { DiagnosticsModule } from './diagnostics/diagnostics.module';
 import { WorkOrdersModule } from './work-orders/work-orders.module';
 import { PartsModule } from './parts/parts.module';
+import { BillsModule } from './bills/bills.module';
+import { ReviewsModule } from './reviews/reviews.module';
 
 const throttleLimit = Number(process.env.THROTTLE_LIMIT ?? 100);
 
@@ -87,6 +89,8 @@ const throttleLimit = Number(process.env.THROTTLE_LIMIT ?? 100);
     PushModule,
     SafetyModule,
     FinesModule,
+    BillsModule,
+    ReviewsModule,
     BookingsModule,
     CustomersModule,
     TasksModule,

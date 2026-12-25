@@ -21,7 +21,9 @@ import { hasIdNumber } from '@/lib/id-number';
 import { usePrices } from '@/lib/usePrices';
 import { fuelWord } from '@/lib/extras';
 import { BillLines } from './BillLines';
+import { BillBox } from './BillBox';
 import { ContractBox } from './ContractBox';
+import { ReviewAsk } from './ReviewAsk';
 import { DeskStep, type DeskAnswer } from './DeskStep';
 import { IdNumberBox } from './IdNumberBox';
 
@@ -350,6 +352,8 @@ export function BookingDetails({
                 }}
               />
             )}
+            <BillBox booking={b} />
+            <ReviewAsk booking={b} />
 
             <div className="flex flex-col gap-2 sm:flex-row">
               {canCancel && confirming !== 'CANCELLED' && (

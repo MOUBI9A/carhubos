@@ -103,6 +103,7 @@ export interface PortalBooking {
   totalPrice: number;
   createdAt: string;
   car: PortalBookingCar;
+  bills?: { number: string; token: string }[];
   /** The latest "more days" request of this rental. */
   extensions?: { id: string; status: 'PENDING' | 'ACCEPTED' | 'REFUSED'; newEndDate: string; extraPrice: number }[];
 }

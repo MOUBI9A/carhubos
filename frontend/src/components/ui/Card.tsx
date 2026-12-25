@@ -8,6 +8,7 @@ interface CardProps {
   padding?: 'none' | 'sm' | 'md' | 'lg';
   onClick?: () => void;
   style?: React.CSSProperties;
+  id?: string;
 }
 
 export function Card({ 
@@ -16,7 +17,8 @@ export function Card({
   variant = 'default',
   padding = 'md',
   onClick,
-  style
+  style,
+  id,
 }: CardProps) {
   const variants = {
     default: 'glass shadow-soft',
@@ -32,7 +34,7 @@ export function Card({
   };
 
   return (
-    <div 
+    <div id={id} 
       onClick={onClick}
       style={style}
       className={cn(

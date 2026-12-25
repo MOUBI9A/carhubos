@@ -167,4 +167,4 @@ export function scrubAuditState(value: unknown): unknown {
 }
 
 /** The private links of a contract and of an estimate are a key: they never stand in a log. */
-export const safePath = (path: string) => path.replace(/(\/public\/(?:contracts|estimates)\/)[^/]+/, '$1…');
+export const safePath = (path: string) => path.replace(/(\/public\/(?:contracts|estimates|bills|reviews)\/)[^/]+/, '$1…');

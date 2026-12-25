@@ -5,6 +5,7 @@ import { planHasFeature } from '../common/plans';
 import { DomainsService } from '../domains/domains.service';
 import { EntitlementsService } from '../entitlements/entitlements.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { ReviewsService } from '../reviews/reviews.service';
 import { CATEGORIES, categoryOf, type Category } from './category';
 import { addDays, readStay, today, toDate, type Stay } from './days';
 import type { MarketQueryDto } from './dto/market.dto';
@@ -30,7 +31,7 @@ const CAR_FIELDS = {
   gearbox: true,
   pricePerDay: true,
   createdAt: true,
-  agency: { select: { name: true, subdomain: true, city: true, logoUrl: true, isDemo: true, prices: true } },
+  agency: { select: { id: true, name: true, subdomain: true, city: true, logoUrl: true, isDemo: true, prices: true } },
 } satisfies Prisma.CarSelect;
 
 type CarRow = Prisma.CarGetPayload<{ select: typeof CAR_FIELDS }>;
@@ -76,6 +77,7 @@ export class MarketService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly entitlements: EntitlementsService,
+    private readonly reviews: ReviewsService,
   ) {}
 
   /** A car that can really leave on these days: free, with valid papers, from an agency that is open. */
@@ -98,7 +100,7 @@ export class MarketService {
     };
   }
 
-  private card(car: CarRow, stay: Stay) {
+  private card(car: CarRow, stay: Stay, stars?: { average: number; count: number }) {
     const { agency, createdAt, photos, imageUrl, ...rest } = car;
     const price = quote(Number(car.pricePerDay), stay.from, stay.to, readRules(agency.prices));
     return {
@@ -114,6 +116,7 @@ export class MarketService {
         city: agency.city.trim(),
         logoUrl: agency.logoUrl,
         isDemo: agency.isDemo,
+        ...(stars && { stars }),
       },
     };
   }
@@ -157,6 +160,8 @@ export class MarketService {
     });
 
     const page = Math.max(1, query.page ?? 1);
+    const shown = found.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+    const stars = await this.reviews.scores([...new Set(shown.map((c) => c.row.agency.id))]);
     return {
       from: stay.from,
       to: stay.to,
@@ -164,7 +169,7 @@ export class MarketService {
       total: found.length,
       page,
       pages: Math.max(1, Math.ceil(found.length / PAGE_SIZE)),
-      items: found.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((c) => this.card(c.row, stay)),
+      items: shown.map((c) => this.card(c.row, stay, stars.get(c.row.agency.id))),
       cities: [...cities.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
       types: CATEGORIES.map((type: Category) => ({ type, count: kinds.filter((c) => c.kind === type).length })),
       agencies: new Set(all.map((c) => c.row.agency.subdomain)).size,
@@ -216,7 +221,7 @@ export class MarketService {
         from: b.startDate.toISOString().slice(0, 10),
         to: b.status === 'OVERDUE' ? addDays(first, 1) : b.endDate.toISOString().slice(0, 10),
       })),
-      agency: { ...(await this.home(agency.id, site)), language: emailLanguage, onMarket: marketOn },
+      agency: { ...(await this.home(agency.id, site)), language: emailLanguage, onMarket: marketOn, stars: (await this.reviews.scores([agency.id])).get(agency.id) },
     };
   }
 
@@ -240,6 +245,7 @@ export class MarketService {
       city: site.city.trim(),
       language: emailLanguage,
       onMarket: marketOn,
+      reviews: await this.reviews.forSite(id),
       cars: cars.length,
       fromPrice: cars[0]?.pricePerDay ?? null,
       // Without its own cover, the website opens on the best car of the agency.

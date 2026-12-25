@@ -4,6 +4,11 @@ import type { PriceRules } from './price';
 
 export type CarKind = 'CITY' | 'SEDAN' | 'SUV' | 'VAN' | 'LUXURY';
 
+export interface Stars {
+  average: number;
+  count: number;
+}
+
 export interface MarketCar {
   id: string;
   brand: string;
@@ -19,7 +24,7 @@ export interface MarketCar {
   total: number;
   /** % less because the rental is long; 0 = nothing. */
   off?: number;
-  agency: { name: string; slug: string; city: string; logoUrl: string | null; isDemo: boolean };
+  agency: { name: string; slug: string; city: string; logoUrl: string | null; isDemo: boolean; stars?: Stars };
 }
 
 export interface MarketResult {
@@ -42,6 +47,10 @@ export interface AgencySite {
   url: string;
   /** The plan lets the website leave out our name. */
   hideBrand?: boolean;
+  /** On the page of one car. */
+  stars?: Stars;
+  /** On the first page of the website. */
+  reviews?: Stars & { items: { id: string; rating: number; comment: string | null; name: string; answeredAt: string; reply: string | null; car: string }[] };
   city: string;
   address: string | null;
   businessPhone: string | null;

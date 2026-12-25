@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFormatter, useLocale } from 'next-intl';
-import { ArrowDownLeft, ArrowUpRight, CheckCircle2, ChevronLeft, ChevronRight, CreditCard, FileSpreadsheet, Plus, Search, Trash2 } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, CheckCircle2, CreditCard, FileSpreadsheet, Plus, Search, Trash2 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
@@ -18,6 +18,7 @@ import { cn } from '@/lib/utils';
 import api from '@/lib/api';
 import { CATEGORY_LABEL, EXPENSE_CATEGORIES } from './categories';
 import { Can } from '@/components/Can';
+import { MonthSwitch, today } from '@/components/MonthSwitch';
 import { extraTitle } from '@/lib/extras';
 
 type Party = {
@@ -48,13 +49,9 @@ const carOf = (b?: Party) => `${b?.car?.brand ?? ''} ${b?.car?.model ?? ''}`.tri
 const field =
   'mt-1 h-12 w-full rounded-xl border border-border bg-surface px-4 text-sm text-foreground outline-none transition-colors placeholder:text-text-faint focus:border-primary';
 
-const arrow = 'flex h-11 w-11 items-center justify-center rounded-xl text-text-muted transition-colors hover:bg-surface-raised hover:text-foreground disabled:opacity-30';
-
 type Tab = 'check' | 'all' | 'in' | 'out';
 
 const isIn = (r: LedgerRow) => r.kind === 'PAYMENT';
-const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Casablanca' }).format(new Date());
-const moveMonth = (month: string, by: number) => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1 + by, 15)).toISOString().slice(0, 7);
 
 export default function PaymentsAndCostsPage() {
   const tx = useTx();
@@ -222,11 +219,7 @@ export default function PaymentsAndCostsPage() {
 
       <section className="overflow-hidden rounded-2xl border border-hairline bg-surface shadow-soft">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline p-3 sm:px-5">
-          <div className="flex items-center gap-1">
-            <button type="button" onClick={() => { setMonth(moveMonth(month, -1)); setVisible(50); }} disabled={!!book && month <= book.first} aria-label={tx('The month before')} className={arrow}><ChevronLeft className="h-5 w-5 rtl:rotate-180" /></button>
-            <h2 aria-live="polite" className="min-w-40 text-center text-base font-semibold text-foreground first-letter:uppercase">{dates.month(`${month}-15`)}</h2>
-            <button type="button" onClick={() => { setMonth(moveMonth(month, 1)); setVisible(50); }} disabled={month >= today().slice(0, 7)} aria-label={tx('The month after')} className={arrow}><ChevronRight className="h-5 w-5 rtl:rotate-180" /></button>
-          </div>
+          <MonthSwitch month={month} first={book?.first} onChange={(m) => { setMonth(m); setVisible(50); }} />
           <Button variant="outline" onClick={download} disabled={!ready || !book?.rows.length}><FileSpreadsheet className="h-4 w-4" />{tx('Excel for the accountant')}</Button>
         </div>
         <dl className={cn('grid grid-cols-3 divide-x divide-hairline transition-opacity', !ready && 'opacity-40')}>

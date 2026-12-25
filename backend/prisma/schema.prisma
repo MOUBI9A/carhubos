@@ -21,6 +21,9 @@ model Agency {
   city             String    @default("Casablanca")
   address          String? // Official headquarters
   taxId            String? // ICE / Patent Number
+  vatRate          Int      @default(20) // The tax inside the prices, for the invoices of clients; 0 = the agency charges none
+  billLine         String? // Printed at the foot of every invoice: RC, IF, patente…
+  billStart        Int      @default(1) // The first invoice number of an agency that already made some elsewhere
   logoUrl          String? // Cloud storage URL
   contactEmail     String    @unique
   businessPhone    String?
@@ -85,6 +88,8 @@ model Agency {
   consentGrants    ConsentGrant[]
   subscription     Subscription?
   platformInvoices PlatformInvoice[]
+  clientBills      ClientBill[]
+  clientReviews    ClientReview[]
   accidents        Accident[]
   checkoutSessions CheckoutSession[]
   vaultFiles       VaultFile[]
@@ -486,6 +491,8 @@ model Booking {
   webRequest       WebRequest?
   extras           BookingExtra[]
   fines            TrafficFine[]
+  bills            ClientBill[]
+  clientReview     ClientReview?
 
   @@index([carId])
   @@index([customerId])
@@ -514,6 +521,54 @@ model Invoice {
 
   @@index([bookingId])
   @@index([agencyId])
+}
+
+/// What a client says after a rental. Only a real booking gets a link, and the agency cannot remove an answer.
+model ClientReview {
+  id         String    @id @default(uuid())
+  token      String    @unique // The private link for the client
+  rating     Int? // 1-5; empty until the client answers
+  comment    String?
+  name       String? // "Salma T."
+  answeredAt DateTime?
+  reply      String? // The agency, in public
+  repliedAt  DateTime?
+  hiddenAt   DateTime? // Hidden by the CarHub team: insults, private data
+  createdAt  DateTime  @default(now())
+
+  bookingId String  @unique
+  booking   Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  agencyId  String
+  agency    Agency  @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+
+  @@index([agencyId, answeredAt])
+}
+
+/// An invoice (or a credit note) that the agency gives to a client. Never changed and never deleted:
+/// a mistake gets a credit note, and the line of numbers has no hole.
+model ClientBill {
+  id          String   @id @default(uuid())
+  year        Int
+  seq         Int
+  number      String // 2026-0001
+  kind        String   @default("INVOICE") // INVOICE, CREDIT
+  content     Json // Everything that is printed, as it was on that day (src/bills/bill-data.ts)
+  total       Decimal  @db.Decimal(12, 2)
+  token       String   @unique // The private link for the client
+  issuedAt    DateTime @default(now())
+  createdById String?
+
+  creditOfId String?     @unique
+  creditOf   ClientBill? @relation("Credit", fields: [creditOfId], references: [id], onDelete: NoAction)
+  credit     ClientBill? @relation("Credit")
+  bookingId  String
+  booking    Booking     @relation(fields: [bookingId], references: [id], onDelete: NoAction)
+  agencyId   String
+  agency     Agency      @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+
+  @@unique([agencyId, year, seq])
+  @@index([agencyId, issuedAt])
+  @@index([bookingId])
 }
 
 model Payment {
@@ -755,9 +810,11 @@ model Task {
 model WebhookSubscription {
   id        String   @id @default(uuid())
   url       String
-  event     String // BOOKING_CREATED, BOOKING_COMPLETED, CAR_MAINTENANCE
+  event     String // ALL, BOOKING_CREATED, BOOKING_STATUS_UPDATED
   secret    String?
   isActive  Boolean  @default(true)
+  lastAt     DateTime? // The last message
+  lastAnswer Int? // What the tool answered: 200 is good, 0 = no answer
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

@@ -22,6 +22,7 @@ const TITLE: Record<string, Record<EmailLocale, string>> = {
   PLAN_OPENED: { fr: 'CarHub a des offres, et vous avez un mois gratuit', ar: 'لدى CarHub عروض، ولك شهر مجاني', en: 'CarHub has plans now, and you have a free month' },
   PAYMENT_TO_CHECK: { fr: 'Un paiement à vérifier', ar: 'دفع يجب التحقق منه', en: 'A payment to check' },
   DOMAIN_READY: { fr: 'Votre propre adresse marche', ar: 'عنوانك الخاص يعمل', en: 'Your own address works' },
+  NEW_REVIEW: { fr: 'Un client a donné son avis', ar: 'زبون أعطى رأيه', en: 'A client wrote a review' },
   TEST: { fr: 'Les alertes marchent sur cet appareil', ar: 'التنبيهات تعمل على هذا الجهاز', en: 'Alerts work on this device' },
 };
 
@@ -42,6 +43,7 @@ export function pageOf(m: PushMessage): string {
   if (m.type.startsWith('PLAN_')) return '/dashboard/billing';
   if (m.type === 'PAYMENT_TO_CHECK') return '/admin/payments';
   if (m.type === 'DOMAIN_READY') return '/dashboard/website';
+  if (m.type === 'NEW_REVIEW') return '/dashboard/reviews';
   if (m.type === 'REPAIR_ACCEPTED') return '/dashboard/work-orders';
   if (m.relatedType === 'Booking' && m.relatedId) return `/dashboard/bookings?booking=${m.relatedId}`;
   if (m.relatedType === 'Car' && m.relatedId) return `/dashboard/fleet/${m.relatedId}`;

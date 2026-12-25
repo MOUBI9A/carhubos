@@ -1,7 +1,7 @@
 import type { ElementType } from 'react';
 import {
   Activity, AlertTriangle, Ban, Building2, CalendarDays, Car, ClipboardCheck, ClipboardList, CreditCard, FileText, FolderOpen,
-  FileWarning, Globe, Handshake, History, Home, Inbox, LayoutDashboard, ListChecks, Plus, Settings, ShieldCheck, Tag, TrendingUp, UserCog, Users,
+  FileWarning, Globe, Handshake, History, Home, Inbox, LayoutDashboard, ListChecks, Plug, Plus, ReceiptText, Settings, ShieldCheck, Star, Tag, TrendingUp, UserCog, Users,
   Wallet, Wrench, Zap,
 } from 'lucide-react';
 
@@ -65,6 +65,7 @@ const TEAM: NavSection[] = [
     pages: [
       page('Overview', '/dashboard/erp', TrendingUp, 'finance.view'),
       page('Payments and costs', '/dashboard/finance', Wallet, 'finance.view'),
+      page('Invoices', '/dashboard/invoices', ReceiptText, 'finance.view'),
       page('Downloads', '/dashboard/reports', FileText, 'finance.view'),
     ],
   },
@@ -77,7 +78,14 @@ const TEAM: NavSection[] = [
     ],
   },
   single('Partner agencies', '/dashboard/hub', Handshake, 'hub.manage'),
-  single('My website', '/dashboard/website', Globe, 'settings.manage'),
+  {
+    label: 'My website',
+    icon: Globe,
+    pages: [
+      page('My website', '/dashboard/website', Globe, 'settings.manage'),
+      page('Client reviews', '/dashboard/reviews', Star, 'customer.view'),
+    ],
+  },
   {
     label: 'My agency',
     icon: Building2,
@@ -88,6 +96,7 @@ const TEAM: NavSection[] = [
       page('Automatic tasks', '/dashboard/automations', Zap, 'settings.manage'),
       page('Files', '/dashboard/vault-files', FolderOpen, 'settings.manage'),
       page('Plan and billing', '/dashboard/billing', CreditCard, 'billing.manage'),
+      page('Other tools', '/dashboard/connect', Plug, 'settings.manage'),
     ],
   },
 ];
@@ -116,6 +125,7 @@ const NAV: Record<string, NavSection[]> = {
     single('Agencies', '/admin/agencies', Building2),
     single('Add an agency', '/admin/provision', Plus),
     single('Payments', '/admin/payments', Wallet),
+    single('Client reviews', '/admin/reviews', Star),
     single('Activity history', '/admin/logs', FileText),
     single('Safety', '/admin/safety', ShieldCheck),
   ],

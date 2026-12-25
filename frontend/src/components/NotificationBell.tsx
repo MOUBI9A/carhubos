@@ -40,6 +40,7 @@ const TITLE: Record<string, string> = {
   PLAN_OPENED: 'CarHub has plans now, and you have a free month',
   PAYMENT_TO_CHECK: 'A payment to check',
   DOMAIN_READY: 'Your own address works',
+  NEW_REVIEW: 'A client wrote a review',
 };
 
 const TEAM = ['OWNER', 'MANAGER', 'AGENT', 'ROOT_ADMIN'];
@@ -111,6 +112,8 @@ export function NotificationBell({ className }: { className?: string }) {
       router.push('/dashboard/billing');
     } else if (m.type === 'DOMAIN_READY') {
       router.push('/dashboard/website');
+    } else if (m.type === 'NEW_REVIEW' && can('customer.view')) {
+      router.push('/dashboard/reviews');
     } else if (m.type === 'REPAIR_ACCEPTED' && can('work_order.manage')) {
       router.push('/dashboard/work-orders');
     } else if (m.type.startsWith('CONSENT') && can('customer.view')) {

@@ -183,19 +183,34 @@ describe('WebhooksService.trigger — exception safety', () => {
     ).resolves.toBeUndefined();
   });
 
-  it('still fires real subscriptions when the lookup succeeds', async () => {
-    const findMany = jest
-      .fn()
-      .mockResolvedValue([{ id: 'sub-1', url: 'https://example.com/hook' }]);
-    const service = new WebhooksService({
-      webhookSubscription: { findMany },
-    } as any);
-    const sendSpy = jest
-      .spyOn(service as any, 'sendPayload')
-      .mockResolvedValue(undefined);
+  const booking = { id: 'b1', status: 'REQUESTED', startDate: new Date('2026-12-01'), endDate: new Date('2026-12-04'), totalPrice: 900, depositAmount: 0, car: { id: 'c', brand: 'Dacia', model: 'Logan', licensePlate: '1-A-6' }, customer: { id: 'p', firstName: 'Omar', lastName: 'Tazi', phone: '+2126', email: null } };
+  const make = (subs: unknown[]) => {
+    const findFirst = jest.fn().mockResolvedValue(booking);
+    const service = new WebhooksService({ webhookSubscription: { findMany: jest.fn().mockResolvedValue(subs) }, booking: { findFirst } } as any);
+    return { service, findFirst };
+  };
 
+  it('sends a small, clean message, read inside the agency', async () => {
+    const { service, findFirst } = make([{ id: 'sub-1', url: 'https://example.com/hook' }]);
+    const send = jest.spyOn(service as any, 'sendPayload').mockResolvedValue(200);
     await service.trigger('agency-a', 'BOOKING_CREATED', { id: 'b1' });
+    await new Promise(setImmediate);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0][2]).toEqual({ id: 'b1', status: 'REQUESTED', from: '2026-12-01', to: '2026-12-04', totalMad: 900, depositMad: 0, car: { id: 'c', name: 'Dacia Logan', plate: '1-A-6' }, client: { id: 'p', name: 'Omar Tazi', phone: '+2126', email: null } });
+    expect(findFirst.mock.calls[0][0].where).toEqual({ id: 'b1', agencyId: 'agency-a' });
+  });
 
-    expect(sendSpy).toHaveBeenCalledTimes(1);
+  it('tries three times when the tool sleeps, once when it says no', async () => {
+    jest.useFakeTimers();
+    const { service } = make([]);
+    const send = jest.spyOn(service as any, 'sendPayload').mockResolvedValue(503);
+    const asleep = (service as any).deliver({}, 'BOOKING_CREATED', {});
+    await jest.advanceTimersByTimeAsync(75_000);
+    await asleep;
+    expect(send).toHaveBeenCalledTimes(3);
+    send.mockClear().mockResolvedValue(404);
+    await (service as any).deliver({}, 'BOOKING_CREATED', {});
+    expect(send).toHaveBeenCalledTimes(1);
+    jest.useRealTimers();
   });
 });

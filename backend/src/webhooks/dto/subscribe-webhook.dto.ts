@@ -18,6 +18,7 @@ import {
  * fires today; add them here only once a trigger() call site exists.
  */
 export const WEBHOOK_EVENTS = [
+  'ALL',
   'BOOKING_CREATED',
   'BOOKING_STATUS_UPDATED',
 ] as const;

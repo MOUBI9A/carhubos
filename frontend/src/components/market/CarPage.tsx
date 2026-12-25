@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useFormatter, useLocale } from 'next-intl';
 import { ArrowLeft, CalendarDays, Check, Fuel, IdCard, MapPin, Settings2, Users } from 'lucide-react';
 import { AgencyImage } from '@/components/ui/AgencyImage';
+import { Score } from '@/components/Stars';
 import { useTx } from '@/i18n/tx';
 import { FUEL_WORD, GEARBOX_WORD } from '@/lib/car-list';
 import { cityName, fill, KIND_WORD, SERVICE_WORD, stayQuery, type CarPageData, type MarketCar } from '@/lib/site';
@@ -101,7 +102,7 @@ export function CarPage({ car, more, own }: { car: CarPageData; more: MarketCar[
             <a href={agency.url} className="mt-9 flex items-center gap-4 rounded-2xl bg-surface p-5 ring-1 ring-hairline hover:ring-2 hover:ring-primary">
               <AgencyLogo site={agency} size={56} />
               <span className="min-w-0">
-                <span className="block truncate text-lg font-semibold">{agency.name}</span>
+                <span className="flex flex-wrap items-center gap-x-3"><span className="truncate text-lg font-semibold">{agency.name}</span>{agency.stars && <Score {...agency.stars} />}</span>
                 <span className="block text-sm font-semibold text-primary">{tx('See the website of this agency')}</span>
               </span>
               {agency.isDemo && <span className="ms-auto rounded-md bg-[#fff3cf] px-2 py-1 text-xs font-semibold text-[#5c4300]">{tx('Example')}</span>}

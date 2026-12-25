@@ -1,5 +1,6 @@
 "use client";
 
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import React, { useState, useEffect, useCallback } from 'react';
@@ -241,7 +242,7 @@ export default function OwnerSettings() {
           <div className="mt-8 p-4 bg-primary/5 border border-primary/20 rounded-2xl">
             <p className="eyebrow text-primary mb-2">{t('currentPlanLabel')}</p>
             <p className="text-xl font-semibold metal-text">{tx(word(PLAN, agency?.subscriptionTier))}</p>
-            <p className="text-xs text-text-muted mt-1">{t('contactSupportUpgrade')}</p>
+            <Link href="/dashboard/billing" className="mt-1 inline-flex min-h-9 items-center text-sm font-semibold text-primary">{tx('See the plans')}</Link>
           </div>
         </Card>
 

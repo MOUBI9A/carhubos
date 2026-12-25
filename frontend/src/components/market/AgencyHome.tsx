@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useFormatter, useLocale } from 'next-intl';
-import { Check, Clock, IdCard, MapPin, MessageCircle, Phone, Share2 } from 'lucide-react';
+import { Check, Clock, IdCard, MapPin, MessageCircle, Phone, Share2, Star } from 'lucide-react';
 import { AgencyImage } from '@/components/ui/AgencyImage';
 import { useTx } from '@/i18n/tx';
 import { addDays, autoAbout, autoTagline, cityName, fill, SERVICE_WORD, showPhone, telLink, whatsappLink, type AgencySite, type MarketResult } from '@/lib/site';
@@ -12,6 +12,7 @@ import { AgencyFrame, wrap } from './Frames';
 import { PricePlate } from './PricePlate';
 import { CarGrid, KindChoice, useSearchAddress } from './Results';
 import { ShareButton } from './ShareButton';
+import { SiteReviews } from './SiteReviews';
 import { SocialLinks } from './SocialLinks';
 import { StaySearch } from './StaySearch';
 
@@ -103,7 +104,10 @@ export function AgencyHome({ site, result }: { site: AgencySite; result: MarketR
           <div className="order-2 flex flex-col justify-center px-4 pb-24 pt-9 sm:px-6 lg:order-1 lg:py-16 lg:pe-14 lg:ps-[max(1.5rem,calc((100vw-72rem)/2+1.5rem))]">
             <h1 className="text-4xl font-bold leading-[1.08] tracking-tight [overflow-wrap:anywhere] sm:text-5xl">{site.name}</h1>
             <p className="mt-4 max-w-md text-xl leading-snug opacity-95">{site.tagline || fill(tx(autoTagline), words)}</p>
-            <p className="mt-5 flex items-center gap-2 font-medium"><MapPin className="h-5 w-5" />{city}</p>
+            <p className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 font-medium">
+              <span className="flex items-center gap-2"><MapPin className="h-5 w-5" />{city}</span>
+              {!!site.reviews?.count && <a href="#reviews" className="flex items-center gap-1.5 underline-offset-4 hover:underline"><Star className="h-5 w-5 fill-current" />{format.number(site.reviews.average, { minimumFractionDigits: 1 })} <span className="opacity-90">({fill(tx(site.reviews.count === 1 ? '1 opinion' : '{n} opinions'), { n: site.reviews.count })})</span></a>}
+            </p>
             {!!site.fromPrice && (
               <p className="mt-7 flex flex-wrap items-center gap-3 font-medium">{tx('Cars from')} <PricePlate size="lg" price={format.number(site.fromPrice)} unit={tx('day')} /></p>
             )}
@@ -152,6 +156,8 @@ export function AgencyHome({ site, result }: { site: AgencySite; result: MarketR
           }
         />
       </section>
+
+      <SiteReviews site={site} />
 
       <section id="about" className="mt-20 scroll-mt-24 border-t border-hairline bg-surface">
         <div className={cn(wrap, 'grid gap-12 py-16 lg:grid-cols-[1.25fr_1fr] lg:gap-20')}>
