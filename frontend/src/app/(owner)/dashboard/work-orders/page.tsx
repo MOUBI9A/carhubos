@@ -388,7 +388,7 @@ export default function WorkOrdersPage() {
                               setTargetStatus('INVOICED');
                               setIsStatusOpen(true);
                             }}
-                            className="px-2.5 py-1 text-xs font-semibold bg-success/20 text-success hover:bg-success/30 border border-success/30 rounded-full transition whitespace-nowrap cursor-pointer"
+                            className="px-2.5 py-1 text-xs font-semibold bg-success/10 text-success hover:bg-success/20 border border-success/30 rounded-full transition whitespace-nowrap cursor-pointer"
                           >
                             {tx("Make invoice")}
                           </button>
