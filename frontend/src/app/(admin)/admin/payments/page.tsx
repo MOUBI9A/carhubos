@@ -182,7 +182,7 @@ export default function PaymentsPage() {
 
       <section className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <Card>
-          <h2 className="text-lg font-semibold text-foreground">{tx('Where the money goes')}</h2>
+          <h2 className="text-lg font-semibold text-foreground">{tx('Where agencies send the money')}</h2>
           <p className="mt-1 text-sm text-text-muted">{tx('Agencies see this only when they order a plan. Write it yourself and check it twice.')}</p>
           <div className="mt-5 grid gap-5 sm:grid-cols-2">{BANK.map(field)}</div>
           <h3 className="mt-8 text-base font-semibold text-foreground">{tx('On the invoice')}</h3>

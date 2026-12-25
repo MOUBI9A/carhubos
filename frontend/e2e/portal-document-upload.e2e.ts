@@ -190,7 +190,7 @@ test.describe('Renter portal — document upload', () => {
 
     const [popup] = await Promise.all([
       page.waitForEvent('popup'),
-      page.getByRole('button', { name: /^(Open|View) / }).click(),
+      page.getByRole('button', { name: 'Open ID card, front', exact: true }).click(),
     ]);
     await popup.waitForURL(/mock-project\.supabase\.co/);
     expect(calls.downloadUrl).toBe(1);

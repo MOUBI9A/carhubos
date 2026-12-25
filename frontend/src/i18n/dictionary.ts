@@ -2590,6 +2590,9 @@ const TX: Record<string, [en: string, fr: string, ar: string]> = {
   "This page did not open. Try again in a moment.": ["This page did not open. Try again in a moment.", "Cette page ne s’est pas ouverte. Réessayez dans un moment.", "لم تفتح هذه الصفحة. حاول مرة أخرى بعد قليل."],
   "Choose a photo or a file first.": ["Choose a photo or a file first.", "Choisissez d’abord une photo ou un fichier.", "اختر أولا صورة أو ملفا."],
   "Read the reason, then open the check again to correct it.": ["Read the reason, then open the check again to correct it.", "Lisez la raison, puis rouvrez le contrôle pour le corriger.", "اقرأ السبب، ثم أعد فتح الفحص لتصحيحه."],
+  "Severe": ["Serious", "Grave", "خطير"],
+  "Total loss": ["Total loss", "Voiture détruite", "سيارة مدمرة"],
+  "Where agencies send the money": ["Where agencies send the money", "Où les agences envoient l’argent", "أين ترسل الوكالات المال"],
 };
 
 export type Tx = (text: string) => string;
