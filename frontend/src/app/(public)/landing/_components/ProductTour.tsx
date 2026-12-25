@@ -3,20 +3,26 @@
 import React from 'react';
 import Image from 'next/image';
 import { useLocale } from 'next-intl';
+import { Baby, BellRing, FileSpreadsheet, FileWarning, Gauge, Languages, Smartphone, Tag, Wrench, type LucideIcon } from 'lucide-react';
 import { useTx } from '@/i18n/tx';
 import { cn } from '@/lib/utils';
 
 /** Real screens of the product, taken from the demo agency (sample data). */
-const SCREENS = [
+const SCREENS: { src?: string; phones?: string[]; title: string; body: string }[] = [
   {
     src: '/img/tour/dashboard.webp',
     title: 'See your day in one look',
-    body: 'Money this month, cars on rent, papers to renew and clients who are waiting.',
+    body: 'The cars that leave and come back today, the clients who are waiting, the money and the papers.',
   },
   {
     src: '/img/tour/bookings.webp',
     title: 'Know who has which car',
     body: 'A calendar with every car and every rental. The same car can never be booked twice for the same days.',
+  },
+  {
+    phones: ['sign', 'agent'],
+    title: 'The client signs on a phone',
+    body: 'At the desk or from a private link. The signed contract goes back to you as a PDF. Your team also works from its phones, with alerts when CarHub is closed.',
   },
   {
     src: '/img/tour/fleet.webp',
@@ -28,6 +34,19 @@ const SCREENS = [
     title: 'Understand your business',
     body: 'Revenue and costs month by month, with simple advice on what to do next.',
   },
+];
+
+/** The rest of a day at the agency, one line each. */
+const MORE: [LucideIcon, string][] = [
+  [Tag, 'Prices for a week, a month, the weekend and the summer'],
+  [Baby, 'Child seat, second driver and other extras on the same bill'],
+  [Gauge, 'Kilometers and fuel when the car leaves and comes back'],
+  [FileWarning, 'A traffic fine arrives: CarHub finds the driver'],
+  [Wrench, 'A reminder before every oil change'],
+  [FileSpreadsheet, 'Your clients and cars come in from Excel'],
+  [BellRing, 'An alert on your phone for every new request'],
+  [Languages, 'French, Arabic and English'],
+  [Smartphone, 'Works on iPhone and Android, nothing to buy'],
 ];
 
 export default function ProductTour() {
@@ -46,15 +65,24 @@ export default function ProductTour() {
 
         <div className="space-y-20 md:space-y-28">
           {SCREENS.map((s, i) => (
-            <div key={s.src} className="grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
+            <div key={s.title} className="grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
               <div className={cn('lg:col-span-4', i % 2 === 1 && 'lg:order-2')}>
                 <h3 className="display mb-3 text-2xl text-foreground md:text-3xl">{tx(s.title)}</h3>
                 <p className="text-base leading-relaxed text-text-muted">{tx(s.body)}</p>
               </div>
               <div className={cn('lg:col-span-8', i % 2 === 1 && 'lg:order-1')}>
+                {s.phones ? (
+                  <div className="mx-auto flex max-w-lg items-start gap-4 sm:gap-8">
+                    {s.phones.map((name, n) => (
+                      <div key={name} className={cn('min-w-0 flex-1 overflow-hidden rounded-[1.75rem] border-[6px] border-[#34313a] bg-[#34313a] shadow-soft', n === 1 && 'mt-14')}>
+                        <Image src={`/img/tour/${lang}/${name}.webp`} alt={tx(n ? 'The phone of a team member' : s.title)} width={585} height={1140} className="block h-auto w-full rounded-[1.35rem]" unoptimized />
+                      </div>
+                    ))}
+                  </div>
+                ) : (
                 <div className="overflow-hidden rounded-2xl border border-hairline bg-surface shadow-soft">
                   <Image
-                    src={s.src.replace('/tour/', `/tour/${lang}/`)}
+                    src={s.src!.replace('/tour/', `/tour/${lang}/`)}
                     alt={tx(s.title)}
                     width={1440}
                     height={900}
@@ -63,10 +91,21 @@ export default function ProductTour() {
                     unoptimized
                   />
                 </div>
+                )}
               </div>
             </div>
           ))}
         </div>
+
+        <h3 className="display mb-8 mt-24 text-2xl text-foreground md:mt-32 md:text-3xl">{tx('Also inside')}</h3>
+        <ul className="grid gap-x-10 gap-y-6 border-t border-hairline pt-8 sm:grid-cols-2 lg:grid-cols-3">
+          {MORE.map(([Icon, line]) => (
+            <li key={line} className="flex items-start gap-3.5 text-base leading-relaxed text-foreground">
+              <Icon className="mt-1 h-5 w-5 shrink-0 text-primary" strokeWidth={1.5} aria-hidden />
+              {tx(line)}
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );

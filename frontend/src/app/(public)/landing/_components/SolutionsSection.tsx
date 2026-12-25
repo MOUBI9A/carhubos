@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { ArrowRight, FileWarning, History, KeyRound, Lock, MessageSquare, ShieldCheck, Star, UserCheck } from 'lucide-react';
+import { ArrowRight, DatabaseBackup, FileWarning, History, KeyRound, Lock, MessageSquare, ShieldCheck, Star, UserCheck } from 'lucide-react';
 import { useTx } from '@/i18n/tx';
 import TrustConsole from './TrustConsole';
 
@@ -29,7 +29,8 @@ const SECURITY = [
   { icon: KeyRound, label: 'Each person in the team has a role' },
   { icon: History, label: 'Important changes are kept in a history' },
   { icon: FileWarning, label: 'Expired papers block a booking' },
-  { icon: Lock, label: 'Protected login' },
+  { icon: Lock, label: 'A second code at login, from your phone' },
+  { icon: DatabaseBackup, label: 'A copy of all the data every day' },
 ];
 
 export default function SolutionsSection() {

@@ -91,7 +91,7 @@ export default function SafetyPage() {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl font-semibold tracking-tight text-foreground">{tx('Safety')}</h1>
-          <p className="mt-1 text-base text-text-muted">{tx('The copy of the data every night, and what broke.')}</p>
+          <p className="mt-1 text-base text-text-muted">{tx('The copy of the data every day, and what broke.')}</p>
         </div>
         <Button variant="outline" onClick={load}><RefreshCw className="h-4 w-4" />{tx('Refresh')}</Button>
       </header>
