@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useFormatter } from '@/i18n/format';
 import { ArrowRight, CalendarPlus, MessageCircle, Phone, Star } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
@@ -29,6 +29,7 @@ import { MoneyBox } from './MoneyBox';
 import { ContractBox } from './ContractBox';
 import { ReviewAsk } from './ReviewAsk';
 import { DepositBox } from './DepositBox';
+import { hasPhotos, PhotosBox } from './PhotosBox';
 import { OpenPart } from './Part';
 import { DeskStep, type DeskAnswer } from './DeskStep';
 import { IdNumberBox } from './IdNumberBox';
@@ -54,7 +55,7 @@ const hasPaid = (b: Booking) => !!b.invoices?.some((i) => i.status === 'PAID' ||
 function nextPart(b: Booking, left: number | null): string | null {
   const signed = !!b.contracts?.length;
   const deposit = b.depositStatus === 'PENDING' && b.depositAmount > 0;
-  if (b.status === 'APPROVED') return !signed ? 'contract' : left ? 'money' : deposit ? 'deposit' : null;
+  if (b.status === 'APPROVED') return !signed ? 'contract' : left ? 'money' : deposit ? 'deposit' : left === 0 && b.guardianReports && !hasPhotos(b, 'OUT') ? 'photos' : null;
   if (b.status === 'ACTIVE' || b.status === 'OVERDUE') return !signed ? 'contract' : left ? 'money' : null;
   if (b.status === 'COMPLETED') return left ? 'money' : b.depositStatus === 'HELD' ? 'deposit' : left === 0 ? 'review' : null;
   return b.status === 'CANCELLED' ? 'money' : null;
@@ -95,16 +96,18 @@ export function BookingDetails({
   const [stars, setStars] = useState(5);
   const [comment, setComment] = useState('');
 
+  /** After a change the server knows best: new lines on the bill, what is paid, who signed. */
+  const refresh = useCallback((id: string) => api.get<Booking>(`/bookings/${id}`).then(({ data }) => setCurrent((now) => (now?.id === id ? data : now)), () => undefined), []);
+
   useEffect(() => {
     setCurrent(booking);
     setPart(undefined);
     setLeft(null);
     setConfirming(false);
     setDesk(false);
-  }, [booking]);
-
-  /** After a change the server knows best: new lines on the bill, what is paid, who signed. */
-  const refresh = (id: string) => api.get<Booking>(`/bookings/${id}`).then(({ data }) => setCurrent((now) => (now?.id === id ? data : now)), () => undefined);
+    // The list knows less than the server: who filmed the car, for example.
+    if (booking) void refresh(booking.id);
+  }, [booking, refresh]);
 
   const run = async (work: () => Promise<void>, failed: string) => {
     setBusy(true);
@@ -183,6 +186,7 @@ export function BookingDetails({
         ...(b.contracts?.length ? [] : [tx('The contract is not signed')]),
         ...(left ? [fill(tx('{n} MAD left to pay'), { n: format.number(left, { maximumFractionDigits: 2 }) })] : []),
         ...(b.depositStatus === 'PENDING' && b.depositAmount > 0 ? [tx('The deposit is not received')] : []),
+        ...(b.guardianReports && can('inspection.perform') && next?.to === 'ACTIVE' && !hasPhotos(b, 'OUT') ? [tx('There are no photos of the car')] : []),
       ]
     : [];
   /** A part of the window changed something: show it now, then ask the server for the rest. */
@@ -309,6 +313,7 @@ export function BookingDetails({
                 {b.status !== 'CANCELLED' && <ContractBox booking={b} onChanged={changed} onSigned={(contracts) => changed({ contracts })} />}
                 <MoneyBox booking={b} onLeft={setLeft} onChanged={() => changed({})} />
                 <DepositBox booking={b} onChanged={changed} />
+                <PhotosBox booking={b} />
                 <BillBox booking={b} />
                 <ReviewAsk booking={b} />
               </div>

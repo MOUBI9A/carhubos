@@ -62,6 +62,8 @@ export interface Booking {
   fuelOut?: number | null;
   fuelIn?: number | null;
   extensions?: { id: string; newEndDate: string; extraPrice: number }[];
+  /** The check of the car with photos: OUT before the rental, IN after. Only on an opened booking. */
+  guardianReports?: { phase: 'OUT' | 'IN'; status: string; mileage: number; fuelLevel: number }[];
 }
 
 // ── Lifecycle ─────────────────────────────────────────────────────────

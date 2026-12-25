@@ -2773,6 +2773,15 @@ const TX: Record<string, [en: string, fr: string, ar: string]> = {
   "Contract, payment, deposit: you see what is done and what is missing. The client wants two days more or another car? The new price is there before you say yes.": ["Contract, payment, deposit: you see what is done and what is missing. The client wants two days more or another car? The new price is there before you say yes.", "Contrat, paiement, caution : vous voyez ce qui est fait et ce qui manque. Le client veut deux jours de plus ou une autre voiture ? Le nouveau prix est là avant que vous disiez oui.", "العقد والدفع والضمان: ترى ما تم وما ينقص. يريد الزبون يومين إضافيين أو سيارة أخرى؟ السعر الجديد أمامك قبل أن تقول نعم."],
   "An alert on your phone for every new request, and your day each morning": ["An alert on your phone for every new request, and your day each morning", "Une alerte sur votre téléphone pour chaque demande, et votre journée chaque matin", "تنبيه على هاتفك لكل طلب جديد، ويومك كل صباح"],
   "The driving licence and the ID card: one photo with the phone": ["The driving licence and the ID card: one photo with the phone", "Le permis et la carte d’identité : une photo avec le téléphone", "رخصة السياقة والبطاقة الوطنية: صورة بالهاتف"],
+  "Photos of the car": ["Photos of the car", "Photos de la voiture", "صور السيارة"],
+  "Not taken": ["Not taken", "Pas prises", "لم تؤخذ"],
+  "One video and three photos before the car leaves. The client sees them on the phone and agrees.": ["One video and three photos before the car leaves. The client sees them on the phone and agrees.", "Une vidéo et trois photos avant le départ. Le client les voit sur son téléphone et donne son accord.", "فيديو وثلاث صور قبل خروج السيارة. يراها الزبون على هاتفه ويوافق."],
+  "Film the car again when it is back. You see before and after side by side.": ["Film the car again when it is back. You see before and after side by side.", "Filmez encore la voiture au retour. Vous voyez avant et après côte à côte.", "صور السيارة مرة أخرى عند عودتها. ترى قبل وبعد جنبا إلى جنب."],
+  "See before and after": ["See before and after", "Voir avant et après", "عرض قبل وبعد"],
+  "Film the car before the rental": ["Film the car before the rental", "Filmer la voiture avant la location", "تصوير السيارة قبل الكراء"],
+  "Film the car after the rental": ["Film the car after the rental", "Filmer la voiture après la location", "تصوير السيارة بعد الكراء"],
+  "See the photos from before": ["See the photos from before", "Voir les photos d’avant", "عرض الصور السابقة"],
+  "There are no photos of the car": ["There are no photos of the car", "Il n’y a pas de photos de la voiture", "لا توجد صور للسيارة"],
 };
 
 export type Tx = (text: string) => string;

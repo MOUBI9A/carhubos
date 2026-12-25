@@ -373,6 +373,8 @@ export class BookingsService {
         // "Signed" on the booking, without the text and the drawing.
         contracts: { where: { status: 'SIGNED' }, select: { id: true, signedAt: true, signerName: true }, orderBy: { signedAt: 'desc' }, take: 1 },
         extensions: { where: { status: 'PENDING' }, select: { id: true, newEndDate: true, extraPrice: true } },
+        // The check of the car before and after, with photos: one line in the booking window.
+        guardianReports: { select: { phase: true, status: true, mileage: true, fuelLevel: true } },
       },
     });
     if (!booking) {

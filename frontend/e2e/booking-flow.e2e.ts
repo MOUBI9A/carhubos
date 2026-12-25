@@ -84,8 +84,9 @@ test.describe('New booking', () => {
     await expect(part('Deposit').getByText('You have 3,000 MAD')).toBeVisible();
 
     await booking.getByRole('button', { name: 'Give the car to the client' }).click();
-    // Everything is done, so nothing is missing before the car leaves.
-    await expect(booking.getByText('Not done yet:')).toBeHidden();
+    // Only the photos are missing: the paper and the money are done.
+    await expect(booking.getByText('Not done yet:')).toBeVisible();
+    await expect(booking.locator('form').getByRole('listitem')).toHaveText(['There are no photos of the car']);
     await booking.getByLabel('Kilometers').fill('30100');
     await booking.getByRole('button', { name: 'Give the car to the client' }).click();
     await expect(page.getByText('The car is with the client')).toBeVisible();

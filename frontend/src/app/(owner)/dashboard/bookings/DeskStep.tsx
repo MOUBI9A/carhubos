@@ -24,8 +24,11 @@ export interface DeskAnswer {
 export function DeskStep({ booking, back, rules, busy, missing, onDone, onCancel }: { booking: Booking; back: boolean; rules: PriceRules; busy: boolean; missing: string[]; onDone: (a: DeskAnswer) => void; onCancel: () => void }) {
   const tx = useTx();
   const format = useFormatter();
-  const [km, setKm] = useState(back ? '' : booking.car.mileage ? String(booking.car.mileage) : '');
-  const [fuel, setFuel] = useState<number | null>(null);
+  // Somebody filmed the car already: the kilometers and the fuel are known.
+  const filmed = booking.guardianReports?.find((r) => r.phase === (back ? 'IN' : 'OUT'));
+  const known = filmed?.mileage ?? (back ? undefined : booking.car.mileage);
+  const [km, setKm] = useState(known ? String(known) : '');
+  const [fuel, setFuel] = useState<number | null>(filmed?.fuelLevel ?? null);
   const [chargeKm, setChargeKm] = useState(true);
   const [fuelCost, setFuelCost] = useState('');
   const [problem, setProblem] = useState('');

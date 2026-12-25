@@ -16,6 +16,7 @@ import {
   ShieldCheck,
   Wrench,
 } from "lucide-react";
+import Link from "next/link";
 import { useFormatter } from "next-intl";
 import api from "@/lib/api";
 import { Button } from "@/components/ui/Button";
@@ -43,6 +44,11 @@ interface BookingOption {
   endDate: string;
   customer?: { firstName?: string; lastName?: string; phone?: string };
   car?: { brand?: string; model?: string; licensePlate?: string; imageUrl?: string | null; mileage?: number };
+  /** Written at the desk when the car left and came back. */
+  kmOut?: number | null;
+  kmIn?: number | null;
+  fuelOut?: number | null;
+  fuelIn?: number | null;
 }
 
 interface RecentCheck {
@@ -172,17 +178,21 @@ export function GuardianWorkspace({ customer = false }: { customer?: boolean }) 
   }, [customer, loadList, open, run]);
 
   const chooseBooking = useCallback(
-    (id: string) => {
+    (id: string, phase?: Phase) => {
       setBookingId(id);
       setReport(null);
       setStarting(null);
       setReports([]);
       setLoaded(false);
       void run("load", async () => {
-        await loadList(id);
+        const list = await loadList(id);
+        if (!phase) return;
+        const made = list.find((r) => r.phase === phase);
+        if (made) await open(made.id);
+        else setStarting(phase);
       });
     },
-    [loadList, run],
+    [loadList, open, run],
   );
 
   // Staff pick a booking from a list; nobody has to know a booking number.
@@ -198,8 +208,10 @@ export function GuardianWorkspace({ customer = false }: { customer?: boolean }) 
           .filter((b) => !["REQUESTED", "CANCELLED"].includes(b.status))
           .sort((a, b) => near(a) - near(b));
         setBookings(list);
-        const linked = new URLSearchParams(window.location.search).get("booking");
-        if (linked && list.some((b) => b.id === linked)) chooseBooking(linked);
+        const params = new URLSearchParams(window.location.search);
+        const linked = params.get("booking");
+        const phase = params.get("phase");
+        if (linked && list.some((b) => b.id === linked)) chooseBooking(linked, phase === "OUT" || phase === "IN" ? phase : undefined);
       })
       .catch(() => live && setBookings([]));
     return () => {
@@ -332,6 +344,11 @@ export function GuardianWorkspace({ customer = false }: { customer?: boolean }) 
                   ))}
                 </select>
               </label>
+              {booking && (
+                <Link href={`/dashboard/bookings?booking=${booking.id}`} className="flex min-h-11 shrink-0 items-center text-sm font-semibold text-primary hover:underline sm:self-end">
+                  {tx("Open the booking")}
+                </Link>
+              )}
             </div>
           )}
         </Card>
@@ -467,8 +484,10 @@ export function GuardianWorkspace({ customer = false }: { customer?: boolean }) 
       <div ref={panel} className="scroll-mt-6 space-y-6">
         {!customer && starting && bookingId && (
           <StartCheck
+            key={`${bookingId}${starting}`}
             phase={starting}
-            startKm={reports.find((r) => r.phase === "OUT")?.mileage ?? booking?.car?.mileage}
+            startKm={(starting === "OUT" ? booking?.kmOut : booking?.kmIn) ?? reports.find((r) => r.phase === "OUT")?.mileage ?? booking?.car?.mileage}
+            startFuel={starting === "OUT" ? booking?.fuelOut : booking?.fuelIn}
             busy={busy === "create"}
             onStart={(data) =>
               void run("create", async () => {
@@ -652,17 +671,19 @@ export function GuardianWorkspace({ customer = false }: { customer?: boolean }) 
 function StartCheck({
   phase,
   startKm,
+  startFuel,
   busy,
   onStart,
 }: {
   phase: Phase;
   startKm?: number;
+  startFuel?: number | null;
   busy: boolean;
   onStart: (data: { mode: GuardianReport["mode"]; mileage: number; fuelLevel: number }) => void;
 }) {
   const tx = useTx();
   const [km, setKm] = useState(startKm ? String(startKm) : "");
-  const [fuel, setFuel] = useState(8);
+  const [fuel, setFuel] = useState(startFuel ?? 8);
   const [film, setFilm] = useState(true);
   return (
     <Card className="p-5 sm:p-7">
