@@ -364,14 +364,14 @@ export default function AutomationHub() {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-1.5 p-5 rounded-2xl border border-hairline bg-surface">
-              <p className="eyebrow">{t('ifTrigger')}</p>
-              <select name="trigger" className="w-full bg-background border border-hairline rounded-xl px-4 py-3 text-sm text-foreground outline-none appearance-none focus:border-primary transition-all">
+              <label htmlFor="rule-when" className="eyebrow block">{t('ifTrigger')}</label>
+              <select id="rule-when" name="trigger" className="w-full bg-background border border-hairline rounded-xl px-4 py-3 text-sm text-foreground outline-none appearance-none focus:border-primary transition-all">
                 {TRIGGERS.map((code) => <option key={code} value={code}>{tx(word(RULE_WHEN, code))}</option>)}
               </select>
             </div>
             <div className="space-y-1.5 p-5 rounded-2xl border border-hairline bg-surface">
-              <p className="eyebrow">{t('thenAction')}</p>
-              <select name="action" className="w-full bg-background border border-hairline rounded-xl px-4 py-3 text-sm text-foreground outline-none appearance-none focus:border-primary transition-all">
+              <label htmlFor="rule-then" className="eyebrow block">{t('thenAction')}</label>
+              <select id="rule-then" name="action" className="w-full bg-background border border-hairline rounded-xl px-4 py-3 text-sm text-foreground outline-none appearance-none focus:border-primary transition-all">
                 {ACTIONS.map((code) => <option key={code} value={code}>{tx(word(RULE_THEN, code))}</option>)}
               </select>
             </div>
