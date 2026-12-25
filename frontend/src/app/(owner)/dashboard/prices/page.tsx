@@ -274,7 +274,8 @@ export default function PricesPage() {
       </div>
 
       <div className="sticky bottom-20 z-10 flex justify-end lg:bottom-6">
-        <Button type="submit" size="lg" disabled={!changed} isLoading={saving} className="shadow-soft">{tx(changed ? 'Save the prices' : 'Everything is saved')}</Button>
+        {/* Only when there is something to save; otherwise it would cover the fields on a phone. */}
+        {(changed || saving) && <Button type="submit" size="lg" isLoading={saving} className="shadow-soft">{tx('Save the prices')}</Button>}
       </div>
     </form>
   );

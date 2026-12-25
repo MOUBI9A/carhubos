@@ -6,6 +6,7 @@ import {
   IsPositive,
   IsString,
   IsUUID,
+  Matches,
   MaxLength,
 } from 'class-validator';
 
@@ -44,4 +45,11 @@ export class CreatePaymentDto {
    */
   @IsOptional()
   autoVerify?: boolean;
+}
+
+export class LedgerQueryDto {
+  /** "2026-12". Empty = this month. */
+  @IsOptional()
+  @Matches(/^20\d\d-(0[1-9]|1[0-2])$/)
+  month?: string;
 }

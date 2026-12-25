@@ -526,69 +526,32 @@ export default function OnboardingPage() {
                   {tx("Money")}
                 </h2>
                 <p className="text-sm text-text-muted mt-1 leading-relaxed">
-                  {tx("Your currency and the usual deposit.")}
+                  {tx("One question: how much do clients leave as a deposit?")}
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="text-xs font-medium text-text-muted block mb-1.5">
-                    {tx("Currency")}
-                  </label>
-                  <input
-                    type="text"
-                    disabled
-                    value={`${currency} (${tx("Moroccan dirham")})`}
-                    className="w-full bg-surface-raised/50 border border-hairline rounded-xl px-4 py-3 text-sm text-text-muted outline-none cursor-not-allowed"
-                  />
-                  <p className="text-xs text-text-faint mt-1">
-                    {tx("Contracts and invoices are in dirhams.")}
-                  </p>
-                </div>
-
-                <div>
-                  <label className="text-xs font-medium text-text-muted block mb-1.5">
-                    {tx("Usual deposit (MAD)")} <span className="text-danger">*</span>
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="500"
-                    value={defaultDeposit}
-                    onChange={(e) => setDefaultDeposit(Number(e.target.value))}
-                    className="w-full bg-surface-raised border border-hairline rounded-xl px-4 py-3 text-sm text-foreground outline-none focus:border-primary"
-                  />
-                  <p className="text-xs text-text-faint mt-1">
-                    {tx("The amount you usually ask clients to leave. You choose the real amount in each booking.")}
-                  </p>
-                </div>
-
-                <div>
-                  <label className="text-xs font-medium text-text-muted block mb-1.5">{tx("Country")}</label>
-                  <input
-                    type="text"
-                    disabled
-                    value={country === 'Morocco' ? tx("Morocco") : country}
-                    className="w-full bg-surface-raised/50 border border-hairline rounded-xl px-4 py-3 text-sm text-text-muted cursor-not-allowed"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-xs font-medium text-text-muted block mb-1.5">{tx("Time zone")}</label>
-                  <input
-                    type="text"
-                    disabled
-                    value={timezone}
-                    className="w-full bg-surface-raised/50 border border-hairline rounded-xl px-4 py-3 text-sm text-text-muted cursor-not-allowed"
-                  />
-                </div>
-              </div>
+              <label className="block max-w-sm text-sm font-medium text-foreground">
+                {tx("Usual deposit (MAD)")} <span className="text-danger">*</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="500"
+                  inputMode="numeric"
+                  value={defaultDeposit}
+                  onChange={(e) => setDefaultDeposit(Number(e.target.value))}
+                  className="mt-1.5 w-full bg-surface-raised border border-hairline rounded-xl px-4 py-3 text-base text-foreground outline-none focus:border-primary"
+                />
+                <span className="mt-1.5 block font-normal text-text-muted">
+                  {tx("The amount you usually ask clients to leave. You choose the real amount in each booking.")}
+                </span>
+              </label>
 
               <div className="p-4 rounded-2xl bg-surface-raised/60 border border-hairline text-xs text-text-muted space-y-2">
                 <div className="flex items-center gap-2 font-medium text-foreground">
                   <ShieldCheck className="w-4 h-4 text-success" />
                   {tx("Already done for you")}
                 </div>
+                <p>• {tx("Contracts and invoices are in dirhams.")}</p>
                 <p>• {tx("Your prices include 20% VAT.")}</p>
                 <p>• {tx("A client on the blacklist cannot get a new booking.")}</p>
               </div>
@@ -965,7 +928,7 @@ export default function OnboardingPage() {
           )}
 
           {/* Wizard Controls Footer */}
-          <div className="mt-8 pt-6 border-t border-hairline flex items-center justify-between">
+          <div className="mt-8 pt-6 border-t border-hairline flex items-center justify-between gap-3">
             {currentStep > 1 ? (
               <Button
                 variant="outline"

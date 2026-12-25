@@ -272,18 +272,19 @@ describe('CustomersService.findAll — legacy bare-array path (P2 backlog)', () 
     expect(findMany.mock.calls[0][0].where).toEqual({ agencyId: AGENCY });
   });
 
-  it('search is case-insensitive on name fields (Postgres contains is case-sensitive by default)', async () => {
+  it('finds every word somewhere, whatever the order, and never outside the agency', async () => {
     const findMany = jest.fn().mockResolvedValue([]);
     const svc = new CustomersService({ customer: { findMany } } as any, makeAudit() as any);
 
-    await svc.findAll(AGENCY, { search: 'amina' });
+    await svc.findAll(AGENCY, { search: ' alami  amina ', status: 'ACTIVE' });
+    const { where } = findMany.mock.calls[0][0];
+    expect(where).toMatchObject({ agencyId: AGENCY, status: 'ACTIVE' });
+    expect(where.OR[0].AND).toHaveLength(2);
+    expect(where.OR[0].AND[1].OR).toContainEqual({ firstName: { contains: 'amina', mode: 'insensitive' } });
 
-    const where = findMany.mock.calls[0][0].where;
-    expect(where.OR).toEqual([
-      { firstName: { contains: 'amina', mode: 'insensitive' } },
-      { lastName: { contains: 'amina', mode: 'insensitive' } },
-      { phone: { contains: 'amina' } },
-    ]);
+    // 06…, +212 6… and spaces are the same phone.
+    await svc.findAll(AGENCY, { search: '06 12 34 56' });
+    expect(findMany.mock.calls[1][0].where.OR[1]).toEqual({ phone: { contains: '6123456' } });
   });
 
   it('does NOT cap the paginated envelope path — take comes from limit instead', async () => {

@@ -1,3 +1,4 @@
+import { carsLike } from '../common/search/words';
 import {
   BadRequestException,
   ConflictException,
@@ -92,14 +93,7 @@ export class CarsService {
   async findAll(agencyId: string, query: ListCarsQueryDto = {}) {
     const { page, limit, search } = query;
 
-    const where: Prisma.CarWhereInput = { agencyId };
-    if (search) {
-      where.OR = [
-        { brand: { contains: search, mode: 'insensitive' } },
-        { model: { contains: search, mode: 'insensitive' } },
-        { licensePlate: { contains: search, mode: 'insensitive' } },
-      ];
-    }
+    const where: Prisma.CarWhereInput = { agencyId, ...(search?.trim() ? carsLike(search) : {}) };
 
     const listArgs = {
       where,
@@ -124,7 +118,7 @@ export class CarsService {
     // so existing flat-array consumers are unchanged; callers who need the
     // whole fleet can still opt into the paginated envelope below.
     if (page === undefined && limit === undefined) {
-      return this.prisma.car.findMany({ ...listArgs, take: 500 });
+      return this.prisma.car.findMany({ ...listArgs, take: 2000 });
     }
 
     const currentPage = page ?? 1;

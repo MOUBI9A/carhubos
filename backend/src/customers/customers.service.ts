@@ -1,3 +1,4 @@
+import { peopleLike } from '../common/search/words';
 import {
   Injectable,
   NotFoundException,
@@ -71,6 +72,16 @@ export class CustomersService {
     return { added: count, known: rows.length - count };
   }
 
+  /** The numbers above the list; they count everybody, not only the page that is open. */
+  async summary(agencyId: string) {
+    const [total, blacklisted, totalBookings] = await Promise.all([
+      this.prisma.customer.count({ where: { agencyId } }),
+      this.prisma.customer.count({ where: { agencyId, status: 'BLACKLISTED' } }),
+      this.prisma.booking.count({ where: { agencyId } }),
+    ]);
+    return { total, active: total - blacklisted, blacklisted, totalBookings };
+  }
+
   /**
    * Directory list — booking counts included so the UI can rank activity.
    *
@@ -79,28 +90,15 @@ export class CustomersService {
    * paginated envelope { items, total, page, limit }.
    */
   async findAll(agencyId: string, query: ListCustomersQueryDto = {}) {
-    const { page, limit, search } = query;
-
-    const where: Prisma.CustomerWhereInput = { agencyId };
-    if (search) {
-      // Postgres 'contains' is case-sensitive by default — mode:'insensitive'
-      // on the name fields so e.g. "amine" still finds "Amine" (previously
-      // missed on this DB; the stale comment above claimed SQLite behavior
-      // this app hasn't run on since Phase 2). phone is numeric — no case to
-      // fold, matching search.service.ts's own precedent for the same field.
-      where.OR = [
-        { firstName: { contains: search, mode: 'insensitive' } },
-        { lastName: { contains: search, mode: 'insensitive' } },
-        { phone: { contains: search } },
-      ];
-    }
+    const { page, limit, search, status } = query;
+    const where: Prisma.CustomerWhereInput = { agencyId, ...(status ? { status } : {}), ...(search?.trim() ? peopleLike(search) : {}) };
 
     const listArgs = {
       where,
       include: {
         _count: { select: { bookings: true } },
       },
-      orderBy: { createdAt: 'desc' },
+      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
     } satisfies Prisma.CustomerFindManyArgs;
 
     // Legacy shape — bare array — when pagination isn't requested. Capped

@@ -1,7 +1,7 @@
 "use client";
 
-import { useTranslations } from 'next-intl';
-import React, { useEffect, useMemo, useState } from 'react';
+import { useFormatter, useLocale, useTranslations } from 'next-intl';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   Search,
@@ -28,9 +28,10 @@ import { Avatar } from '@/components/ui/Avatar';
 import { AgencyImage } from '@/components/ui/AgencyImage';
 import { useToast } from '@/lib/contexts/ToastContext';
 import api from '@/lib/api';
+import { downloadExcel } from '@/lib/excel';
 import { hasIdNumber } from '@/lib/id-number';
 import { useTx } from '@/i18n/tx';
-import { useCustomers } from './useCustomers';
+import { allCustomers, useCustomers } from './useCustomers';
 import {
   CUSTOMER_STATUS_STYLES,
   fullName,
@@ -54,12 +55,14 @@ const inputCls =
 
 export default function CustomersPage() {
   const tx = useTx();
+  const format = useFormatter();
+  const locale = useLocale();
   const t = useTranslations('ownerPages');
   const { showToast } = useToast();
-  const { data: customers, isLoading, error, refetch } = useCustomers();
-
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<CustomerStatus | 'ALL'>('ALL');
+  const { data: customers, total, stats, isLoading, isLoadingMore, error, refetch, more } = useCustomers(query, statusFilter);
+  const [isExporting, setIsExporting] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -72,28 +75,6 @@ export default function CustomersPage() {
   const setField = (key: keyof typeof INITIAL_FORM) =>
     (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
       setForm((f) => ({ ...f, [key]: e.target.value }));
-
-  const filtered = useMemo(() => {
-    if (!customers) return [];
-    const q = query.trim().toLowerCase();
-    return customers.filter((c) => {
-      if (statusFilter !== 'ALL' && c.status !== statusFilter) return false;
-      if (!q) return true;
-      return `${c.firstName} ${c.lastName} ${c.phone} ${c.email ?? ''} ${c.identityNumber}`
-        .toLowerCase()
-        .includes(q);
-    });
-  }, [customers, query, statusFilter]);
-
-  const stats = useMemo(() => {
-    const list = customers ?? [];
-    return {
-      total: list.length,
-      active: list.filter((c) => c.status === 'ACTIVE').length,
-      blacklisted: list.filter((c) => c.status === 'BLACKLISTED').length,
-      totalBookings: list.reduce((sum, c) => sum + (c._count?.bookings ?? 0), 0),
-    };
-  }, [customers]);
 
   const closeAddModal = () => {
     setIsAddModalOpen(false);
@@ -128,38 +109,22 @@ export default function CustomersPage() {
     }
   };
 
-  const exportCsv = () => {
-    const list = customers ?? [];
+  const exportCsv = async () => {
+    setIsExporting(true);
+    const list = await allCustomers().catch(() => null);
+    setIsExporting(false);
+    if (!list) {
+      showToast('danger', tx('Connection problem'), tx('Please try again.'));
+      return;
+    }
     if (list.length === 0) {
       showToast('info', 'Nothing to Export', 'Register clients first, then export the directory.');
       return;
     }
-    const header = ['First Name', 'Last Name', 'Phone', 'Email', 'Identity Type', 'Identity Number', 'Nationality', 'Status', 'Bookings', 'Registered'];
-    const escape = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
-    const rows = list.map((c) =>
-      [
-        c.firstName,
-        c.lastName,
-        c.phone,
-        c.email ?? '',
-        c.identityType,
-        hasIdNumber(c) ? c.identityNumber : '',
-        c.nationality,
-        c.status,
-        c._count?.bookings ?? 0,
-        new Date(c.createdAt).toLocaleDateString('en-GB'),
-      ].map(escape).join(','),
-    );
-    const csv = [header.map(escape).join(','), ...rows].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `customers-${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    window.URL.revokeObjectURL(url);
+    downloadExcel(`${tx('Client list')} ${new Date().toISOString().slice(0, 10)}`, [
+      [tx('First name'), tx('Last name'), tx('Phone'), 'Email', tx('Paper'), tx('ID number'), tx('Status'), tx('Bookings'), tx('Client since')],
+      ...list.map((c) => [c.firstName, c.lastName, c.phone, c.email, hasIdNumber(c) ? tx(word(PAPER, c.identityType)) : '', hasIdNumber(c) ? c.identityNumber : '', t(c.status === 'BLACKLISTED' ? 'blacklisted' : 'active'), c._count?.bookings ?? 0, new Date(c.createdAt)]),
+    ], { sheet: tx('Client list'), rtl: locale === 'ar' });
     showToast('success', 'Directory Exported', `${list.length} ${tx(list.length === 1 ? 'client' : 'clients')}`);
   };
 
@@ -193,9 +158,9 @@ export default function CustomersPage() {
             {t('customersSubtitle')}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="page-actions">
           <Can right="customer.manage"><Button variant="outline" onClick={() => setIsImportOpen(true)}><FileSpreadsheet className="h-4 w-4" />{tx('From Excel')}</Button></Can>
-          <Button variant="outline" onClick={exportCsv}>
+          <Button variant="outline" onClick={exportCsv} isLoading={isExporting}>
             <Download className="w-4 h-4 me-2" />
             {t('exportCsv')}
           </Button>
@@ -207,7 +172,7 @@ export default function CustomersPage() {
       </header>
 
       {/* ═══════ Stats strip ═══════ */}
-      {isLoading ? (
+      {!stats ? (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {Array.from({ length: 4 }).map((_, i) => (
             <Skeleton key={i} className="h-20 rounded-2xl" />
@@ -216,7 +181,7 @@ export default function CustomersPage() {
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <div className="rounded-2xl bg-surface border border-hairline p-4">
-            <p className="text-2xl font-semibold text-foreground font-mono tabular">{stats.total}</p>
+            <p className="text-2xl font-semibold text-foreground font-mono tabular">{format.number(stats.total)}</p>
             <p className="eyebrow mt-1">{t('directorySize')}</p>
           </div>
           <button
@@ -226,7 +191,7 @@ export default function CustomersPage() {
             )}
             onClick={() => setStatusFilter(statusFilter === 'ACTIVE' ? 'ALL' : 'ACTIVE')}
           >
-            <p className="text-2xl font-semibold text-foreground font-mono tabular">{stats.active}</p>
+            <p className="text-2xl font-semibold text-foreground font-mono tabular">{format.number(stats.active)}</p>
             <p className="eyebrow mt-1 flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-success" />
               {t('activeClients')}
@@ -239,14 +204,14 @@ export default function CustomersPage() {
             )}
             onClick={() => setStatusFilter(statusFilter === 'BLACKLISTED' ? 'ALL' : 'BLACKLISTED')}
           >
-            <p className="text-2xl font-semibold text-foreground font-mono tabular">{stats.blacklisted}</p>
+            <p className="text-2xl font-semibold text-foreground font-mono tabular">{format.number(stats.blacklisted)}</p>
             <p className="eyebrow mt-1 flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-danger" />
               {t('blacklistedClients')}
             </p>
           </button>
           <div className="rounded-2xl bg-surface border border-hairline p-4">
-            <p className="text-2xl font-semibold text-foreground font-mono tabular">{stats.totalBookings}</p>
+            <p className="text-2xl font-semibold text-foreground font-mono tabular">{format.number(stats.totalBookings)}</p>
             <p className="eyebrow mt-1">{t('totalRentals')}</p>
           </div>
         </div>
@@ -277,7 +242,7 @@ export default function CustomersPage() {
             </div>
           ))}
         </Card>
-      ) : (customers?.length ?? 0) === 0 ? (
+      ) : stats?.total === 0 ? (
         <Card className="flex flex-col items-center gap-5 py-14 text-center">
           <AgencyImage slot="empty" alt="" ratio="1 / 1" rounded="rounded-2xl" className="w-20" />
           <div>
@@ -291,7 +256,7 @@ export default function CustomersPage() {
           </Button></Can>
           <Can right="customer.manage"><Button variant="outline" onClick={() => setIsImportOpen(true)}><FileSpreadsheet className="h-4 w-4" />{tx('From Excel')}</Button></Can>
         </Card>
-      ) : filtered.length === 0 ? (
+      ) : !customers?.length ? (
         <EmptyState
           icon={SearchX}
           title={t('noMatchingClients')}
@@ -312,7 +277,7 @@ export default function CustomersPage() {
             <span className="w-4 shrink-0" aria-hidden />
           </div>
           <div className="divide-y divide-hairline">
-            {filtered.map((customer) => {
+            {customers.map((customer) => {
               const style = CUSTOMER_STATUS_STYLES[customer.status];
               return (
                 <Link key={customer.id} href={`/dashboard/customers/${customer.id}`}>
@@ -353,6 +318,11 @@ export default function CustomersPage() {
               );
             })}
           </div>
+          {total > customers.length && (
+            <div className="border-t border-hairline p-4 text-center">
+              <Button variant="outline" onClick={more} isLoading={isLoadingMore}>{tx('Show more')} ({format.number(total - customers.length)})</Button>
+            </div>
+          )}
         </Card>
       )}
 

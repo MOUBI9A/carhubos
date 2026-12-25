@@ -23,6 +23,8 @@ interface ComboboxProps {
   icon?: React.ReactNode;
   disabled?: boolean;
   className?: string;
+  /** For long lists: the caller looks for the text (on the server) and changes `options`. */
+  onQuery?: (text: string) => void;
 }
 
 /**
@@ -42,6 +44,7 @@ export function Combobox({
   icon,
   disabled,
   className,
+  onQuery,
 }: ComboboxProps) {
   const tx = useTx();
   const [open, setOpen] = useState(false);
@@ -58,13 +61,13 @@ export function Combobox({
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return options;
+    if (!q || onQuery) return options;
     return options.filter(
       (o) =>
         o.label.toLowerCase().includes(q) ||
         (o.sublabel ?? '').toLowerCase().includes(q),
     );
-  }, [options, query]);
+  }, [options, query, onQuery]);
 
   // Close on outside click.
   useEffect(() => {
@@ -79,9 +82,13 @@ export function Combobox({
   }, [open]);
 
   // Focus the search field when opening; reset highlight to selected/first.
+  const wasOpen = useRef(false);
   useEffect(() => {
-    if (open) {
+    const opening = open && !wasOpen.current;
+    wasOpen.current = open;
+    if (opening) {
       setQuery('');
+      onQuery?.('');
       const idx = Math.max(
         0,
         options.findIndex((o) => o.id === value),
@@ -89,7 +96,7 @@ export function Combobox({
       setHighlight(idx === -1 ? 0 : idx);
       requestAnimationFrame(() => inputRef.current?.focus());
     }
-  }, [open, options, value]);
+  }, [open, options, value, onQuery]);
 
   // Keep the highlighted row in view.
   useEffect(() => {
@@ -160,6 +167,7 @@ export function Combobox({
               onChange={(e) => {
                 setQuery(e.target.value);
                 setHighlight(0);
+                onQuery?.(e.target.value);
               }}
               onKeyDown={onKeyDown}
               placeholder={tx('Search')}

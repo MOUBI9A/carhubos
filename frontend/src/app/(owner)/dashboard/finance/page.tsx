@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useFormatter } from 'next-intl';
-import { ArrowDownLeft, ArrowUpRight, CheckCircle2, CreditCard, Plus, Search, Trash2 } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useFormatter, useLocale } from 'next-intl';
+import { ArrowDownLeft, ArrowUpRight, CheckCircle2, ChevronLeft, ChevronRight, CreditCard, FileSpreadsheet, Plus, Search, Trash2 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
@@ -10,6 +10,8 @@ import { Avatar } from '@/components/ui/Avatar';
 import { Combobox } from '@/components/ui/Combobox';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/lib/contexts/ToastContext';
+import { useAuth } from '@/lib/contexts/AuthContext';
+import { downloadExcel } from '@/lib/excel';
 import { useDates } from '@/lib/useDates';
 import { useTx } from '@/i18n/tx';
 import { cn } from '@/lib/utils';
@@ -22,12 +24,17 @@ type Party = {
   customer?: { firstName?: string; lastName?: string } | null;
   car?: { brand?: string; model?: string } | null;
 } | null;
-type Expense = { id: string; category: string; description: string; amount: number; date: string };
 type Payment = {
   id: string; amount: number; method: string; type?: string; date?: string;
   /** `label` = the kind of cost when the bill is not for the rental itself. */
   invoice?: { booking?: Party; label?: string | null } | null;
 };
+/** One line of the book; see payments/ledger.service.ts on the server. */
+type LedgerRow = {
+  id: string; kind: 'PAYMENT' | 'REFUND' | 'COST' | 'REPAIR'; date: string; amount: number; code: string;
+  title: string; label: string | null; car: string; plate: string; reference: string | null;
+};
+type Ledger = { month: string; first: string; rows: LedgerRow[]; totals: { in: number; refunds: number; costs: number; left: number }; waiting: { count: number; total: number } };
 type OpenInvoice = { label?: string | null; id: string; amount: number; left: number; booking?: Party };
 
 const METHOD_WORD: Record<string, string> = {
@@ -41,11 +48,13 @@ const carOf = (b?: Party) => `${b?.car?.brand ?? ''} ${b?.car?.model ?? ''}`.tri
 const field =
   'mt-1 h-12 w-full rounded-xl border border-border bg-surface px-4 text-sm text-foreground outline-none transition-colors placeholder:text-text-faint focus:border-primary';
 
+const arrow = 'flex h-11 w-11 items-center justify-center rounded-xl text-text-muted transition-colors hover:bg-surface-raised hover:text-foreground disabled:opacity-30';
+
 type Tab = 'check' | 'all' | 'in' | 'out';
 
-interface Row {
-  key: string; id: string; date: string; title: string; detail: string; amount: number; isIn: boolean; isCost: boolean;
-}
+const isIn = (r: LedgerRow) => r.kind === 'PAYMENT';
+const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Casablanca' }).format(new Date());
+const moveMonth = (month: string, by: number) => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1 + by, 15)).toISOString().slice(0, 7);
 
 export default function PaymentsAndCostsPage() {
   const tx = useTx();
@@ -53,36 +62,38 @@ export default function PaymentsAndCostsPage() {
   const format = useFormatter();
   const { showToast } = useToast();
 
-  const [expenses, setExpenses] = useState<Expense[]>([]);
+  const { can } = useAuth();
+  const locale = useLocale();
+  const mayCheck = can('payment.verify');
+  const [month, setMonth] = useState(() => today().slice(0, 7));
+  const [book, setBook] = useState<Ledger | null>(null);
   const [pending, setPending] = useState<Payment[]>([]);
-  const [recent, setRecent] = useState<Payment[]>([]);
   const [openInvoices, setOpenInvoices] = useState<OpenInvoice[] | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
   const [tab, setTab] = useState<Tab>('all');
   const [query, setQuery] = useState('');
-  const [visible, setVisible] = useState(25);
+  const [visible, setVisible] = useState(50);
   const [form, setForm] = useState<'cost' | 'payment' | null>(null);
-  const [removing, setRemoving] = useState<Row | null>(null);
+  const [removing, setRemoving] = useState<LedgerRow | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [invoiceId, setInvoiceId] = useState('');
   const [amount, setAmount] = useState('');
 
+  const turn = useRef(0);
   const load = useCallback(async () => {
+    const mine = ++turn.current;
     try {
-      const [e, p, r] = await Promise.all([
-        api.get<Expense[]>('/expenses'),
-        api.get<Payment[]>('/payments/pending'),
-        api.get<Payment[]>('/payments/recent'),
+      const [ledger, waiting] = await Promise.all([
+        api.get<Ledger>('/payments/ledger', { params: { month } }),
+        mayCheck ? api.get<Payment[]>('/payments/pending').then((r) => r.data) : [],
       ]);
-      setExpenses(e.data);
-      setPending(p.data);
-      setRecent(r.data);
+      // Somebody who presses the arrow twice gets the month of the last press.
+      if (mine !== turn.current) return;
+      setBook(ledger.data);
+      setPending(waiting);
     } catch {
-      showToast('danger', tx('Connection problem'), tx('Please try again.'));
-    } finally {
-      setIsLoading(false);
+      if (mine === turn.current) showToast('danger', tx('Connection problem'), tx('Please try again.'));
     }
-  }, [showToast, tx]);
+  }, [month, mayCheck, showToast, tx]);
 
   useEffect(() => {
     void load();
@@ -111,48 +122,39 @@ export default function PaymentsAndCostsPage() {
     }
   };
 
-  const rows = useMemo<Row[]>(() => {
-    const words = query.trim().toLowerCase();
-    const list: Row[] = [
-      ...recent.map((p) => ({
-        key: `p-${p.id}`,
-        id: p.id,
-        date: p.date ?? '',
-        title: who(p.invoice?.booking) || tx('Payment'),
-        detail: [carOf(p.invoice?.booking), p.invoice?.label && extraTitle({ kind: p.invoice.label }, tx), tx(METHOD_WORD[p.method] ?? p.method)].filter(Boolean).join(', '),
-        amount: Number(p.amount),
-        isIn: p.type !== 'REFUND',
-        isCost: false,
-      })),
-      ...expenses.map((e) => ({
-        key: `e-${e.id}`,
-        id: e.id,
-        date: e.date ?? '',
-        title: e.description || tx(CATEGORY_LABEL[e.category] ?? 'Other'),
-        detail: tx(CATEGORY_LABEL[e.category] ?? 'Other'),
-        amount: Number(e.amount),
-        isIn: false,
-        isCost: true,
-      })),
-    ];
-    return list
-      .filter((r) => (tab === 'in' ? r.isIn : tab === 'out' ? !r.isIn : true))
-      .filter((r) => !words || `${r.title} ${r.detail}`.toLowerCase().includes(words))
-      .sort((a, b) => b.date.localeCompare(a.date));
-  }, [recent, expenses, tab, query, tx]);
+  const kindOf = useCallback((r: LedgerRow) => (r.kind === 'PAYMENT' || r.kind === 'REFUND' ? tx(METHOD_WORD[r.code] ?? r.code) : tx(CATEGORY_LABEL[r.code] ?? 'Other')), [tx]);
+  const rows = useMemo(() => {
+    const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    return (book?.rows ?? []).filter((r) => {
+      if (tab === 'in' && !isIn(r)) return false;
+      if (tab === 'out' && isIn(r)) return false;
+      const text = `${r.title} ${r.car} ${r.plate} ${r.reference ?? ''} ${kindOf(r)} ${r.amount}`.toLowerCase();
+      return words.every((w) => text.includes(w));
+    });
+  }, [book, tab, query, kindOf]);
+  const ready = book?.month === month;
 
-  const pendingTotal = pending.reduce((n, p) => n + Number(p.amount), 0);
+  // The list shows the newest 100; the number on the button counts all of them.
+  const waiting = book?.waiting ?? { count: 0, total: 0 };
   const money = (n: number) => format.number(n, { maximumFractionDigits: 2 });
   const invoice = openInvoices?.find((i) => i.id === invoiceId);
 
-  const groups = useMemo(() => {
-    const map = new Map<string, Row[]>();
-    rows.slice(0, visible).forEach((r) => {
-      const key = r.date.slice(0, 7);
-      map.set(key, [...(map.get(key) ?? []), r]);
-    });
-    return [...map.entries()];
-  }, [rows, visible]);
+  /** What an accountant asks for every month: one line for each amount, in and out in their own columns. */
+  const download = () => {
+    if (!book) return;
+    const KIND = { PAYMENT: 'Payment', REFUND: 'Refund', COST: 'Cost', REPAIR: 'Repair' } as const;
+    const lines = [...book.rows].reverse().map((r) => [
+      new Date(`${r.date}T12:00:00Z`), tx(KIND[r.kind]), r.title, r.car, r.plate, r.label ? extraTitle({ kind: r.label }, tx) : '', kindOf(r), r.reference ?? '',
+      isIn(r) ? r.amount : null, isIn(r) ? null : r.amount,
+    ]);
+    downloadExcel(`CarHub ${book.month}`, [
+      [tx('Day'), tx('What is it?'), tx('Name or note'), tx('Car'), tx('Plate'), tx('For'), tx('How, or what kind'), tx('Receipt number'), `${tx('Money in')} (MAD)`, `${tx('Money out')} (MAD)`],
+      ...lines,
+      [tx('Total'), '', '', '', '', '', '', '', book.totals.in, Math.round((book.totals.refunds + book.totals.costs) * 100) / 100],
+      [tx('What stays'), '', '', '', '', '', '', '', book.totals.left, null],
+    ], { sheet: dates.month(`${book.month}-15`), totals: 2, rtl: locale === 'ar' });
+    showToast('success', tx('The file is ready'), tx('Open the file in Excel or Google Sheets.'));
+  };
 
   const addCost = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -161,7 +163,7 @@ export default function PaymentsAndCostsPage() {
     const category = String(data.get('category'));
     void save(
       'cost',
-      () => api.post('/expenses', { category, description: String(data.get('desc') || '').trim() || tx(CATEGORY_LABEL[category] ?? 'Other'), amount: value }),
+      () => api.post('/expenses', { category, date: String(data.get('date') || today()), description: String(data.get('desc') || '').trim() || tx(CATEGORY_LABEL[category] ?? 'Other'), amount: value }),
       [tx('Cost added'), `${money(value)} MAD`],
       tx('The cost was not added'),
     );
@@ -195,8 +197,8 @@ export default function PaymentsAndCostsPage() {
   const TABS: Array<{ id: Tab; label: string; count?: number }> = [
     { id: 'all', label: 'All' },
     { id: 'in', label: 'Money in' },
-    { id: 'out', label: 'Costs' },
-    { id: 'check', label: 'To check', count: pending.length },
+    { id: 'out', label: 'Money out' },
+    ...(mayCheck ? [{ id: 'check' as const, label: 'To check', count: waiting.count }] : []),
   ];
 
   return (
@@ -204,9 +206,9 @@ export default function PaymentsAndCostsPage() {
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">{tx('Payments and costs')}</h1>
-          <p className="mt-1 text-sm text-text-muted">{tx('Every payment you received and every cost you paid')}</p>
+          <p className="mt-1 text-sm text-text-muted">{tx('Everything that came in and went out, month by month')}</p>
         </div>
-        <div className="flex flex-wrap gap-3">
+        <div className="page-actions">
           <Can right="expense.manage"><Button variant="outline" onClick={() => setForm('cost')}>
             <Plus className="h-4 w-4" />
             {tx('Add cost')}
@@ -218,11 +220,30 @@ export default function PaymentsAndCostsPage() {
         </div>
       </header>
 
-      {pending.length > 0 && tab !== 'check' && (
+      <section className="overflow-hidden rounded-2xl border border-hairline bg-surface shadow-soft">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline p-3 sm:px-5">
+          <div className="flex items-center gap-1">
+            <button type="button" onClick={() => { setMonth(moveMonth(month, -1)); setVisible(50); }} disabled={!!book && month <= book.first} aria-label={tx('The month before')} className={arrow}><ChevronLeft className="h-5 w-5 rtl:rotate-180" /></button>
+            <h2 aria-live="polite" className="min-w-40 text-center text-base font-semibold text-foreground first-letter:uppercase">{dates.month(`${month}-15`)}</h2>
+            <button type="button" onClick={() => { setMonth(moveMonth(month, 1)); setVisible(50); }} disabled={month >= today().slice(0, 7)} aria-label={tx('The month after')} className={arrow}><ChevronRight className="h-5 w-5 rtl:rotate-180" /></button>
+          </div>
+          <Button variant="outline" onClick={download} disabled={!ready || !book?.rows.length}><FileSpreadsheet className="h-4 w-4" />{tx('Excel for the accountant')}</Button>
+        </div>
+        <dl className={cn('grid grid-cols-3 divide-x divide-hairline transition-opacity', !ready && 'opacity-40')}>
+          {([['Money in', book?.totals.in, 'text-success'], ['Money out', (book?.totals.costs ?? 0) + (book?.totals.refunds ?? 0), 'text-foreground'], ['What stays', book?.totals.left, (book?.totals.left ?? 0) < 0 ? 'text-danger' : 'text-foreground']] as const).map(([label, value, tone]) => (
+            <div key={label} className="min-w-0 px-3 py-4 sm:px-5">
+              <dt className="text-sm text-text-muted">{tx(label)}</dt>
+              <dd className={cn('mt-1 text-base font-semibold tabular sm:text-2xl', tone)}>{book ? format.number(value ?? 0, { maximumFractionDigits: 0 }) : '…'} <span className="block text-xs font-normal text-text-muted sm:inline sm:text-sm">MAD</span></dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      {mayCheck && waiting.count > 0 && tab !== 'check' && (
         <button type="button" onClick={() => setTab('check')} className="flex w-full items-center gap-4 rounded-2xl bg-warning/10 p-4 text-start transition-colors hover:bg-warning/15">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-warning/15 text-lg font-semibold text-warning">{pending.length}</span>
+          <span className="flex h-10 min-w-10 shrink-0 items-center justify-center rounded-xl bg-warning/15 px-2 text-lg font-semibold text-warning">{format.number(waiting.count)}</span>
           <span className="flex-1 text-sm text-foreground">
-            <strong className="font-semibold">{tx('Payments to check')}: {money(pendingTotal)} MAD.</strong>{' '}
+            <strong className="font-semibold">{tx('Payments to check')}: {money(waiting.total)} MAD.</strong>{' '}
             {tx('Confirm each one when you really have the money.')}
           </span>
           <span className="hidden text-sm font-semibold text-primary sm:block">{tx('Check now')}</span>
@@ -236,7 +257,7 @@ export default function PaymentsAndCostsPage() {
               key={item.id}
               type="button"
               aria-pressed={tab === item.id}
-              onClick={() => { setTab(item.id); setVisible(25); }}
+              onClick={() => { setTab(item.id); setVisible(50); }}
               className={cn(
                 'flex h-10 items-center gap-2 whitespace-nowrap rounded-lg px-3 text-sm font-medium transition-colors sm:px-4',
                 tab === item.id ? 'bg-primary text-primary-foreground' : 'text-text-muted hover:text-foreground',
@@ -255,7 +276,7 @@ export default function PaymentsAndCostsPage() {
         )}
       </div>
 
-      {isLoading ? (
+      {!book ? (
         <Card padding="none" className="space-y-3 p-4">
           {Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-12 w-full rounded-lg" />)}
         </Card>
@@ -290,40 +311,37 @@ export default function PaymentsAndCostsPage() {
           )}
         </Card>
       ) : rows.length === 0 ? (
-        <Card className="py-14 text-center text-sm text-text-muted">{query ? tx('Nothing found') : tx('No payments or costs yet.')}</Card>
+        <Card className="py-14 text-center text-sm text-text-muted">{tx(!ready ? 'One moment…' : query ? 'Nothing found' : 'Nothing in this month.')}</Card>
       ) : (
         <div className="space-y-6">
-          {groups.map(([month, list]) => (
-            <section key={month}>
-              <h2 className="mb-2 text-sm font-semibold text-text-muted first-letter:uppercase">{month ? dates.month(`${month}-15`) : tx('Other')}</h2>
-              <Card padding="none" className="overflow-hidden">
-                <ul className="divide-y divide-hairline">
-                  {list.map((r) => (
-                    <li key={r.key} className="group flex items-center gap-3 px-4 py-3 sm:gap-4 sm:px-5">
-                      <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', r.isIn ? 'bg-success/10 text-success' : 'bg-surface-raised text-text-muted')}>
-                        {r.isIn ? <ArrowDownLeft className="h-5 w-5" /> : <ArrowUpRight className="h-5 w-5" />}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold text-foreground">{r.title}</p>
-                        {r.detail !== r.title && <p className="truncate text-sm text-text-muted">{r.detail}</p>}
-                      </div>
-                      <div className="shrink-0 text-end">
-                        <p className={cn('text-sm font-semibold tabular', r.isIn ? 'text-success' : 'text-foreground')}>
-                          {r.isIn ? '+' : '−'}{money(r.amount)} MAD
-                        </p>
-                        <p className="text-xs text-text-faint">{r.date && dates.medium(r.date)}</p>
-                      </div>
-                      {r.isCost && (
-                        <Can right="expense.manage"><button type="button" onClick={() => setRemoving(r)} aria-label={`${tx('Remove')}: ${r.title}`} className="-me-2 rounded-lg p-2.5 text-text-faint transition-colors hover:bg-danger/10 hover:text-danger">
-                          <Trash2 className="h-4 w-4" />
-                        </button></Can>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </Card>
-            </section>
-          ))}
+          <Card padding="none" className={cn('overflow-hidden transition-opacity', !ready && 'opacity-40')}>
+            <ul className="divide-y divide-hairline">
+              {rows.slice(0, visible).map((r) => {
+                const detail = [r.car, r.label && extraTitle({ kind: r.label }, tx), kindOf(r)].filter(Boolean).join(', ');
+                const title = r.title || tx(r.kind === 'COST' ? 'Other' : 'Payment');
+                return (
+                  <li key={`${r.kind}-${r.id}`} className="flex items-center gap-3 px-4 py-3 sm:gap-4 sm:px-5">
+                    <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', isIn(r) ? 'bg-success/10 text-success' : 'bg-surface-raised text-text-muted')}>
+                      {isIn(r) ? <ArrowDownLeft className="h-5 w-5" /> : <ArrowUpRight className="h-5 w-5" />}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-foreground">{title}{r.kind === 'REFUND' && <span className="ms-2 font-normal text-text-muted">({tx('Refund')})</span>}</p>
+                      {detail !== title && <p className="truncate text-sm text-text-muted">{detail}</p>}
+                    </div>
+                    <div className="shrink-0 text-end">
+                      <p className={cn('text-sm font-semibold tabular', isIn(r) ? 'text-success' : 'text-foreground')}>{isIn(r) ? '+' : '−'}{money(r.amount)} MAD</p>
+                      <p className="text-xs text-text-faint">{dates.medium(r.date)}</p>
+                    </div>
+                    {r.kind === 'COST' && (
+                      <Can right="expense.manage"><button type="button" onClick={() => setRemoving(r)} aria-label={`${tx('Remove')}: ${title}`} className="-me-2 rounded-lg p-2.5 text-text-faint transition-colors hover:bg-danger/10 hover:text-danger">
+                        <Trash2 className="h-4 w-4" />
+                      </button></Can>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </Card>
           {rows.length > visible && (
             <div className="text-center">
               <Button variant="outline" onClick={() => setVisible((n) => n + 50)}>{tx('Show more')} ({rows.length - visible})</Button>
@@ -343,6 +361,10 @@ export default function PaymentsAndCostsPage() {
             <select name="category" className={field}>
               {EXPENSE_CATEGORIES.map((c) => <option key={c.code} value={c.code}>{tx(c.label)}</option>)}
             </select>
+          </label>
+          <label className="block text-sm text-text-muted">
+            {tx('Which day?')}
+            <input name="date" type="date" required defaultValue={today()} max={today()} className={field} />
           </label>
           <label className="block text-sm text-text-muted">
             {tx('Note (optional)')}

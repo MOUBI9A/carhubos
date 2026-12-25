@@ -28,7 +28,7 @@ function Value({ value }: { value: string | boolean }) {
 }
 
 /** All plans side by side on a computer, one under the other on a phone. `action` draws the button of a plan. */
-export function PlanTable({ plans, soon, months, current, action }: { plans: PlanInfo[]; soon: Soon; months: 1 | 12; current?: string; action: (plan: PlanInfo) => ReactNode }) {
+export function PlanTable({ plans, soon, months, current, action }: { plans: PlanInfo[]; soon: Soon; months: 1 | 12; current?: string; action?: (plan: PlanInfo) => ReactNode }) {
   const tx = useTx();
   const format = useFormatter();
   const locale = useLocale();
@@ -61,7 +61,7 @@ export function PlanTable({ plans, soon, months, current, action }: { plans: Pla
                   <span className="block text-base font-semibold text-foreground">{p.name}</span>
                   <span className="mt-1 block min-h-[3.75rem] text-sm leading-snug text-text-muted">{tx(PLAN_FOR[p.key] ?? '')}</span>
                   <span className="mt-4 block">{price(p)}</span>
-                  <span className="mt-4 block">{action(p)}</span>
+                  {action && <span className="mt-4 block">{action(p)}</span>}
                 </th>
               ))}
             </tr>
@@ -100,7 +100,7 @@ export function PlanTable({ plans, soon, months, current, action }: { plans: Pla
                 ))}
               </dl>
             )}
-            <div className="mt-4">{action(p)}</div>
+            {action && <div className="mt-4">{action(p)}</div>}
           </li>
         ))}
       </ul>

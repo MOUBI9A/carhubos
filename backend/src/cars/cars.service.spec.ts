@@ -88,7 +88,7 @@ describe('CarsService.create — unique license plate', () => {
 });
 
 describe('CarsService.findAll — list cap (P2 backlog)', () => {
-  it('caps the result at 500 rows, scoped by agencyId', async () => {
+  it('caps the result at 2000 rows, scoped by agencyId', async () => {
     const findMany = jest.fn().mockResolvedValue([]);
     const services = makeServices();
     const svc = new CarsService(
@@ -99,7 +99,7 @@ describe('CarsService.findAll — list cap (P2 backlog)', () => {
 
     await svc.findAll('agency-a');
 
-    expect(findMany.mock.calls[0][0].take).toBe(500);
+    expect(findMany.mock.calls[0][0].take).toBe(2000);
     expect(findMany.mock.calls[0][0].where).toEqual({ agencyId: 'agency-a' });
   });
 });
@@ -160,10 +160,8 @@ describe('CarsService.findAll — pagination envelope', () => {
 
     const where = findMany.mock.calls[0][0].where;
     expect(where.agencyId).toBe('agency-a');
-    expect(where.OR).toEqual([
-      { brand: { contains: 'duster', mode: 'insensitive' } },
-      { model: { contains: 'duster', mode: 'insensitive' } },
-      { licensePlate: { contains: 'duster', mode: 'insensitive' } },
+    expect(where.AND).toEqual([
+      { OR: ['brand', 'model', 'licensePlate'].map((field) => ({ [field]: { contains: 'duster', mode: 'insensitive' } })) },
     ]);
   });
 });

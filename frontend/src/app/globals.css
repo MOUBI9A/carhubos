@@ -360,6 +360,13 @@ html[data-theme="dark"] { color-scheme: dark; }
   .btn-infinity:disabled { opacity: 0.5; }
   .btn-primary-infinity { background-color: var(--color-primary); color: var(--color-primary-foreground); }
   .btn-primary-infinity:hover { background-color: color-mix(in srgb, var(--color-primary), transparent 10%); }
+  /* The buttons beside the title of a page. On a phone they fill the row, so three buttons need two rows, not three. */
+  .page-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+  @media (max-width: 639px) {
+    .page-actions { gap: 0.5rem; }
+    .page-actions > * { flex: 1 1 auto; padding-inline: 0.875rem; white-space: nowrap; }
+  }
+
   .btn-outline-infinity { border: 1px solid var(--color-hairline); }
   .btn-outline-infinity:hover { background-color: hsl(0 0% 100% / 0.05); }
 

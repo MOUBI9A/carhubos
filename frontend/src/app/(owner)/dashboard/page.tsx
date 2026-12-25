@@ -69,6 +69,7 @@ function MoneyCard({ data }: { data: CommandCentreData }) {
   }));
   return (
     <ChartCard
+      empty={tx('No payments in these days.')}
       title={tx('Money received')}
       subtitle={`${format.number(Math.round(total))} MAD ${tx('in the last')} ${days} ${tx('days')}`}
       series={[{ name: tx('Money received') }]}
@@ -264,6 +265,7 @@ export default function HomePage() {
           <MoneyCard data={data} />
 
           <ChartCard
+            empty={tx('No car is booked in these days yet.')}
             title={tx('Next 14 days')}
             subtitle={tx('Cars with clients, day by day. The low days are the ones to fill.')}
             series={[{ name: tx('Cars with clients') }]}

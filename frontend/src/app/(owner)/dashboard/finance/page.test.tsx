@@ -6,21 +6,25 @@ import { NextIntlClientProvider } from 'next-intl';
 import api from '@/lib/api';
 import messages from '../../../../../messages/en.json';
 
-// The page fetches /expenses + /payments/pending on mount — mock the axios
+// The page fetches /payments/ledger + /payments/pending on mount — mock the axios
 // instance rather than a real backend.
 vi.mock('@/lib/contexts/AuthContext', () => ({ useAuth: () => ({ role: 'OWNER', can: () => true }) }));
 vi.mock('@/lib/api', () => ({
   default: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
 }));
 
-const mockExpense = {
-  id: 'exp-1',
-  category: 'RENT',
-  description: 'Office rent',
-  amount: 5000,
-  status: 'PAID',
-  date: '2026-01-01T00:00:00.000Z',
-};
+const thisMonth = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Casablanca' }).format(new Date()).slice(0, 7);
+const line = { label: null, car: '', plate: '', reference: null };
+const book = (month: string) => ({
+  month,
+  first: '2026-01',
+  rows: [
+    { ...line, id: 'pay-2', kind: 'PAYMENT', date: `${month}-02`, amount: 800, code: 'TRANSFER', title: 'Omar B.', car: 'Dacia Logan' },
+    { ...line, id: 'exp-1', kind: 'COST', date: `${month}-01`, amount: 5000, code: 'RENT', title: 'Office rent' },
+  ],
+  totals: { in: 800, refunds: 0, costs: 5000, left: -4200 },
+  waiting: { count: 1, total: 1050 },
+});
 
 const mockPendingPayment = {
   id: 'pay-1',
@@ -31,20 +35,6 @@ const mockPendingPayment = {
     booking: {
       customer: { firstName: 'Sara', lastName: 'L.' },
       car: { brand: 'Renault', model: 'Clio' },
-    },
-  },
-};
-
-const mockRecentPayment = {
-  id: 'pay-2',
-  amount: 800,
-  method: 'TRANSFER',
-  type: 'INCOME',
-  status: 'VERIFIED',
-  invoice: {
-    booking: {
-      customer: { firstName: 'Omar', lastName: 'B.' },
-      car: { brand: 'Dacia', model: 'Logan' },
     },
   },
 };
@@ -68,22 +58,33 @@ const renderWithProviders = (ui: React.ReactElement) => {
 
 describe('Payments and costs page', () => {
   beforeEach(() => {
-    vi.mocked(api.get).mockImplementation((url: string) => {
-      if (url === '/expenses') return Promise.resolve({ data: [mockExpense] });
+    vi.mocked(api.get).mockClear();
+    vi.mocked(api.get).mockImplementation((url: string, config?: any) => {
+      if (url === '/payments/ledger') return Promise.resolve({ data: book(config.params.month) });
       if (url === '/payments/pending') return Promise.resolve({ data: [mockPendingPayment] });
-      if (url === '/payments/recent') return Promise.resolve({ data: [mockRecentPayment] });
       if (url === '/payments/open-invoices') return Promise.resolve({ data: [mockInvoice] });
       return Promise.reject(new Error(`unexpected GET ${url}`));
     });
     vi.mocked(api.post).mockResolvedValue({ data: {} });
   });
 
-  it('loads and renders expenses from the API', async () => {
+  it('shows this month: what came in, what went out and what stays', async () => {
     renderWithProviders(<PaymentsAndCostsPage />);
     expect(await screen.findByText('Office rent')).toBeInTheDocument();
-    expect(api.get).toHaveBeenCalledWith('/expenses');
-    expect(api.get).toHaveBeenCalledWith('/payments/pending');
-    expect(api.get).toHaveBeenCalledWith('/payments/recent');
+    expect(screen.getByText('Dacia Logan, Bank transfer')).toBeInTheDocument();
+    expect(screen.getByText('-4,200')).toBeInTheDocument();
+    expect(api.get).toHaveBeenCalledWith('/payments/ledger', { params: { month: thisMonth } });
+    expect(screen.getByLabelText('The month after')).toBeDisabled();
+  });
+
+  it('goes one month back', async () => {
+    renderWithProviders(<PaymentsAndCostsPage />);
+    await screen.findByText('Office rent');
+    fireEvent.click(screen.getByLabelText('The month before'));
+    await waitFor(() => expect(vi.mocked(api.get).mock.calls.filter(([url]) => url === '/payments/ledger').map(([, c]) => (c as any).params.month)).toHaveLength(2));
+    const asked = vi.mocked(api.get).mock.calls.filter(([url]) => url === '/payments/ledger').map(([, c]) => (c as any).params.month as string);
+    expect(asked[1] < asked[0]).toBe(true);
+    await waitFor(() => expect(screen.getByLabelText('The month after')).toBeEnabled());
   });
 
   it('submits a new expense and reloads the ledger', async () => {

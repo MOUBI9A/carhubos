@@ -112,7 +112,6 @@ export default function BillingPage() {
   const paying = data.priceMonthly > 0 && data.status !== 'TRIAL';
   const action = (plan: PlanInfo) => {
     const mine = plan.key === data.planKey;
-    if (!data.salesOpen) return mine ? <span className="flex min-h-11 items-center gap-2 text-sm font-semibold text-primary"><Check className="h-4 w-4" />{tx('Your plan')}</span> : <span className="block min-h-11" />;
     if (plan.priceMonthly === 0) return mine ? <span className="flex min-h-11 items-center gap-2 text-sm font-semibold text-primary"><Check className="h-4 w-4" />{tx('Your plan')}</span> : mayPay && !data.cancelAtEnd ? <Button variant="outline" className="w-full" onClick={() => setStopping(true)}>{tx('Choose')}</Button> : <span className="block min-h-11" />;
     if (!mayPay) return <span className="block min-h-11" />;
     return (
@@ -162,7 +161,7 @@ export default function BillingPage() {
           <MonthOrYear months={months} onChange={setMonths} />
         </div>
         <div className="lg:rounded-2xl lg:border lg:border-hairline lg:bg-surface lg:p-6">
-          <PlanTable plans={data.plans} soon={data.soon} months={months} current={data.planKey} action={action} />
+          <PlanTable plans={data.plans} soon={data.soon} months={months} current={data.planKey} action={data.salesOpen ? action : undefined} />
         </div>
         <InEveryPlan />
       </section>

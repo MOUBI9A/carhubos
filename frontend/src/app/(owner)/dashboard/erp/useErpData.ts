@@ -56,41 +56,5 @@ export function useErpData() {
     fetchData();
   }, [fetchData]);
 
-  const exportPnL = useCallback(() => {
-    if (!data) return;
-
-    // Money arrives as JS numbers by design (the backend's
-    // DecimalToNumberInterceptor converts Prisma Decimals on the wire), so
-    // summing here is not a §5.3 violation. But float sums drift —
-    // `12345.67 + 0.1` style accumulation emits `12345.670000000002` — and this
-    // CSV is a financial document an accountant reads. Round at write time.
-    const money = (n: number) => n.toFixed(2);
-
-    const rows = [
-      ['Month', 'Revenue (MAD)', 'Expenses (MAD)', 'Net (MAD)'],
-      ...data.monthlyData.map((m) => [
-        m.key,
-        money(m.revenue),
-        money(m.expenses),
-        money(m.revenue - m.expenses),
-      ]),
-      [],
-      ['TOTAL',
-        money(data.monthlyData.reduce((s, m) => s + m.revenue, 0)),
-        money(data.monthlyData.reduce((s, m) => s + m.expenses, 0)),
-        money(data.monthlyData.reduce((s, m) => s + (m.revenue - m.expenses), 0)),
-      ],
-    ];
-
-    const csv = rows.map((r) => r.join(',')).join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `results-by-month-${new Date().toISOString().slice(0, 10)}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
-  }, [data]);
-
-  return { data, isLoading, error, refetch: fetchData, exportPnL };
+  return { data, isLoading, error, refetch: fetchData };
 }

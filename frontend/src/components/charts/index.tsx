@@ -60,6 +60,7 @@ export function ChartCard({
   children,
   className,
   firstColumn,
+  empty,
 }: {
   title: string;
   subtitle?: string;
@@ -70,6 +71,8 @@ export function ChartCard({
   children: React.ReactNode;
   className?: string;
   firstColumn: string;
+  /** Shown in place of a flat line while there is nothing to draw. */
+  empty?: string;
 }) {
   const tx = useTx();
   const format = useFormatter();
@@ -95,7 +98,9 @@ export function ChartCard({
           </button>
         </div>
       </div>
-      {asTable ? (
+      {empty && data.every((d) => d.values.every((v) => !v)) ? (
+        <p className="flex min-h-40 items-center justify-center rounded-xl bg-surface-raised px-6 text-center text-sm text-text-muted">{empty}</p>
+      ) : asTable ? (
         <div className="max-h-80 overflow-auto">
           <table className="w-full text-sm">
             <thead className="sticky top-0 bg-surface">

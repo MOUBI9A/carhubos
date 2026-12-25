@@ -40,7 +40,7 @@ export function Button({
   return (
     <button
       className={cn(
-        'rounded-xl font-sans font-semibold tracking-normal transition-all active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none inline-flex items-center justify-center gap-2',
+        'rounded-xl font-sans font-semibold tracking-normal transition-all active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none inline-flex items-center justify-center gap-2 [&>svg]:me-0 [&>svg]:shrink-0',
         variants[variant],
         sizes[size],
         className,

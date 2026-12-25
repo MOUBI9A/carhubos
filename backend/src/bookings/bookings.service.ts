@@ -355,7 +355,8 @@ export class BookingsService {
     };
 
     if (!paginate) {
-      return this.prisma.booking.findMany(findManyArgs);
+      // The calendar asks for some weeks and gets all of them; a question without days gets the newest.
+      return this.prisma.booking.findMany({ ...findManyArgs, take: query?.from && query?.to ? 5000 : 500 });
     }
 
     const [items, total] = await Promise.all([

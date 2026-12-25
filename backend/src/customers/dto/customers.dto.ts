@@ -77,13 +77,18 @@ export class ListCustomersQueryDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(100)
+  @Max(500)
   @IsOptional()
   limit?: number;
 
   @IsString()
+  @MaxLength(100)
   @IsOptional()
   search?: string;
+
+  @IsIn([...CUSTOMER_STATUSES])
+  @IsOptional()
+  status?: string;
 }
 
 /** One line of an Excel file. The ID number can come later, when the client takes a car. */

@@ -80,7 +80,7 @@ export default function SignupPage() {
         </div>
       </div>
 
-      <div className="relative flex items-center justify-center p-6">
+      <div className="relative flex items-center justify-center p-6 pt-24 lg:pt-20">
         <div className="absolute top-6 end-6">
           <LocaleSwitcher variant="pills" />
         </div>

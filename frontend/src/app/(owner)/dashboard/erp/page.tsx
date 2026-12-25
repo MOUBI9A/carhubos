@@ -3,13 +3,14 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useFormatter } from 'next-intl';
+import { useFormatter, useLocale } from 'next-intl';
 import { AlertTriangle, ArrowRight, CheckCircle2, Download, Lightbulb, RefreshCw } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { AreaChart, ChartCard, ColumnChart, RankBars, type ChartPoint } from '@/components/charts';
 import { useToast } from '@/lib/contexts/ToastContext';
+import { downloadExcel } from '@/lib/excel';
 import { useDates } from '@/lib/useDates';
 import { useTx } from '@/i18n/tx';
 import { cn } from '@/lib/utils';
@@ -70,9 +71,10 @@ export default function MoneyOverviewPage() {
   const tx = useTx();
   const dates = useDates();
   const format = useFormatter();
+  const locale = useLocale();
   const router = useRouter();
   const { showToast } = useToast();
-  const { data, isLoading, error, refetch, exportPnL } = useErpData();
+  const { data, isLoading, error, refetch } = useErpData();
   const [mode, setMode] = useState<'both' | 'profit'>('both');
 
   if (isLoading) {
@@ -129,7 +131,14 @@ export default function MoneyOverviewPage() {
         <Button
           variant="outline"
           onClick={() => {
-            exportPnL();
+            const cents = (n: number) => Math.round(n * 100) / 100;
+            const months = data.monthlyData;
+            const sum = (pick: (m: (typeof months)[number]) => number) => cents(months.reduce((n, m) => n + pick(m), 0));
+            downloadExcel(`CarHub ${tx('Results by month')}`, [
+              [tx('Month'), `${tx('Revenue')} (MAD)`, `${tx('Costs')} (MAD)`, `${tx('Profit')} (MAD)`],
+              ...months.map((m) => [dates.month(`${m.key}-15`), cents(m.revenue), cents(m.expenses), cents(m.revenue - m.expenses)]),
+              [tx('Total'), sum((m) => m.revenue), sum((m) => m.expenses), sum((m) => m.revenue - m.expenses)],
+            ], { totals: 1, rtl: locale === 'ar' });
             showToast('success', tx('Results downloaded'), tx('Open the file in Excel or Google Sheets.'));
           }}
         >
@@ -142,12 +151,13 @@ export default function MoneyOverviewPage() {
         <div className="grid gap-px sm:grid-cols-2 xl:grid-cols-4">
           <Tile label={`${tx('Money in')}, ${dates.month(`${now.key}-15`)}`} value={money(now.revenue)} unit="MAD" note={tx('Payments you received')} />
           <Tile label={`${tx('Costs')}, ${dates.month(`${now.key}-15`)}`} value={money(now.expenses)} unit="MAD" note={tx('Salaries, rent, repairs…')} />
-          <Tile label={tx('Profit this month')} value={money(profit)} unit="MAD" tone={profit >= 0 ? 'good' : 'bad'} note={profit >= 0 ? tx('You earn more than you spend') : tx('You spend more than you earn')} />
+          <Tile label={tx('Profit this month')} value={money(profit)} unit="MAD" tone={!now.revenue && !now.expenses ? undefined : profit >= 0 ? 'good' : 'bad'} note={!now.revenue && !now.expenses ? tx('Nothing yet this month') : profit >= 0 ? tx('You earn more than you spend') : tx('You spend more than you earn')} />
           <Tile label={tx('Days rented')} value={format.number(data.utilization.percent)} unit="%" note={tx('Average of all cars, last 30 days')} />
         </div>
       </section>
 
       <ChartCard
+        empty={tx('Your money appears here with the first payment.')}
         title={mode === 'both' ? tx('Money in and costs') : tx('Profit')}
         subtitle={`${tx('Last')} ${months.length} ${tx('months')}: ${money(totals.revenue - totals.expenses)} MAD ${tx('profit')}`}
         series={mode === 'both' ? [{ name: tx('Money in') }, { name: tx('Costs') }] : [{ name: tx('Profit') }]}
@@ -204,6 +214,7 @@ export default function MoneyOverviewPage() {
       </div>
 
       <ChartCard
+        empty={tx('No car was rented in these days.')}
         title={tx('How busy your cars were')}
         subtitle={tx('Share of your cars with clients each day, last 30 days')}
         series={[{ name: tx('Cars with clients') }]}

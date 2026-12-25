@@ -54,8 +54,7 @@ async function unzip(bytes: Uint8Array, wanted: (name: string) => boolean): Prom
     if (wanted(name)) {
       const from = start + 30 + view.getUint16(start + 26, true) + view.getUint16(start + 28, true);
       const packed = bytes.slice(from, from + size);
-      const stream = method === 0 ? new Blob([packed]).stream() : new Blob([packed]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-      files.set(name, await new Response(stream).text());
+      files.set(name, method === 0 ? new TextDecoder().decode(packed) : await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text());
     }
     at += 46 + nameLength + view.getUint16(at + 30, true) + view.getUint16(at + 32, true);
   }

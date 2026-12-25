@@ -1,6 +1,7 @@
-import { Body, Controller, Get, Patch, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Patch, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { PaymentsService } from './payments.service';
-import { CreatePaymentDto } from './dto/payments.dto';
+import { CreatePaymentDto, LedgerQueryDto } from './dto/payments.dto';
+import { LedgerService } from './ledger.service';
 import { AuthGuard } from '../auth/auth.guard';
 import { CapabilitiesGuard } from '../common/guards/capabilities.guard';
 import { RequireCapabilities } from '../common/decorators/require-capabilities.decorator';
@@ -9,7 +10,16 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 @Controller('payments')
 @UseGuards(AuthGuard, CapabilitiesGuard)
 export class PaymentsController {
-  constructor(private readonly paymentsService: PaymentsService) {}
+  constructor(
+    private readonly paymentsService: PaymentsService,
+    private readonly ledger: LedgerService,
+  ) {}
+
+  @Get('ledger')
+  @RequireCapabilities('finance.view')
+  month(@CurrentUser() user: any, @Query() query: LedgerQueryDto) {
+    return this.ledger.month(user.agencyId, query.month);
+  }
 
   @Get('pending')
   @RequireCapabilities('payment.verify')

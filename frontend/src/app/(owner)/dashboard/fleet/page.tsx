@@ -164,7 +164,7 @@ export default function CarsPage() {
           </p>
         </div>
         <Can right="fleet.manage">
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="page-actions">
             <Button variant="outline" onClick={() => setIsImportOpen(true)}><FileSpreadsheet className="h-4 w-4" />{tx('From Excel')}</Button>
             <Button onClick={() => setIsAddModalOpen(true)}>
               <Plus className="w-4 h-4 me-2" />

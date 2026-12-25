@@ -57,6 +57,12 @@ export class CustomersController {
    * Must be declared BEFORE `/:id` so NestJS does not
    * swallow "blacklisted" as a dynamic :id segment.
    */
+  @Get('summary')
+  @RequireCapabilities('customer.view')
+  summary(@CurrentUser() user: any) {
+    return this.customersService.summary(user.agencyId);
+  }
+
   @Get('blacklisted')
   @RequireCapabilities('customer.view')
   getBlacklisted(@CurrentUser() user: any) {

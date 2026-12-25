@@ -19,7 +19,7 @@ export function BottomBar({ onMenu }: { onMenu: () => void }) {
 
   const active = findNav(viewer, pathname)?.section;
   const sections = navFor(viewer).slice(0, 4);
-  const cell = 'flex min-w-0 flex-1 flex-col items-center justify-center gap-1 text-xs font-medium';
+  const cell = 'flex min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium tracking-tight';
 
   return (
     <nav
@@ -34,7 +34,7 @@ export function BottomBar({ onMenu }: { onMenu: () => void }) {
           className={cn(cell, active?.label === s.label ? 'text-primary' : 'text-text-muted')}
         >
           <s.icon className="h-6 w-6" strokeWidth={active?.label === s.label ? 2.2 : 1.8} />
-          <span className="max-w-full truncate px-1">{tx(s.label)}</span>
+          <span className="max-w-full truncate">{tx(s.label)}</span>
         </Link>
       ))}
       <button

@@ -303,11 +303,10 @@ export class AnalyticsService {
     const recentPayments = await this.prisma.payment.findMany({
       where: {
         invoice: { agencyId },
-        type: 'INCOME',
         status: 'VERIFIED',
         date: { gte: chartFrom },
       },
-      select: { amount: true, date: true },
+      select: { amount: true, date: true, type: true },
     });
 
     const expenses = await this.prisma.expense.findMany({
@@ -334,7 +333,8 @@ export class AnalyticsService {
       map.set(key, (map.get(key) ?? 0) + amount);
     const monthOf = (date: Date) => dayKey(new Date(date)).slice(0, 7);
 
-    recentPayments.forEach((p) => add(monthlyRevenue, monthOf(p.date), p.amount.toNumber()));
+    // Money given back to a client is not earned.
+    recentPayments.forEach((p) => add(monthlyRevenue, monthOf(p.date), p.type === 'REFUND' ? -p.amount.toNumber() : p.amount.toNumber()));
     expenses.forEach((e) => {
       add(monthlyExpenses, monthOf(e.date), e.amount.toNumber());
       add(costsByCategory, e.category, e.amount.toNumber());

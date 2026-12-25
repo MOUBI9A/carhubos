@@ -1,26 +1,29 @@
 "use client";
 
 import React, { useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Car, Download, Loader2, ShieldCheck, TrendingUp, Users } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/lib/contexts/ToastContext';
-import { downloadCsv } from '@/lib/csv';
+import { downloadExcel, type ExcelCell } from '@/lib/excel';
+import { PAPER, word } from '@/lib/words';
+import { allCustomers } from '../customers/useCustomers';
 import { useTx } from '@/i18n/tx';
 import api from '@/lib/api';
-
-type Cell = string | number | null | undefined;
 
 interface Report {
   id: string;
   title: string;
   description: string;
   icon: React.ElementType;
-  build: (tx: (text: string) => string) => Promise<Cell[][]>;
+  build: (tx: (text: string) => string) => Promise<ExcelCell[][]>;
 }
 
-const day = (iso?: string | null) => (iso ? iso.slice(0, 10) : '');
+
+const cents = (n: number) => Math.round(n * 100) / 100;
+const CAR_STATE: Record<string, string> = { AVAILABLE: 'Available', RENTED: 'With a client', MAINTENANCE: 'In the workshop', OUT_OF_SERVICE: 'Out of service' };
+const PAPER_STATE: Record<string, string> = { VALID: 'Valid', EXPIRING_SOON: 'Ends soon', EXPIRED: 'Expired' };
 
 /** Every report is built from the live numbers of the signed-in agency. */
 const REPORTS: Report[] = [
@@ -37,9 +40,9 @@ const REPORTS: Report[] = [
         [tx('Month'), `${tx('Revenue')} (MAD)`, `${tx('Costs')} (MAD)`, `${tx('Profit')} (MAD)`],
         ...data.monthlyData.map((m) => [
           m.key,
-          m.revenue.toFixed(2),
-          m.expenses.toFixed(2),
-          (m.revenue - m.expenses).toFixed(2),
+          cents(m.revenue),
+          cents(m.expenses),
+          cents(m.revenue - m.expenses),
         ]),
       ];
     },
@@ -59,7 +62,7 @@ const REPORTS: Report[] = [
       return [
         [tx('Car'), tx('Year'), tx('Plate'), tx('Status'), `${tx('Price per day')} (MAD)`, tx('Mileage (km)'), `${tx('margin')} (%)`],
         ...data.map((c) => [
-          `${c.brand} ${c.model}`, c.year, c.licensePlate, c.status, c.pricePerDay, c.mileage,
+          `${c.brand} ${c.model}`, c.year, c.licensePlate, tx(CAR_STATE[c.status] ?? c.status), Number(c.pricePerDay ?? 0), c.mileage,
           c.currentRoi === undefined ? '' : Math.round(Number(c.currentRoi)),
         ]),
       ];
@@ -71,12 +74,9 @@ const REPORTS: Report[] = [
     description: 'Contact details and number of rentals per client.',
     icon: Users,
     build: async (tx) => {
-      const { data } = await api.get<
-        Array<{ firstName: string; lastName: string; phone?: string; email?: string | null; _count?: { bookings: number } }>
-      >('/customers');
       return [
         [tx('Client'), tx('Phone'), 'Email', tx('Bookings')],
-        ...data.map((c) => [`${c.firstName} ${c.lastName}`, c.phone, c.email, c._count?.bookings ?? 0]),
+        ...(await allCustomers()).map((c) => [`${c.firstName} ${c.lastName}`, c.phone, c.email, c._count?.bookings ?? 0]),
       ];
     },
   },
@@ -94,9 +94,9 @@ const REPORTS: Report[] = [
         ...data.map((d) => [
           `${d.car.brand} ${d.car.model}`,
           d.car.licensePlate,
-          d.type.replace(/_/g, ' ').toLowerCase(),
-          d.status.replace(/_/g, ' ').toLowerCase(),
-          day(d.expiryDate),
+          tx(word(PAPER, d.type)),
+          tx(PAPER_STATE[d.status] ?? d.status),
+          new Date(d.expiryDate),
         ]),
       ];
     },
@@ -108,11 +108,12 @@ export default function ReportsPage() {
   const tx = useTx();
   const { showToast } = useToast();
   const [busy, setBusy] = useState<string | null>(null);
+  const locale = useLocale();
 
   const download = async (report: Report) => {
     setBusy(report.id);
     try {
-      downloadCsv(`${report.id}-${new Date().toISOString().slice(0, 10)}.csv`, await report.build(tx));
+      downloadExcel(`${tx(report.title)} ${new Date().toISOString().slice(0, 10)}`, await report.build(tx), { sheet: tx(report.title), rtl: locale === 'ar' });
       showToast('success', tx('Results downloaded'), tx('Open the file in Excel or Google Sheets.'));
     } catch {
       showToast('danger', tx(report.title), tx('The file could not be prepared. Please try again.'));

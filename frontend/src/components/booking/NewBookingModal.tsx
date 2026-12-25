@@ -15,6 +15,7 @@ import type { Booking, BookingCustomer } from '@/app/(owner)/dashboard/bookings/
 import { LockNotice } from '@/components/LockNotice';
 import { useCarLock } from '@/lib/useCarLock';
 import { useTx, type Tx } from '@/i18n/tx';
+import { useClientSearch } from './useClientSearch';
 import api from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/lib/contexts/AuthContext';
@@ -75,7 +76,7 @@ export function NewBookingModal({
   const { showToast } = useToast();
 
   const [cars, setCars] = useState<FleetCar[] | null>(null);
-  const [clients, setClients] = useState<BookingCustomer[]>([]);
+  const { clients, find: findClient, keep: keepClient } = useClientSearch(isOpen);
   const [busy, setBusy] = useState<Booking[] | null>(null);
   const [customerId, setCustomerId] = useState('');
   const [start, setStart] = useState('');
@@ -112,12 +113,9 @@ export function NewBookingModal({
     setAdding(!!initial?.newClient);
     setPerson({ firstName: '', lastName: '', phone: '', identityNumber: '' });
     let live = true;
-    Promise.all([api.get<FleetCar[]>('/cars'), api.get<BookingCustomer[]>('/customers')])
-      .then(([c, p]) => {
-        if (!live) return;
-        setCars(c.data);
-        setClients(p.data);
-      })
+    api
+      .get<FleetCar[]>('/cars')
+      .then((c) => live && setCars(c.data))
       .catch(() => live && showToast('danger', tx('Connection problem'), tx('Please try again.')));
     return () => {
       live = false;
@@ -182,7 +180,7 @@ export function NewBookingModal({
     setSaving('client');
     try {
       const { data } = await api.post<BookingCustomer>('/customers', { ...values, identityType: 'CIN' });
-      setClients((list) => [data, ...list]);
+      keepClient(data);
       setCustomerId(data.id);
       setAdding(false);
       showToast('success', tx('Client added'), `${data.firstName} ${data.lastName}`);
@@ -195,7 +193,7 @@ export function NewBookingModal({
     } finally {
       setSaving(null);
     }
-  }, [person, showToast, tx]);
+  }, [person, showToast, tx, keepClient]);
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -234,8 +232,11 @@ export function NewBookingModal({
             <Combobox
               className="flex-1"
               options={clients.map((c) => ({ id: c.id, label: `${c.firstName} ${c.lastName}`, sublabel: c.phone }))}
+              onQuery={findClient}
               value={customerId}
               onChange={(id) => {
+                const chosen = clients.find((c) => c.id === id);
+                if (chosen) keepClient(chosen);
                 setCustomerId(id);
                 setAdding(false);
               }}
