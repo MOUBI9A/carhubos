@@ -9,6 +9,7 @@ import { AuthGuard } from './auth.guard';
 import { AllowUnverified } from '../common/decorators/allow-unverified.decorator';
 import { AllowIncompleteOnboarding } from '../common/decorators/allow-incomplete-onboarding.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { visitorIp } from '../common/visitor';
 import { toEmailLocale } from '../email/verification-email';
 
 const configuredAuthThrottle = Number(process.env.AUTH_THROTTLE_LIMIT ?? 5);
@@ -57,8 +58,8 @@ export class AuthController {
   @Throttle({ default: { limit: AUTH_THROTTLE_LIMIT, ttl: 60000 } })
   @HttpCode(HttpStatus.OK)
   @Post('login')
-  async login(@Body() loginDto: LoginDto, @Res({ passthrough: true }) res: Response) {
-    const data = await this.authService.login(loginDto);
+  async login(@Body() loginDto: LoginDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const data = await this.authService.login(loginDto, visitorIp(req));
     // With the second step on, the password alone opens nothing.
     if (data.access_token) openSession(res, data.access_token);
     return data;
@@ -162,6 +163,17 @@ export class AuthController {
   }
 
   @HttpCode(HttpStatus.OK)
+  /** Ends every open session, also on a lost phone; this device gets a new one. */
+  @UseGuards(AuthGuard)
+  @HttpCode(HttpStatus.OK)
+  @Post('logout-everywhere')
+  async logoutEverywhere(@CurrentUser() user: any, @Res({ passthrough: true }) res: Response) {
+    if (user.isImpersonated) throw new BadRequestException('Leave the agency first.');
+    await this.authService.endAllSessions(user.id);
+    openSession(res, (await this.authService.issueSessionForUser(user.id)).access_token);
+    return { done: true };
+  }
+
   @Post('logout')
   logout(@Res({ passthrough: true }) res: Response) {
     res.clearCookie('infinity_token', {

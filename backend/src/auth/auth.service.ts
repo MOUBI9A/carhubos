@@ -15,7 +15,9 @@ import { EmailService } from '../email/email.service';
 import type { EmailLocale } from '../email/verification-email';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import * as bcrypt from 'bcryptjs';
+import { forgetSession } from './auth.guard';
 import { makeTicket } from './two-step';
+import { WrongPasswords } from './wrong-passwords';
 import * as crypto from 'crypto';
 import { LoginDto, RegisterDto, ResendVerificationDto, DeleteAccountDto } from './dto/auth.dto';
 import { ROLE_PRESETS } from '../common/capabilities';
@@ -25,9 +27,13 @@ import { slugForAgency } from '../market/slug';
 
 /** How long a "new password" link works. */
 const RESET_LINK_MS = 60 * 60 * 1000;
+/** The hash of a password nobody has. */
+const NOBODY = bcrypt.hashSync(crypto.randomBytes(24).toString('hex'), 10);
 
 @Injectable()
 export class AuthService {
+  private readonly wrongPasswords = new WrongPasswords();
+
   constructor(
     private usersService: UsersService,
     private jwtService: JwtService,
@@ -122,6 +128,7 @@ export class AuthService {
 
       const payload = {
         sub: user.id,
+        tv: user.tokenVersion,
         email: user.email,
         role: user.role,
         agencyId: user.agencyId,
@@ -214,10 +221,14 @@ export class AuthService {
       where: { id: user.id },
       data: {
         password: await bcrypt.hash(newPassword, 10),
+        // Whoever knew the old password is out, on every phone and computer.
+        tokenVersion: { increment: 1 },
         // Opening the link proves that the mailbox is theirs.
         ...(user.isVerified ? {} : { isVerified: true, emailVerifiedAt: new Date() }),
       },
     });
+    forgetSession(user.id);
+    this.wrongPasswords.clear(user.email);
     return { message: 'Your password was changed.' };
   }
 
@@ -441,6 +452,7 @@ export class AuthService {
     }
     const payload = {
       sub: user.id,
+      tv: user.tokenVersion,
       email: user.email,
       role: user.role,
       agencyId: user.agencyId,
@@ -462,19 +474,23 @@ export class AuthService {
     };
   }
 
-  async login(loginDto: LoginDto) {
-    const user = await this.usersService.findOneByEmail(loginDto.email);
-    if (!user) {
-      throw new UnauthorizedException('Invalid credentials');
-    }
+  /** "Log out everywhere": every phone and computer of this person, also a stolen one. */
+  async endAllSessions(userId: string) {
+    await this.prisma.user.update({ where: { id: userId }, data: { tokenVersion: { increment: 1 } } });
+    forgetSession(userId);
+  }
 
-    const isPasswordValid = await bcrypt.compare(
-      loginDto.password,
-      user.password,
-    );
-    if (!isPasswordValid) {
+  async login(loginDto: LoginDto, ip = '') {
+    const email = loginDto.email.trim().toLowerCase();
+    this.wrongPasswords.check(email, ip);
+    const user = await this.usersService.findOneByEmail(loginDto.email);
+    // The same work for an unknown address, so the answer time does not tell who has an account.
+    const isPasswordValid = await bcrypt.compare(loginDto.password, user?.password ?? NOBODY);
+    if (!user || !isPasswordValid || user.closedAt) {
+      this.wrongPasswords.add(email, ip);
       throw new UnauthorizedException('Invalid credentials');
     }
+    this.wrongPasswords.clear(email, ip);
 
     // A soft-deleted agency's users can no longer operate.
     let agency: any = null;
@@ -492,6 +508,7 @@ export class AuthService {
 
     const payload = {
       sub: user.id,
+      tv: user.tokenVersion,
       email: user.email,
       role: user.role,
       agencyId: user.agencyId,
@@ -673,9 +690,12 @@ export class AuthService {
           qrHash: null,
           isVerified: false,
           emailVerifiedAt: null,
+          tokenVersion: { increment: 1 },
+          closedAt: new Date(),
         },
       });
     });
+    forgetSession(user.id);
 
     return {
       success: true,

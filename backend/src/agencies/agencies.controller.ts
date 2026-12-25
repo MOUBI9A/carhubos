@@ -1,5 +1,6 @@
 import {
   Controller,
+  ForbiddenException,
   Get,
   Patch,
   Body,
@@ -65,6 +66,12 @@ class UpdateAgencyDto {
   contractTerms?: string;
 }
 
+/** Clients and the CarHub team belong to no agency. */
+function ofAgency(user: { agencyId?: string | null }): string {
+  if (!user.agencyId) throw new ForbiddenException('You are not in an agency.');
+  return user.agencyId;
+}
+
 /**
  * `updateMyAgency` mutates agency-wide config (name/contactEmail/phone/
  * address/website) — same class of change as webhooks/automations, both
@@ -81,7 +88,7 @@ export class AgenciesController {
 
   @Get('me')
   getMyAgency(@CurrentUser() user: any) {
-    return this.agenciesService.getMyAgency(user.agencyId);
+    return this.agenciesService.getMyAgency(ofAgency(user));
   }
 
   @Patch('me')
@@ -92,6 +99,6 @@ export class AgenciesController {
 
   @Get('me/stats')
   getStats(@CurrentUser() user: any) {
-    return this.agenciesService.getStats(user.agencyId);
+    return this.agenciesService.getStats(ofAgency(user));
   }
 }

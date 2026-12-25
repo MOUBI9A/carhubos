@@ -270,6 +270,8 @@ describe('Email Verification & Gating (P0-2)', () => {
   });
 
   describe('4. AuthGuard Verification Gating', () => {
+    beforeEach(() => mockPrisma.user.findUnique.mockResolvedValue({ tokenVersion: 0, closedAt: null, isVerified: false, agency: null }));
+
     it('denies access with 403 EMAIL_VERIFICATION_REQUIRED if user is not verified', async () => {
       const reflector = new Reflector();
       jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);

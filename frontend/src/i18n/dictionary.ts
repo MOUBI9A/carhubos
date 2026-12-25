@@ -2650,6 +2650,12 @@ const TX: Record<string, [en: string, fr: string, ar: string]> = {
   "This domain is used in another Vercel account. Remove it there first, or write to support@carhub.codes.": ["This domain is used in another Vercel account. Remove it there first, or write to support@carhub.codes.", "Ce domaine est utilisé dans un autre compte Vercel. Enlevez-le d’abord là-bas, ou écrivez à support@carhub.codes.", "هذا النطاق مستعمل في حساب Vercel آخر. أزله من هناك أولا، أو راسل support@carhub.codes."],
   "The domain could not be checked now. Try again in one minute.": ["The domain could not be checked now. Try again in one minute.", "Le domaine n’a pas pu être vérifié maintenant. Réessayez dans une minute.", "تعذر التحقق من النطاق الآن. حاول مرة أخرى بعد دقيقة."],
   "A paid plan needs a price.": ["A paid plan needs a price.", "Une offre payante a besoin d’un prix.", "العرض المدفوع يحتاج إلى سعر."],
+  "Log out everywhere else": ["Log out everywhere else", "Déconnecter les autres appareils", "تسجيل الخروج من الأجهزة الأخرى"],
+  "Done. Only this device is still logged in.": ["Done. Only this device is still logged in.", "C’est fait. Seul cet appareil reste connecté.", "تم. هذا الجهاز وحده ما زال متصلا."],
+  "You lost your phone, or you used a computer that is not yours? This closes CarHub there. You stay logged in here.": ["You lost your phone, or you used a computer that is not yours? This closes CarHub there. You stay logged in here.", "Téléphone perdu, ou ordinateur qui n’est pas à vous ? CarHub se ferme là-bas. Vous restez connecté ici.", "ضاع هاتفك أو استعملت حاسوبا ليس لك؟ سيغلق CarHub هناك، وتبقى متصلا هنا."],
+  "Log out the others": ["Log out the others", "Déconnecter les autres", "إخراج الآخرين"],
+  "It did not work. Try again.": ["It did not work. Try again.", "Cela n’a pas marché. Réessayez.", "لم ينجح الأمر. حاول مرة أخرى."],
+  "Too many wrong passwords. Wait 15 minutes, or choose a new password.": ["Too many wrong passwords. Wait 15 minutes, or choose a new password.", "Trop de mots de passe faux. Attendez 15 minutes ou choisissez un nouveau mot de passe.", "كلمات مرور خاطئة كثيرة. انتظر 15 دقيقة أو اختر كلمة مرور جديدة."],
 };
 
 export type Tx = (text: string) => string;

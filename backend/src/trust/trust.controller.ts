@@ -9,6 +9,8 @@ import {
 } from '@nestjs/common';
 import { AuthGuard } from '../auth/auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
+import { CapabilitiesGuard } from '../common/guards/capabilities.guard';
+import { RequireCapabilities } from '../common/decorators/require-capabilities.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { TrustService } from './trust.service';
@@ -21,9 +23,8 @@ import {
 } from './dto/trust.dto';
 
 @Controller('trust')
-// RolesGuard is a no-op on handlers without @Roles metadata, so routes
-// left open below (assess/reviews/list) stay open to any authenticated user.
-@UseGuards(AuthGuard, RolesGuard)
+// What agencies tell each other about clients. A client account must never read it.
+@UseGuards(AuthGuard, RolesGuard, CapabilitiesGuard)
 export class TrustController {
   constructor(
     private readonly trust: TrustService,
@@ -31,11 +32,13 @@ export class TrustController {
   ) {}
 
   // POST (not GET) so the customer id never lands in a URL / access log.
+  @RequireCapabilities('customer.view')
   @Post('assess')
   assess(@CurrentUser() user: any, @Body() dto: AssessDto) {
     return this.trust.assess(user.agencyId, dto.customerId);
   }
 
+  @RequireCapabilities('booking.return')
   @Post('reviews')
   createReview(@CurrentUser() user: any, @Body() dto: CreateReviewDto) {
     return this.trust.createReview(user.agencyId, dto);
@@ -84,6 +87,7 @@ export class TrustController {
     return updated;
   }
 
+  @RequireCapabilities('customer.view')
   @Get('blacklist')
   listBlacklist(@CurrentUser() user: any) {
     return this.trust.listBlacklist(user.agencyId);

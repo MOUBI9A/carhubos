@@ -1,5 +1,6 @@
-import { Injectable, Optional, Logger } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { EntitlementsService } from '../entitlements/entitlements.service';
+import { redactUrl } from '../common/redaction';
 import { PrismaService } from '../prisma/prisma.service';
 import { SubscribeWebhookDto } from './dto/subscribe-webhook.dto';
 import axios from 'axios';
@@ -23,16 +24,17 @@ export class WebhooksService {
       data: {
         url: data.url,
         event: data.event,
-        secret: data.secret,
+        // Without a secret the receiver cannot know that a message really comes from CarHub.
+        secret: data.secret?.trim() || crypto.randomBytes(24).toString('hex'),
         agencyId,
       },
     });
   }
 
   async unsubscribe(id: string, agencyId: string) {
-    return this.prisma.webhookSubscription.delete({
-      where: { id, agencyId },
-    });
+    const { count } = await this.prisma.webhookSubscription.deleteMany({ where: { id, agencyId } });
+    if (!count) throw new NotFoundException('This connection does not exist.');
+    return { deleted: true };
   }
 
   async findAll(agencyId: string) {
@@ -64,7 +66,7 @@ export class WebhooksService {
 
     for (const sub of subscriptions) {
       this.sendPayload(sub, event, payload).catch((err) => {
-        this.logger.error(`Webhook failed for ${sub.url}: ${err.message}`);
+        this.logger.error(`Webhook failed for ${redactUrl(sub.url)}: ${err.message}`);
       });
     }
   }
@@ -103,6 +105,6 @@ export class WebhooksService {
       httpAgent: new http.Agent({ lookup }),
       httpsAgent: new https.Agent({ lookup }),
     });
-    this.logger.log(`Webhook triggered: ${event} -> ${subscription.url}`);
+    this.logger.log(`Webhook triggered: ${event} -> ${redactUrl(subscription.url)}`);
   }
 }

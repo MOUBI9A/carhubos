@@ -29,7 +29,9 @@ export default function LoginPage() {
     return status === 401 || status === 400
       ? wrong
       : status === 429
-        ? 'Too many tries. Wait one minute and try again.'
+        ? (err as { response?: { data?: { code?: string } } }).response?.data?.code === 'TOO_MANY_TRIES'
+          ? 'Too many wrong passwords. Wait 15 minutes, or choose a new password.'
+          : 'Too many tries. Wait one minute and try again.'
         : 'Connection problem. Check your internet and try again.';
   };
 

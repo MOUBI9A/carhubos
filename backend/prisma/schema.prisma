@@ -224,6 +224,9 @@ model User {
   twoStepFails  Int       @default(0)
   twoStepWait   DateTime? // Too many wrong codes: wait until then
 
+  tokenVersion Int       @default(0) // Goes up = every open session of this person ends
+  closedAt     DateTime? // Left the agency; the name stays on the work they did
+
   agencyId         String?
   agency           Agency?            @relation(fields: [agencyId], references: [id], onDelete: Cascade)
   assignedTasks    Task[]
@@ -432,8 +435,9 @@ model AuditLog {
   ipAddress   String?
   createdAt   DateTime @default(now())
 
-  agencyId String
-  agency   Agency @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  // Empty: something CarHub itself did, for no agency.
+  agencyId String?
+  agency   Agency? @relation(fields: [agencyId], references: [id], onDelete: Cascade)
 
   @@index([agencyId])
 }

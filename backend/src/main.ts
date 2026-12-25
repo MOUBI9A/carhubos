@@ -3,6 +3,7 @@ import { AppModule } from './app.module';
 import { Logger, ValidationPipe } from '@nestjs/common';
 import helmet from 'helmet';
 import { ErrorsService } from './safety/errors.service';
+import { safePath } from './common/redaction';
 import cookieParser from 'cookie-parser';
 import compression from 'compression';
 import { AllExceptionsFilter } from './common/filters/http-exception.filter';
@@ -36,7 +37,7 @@ async function bootstrap() {
           // Express `path` intentionally excludes the query string. Query
           // parameters can contain credentials/tokens (for example Vercel's
           // `_vercel_share` bypass token) and must never be copied into logs.
-          path: req.path,
+          path: safePath(req.path),
           statusCode: res.statusCode,
           durationMs: Date.now() - startedAt,
         }),

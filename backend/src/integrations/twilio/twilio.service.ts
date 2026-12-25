@@ -1,3 +1,4 @@
+import { redactText } from '../../common/redaction';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Twilio } from 'twilio';
@@ -163,7 +164,7 @@ export class TwilioService {
         return { success: true, sid: result.sid };
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-        this.logger.error(`[TWILIO ERROR] Failed to send message: ${message}`);
+        this.logger.error(`[TWILIO ERROR] Failed to send message: ${redactText(message)}`);
         return { success: false, error: message };
       }
     } else {

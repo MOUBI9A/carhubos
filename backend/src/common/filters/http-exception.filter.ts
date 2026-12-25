@@ -7,6 +7,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { Response } from 'express';
+import { safePath } from '../redaction';
 import type { ErrorsService } from '../../safety/errors.service';
 import { RequestWithId } from '../middleware/request-id.middleware';
 
@@ -34,22 +35,12 @@ export class AllExceptionsFilter implements ExceptionFilter {
     // Express `path` excludes the query string. This prevents sensitive query
     // parameters (for example temporary access/bypass tokens) from leaking into
     // structured logs or being reflected back in error responses.
-    const safePath = request.path;
+    const path = safePath(request.path);
 
-    this.logger.error(
-      JSON.stringify({
-        event: 'http_exception',
-        requestId: request.requestId,
-        method: request.method,
-        path: safePath,
-        statusCode: status,
-        error:
-          exception instanceof Error
-            ? exception.name
-            : 'UnknownError',
-      }),
-      exception instanceof Error ? exception.stack : undefined,
-    );
+    const line = JSON.stringify({ event: 'http_exception', requestId: request.requestId, method: request.method, path, statusCode: status, error: exception instanceof Error ? exception.name : 'UnknownError' });
+    // A wrong password or a page that does not exist is not a failure of the server.
+    if (status < 500) this.logger.warn(line);
+    else this.logger.error(line, exception instanceof Error ? exception.stack : undefined);
 
     // The server failed, not the person: remember it and tell the CarHub team.
     // Before the answer, because the hosting may stop the server right after it.
@@ -62,7 +53,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     response.status(status).json({
       ...(typeof message === 'object' ? message : { message }),
       timestamp: new Date().toISOString(),
-      path: safePath,
+      path,
       requestId: request.requestId,
     });
   }

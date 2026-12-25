@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from 'react';
-import { Copy, Download, KeyRound, ShieldCheck } from 'lucide-react';
+import { Copy, Download, KeyRound, MonitorX, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { QrCode } from '@/components/QrCode';
@@ -31,6 +31,7 @@ export function AccountModal({ isOpen, onClose }: { isOpen: boolean; onClose: ()
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [mailSent, setMailSent] = useState(false);
+  const [othersOut, setOthersOut] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -110,6 +111,12 @@ export function AccountModal({ isOpen, onClose }: { isOpen: boolean; onClose: ()
       await api.post('/auth/forgot-password', { email: user?.email });
       setMailSent(true);
     }, 'The email did not leave. Try again.');
+
+  const endOthers = () =>
+    run(async () => {
+      await api.post('/auth/logout-everywhere');
+      setOthersOut(true);
+    }, 'It did not work. Try again.');
 
   const passwordForm = (go: () => void, button: string, danger = false) => (
     <form className="mt-4 space-y-3" onSubmit={(e) => { e.preventDefault(); go(); }}>
@@ -201,6 +208,14 @@ export function AccountModal({ isOpen, onClose }: { isOpen: boolean; onClose: ()
             <h3 className="flex items-center gap-2.5 text-base font-semibold text-foreground"><KeyRound className="h-5 w-5 shrink-0 text-primary" />{tx('Change the password')}</h3>
             <p className="mt-1.5 text-sm text-text-muted">{mailSent ? tx('Look in your email. The link works for one hour.') : tx('We send you an email with a link to choose a new one.')}</p>
             {!mailSent && <Button variant="outline" className="mt-4 w-full" onClick={mailPassword} isLoading={busy}>{tx('Send me the link')}</Button>}
+          </section>
+        )}
+
+        {step === 'rest' && (
+          <section className="rounded-2xl border border-hairline p-5">
+            <h3 className="flex items-center gap-2.5 text-base font-semibold text-foreground"><MonitorX className="h-5 w-5 shrink-0 text-primary" />{tx('Log out everywhere else')}</h3>
+            <p className="mt-1.5 text-sm text-text-muted">{tx(othersOut ? 'Done. Only this device is still logged in.' : 'You lost your phone, or you used a computer that is not yours? This closes CarHub there. You stay logged in here.')}</p>
+            {!othersOut && <Button variant="outline" className="mt-4 w-full" onClick={endOthers} isLoading={busy}>{tx('Log out the others')}</Button>}
           </section>
         )}
       </div>

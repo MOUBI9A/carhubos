@@ -272,7 +272,7 @@ describe('Multi-tenant boundary — agency A can never reach agency B resources'
 
     // Agency A searches a term that would match B's data on every field —
     // must come back empty, not leak B's rows.
-    await expect(svc.search(AGENCY_A, 'Dacia')).resolves.toEqual({
+    await expect(svc.search(AGENCY_A, 'Dacia', { cars: true, customers: true, bookings: true })).resolves.toEqual({
       cars: [],
       customers: [],
       bookings: [],
@@ -282,7 +282,7 @@ describe('Multi-tenant boundary — agency A can never reach agency B resources'
     // Sanity: the true owner (agency B) does find its own data with the
     // same query — proves the emptiness above is the tenant guard, not a
     // broken mock.
-    const resultForB = await svc.search(AGENCY_B, 'Dacia');
+    const resultForB = await svc.search(AGENCY_B, 'Dacia', { cars: true, customers: true, bookings: true });
     expect(resultForB.total).toBe(3);
   });
 

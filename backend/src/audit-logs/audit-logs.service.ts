@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { scrubAuditState } from '../common/redaction';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -6,7 +7,7 @@ export class AuditLogsService {
   constructor(private prisma: PrismaService) {}
 
   async log(
-    agencyId: string,
+    agencyId: string | null,
     actorId: string,
     action: string,
     entityType: string,
@@ -21,8 +22,8 @@ export class AuditLogsService {
         action,
         entityType,
         entityId,
-        beforeState: beforeState ? JSON.stringify(beforeState) : null,
-        afterState: afterState ? JSON.stringify(afterState) : null,
+        beforeState: beforeState ? JSON.stringify(scrubAuditState(beforeState)) : null,
+        afterState: afterState ? JSON.stringify(scrubAuditState(afterState)) : null,
       },
     });
   }

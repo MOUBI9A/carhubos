@@ -229,14 +229,13 @@ describe('Mandatory Owner Onboarding & Tenant Scoping (P0-3)', () => {
   });
 
   describe('5. AuthGuard Role-Aware Onboarding Gating', () => {
+    beforeEach(() => {
+      mockPrisma.user = { findUnique: jest.fn().mockResolvedValue({ tokenVersion: 0, closedAt: null, isVerified: true, agency: { deletedAt: null, onboardingStatus: 'IN_PROGRESS', onboardingCurrentStep: 2 } }) };
+    });
+
     it('blocks OWNER with 403 ONBOARDING_INCOMPLETE if onboardingStatus !== COMPLETED', async () => {
       const reflector = new Reflector();
       jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
-
-      mockPrisma.agency.findUnique.mockResolvedValue({
-        onboardingStatus: 'IN_PROGRESS',
-        onboardingCurrentStep: 2,
-      });
 
       const guard = new AuthGuard(mockJwtService, reflector, mockPrisma);
       mockJwtService.verifyAsync.mockResolvedValue({

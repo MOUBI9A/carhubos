@@ -176,7 +176,7 @@ describe('ForensicService.impersonateUser', () => {
     expect(result.impersonating.role).toBe('AGENT');
   });
 
-  it('audits under \'ROOT\' when the target has no agency (a ROOT_ADMIN target — unreachable via the Forbidden guard, but the null-agency fallback is real logic worth pinning)', async () => {
+  it('audits without an agency when the target has none', async () => {
     const { svc, auditLog } = makeService({
       callerRole: 'ROOT_ADMIN',
       target: { ...OWNER_TARGET, agencyId: null, role: 'RENTER' },
@@ -185,7 +185,7 @@ describe('ForensicService.impersonateUser', () => {
     await svc.impersonateUser('caller-1', 'target-1');
 
     expect(auditLog).toHaveBeenCalledWith(
-      'ROOT',
+      null,
       'caller-1',
       'IMPERSONATE_START',
       'USER',

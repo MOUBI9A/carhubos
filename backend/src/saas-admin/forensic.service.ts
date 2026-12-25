@@ -70,10 +70,11 @@ export class ForensicService {
       email: string;
       role: string;
       agencyId: string | null;
+      tokenVersion: number;
     },
   ) {
     await this.auditLogs.log(
-      target.agencyId || 'ROOT',
+      target.agencyId,
       rootAdminId,
       'IMPERSONATE_START',
       'USER',
@@ -85,6 +86,7 @@ export class ForensicService {
     const access_token = await this.jwtService.signAsync(
       {
         sub: target.id,
+        tv: target.tokenVersion,
         email: target.email,
         role: target.role,
         agencyId: target.agencyId,

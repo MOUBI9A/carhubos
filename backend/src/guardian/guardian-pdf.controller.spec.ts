@@ -117,6 +117,7 @@ describe('Guardian PDF HTTP authorization with real JWT and capability guards', 
   let report: any;
   let render: jest.SpyInstance;
   const prisma: any = {
+    user: { findUnique: jest.fn().mockResolvedValue({ tokenVersion: 0, closedAt: null, isVerified: true, agency: null }) },
     agencyMembership: {
       findUnique: jest.fn(({ where }: any) => {
         const membership = where.userId_agencyId;

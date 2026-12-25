@@ -3,11 +3,15 @@ import {
   ExecutionContext,
   ForbiddenException,
   Injectable,
+  NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { PrismaService } from '../../prisma/prisma.service';
+import { AGENCY_CAPABILITIES, PLATFORM_CAPABILITIES } from '../capabilities';
 import { CAPABILITIES_KEY } from '../decorators/require-capabilities.decorator';
+
+const PLATFORM_ONLY = new Set<string>(PLATFORM_CAPABILITIES.filter((cap) => !(AGENCY_CAPABILITIES as readonly string[]).includes(cap)));
 
 /**
  * Fine-grained capability enforcement (see docs/PRODUCT_VISION.md §2-3 and
@@ -17,7 +21,7 @@ import { CAPABILITIES_KEY } from '../decorators/require-capabilities.decorator';
  * Contract:
  *   - No `@RequireCapabilities` on handler/class → allow (guard is a no-op).
  *   - No authenticated user → Unauthorized.
- *   - `role === 'ROOT_ADMIN'` → allow (platform bypass; not an agency member).
+ *   - `role === 'ROOT_ADMIN'` → allow inside an agency or for platform rights, else Not found.
  *   - Otherwise the caller's AgencyMembership for the JWT's {userId, agencyId}
  *     must exist and hold EVERY required capability, else Forbidden.
  *
@@ -50,9 +54,11 @@ export class CapabilitiesGuard implements CanActivate {
       throw new UnauthorizedException();
     }
 
-    // Platform tier bypasses agency capability checks entirely.
+    // The CarHub team has every right, but outside an agency there is nothing to show: without this
+    // the services would look for the data of agency "null". They enter an agency from the admin pages.
     if (user.role === 'ROOT_ADMIN') {
-      return true;
+      if (user.agencyId || required.every((cap) => PLATFORM_ONLY.has(cap))) return true;
+      throw new NotFoundException('Open an agency first.');
     }
 
     // A non-platform caller must have both an agency context and a membership

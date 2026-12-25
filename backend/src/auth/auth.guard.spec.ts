@@ -84,3 +84,31 @@ describe('AuthGuard', () => {
     expect(jwtService.verifyAsync).toHaveBeenCalledWith('cookie-token', expect.anything());
   });
 });
+
+describe('AuthGuard: a session that must end', () => {
+  const open = { tokenVersion: 3, closedAt: null, isVerified: true, agency: { deletedAt: null, onboardingStatus: 'COMPLETED', onboardingCurrentStep: 5 } };
+  const enter = async (sub: string, tv: number | undefined, row: unknown) => {
+    const jwt = { verifyAsync: jest.fn().mockResolvedValue({ sub, tv, role: 'AGENT', agencyId: 'a' }) };
+    const findUnique = jest.fn().mockResolvedValue(row);
+    const guard = new AuthGuard(jwt as any, undefined, { user: { findUnique } } as any);
+    return { findUnique, result: await guard.canActivate(makeContext({ cookies: { infinity_token: 't' }, headers: {} })).catch((e) => e.response?.code ?? e.message) };
+  };
+
+  it('works with the current number and asks the database once', async () => {
+    expect((await enter('s1', 3, open)).result).toBe(true);
+    const again = await enter('s1', 3, open);
+    expect([again.result, again.findUnique.mock.calls.length]).toEqual([true, 0]);
+  });
+  it.each([
+    ['logged out everywhere', 2, open],
+    ['a token from before the numbers', undefined, open],
+    ['removed from the agency', 3, { ...open, closedAt: new Date() }],
+    ['the agency is closed', 3, { ...open, agency: { ...open.agency, deletedAt: new Date() } }],
+    ['the account does not exist any more', 3, null],
+  ])('ends: %s', async (name, tv, row) => {
+    expect((await enter(name, tv, row)).result).toBe('SESSION_ENDED');
+  });
+  it('a token from before the numbers works until the first change', async () => {
+    expect((await enter('old', undefined, { ...open, tokenVersion: 0 })).result).toBe(true);
+  });
+});

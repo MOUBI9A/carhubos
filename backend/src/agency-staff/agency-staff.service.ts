@@ -6,6 +6,8 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
+import { randomBytes } from 'crypto';
+import { forgetSession } from '../auth/auth.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { ROLE_PRESETS, STAFF_PRESETS } from '../common/capabilities';
 import { EntitlementsService } from '../entitlements/entitlements.service';
@@ -26,6 +28,23 @@ export class AgencyStaffService {
     private readonly prisma: PrismaService,
     private readonly entitlements: EntitlementsService,
   ) {}
+
+  /**
+   * Somebody whose name stands under car checks stays in the history, but the door closes: no
+   * membership, no password, no phone alerts, and the email address is free to be used again.
+   */
+  private async close(agencyId: string, userId: string) {
+    const nobody = await bcrypt.hash(randomBytes(32).toString('hex'), 10);
+    await this.prisma.$transaction([
+      this.prisma.agencyMembership.delete({ where: { userId_agencyId: { userId, agencyId } } }),
+      this.prisma.pushDevice.deleteMany({ where: { userId } }),
+      this.prisma.task.updateMany({ where: { assigneeId: userId, status: { not: 'COMPLETED' } }, data: { assigneeId: null } }),
+      this.prisma.user.update({
+        where: { id: userId },
+        data: { closedAt: new Date(), agencyId: null, email: `closed-${userId}@carhub.invalid`, password: nobody, isVerified: false, twoStepOn: false, twoStepSecret: null, twoStepCodes: [], tokenVersion: { increment: 1 } },
+      }),
+    ]);
+  }
 
   /** Resolve a preset name → its capability set (role presets ∪ staff presets). */
   private capsForPreset(preset: string): string[] | undefined {
@@ -251,12 +270,10 @@ export class AgencyStaffService {
         e instanceof Prisma.PrismaClientKnownRequestError &&
         e.code === 'P2003'
       ) {
-        throw new ConflictException(
-          'Staff member has operational history (inspections); reassign or deactivate instead',
-        );
-      }
-      throw e;
+        await this.close(agencyId, targetUserId);
+      } else throw e;
     }
+    forgetSession(targetUserId);
     return { deleted: true, userId: targetUserId };
   }
 }
