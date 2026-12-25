@@ -9,7 +9,7 @@ export type Locale = (typeof locales)[number];
 
 export const defaultLocale: Locale = 'fr';
 
-/** Cookie name read by middleware + getRequestConfig. */
+/** Cookie name read by the front door (proxy.ts) and getRequestConfig. */
 export const LOCALE_COOKIE = 'NEXT_LOCALE';
 
 /** BCP 47 tags for Intl (dates, numbers, currency MAD). */

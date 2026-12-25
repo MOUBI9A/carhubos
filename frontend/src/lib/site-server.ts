@@ -11,7 +11,7 @@ export async function origin(): Promise<string> {
   return `${host.startsWith('localhost') || host.startsWith('127.') ? 'http' : 'https'}://${host}`;
 }
 
-/** At its own address the pages of an agency start at "/"; the front door (middleware.ts) says so. */
+/** At its own address the pages of an agency start at "/"; the front door (proxy.ts) says so. */
 export async function siteBase(slug: string): Promise<string> {
   return (await headers()).get('x-agency-site') === '1' ? '' : `/agency/${slug}`;
 }

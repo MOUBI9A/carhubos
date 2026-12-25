@@ -3,7 +3,7 @@
  * the session. The hosting (Vercel CDN) keeps a ready copy close to the visitor, so they open at
  * once even when nobody came for an hour and the server sleeps.
  *
- * - The front door (middleware.ts) puts the language in the address the copy is kept under, and sends
+ * - The front door (proxy.ts) puts the language in the address the copy is kept under, and sends
  *   links with the marks of Facebook, Instagram or Google (?fbclid=…) to the clean address: one
  *   copy for everybody instead of one for each click.
  * - next.config.ts gives these pages the header that allows the copy.

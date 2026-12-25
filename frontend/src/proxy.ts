@@ -58,12 +58,7 @@ async function agencySite(request: NextRequest, door: Exclude<Door, { kind: 'mai
   return NextResponse.rewrite(opening ? copyAddress(url, locale) : url, { request: { headers } });
 }
 
-/**
- * Next.js 16 also calls this file "proxy", but a proxy runs in a normal server that sleeps when nobody
- * comes: the first visitor then waits most of a second more. As "middleware" it runs at the edge of the
- * network, which does not sleep. Rename it when Next.js offers the edge for "proxy" too.
- */
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const door = doorOf(request.headers.get('x-forwarded-host') ?? request.headers.get('host'));
   const known = request.cookies.get(LOCALE_COOKIE)?.value;
   const locale = isLocale(known) ? known : negotiateLocale(request.headers.get('accept-language')) || defaultLocale;
