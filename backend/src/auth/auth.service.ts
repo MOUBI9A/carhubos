@@ -15,6 +15,7 @@ import { EmailService } from '../email/email.service';
 import type { EmailLocale } from '../email/verification-email';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import * as bcrypt from 'bcryptjs';
+import { makeTicket } from './two-step';
 import * as crypto from 'crypto';
 import { LoginDto, RegisterDto, ResendVerificationDto, DeleteAccountDto } from './dto/auth.dto';
 import { ROLE_PRESETS } from '../common/capabilities';
@@ -194,7 +195,8 @@ export class AuthService {
   async requestPasswordReset(email: string, locale: EmailLocale = 'fr') {
     const answer = { message: 'If this email has an account, a link is on its way.' };
     const user = await this.usersService.findOneByEmail(email);
-    if (!user) return answer;
+    // The people of the demo company have no mailbox.
+    if (!user || user.email.endsWith('@carhub.os')) return answer;
     const expires = Date.now() + RESET_LINK_MS;
     const token = `${user.id}.${expires}.${this.resetSignature(user.id, expires, user.password)}`;
     try {
@@ -311,7 +313,8 @@ export class AuthService {
     });
 
     // Mint updated session carrying isVerified: true
-    const session = await this.issueSessionForUser(tokenRecord.userId);
+    // With the second step on, a link in an email is not enough to sign in.
+    const session = tokenRecord.user.twoStepOn ? {} : await this.issueSessionForUser(tokenRecord.userId);
     const agencyOnboardingIncomplete =
       tokenRecord.user.role === 'OWNER' &&
       tokenRecord.user.agency?.onboardingStatus !== 'COMPLETED';
@@ -501,6 +504,8 @@ export class AuthService {
         throw new UnauthorizedException('Invalid credentials');
       }
     }
+
+    if (user.twoStepOn) return { needsCode: true as const, ticket: makeTicket(user.id) };
 
     const payload = {
       sub: user.id,

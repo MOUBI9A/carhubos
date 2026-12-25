@@ -80,7 +80,7 @@ export function PhoneAppModal({ isOpen, onClose }: { isOpen: boolean; onClose: (
     <Modal isOpen={isOpen} onClose={onClose} title={tx('CarHub on your phone')} description={tx('Free. Nothing to download from a store.')}>
       <div className="space-y-4">
         <section className="rounded-2xl border border-hairline p-5">
-          <h3 className="flex items-center gap-2.5 text-base font-semibold text-foreground"><Download className="h-5 w-5 text-primary" />{tx('Put the app on the home screen')}</h3>
+          <h3 className="flex items-center gap-2.5 text-base font-semibold text-foreground"><Download className="h-5 w-5 shrink-0 text-primary" />{tx('Put the app on the home screen')}</h3>
           {installed ? (
             <p className="mt-2 flex items-center gap-2 text-sm text-foreground"><Check className="h-5 w-5 text-success" />{tx('Done. You are in the app.')}</p>
           ) : offered ? (
@@ -98,7 +98,7 @@ export function PhoneAppModal({ isOpen, onClose }: { isOpen: boolean; onClose: (
           )}
         </section>
         <section className="rounded-2xl border border-hairline p-5">
-          <h3 className="flex items-center gap-2.5 text-base font-semibold text-foreground"><BellRing className="h-5 w-5 text-primary" />{tx(alerts === 'on' ? 'Alerts are on' : 'Alerts on this device')}</h3>
+          <h3 className="flex items-center gap-2.5 text-base font-semibold text-foreground"><BellRing className="h-5 w-5 shrink-0 text-primary" />{tx(alerts === 'on' ? 'Alerts are on' : 'Alerts on this device')}</h3>
           <p className="mt-1.5 text-sm text-text-muted">{alerts ? tx(text[alerts]) : '…'}</p>
           {brave && <p className="mt-2 rounded-xl bg-warning/10 px-4 py-3 text-sm text-foreground">{tx('In Brave: open Settings, then “Privacy and security”, and turn on “Use Google services for push messaging”. Then try again.')}</p>}
           {alerts === 'off' && <Button className="mt-4 w-full" onClick={on} isLoading={busy}>{tx('Turn on the alerts')}</Button>}

@@ -213,6 +213,14 @@ model User {
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
+  // Second step at login (src/auth/two-step.service.ts)
+  twoStepOn     Boolean   @default(false)
+  twoStepSecret String? // Encrypted; also filled while the person is setting it up
+  twoStepCodes  String[]  @default([]) // Emergency codes, hashed, each one works one time
+  twoStepLast   Int? // The last code used: the same code never works twice
+  twoStepFails  Int       @default(0)
+  twoStepWait   DateTime? // Too many wrong codes: wait until then
+
   agencyId         String?
   agency           Agency?            @relation(fields: [agencyId], references: [id], onDelete: Cascade)
   assignedTasks    Task[]
@@ -1232,4 +1240,21 @@ model SentReminder {
   createdAt DateTime @default(now())
 
   @@index([agencyId, createdAt])
+}
+
+/// A problem of the server or of a screen. The same problem again only counts up.
+model ErrorEvent {
+  id       String    @id @default(uuid())
+  key      String    @unique // place + kind of problem
+  source   String    @default("SERVER") // SERVER, SCREEN
+  place    String
+  message  String
+  details  String?
+  count    Int       @default(1)
+  firstAt  DateTime  @default(now())
+  lastAt   DateTime  @default(now())
+  mailedAt DateTime?
+  solvedAt DateTime?
+
+  @@index([lastAt])
 }

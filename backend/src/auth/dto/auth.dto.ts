@@ -6,7 +6,9 @@ import {
   MinLength,
   IsString,
   IsIn,
+  Matches,
 } from 'class-validator';
+import { Transform } from 'class-transformer';
 import { NormalizeEmail } from '../../common/decorators/normalize-email.decorator';
 
 export class LoginDto {
@@ -85,3 +87,25 @@ export class DeleteAccountDto {
   reason?: string;
 }
 
+/** After the password: the proof of the first step, and the code of the phone or an emergency code. */
+export class LoginCodeDto {
+  @IsString()
+  @MaxLength(300)
+  ticket: string;
+
+  @IsString()
+  @MaxLength(20)
+  code: string;
+}
+
+export class PasswordDto {
+  @IsString()
+  @MaxLength(200)
+  password: string;
+}
+
+export class CodeDto {
+  @Transform(({ value }) => (typeof value === 'string' ? value.replace(/\s/g, '') : value))
+  @Matches(/^\d{6}$/)
+  code: string;
+}

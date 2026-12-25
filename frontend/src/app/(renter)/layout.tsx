@@ -6,10 +6,11 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { LogOut, User, Car, History, Shield } from 'lucide-react';
+import { AccountModal } from '@/components/AccountModal';
 import { LocaleSwitcher } from '@/components/LocaleSwitcher';
 import { Badge } from '@/components/ui/badge';
 import { Avatar } from '@/components/ui/Avatar';
-import { isDemoAccount } from '@/components/Sidebar';
+import { isDemoAccount } from '@/lib/demo';
 import { useTx } from '@/i18n/tx';
 
 export default function RenterLayout({ children }: { children: React.ReactNode }) {
@@ -19,6 +20,7 @@ export default function RenterLayout({ children }: { children: React.ReactNode }
   const t = useTranslations('nav.renter');
   const tn = useTranslations('nav');
   const tc = useTranslations('common');
+  const [account, setAccount] = React.useState(false);
 
   const HOME_BY_ROLE: Record<string, string> = {
     ROOT_ADMIN: '/admin', OWNER: '/dashboard', MANAGER: '/dashboard', AGENT: '/agent', RENTER: '/portal',
@@ -63,10 +65,10 @@ export default function RenterLayout({ children }: { children: React.ReactNode }
           </nav>
 
           <div className="flex items-center gap-2 sm:gap-4">
-            <div className="flex items-center gap-2 sm:px-3 sm:py-1.5 sm:glass-card rounded-full">
+            <button type="button" onClick={() => setAccount(true)} aria-label={tx('My account')} title={tx('My account')} className="flex items-center gap-2 rounded-full p-1.5 transition-colors hover:bg-surface-raised sm:px-3 sm:glass-card">
                <Avatar name={user?.name} size={24} />
                <span className="hidden sm:inline text-xs font-medium text-foreground">{user?.name}</span>
-            </div>
+            </button>
             <button onClick={logout} aria-label={tc('logout')} title={tc('logout')} className="p-2 text-text-faint hover:text-danger transition-colors">
               <LogOut className="w-5 h-5" />
             </button>
@@ -79,6 +81,7 @@ export default function RenterLayout({ children }: { children: React.ReactNode }
       <main className="flex-1 max-w-7xl mx-auto w-full p-4 md:p-8">
         {children}
       </main>
+      <AccountModal isOpen={account} onClose={() => setAccount(false)} />
     </div>
   );
 }

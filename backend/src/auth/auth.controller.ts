@@ -1,7 +1,9 @@
-import { Controller, Post, Body, HttpCode, HttpStatus, Res, Get, Delete, UseGuards, Req, BadRequestException } from '@nestjs/common';
+import { Controller, Post, Body, HttpCode, HttpStatus, Res, Get, Delete, UseGuards, Req, BadRequestException, UnauthorizedException } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
-import { LoginDto, RegisterDto, VerifyEmailDto, ResendVerificationDto, DeleteAccountDto, ForgotPasswordDto, ResetPasswordDto } from './dto/auth.dto';
+import { LoginDto, RegisterDto, VerifyEmailDto, ResendVerificationDto, DeleteAccountDto, ForgotPasswordDto, ResetPasswordDto, LoginCodeDto, PasswordDto, CodeDto } from './dto/auth.dto';
+import { TwoStepService } from './two-step.service';
+import { readTicket } from './two-step';
 import type { Response, Request } from 'express';
 import { AuthGuard } from './auth.guard';
 import { AllowUnverified } from '../common/decorators/allow-unverified.decorator';
@@ -15,11 +17,24 @@ const AUTH_THROTTLE_LIMIT =
     ? configuredAuthThrottle
     : 5;
 
+/** The session lives in a cookie that scripts of the page cannot read. */
+const openSession = (res: Response, token: string) =>
+  res.cookie('infinity_token', token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: '/',
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+  });
+
 @AllowUnverified()
 @AllowIncompleteOnboarding()
 @Controller('auth')
 export class AuthController {
-  constructor(private authService: AuthService) {}
+  constructor(
+    private authService: AuthService,
+    private twoStep: TwoStepService,
+  ) {}
 
   @Throttle({ default: { limit: AUTH_THROTTLE_LIMIT, ttl: 60000 } })
   @Post('register')
@@ -34,13 +49,7 @@ export class AuthController {
     );
 
     // Set HttpOnly cookie for the session
-    res.cookie('infinity_token', data.access_token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/',
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-    });
+    openSession(res, data.access_token);
 
     return data;
   }
@@ -50,16 +59,51 @@ export class AuthController {
   @Post('login')
   async login(@Body() loginDto: LoginDto, @Res({ passthrough: true }) res: Response) {
     const data = await this.authService.login(loginDto);
-    
-    res.cookie('infinity_token', data.access_token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/',
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-    });
-
+    // With the second step on, the password alone opens nothing.
+    if (data.access_token) openSession(res, data.access_token);
     return data;
+  }
+
+  @Throttle({ default: { limit: AUTH_THROTTLE_LIMIT, ttl: 60000 } })
+  @HttpCode(HttpStatus.OK)
+  @Post('login/code')
+  async loginCode(@Body() dto: LoginCodeDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const userId = readTicket(dto.ticket);
+    if (!userId) throw new UnauthorizedException({ code: 'LOGIN_AGAIN', message: 'Too much time passed. Type your password again.' });
+    await this.twoStep.check(userId, dto.code, toEmailLocale(req.cookies?.NEXT_LOCALE));
+    const data = await this.authService.issueSessionForUser(userId);
+    openSession(res, data.access_token);
+    return data;
+  }
+
+  @UseGuards(AuthGuard)
+  @Get('two-step')
+  twoStepStatus(@CurrentUser() user: any) {
+    return this.twoStep.status(user.id);
+  }
+
+  @Throttle({ default: { limit: AUTH_THROTTLE_LIMIT, ttl: 60000 } })
+  @UseGuards(AuthGuard)
+  @HttpCode(HttpStatus.OK)
+  @Post('two-step/start')
+  twoStepStart(@CurrentUser() user: any, @Body() dto: PasswordDto) {
+    return this.twoStep.start(user.id, dto.password);
+  }
+
+  @Throttle({ default: { limit: AUTH_THROTTLE_LIMIT * 2, ttl: 60000 } })
+  @UseGuards(AuthGuard)
+  @HttpCode(HttpStatus.OK)
+  @Post('two-step/confirm')
+  twoStepConfirm(@CurrentUser() user: any, @Body() dto: CodeDto, @Req() req: Request) {
+    return this.twoStep.confirm(user.id, dto.code, toEmailLocale(req.cookies?.NEXT_LOCALE));
+  }
+
+  @Throttle({ default: { limit: AUTH_THROTTLE_LIMIT, ttl: 60000 } })
+  @UseGuards(AuthGuard)
+  @HttpCode(HttpStatus.OK)
+  @Post('two-step/off')
+  twoStepOff(@CurrentUser() user: any, @Body() dto: PasswordDto, @Req() req: Request) {
+    return this.twoStep.off(user.id, dto.password, toEmailLocale(req.cookies?.NEXT_LOCALE));
   }
 
   @Throttle({ default: { limit: AUTH_THROTTLE_LIMIT * 2, ttl: 60000 } })
@@ -72,15 +116,7 @@ export class AuthController {
     const data = await this.authService.verifyEmail(dto.token);
 
     // Only a fresh confirmation signs in; a used link does not.
-    if ('access_token' in data) {
-      res.cookie('infinity_token', data.access_token, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
-        path: '/',
-        maxAge: 7 * 24 * 60 * 60 * 1000,
-      });
-    }
+    if ('access_token' in data && typeof data.access_token === 'string') openSession(res, data.access_token);
 
     return data;
   }
@@ -155,13 +191,7 @@ export class AuthController {
       throw new BadRequestException('Not in an impersonation session.');
     }
     const data = await this.authService.issueSessionForUser(user.impersonatorId);
-    res.cookie('infinity_token', data.access_token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/',
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-    });
+    openSession(res, data.access_token);
     return data;
   }
 

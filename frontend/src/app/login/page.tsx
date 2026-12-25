@@ -11,7 +11,7 @@ import { useTx } from '@/i18n/tx';
 import { cn } from '@/lib/utils';
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, loginCode } = useAuth();
   const t = useTranslations('auth');
   const tx = useTx();
   const [email, setEmail] = useState('');
@@ -19,31 +19,97 @@ export default function LoginPage() {
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // With the second step on: the proof that the password was right.
+  const [ticket, setTicket] = useState<string | null>(null);
+  const [code, setCode] = useState('');
+  const [lost, setLost] = useState(false);
+
+  const problem = (err: unknown, wrong: string) => {
+    const status = (err as { response?: { status?: number } })?.response?.status;
+    return status === 401 || status === 400
+      ? wrong
+      : status === 429
+        ? 'Too many tries. Wait one minute and try again.'
+        : 'Connection problem. Check your internet and try again.';
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
     setError(null);
     try {
-      await login(email.trim(), password);
+      const next = await login(email.trim(), password);
+      if (next) {
+        setTicket(next);
+        setBusy(false);
+      }
     } catch (err) {
-      const status = (err as { response?: { status?: number } })?.response?.status;
-      setError(
-        status === 401 || status === 400
-          ? 'The email or the password is not right.'
-          : status === 429
-            ? 'Too many tries. Wait one minute and try again.'
-            : 'Connection problem. Check your internet and try again.',
-      );
+      setError(problem(err, 'The email or the password is not right.'));
       setBusy(false);
     }
   };
+
+  const again = (why: string | null = null) => {
+    setTicket(null);
+    setCode('');
+    setLost(false);
+    setPassword('');
+    setError(why);
+  };
+
+  const submitCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!ticket) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await loginCode(ticket, code.trim());
+    } catch (err) {
+      const answer = (err as { response?: { status?: number; data?: { code?: string } } })?.response;
+      if (answer?.data?.code === 'LOGIN_AGAIN') again('Too much time passed. Type your password again.');
+      else if (answer?.data?.code === 'WAIT_15') setError('Too many wrong codes. Wait 15 minutes and try again.');
+      else setError(problem(err, 'This code is not right. Wait for the next one and try again.'));
+      setCode('');
+      setBusy(false);
+    }
+  };
+
+  if (ticket)
+    return (
+      <AuthShell
+        title={tx('One more step')}
+        subtitle={tx(lost ? 'Write one of the emergency codes you saved. Each one works one time.' : 'Open the code app on your phone and write the 6 digits next to CarHub.')}
+      >
+        <form onSubmit={submitCode} className="space-y-5">
+          <label className="block space-y-2">
+            <span className="block text-sm font-medium text-foreground">{tx(lost ? 'Emergency code' : 'Code from your phone')}</span>
+            <input
+              key={String(lost)}
+              required
+              autoFocus
+              dir="ltr"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              {...(lost ? { maxLength: 12, autoComplete: 'off', autoCapitalize: 'characters', placeholder: 'ABCDE-12345' } : { maxLength: 7, inputMode: 'numeric' as const, autoComplete: 'one-time-code', placeholder: '123 456' })}
+              className={cn(authInput, 'text-center text-xl tracking-[0.25em] tabular')}
+            />
+          </label>
+          {error && <p role="alert" className="rounded-xl bg-danger/10 px-4 py-3 text-sm font-medium text-danger">{tx(error)}</p>}
+          <Button type="submit" size="lg" className="w-full" isLoading={busy}>{t('signIn')}</Button>
+        </form>
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-3 text-sm font-medium">
+          <button type="button" onClick={() => { setLost(!lost); setCode(''); setError(null); }} className="text-primary hover:underline">{tx(lost ? 'I have my phone' : 'I do not have my phone')}</button>
+          <button type="button" onClick={() => again()} className="text-text-muted hover:text-foreground">{tx('Back')}</button>
+        </div>
+        {lost && <p className="mt-6 text-sm text-text-muted">{tx('No phone and no codes? Write to support@carhub.codes from the email of your account.')}</p>}
+      </AuthShell>
+    );
 
   return (
     <AuthShell title={t('signIn')} subtitle={t('loginSub')}>
       <form onSubmit={submit} className="space-y-5">
         <label className="block space-y-2">
-          <span className="text-sm font-medium text-foreground">{t('email')}</span>
+          <span className="block text-sm font-medium text-foreground">{t('email')}</span>
           <input required type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={authInput} placeholder={t('emailPlaceholder')} />
         </label>
         <div className="space-y-2">

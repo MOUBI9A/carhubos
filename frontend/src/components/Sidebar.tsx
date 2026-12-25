@@ -1,23 +1,22 @@
 "use client";
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { LogOut, Search, X } from 'lucide-react';
 import { useAuth } from '@/lib/contexts/AuthContext';
+import { AccountModal } from '@/components/AccountModal';
 import { Avatar } from '@/components/ui/Avatar';
 import { BrandMark } from '@/components/BrandMark';
 import { LocaleSwitcher } from '@/components/LocaleSwitcher';
 import { NotificationBell } from '@/components/NotificationBell';
 import { ThemeSwitch } from '@/components/ThemeSwitch';
 import { openCommandPalette } from '@/components/CommandPalette';
+import { isDemoAccount } from '@/lib/demo';
 import { findNav, navFor } from '@/lib/nav';
 import { useTx } from '@/i18n/tx';
 import { cn } from '@/lib/utils';
-
-/** Accounts of the built-in demo company. Their numbers are samples, so we say so. */
-export const isDemoAccount = (email?: string | null) => !!email?.toLowerCase().endsWith('@carhub.os');
 
 export function Sidebar({ open = false, onClose }: { open?: boolean; onClose?: () => void }) {
   const { role, viewer, logout, user } = useAuth();
@@ -25,6 +24,7 @@ export function Sidebar({ open = false, onClose }: { open?: boolean; onClose?: (
   const t = useTranslations('nav');
   const tc = useTranslations('common');
   const tx = useTx();
+  const [account, setAccount] = useState(false);
 
   if (!role) return null;
   const active = findNav(viewer, pathname)?.section;
@@ -102,11 +102,13 @@ export function Sidebar({ open = false, onClose }: { open?: boolean; onClose?: (
           <ThemeSwitch />
         </div>
         <div className="flex items-center gap-3 px-1">
-          <Avatar name={user?.name} size={36} />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium text-foreground">{user?.name}</p>
-            <p className="truncate text-xs text-text-faint">{t(`roles.${role}`)}</p>
-          </div>
+          <button type="button" onClick={() => setAccount(true)} title={tx('My account')} className="-mx-1 flex min-w-0 flex-1 items-center gap-3 rounded-xl px-1 py-1.5 text-start transition-colors hover:bg-surface-raised">
+            <Avatar name={user?.name} size={36} />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-medium text-foreground">{user?.name}</span>
+              <span className="block truncate text-xs text-text-faint">{t(`roles.${role}`)}</span>
+            </span>
+          </button>
           <button
             onClick={logout}
             aria-label={tc('logout')}
@@ -117,6 +119,7 @@ export function Sidebar({ open = false, onClose }: { open?: boolean; onClose?: (
           </button>
         </div>
       </div>
+      <AccountModal isOpen={account} onClose={() => setAccount(false)} />
     </aside>
   );
 }

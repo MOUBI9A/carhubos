@@ -33,7 +33,9 @@ interface AuthContextType {
   /** `can('fleet.manage')`: may this person do it? Hide the button when not. */
   can: (right: string) => boolean;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  /** Gives back a ticket when the person must also type the code of the phone. */
+  login: (email: string, password: string) => Promise<string | null>;
+  loginCode: (ticket: string, code: string) => Promise<void>;
   logout: () => void;
   exitImpersonation: () => Promise<void>;
   refreshUser: () => Promise<User | null>;
@@ -76,6 +78,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const login = async (email: string, password: string) => {
     const { data } = await api.post('/auth/login', { email, password });
+    if (data.needsCode) return data.ticket as string;
+    await enter(data);
+    return null;
+  };
+
+  const loginCode = async (ticket: string, code: string) => {
+    const { data } = await api.post('/auth/login/code', { ticket, code });
+    await enter(data);
+  };
+
+  /** The door is open: who is it, and which page is theirs? */
+  const enter = async (data: { user: User }) => {
     // The profile also tells what the person may do; the login answer does not.
     if (!(await refreshUser())) {
       setUser(data.user);
@@ -130,7 +144,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, role, viewer, can, isLoading, login, logout, exitImpersonation, refreshUser }}
+      value={{ user, role, viewer, can, isLoading, login, loginCode, logout, exitImpersonation, refreshUser }}
     >
       {children}
     </AuthContext.Provider>

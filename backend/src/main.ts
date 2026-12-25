@@ -2,6 +2,7 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { Logger, ValidationPipe } from '@nestjs/common';
 import helmet from 'helmet';
+import { ErrorsService } from './safety/errors.service';
 import cookieParser from 'cookie-parser';
 import compression from 'compression';
 import { AllExceptionsFilter } from './common/filters/http-exception.filter';
@@ -43,7 +44,7 @@ async function bootstrap() {
     });
     next();
   });
-  app.useGlobalFilters(new AllExceptionsFilter());
+  app.useGlobalFilters(new AllExceptionsFilter(app.get(ErrorsService)));
   // Serialise Prisma.Decimal money fields as JS numbers (preserve API contract).
   const automotiveTelemetry = new AutomotiveTelemetryService();
   app.useGlobalInterceptors(

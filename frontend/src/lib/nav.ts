@@ -116,6 +116,7 @@ const NAV: Record<string, NavSection[]> = {
     single('Agencies', '/admin/agencies', Building2),
     single('Add an agency', '/admin/provision', Plus),
     single('Activity history', '/admin/logs', FileText),
+    single('Safety', '/admin/safety', ShieldCheck),
   ],
 };
 

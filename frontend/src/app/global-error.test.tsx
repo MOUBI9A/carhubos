@@ -10,8 +10,8 @@ describe("root-layout recovery fallback", () => {
     const markup = renderToStaticMarkup(<GlobalError error={error} reset={vi.fn()} />);
     expect(markup).toContain("<html");
     expect(markup).toContain("<body");
-    expect(markup).toContain("Retry page");
-    expect(markup).toContain("Go to home");
+    expect(markup).toContain("Try again");
+    expect(markup).toContain("Go to the first page");
     expect(markup).toContain("safe-error-reference");
     expect(markup).not.toContain("private database credentials");
   });

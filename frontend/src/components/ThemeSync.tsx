@@ -1,14 +1,16 @@
 "use client";
 
-import { useLayoutEffect } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
 import { usePathname } from 'next/navigation';
+import { watchProblems } from '@/lib/problems';
 import { applyTheme } from '@/lib/theme';
 
-/** Keeps the look right when moving between marketing pages and the app without a reload. */
+/** On every page: keeps the look right without a reload, and tells the CarHub team when a page breaks. */
 export function ThemeSync() {
   const pathname = usePathname();
   useLayoutEffect(() => {
     applyTheme(pathname);
   }, [pathname]);
+  useEffect(() => watchProblems(), []);
   return null;
 }
