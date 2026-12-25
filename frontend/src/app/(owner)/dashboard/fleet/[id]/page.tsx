@@ -66,6 +66,7 @@ import { EditCarModal } from '@/components/cars/EditCarModal';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { StatusChip } from '../../bookings/BookingRow';
 import type { BookingStatus } from '../../bookings/types';
+import { count } from '@/lib/numbers';
 
 type TabId = 'overview' | 'guardian' | 'maintenance' | 'analytics';
 
@@ -366,7 +367,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
     const next = car.mileage + 10_000;
     try {
       await api.patch(`/cars/${car.id}`, { nextServiceKm: next });
-      showToast('success', tx('Service done'), `${tx('Next service at (km)')}: ${next.toLocaleString()}`);
+      showToast('success', tx('Service done'), `${tx('Next service at (km)')}: ${count(next)}`);
       refetch();
     } catch {
       showToast('danger', tx('Not changed'), tx('Please try again.'));
@@ -411,7 +412,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
               src={car.imageUrl}
               alt={`${car.brand} ${car.model}`}
               plate={car.licensePlate}
-              price={`${car.pricePerDay.toLocaleString()} ${tx('MAD/day')}`}
+              price={`${count(car.pricePerDay)} ${tx('MAD/day')}`}
               rounded="rounded-none"
               className="h-full"
             />
@@ -437,7 +438,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                 <span className="mx-1.5 text-text-faint">·</span>
                 <span className="font-mono tabular">{car.year}</span>
                 <span className="mx-1.5 text-text-faint">·</span>
-                <span className="font-mono tabular">{car.mileage.toLocaleString()}</span> km
+                <span className="font-mono tabular">{count(car.mileage)}</span> km
               </p>
             </div>
             <div className="flex gap-10">
@@ -450,7 +451,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
               <div>
                 <p className="eyebrow">{tx("Money received")}</p>
                 <p className="mt-1 text-2xl font-semibold tracking-tight text-foreground">
-                  <span className="font-mono tabular metal-text">{car.financials.totalRevenue.toLocaleString()}</span>
+                  <span className="font-mono tabular metal-text">{count(car.financials.totalRevenue)}</span>
                   <span className="ms-1.5 text-sm font-normal text-text-faint">MAD</span>
                 </p>
               </div>
@@ -509,17 +510,17 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                       <div className="flex items-center gap-4 min-w-0">
                         <Avatar name={booking.customer ? renterName : undefined} size={40} />
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-medium text-foreground">
+                          <p dir="auto" className="truncate text-sm font-medium text-foreground">
                             {renterName}
                           </p>
                           <p className="mt-0.5 text-xs text-text-muted">
-                            <span className="font-mono tabular">{formatDate(booking.startDate)}</span> → <span className="font-mono tabular">{formatDate(booking.endDate)}</span>
+                            <span className="font-mono tabular">{formatDate(booking.startDate)}</span> – <span className="font-mono tabular">{formatDate(booking.endDate)}</span>
                           </p>
                         </div>
                       </div>
                       <div className="flex items-center gap-4 shrink-0">
                         <p className="hidden text-xs text-foreground sm:block">
-                          <span className="font-mono tabular font-medium">{booking.totalPrice.toLocaleString()}</span> <span className="text-xs text-text-faint">MAD</span>
+                          <span className="font-mono tabular font-medium">{count(booking.totalPrice)}</span> <span className="text-xs text-text-faint">MAD</span>
                         </p>
                         <StatusChip status={booking.status as BookingStatus} />
                       </div>
@@ -565,8 +566,8 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                   {[
                     { icon: Fuel, label: 'Fuel', value: tx(SPEC_WORD[car.fuelType] ?? car.fuelType) },
                     { icon: Cog, label: 'Gearbox', value: tx(SPEC_WORD[car.gearbox] ?? car.gearbox) },
-                    { icon: Gauge, label: 'Mileage', value: `${car.mileage.toLocaleString()} km` },
-                    { icon: DollarSign, label: 'Price per day', value: `${car.pricePerDay.toLocaleString()} MAD` },
+                    { icon: Gauge, label: 'Mileage', value: `${count(car.mileage)} km` },
+                    { icon: DollarSign, label: 'Price per day', value: `${count(car.pricePerDay)} MAD` },
                   ].map((spec) => (
                     <div key={spec.label} className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
@@ -717,14 +718,14 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                             </p>
                             <p className="text-xs text-text-faint">
                               {record.description}
-                              {record.mileage ? <> · <span className="font-mono tabular">{record.mileage.toLocaleString()}</span> km</> : ''}
+                              {record.mileage ? <> · <span className="font-mono tabular">{count(record.mileage)}</span> km</> : ''}
                             </p>
                           </td>
                           <td className="px-6 py-4 text-xs text-text-muted">
                             {record.garageName || '—'}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-foreground font-mono tabular">
-                            {record.cost.toLocaleString()} MAD
+                            {count(record.cost)} MAD
                           </td>
                           <td className="px-6 py-4 text-end">
                             <span className={cn(
@@ -755,7 +756,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                   <CardTitle>{tx("Next service")}</CardTitle>
                   <p className="mt-1 text-xs leading-relaxed text-text-muted">
                     {car.nextServiceKm !== null ? (
-                      <>{tx("Planned at")} <span className="font-medium text-foreground font-mono tabular">{car.nextServiceKm.toLocaleString()} km</span>.</>
+                      <>{tx("Planned at")} <span className="font-medium text-foreground font-mono tabular">{count(car.nextServiceKm)} km</span>.</>
                     ) : (
                       tx('Not planned yet. Press “Change this car” to write it.')
                     )}
@@ -766,7 +767,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                 {kmToService !== null ? (
                   <>
                     <p className={cn('text-xl font-semibold tracking-tight', kmToService <= 0 ? 'text-danger' : 'text-foreground')}>
-                      {kmToService <= 0 ? tx("Overdue") : <><span className="font-mono tabular">{kmToService.toLocaleString()}</span> km</>}
+                      {kmToService <= 0 ? tx("Overdue") : <><span className="font-mono tabular">{count(kmToService)}</span> km</>}
                     </p>
                     <p className="eyebrow">
                       {kmToService <= 0 ? tx("Service immediately") : tx("Until service")}
@@ -801,14 +802,14 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                 <div className="flex items-center justify-between rounded-2xl border border-hairline bg-surface-raised p-5">
                   <div>
                     <p className="eyebrow">{tx("Money received")}</p>
-                    <p className="mt-1 text-2xl font-semibold tracking-tight text-foreground"><span className="font-mono tabular">{car.financials.totalRevenue.toLocaleString()}</span> <span className="text-sm font-normal text-text-faint">MAD</span></p>
+                    <p className="mt-1 text-2xl font-semibold tracking-tight text-foreground"><span className="font-mono tabular">{count(car.financials.totalRevenue)}</span> <span className="text-sm font-normal text-text-faint">MAD</span></p>
                   </div>
                   <TrendingUp className="w-6 h-6 text-text-faint" />
                 </div>
                 <div className="flex items-center justify-between rounded-2xl border border-hairline bg-surface-raised p-5">
                   <div>
                     <p className="eyebrow">{tx("Repair costs")}</p>
-                    <p className="mt-1 text-2xl font-semibold tracking-tight text-foreground"><span className="font-mono tabular">{car.financials.totalMaintenanceCost.toLocaleString()}</span> <span className="text-sm font-normal text-text-faint">MAD</span></p>
+                    <p className="mt-1 text-2xl font-semibold tracking-tight text-foreground"><span className="font-mono tabular">{count(car.financials.totalMaintenanceCost)}</span> <span className="text-sm font-normal text-text-faint">MAD</span></p>
                   </div>
                   <Wrench className="w-6 h-6 text-text-faint" />
                 </div>
@@ -816,7 +817,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                   <div>
                     <p className="eyebrow">{tx("Left after repairs")}</p>
                     <p className={cn('mt-1 text-2xl font-semibold tracking-tight', car.financials.netProfit >= 0 ? 'text-success' : 'text-danger')}>
-                      <span className="font-mono tabular">{car.financials.netProfit >= 0 ? '+' : ''}{car.financials.netProfit.toLocaleString()}</span> <span className="text-sm font-normal text-text-faint">MAD</span>
+                      <span className="font-mono tabular">{car.financials.netProfit >= 0 ? '+' : ''}{count(car.financials.netProfit)}</span> <span className="text-sm font-normal text-text-faint">MAD</span>
                     </p>
                   </div>
                   <DollarSign className="w-6 h-6 text-text-faint" />
@@ -900,7 +901,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
             </div>
             <div className="space-y-1.5">
               <p className="eyebrow px-1">{tx("Mileage (km)")}</p>
-              <input name="mileage" type="number" min={0} placeholder={car.mileage.toLocaleString()} className={inputCls} />
+              <input name="mileage" type="number" min={0} placeholder={count(car.mileage)} className={inputCls} />
             </div>
           </div>
           <div className="space-y-1.5">

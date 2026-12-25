@@ -147,8 +147,8 @@ export function ImportModal({ kind, isOpen, onClose, onDone }: { kind: Kind; isO
             <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
               {columns.map((key, i) => (
                 <label key={i} className={cn('block min-w-0 rounded-xl border p-3 text-sm', key ? 'border-primary/40 bg-primary/5' : 'border-hairline')}>
-                  <span className="block truncate font-medium text-foreground">{(header && table[0][i]) || `${tx('Column')} ${i + 1}`}</span>
-                  <span className="block truncate text-text-muted">{table.slice(header ? 1 : 0).find((r) => r[i])?.[i] || '…'}</span>
+                  <span dir="auto" className="block truncate font-medium text-foreground">{(header && table[0][i]) || `${tx('Column')} ${i + 1}`}</span>
+                  <span dir="auto" className="block truncate text-text-muted">{table.slice(header ? 1 : 0).find((r) => r[i])?.[i] || '…'}</span>
                   <select value={key} onChange={(e) => setColumns(columns.map((c, n) => (n === i ? e.target.value : c === e.target.value ? '' : c)))} className="mt-2 h-10 w-full rounded-lg border border-border bg-surface px-2 text-foreground outline-none focus:border-primary">
                     <option value="">{tx('Do not use')}</option>
                     {FIELDS[kind].map((f) => <option key={f.key} value={f.key}>{tx(f.label)}</option>)}
@@ -164,7 +164,7 @@ export function ImportModal({ kind, isOpen, onClose, onDone }: { kind: Kind; isO
           <section>
             <h3 className="font-semibold text-foreground">{fill(tx(cars ? '{n} cars are ready' : '{n} clients are ready'), { n: good.length })}</h3>
             <ul className="mt-2 max-h-52 divide-y divide-hairline overflow-y-auto rounded-xl border border-hairline">
-              {good.slice(0, 50).map((r) => <li key={r.line} className="flex justify-between gap-4 px-4 py-2.5 text-sm"><span className="truncate font-medium text-foreground">{r.title}</span><span className="shrink-0 text-text-muted" dir="ltr">{r.detail}</span></li>)}
+              {good.slice(0, 50).map((r) => <li key={r.line} className="flex justify-between gap-4 px-4 py-2.5 text-sm"><span dir="auto" className="truncate font-medium text-foreground">{r.title}</span><span className="shrink-0 text-text-muted" dir="ltr">{r.detail}</span></li>)}
               {good.length > 50 && <li className="px-4 py-2.5 text-sm text-text-muted">{fill(tx('… and {n} more'), { n: good.length - 50 })}</li>}
               {!good.length && <li className="px-4 py-6 text-center text-sm text-text-muted">{tx(cars ? 'Choose the columns of the brand, the license plate and the price.' : 'Choose the columns of the name and the phone.')}</li>}
             </ul>

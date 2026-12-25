@@ -45,6 +45,7 @@ import { hasIdNumber } from '@/lib/id-number';
 import { useTx } from '@/i18n/tx';
 import { useDates } from '@/lib/useDates';
 import { Can } from '@/components/Can';
+import { count } from '@/lib/numbers';
 
 const inputCls =
   'w-full bg-surface border border-hairline rounded-2xl px-4 py-3.5 text-sm text-foreground outline-none focus:border-primary transition-all placeholder:text-text-faint';
@@ -73,7 +74,7 @@ function PastProblems({ bookings }: { bookings: CustomerDetail['bookings'] }) {
           <li key={p.id} className="text-sm">
             <p className="font-medium text-foreground">
               {p.car.brand} {p.car.model}, {dates.full(p.occurredAt)}
-              {p.estimatedCost ? `, ${Number(p.estimatedCost).toLocaleString()} MAD` : ''}
+              {p.estimatedCost ? `, ${count(Number(p.estimatedCost))} MAD` : ''}
             </p>
             <p className="text-text-muted">{p.description}</p>
           </li>
@@ -295,7 +296,7 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
             </div>
             <div className="flex items-center gap-5 flex-wrap">
               <span className="text-xs text-text-muted flex items-center gap-1.5">
-                <Phone className="w-3.5 h-3.5" /> {customer.phone}
+                <Phone className="w-3.5 h-3.5" /> <bdi dir="ltr">{customer.phone}</bdi>
               </span>
               {customer.email && (
                 <span className="text-xs text-text-muted flex items-center gap-1.5">
@@ -314,7 +315,7 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
             <div>
               <p className="eyebrow mb-1 md:text-end">{t('verifiedSpend')}</p>
               <p className="text-2xl font-semibold tracking-tight text-foreground md:text-end">
-                <span className="font-mono tabular">{customer.lifetimeSpend.toLocaleString()}</span> <span className="text-xs text-text-faint">MAD</span>
+                <span className="font-mono tabular">{count(customer.lifetimeSpend)}</span> <span className="text-xs text-text-faint">MAD</span>
               </p>
             </div>
             <div>
@@ -368,13 +369,13 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
                       </Link>
                       <p className="text-xs text-text-faint"><bdi>{booking.car.licensePlate}</bdi></p>
                       <p className="mt-0.5 text-xs text-text-muted">
-                        {formatDate(booking.startDate)} → {formatDate(booking.endDate)}
+                        {formatDate(booking.startDate)} – {formatDate(booking.endDate)}
                       </p>
                     </div>
                   </div>
                   <div className="flex items-center gap-4 shrink-0">
                     <p className="text-sm font-mono tabular text-foreground hidden sm:block">
-                      {booking.totalPrice.toLocaleString()} <span className="text-text-faint text-xs">MAD</span>
+                      {count(booking.totalPrice)} <span className="text-text-faint text-xs">MAD</span>
                     </p>
                     <StatusChip status={booking.status as BookingStatus} />
                   </div>
@@ -410,7 +411,7 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
                     <div className="flex items-center gap-3 min-w-0">
                       <FileText className="w-4 h-4 text-text-muted shrink-0" />
                       <div className="min-w-0">
-                        <p className="text-xs font-medium text-foreground truncate">
+                        <p dir="auto" className="text-xs font-medium text-foreground truncate">
                           {tx(word(PAPER, doc.type))}
                         </p>
                         {doc.expiryDate && (
@@ -447,7 +448,7 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
             <div className="space-y-4">
               {[
                 { icon: History, label: t('registered'), value: formatDate(customer.createdAt) },
-                { icon: Wallet, label: t('verifiedSpend'), value: `${customer.lifetimeSpend.toLocaleString()} MAD` },
+                { icon: Wallet, label: t('verifiedSpend'), value: `${count(customer.lifetimeSpend)} MAD` },
                 { icon: CalendarDays, label: t('totalRentals'), value: String(customer.bookings.length) },
               ].map((row) => (
                 <div key={row.label} className="flex items-center justify-between">

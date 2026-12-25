@@ -137,7 +137,7 @@ export function MonthView({
                       )}
                     >
                       {leaves ? <ArrowUpRight className="h-3 w-3 shrink-0 text-info" /> : <ArrowDownLeft className="h-3 w-3 shrink-0 text-success" />}
-                      <span className="truncate">{b.car.model}</span>
+                      <span dir="auto" className="truncate">{b.car.model}</span>
                     </span>
                   ))}
                   {items.length > 3 && (

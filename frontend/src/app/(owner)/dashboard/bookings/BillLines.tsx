@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from 'react';
-import { useFormatter } from 'next-intl';
+import { useFormatter } from '@/i18n/format';
 import { Plus, X } from 'lucide-react';
 import { Can } from '@/components/Can';
 import { Button } from '@/components/ui/Button';

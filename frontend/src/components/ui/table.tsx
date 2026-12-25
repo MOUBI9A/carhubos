@@ -8,7 +8,9 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
   return (
     <div
       data-slot="table-container"
-      className="relative w-full overflow-x-auto"
+      // Wide tables scroll sideways, with the keyboard too.
+      tabIndex={0}
+      className="relative w-full overflow-x-auto outline-none focus-visible:ring-2 focus-visible:ring-primary"
     >
       <table
         data-slot="table"

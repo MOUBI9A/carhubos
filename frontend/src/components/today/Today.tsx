@@ -51,8 +51,8 @@ function VisitRow({ visit, day, tag }: { visit: Visit; day?: string; tag?: React
       <Link href={`/dashboard/bookings?booking=${visit.id}`} className="group flex min-w-0 flex-1 items-center gap-3">
         <CarPhoto src={visit.imageUrl} alt="" rounded="rounded-lg" className="w-16 shrink-0" />
         <span className="min-w-0">
-          <span className="block truncate text-sm font-semibold text-foreground group-hover:text-primary">{visit.client}</span>
-          <span className="block truncate text-sm text-text-muted">{visit.car}</span>
+          <span dir="auto" className="block truncate text-sm font-semibold text-foreground group-hover:text-primary">{visit.client}</span>
+          <span dir="auto" className="block truncate text-sm text-text-muted">{visit.car}</span>
           {(day || tag) && <span className="mt-0.5 flex items-center gap-2 text-xs text-text-faint">{day}{tag}</span>}
         </span>
       </Link>

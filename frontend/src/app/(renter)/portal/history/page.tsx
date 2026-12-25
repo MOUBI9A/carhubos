@@ -131,7 +131,7 @@ export default function RentalHistory() {
                     rounded="rounded-lg"
                   />
                   <div className="min-w-0">
-                    <h4 className="font-semibold text-lg tracking-tight text-foreground truncate">
+                    <h4 dir="auto" className="font-semibold text-lg tracking-tight text-foreground truncate">
                       {item.car.brand} {item.car.model}{' '}
                       <span className="text-text-faint text-sm font-normal">{item.car.year}</span>
                     </h4>

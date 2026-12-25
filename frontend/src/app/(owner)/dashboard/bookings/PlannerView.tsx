@@ -101,7 +101,7 @@ export function PlannerView({
               >
                 <CarPhoto src={car.imageUrl} alt="" rounded="rounded-lg" className="hidden w-14 shrink-0 sm:block" />
                 <span className="min-w-0">
-                  <span className="block truncate text-sm font-medium text-foreground group-hover:text-primary">
+                  <span dir="auto" className="block truncate text-sm font-medium text-foreground group-hover:text-primary">
                     {car.brand} {car.model}
                   </span>
                   <span dir="ltr" className="block truncate text-xs text-text-faint rtl:text-end">
@@ -136,8 +136,8 @@ export function PlannerView({
                       key={b.id}
                       type="button"
                       onClick={() => onOpen(b)}
-                      title={`${name} – ${dates.short(firstDay(b))} → ${dates.short(lastDay(b))} – ${tx(style.label)}`}
-                      aria-label={`${name}, ${car.brand} ${car.model}, ${dates.long(firstDay(b))} → ${dates.long(lastDay(b))}, ${tx(style.label)}`}
+                      title={`${name} – ${dates.short(firstDay(b))} – ${dates.short(lastDay(b))} – ${tx(style.label)}`}
+                      aria-label={`${name}, ${car.brand} ${car.model}, ${dates.long(firstDay(b))} – ${dates.long(lastDay(b))}, ${tx(style.label)}`}
                       className={cn(
                         'absolute top-2 bottom-2 z-10 flex min-w-0 items-center overflow-hidden border-s-4 px-2 text-start text-foreground transition-shadow hover:shadow-md',
                         style.block,
@@ -150,8 +150,8 @@ export function PlannerView({
                       }}
                     >
                       <span className="block min-w-0">
-                        <span className="block truncate text-sm font-medium leading-tight">{name}</span>
-                        {bar.span * min >= 110 && <span className="block truncate text-xs text-text-muted">{tx(style.label)}</span>}
+                        <span dir="auto" className="block truncate text-sm font-medium leading-tight">{name}</span>
+                        {bar.span * min >= 110 && <span dir="auto" className="block truncate text-xs text-text-muted">{tx(style.label)}</span>}
                       </span>
                     </button>
                   );

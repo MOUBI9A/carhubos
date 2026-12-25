@@ -158,7 +158,7 @@ export function TaskBoard() {
                         {task.assignee?.name && (
                           <>
                             <Avatar name={task.assignee.name} size={22} />
-                            <span className="truncate">{task.assignee.name}</span>
+                            <span dir="auto" className="truncate">{task.assignee.name}</span>
                           </>
                         )}
                         <span className="ms-auto shrink-0">

@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { LogOut, Search, X } from 'lucide-react';
+import { CircleHelp, LogOut, Search, X } from 'lucide-react';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { AccountModal } from '@/components/AccountModal';
 import { Avatar } from '@/components/ui/Avatar';
@@ -42,7 +42,7 @@ export function Sidebar({ open = false, onClose }: { open?: boolean; onClose?: (
             <BrandMark className="h-7 w-7 text-primary" />
             <span className="font-display text-xl font-semibold tracking-tight text-foreground">{tc('brand')}</span>
           </div>
-          <p className="mt-2 truncate text-sm text-text-muted">{user?.agencyName || t('edition')}</p>
+          <p dir="auto" className="mt-2 truncate text-sm text-text-muted">{user?.agencyName || t('edition')}</p>
           {isDemoAccount(user?.email) && (
             <span className="mt-1.5 inline-flex rounded-md bg-warning/10 px-2 py-0.5 text-xs font-medium text-warning">
               {t('demoData')}
@@ -90,13 +90,24 @@ export function Sidebar({ open = false, onClose }: { open?: boolean; onClose?: (
               )}
             >
               <section.icon className="h-5 w-5 shrink-0" strokeWidth={1.9} />
-              <span className="truncate">{tx(section.label)}</span>
+              <span dir="auto" className="truncate">{tx(section.label)}</span>
             </Link>
           );
         })}
       </nav>
 
       <div className="space-y-3 border-t border-hairline p-3">
+        {role !== 'ROOT_ADMIN' && (
+          <Link
+            href="/dashboard/help"
+            onClick={onClose}
+            aria-current={pathname === '/dashboard/help' ? 'page' : undefined}
+            className={cn('flex h-10 items-center gap-3 rounded-xl px-3 text-[0.9375rem] font-medium transition-colors', pathname === '/dashboard/help' ? 'bg-primary text-primary-foreground' : 'text-text-muted hover:bg-surface-raised hover:text-foreground')}
+          >
+            <CircleHelp className="h-5 w-5 shrink-0" strokeWidth={1.9} />
+            {tx('Help')}
+          </Link>
+        )}
         <div className="flex items-center justify-between gap-2 px-1">
           <LocaleSwitcher className="min-w-0 text-sm" />
           <ThemeSwitch />
@@ -105,8 +116,8 @@ export function Sidebar({ open = false, onClose }: { open?: boolean; onClose?: (
           <button type="button" onClick={() => setAccount(true)} title={tx('My account')} className="-mx-1 flex min-w-0 flex-1 items-center gap-3 rounded-xl px-1 py-1.5 text-start transition-colors hover:bg-surface-raised">
             <Avatar name={user?.name} size={36} />
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-medium text-foreground">{user?.name}</span>
-              <span className="block truncate text-xs text-text-faint">{t(`roles.${role}`)}</span>
+              <span dir="auto" className="block truncate text-sm font-medium text-foreground">{user?.name}</span>
+              <span dir="auto" className="block truncate text-xs text-text-faint">{t(`roles.${role}`)}</span>
             </span>
           </button>
           <button

@@ -6,6 +6,7 @@ import {
   useMotionValue,
   useReducedMotion,
 } from 'framer-motion';
+import { count } from '@/lib/numbers';
 
 interface AnimatedNumberProps {
   value: number;
@@ -22,7 +23,7 @@ interface AnimatedNumberProps {
  */
 export function AnimatedNumber({
   value,
-  format = (n) => Math.round(n).toLocaleString(),
+  format = (n) => count(Math.round(n)),
   className,
   duration = 0.9,
 }: AnimatedNumberProps) {

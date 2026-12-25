@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from 'react';
-import { useFormatter, useLocale } from 'next-intl';
+import { useLocale } from 'next-intl';
+import { useFormatter } from '@/i18n/format';
 import { Check, Download, FileImage, Pencil, X } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';

@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useFormatter, useLocale } from 'next-intl';
+import { useLocale } from 'next-intl';
+import { useFormatter } from '@/i18n/format';
 import { ArrowDownLeft, ArrowUpRight, CheckCircle2, CreditCard, FileSpreadsheet, Plus, Search, Trash2 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -287,8 +288,8 @@ export default function PaymentsAndCostsPage() {
                 <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4 sm:px-5">
                   <Avatar name={who(p.invoice?.booking)} size={40} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-foreground">{who(p.invoice?.booking) || '—'}</p>
-                    <p className="truncate text-sm text-text-muted">{carOf(p.invoice?.booking)}{p.invoice?.label && `, ${extraTitle({ kind: p.invoice.label }, tx)}`}</p>
+                    <p dir="auto" className="truncate text-sm font-semibold text-foreground">{who(p.invoice?.booking) || '—'}</p>
+                    <p dir="auto" className="truncate text-sm text-text-muted">{carOf(p.invoice?.booking)}{p.invoice?.label && `, ${extraTitle({ kind: p.invoice.label }, tx)}`}</p>
                   </div>
                   <p className="text-base font-semibold tabular text-foreground">{money(Number(p.amount))} MAD</p>
                   <Can right="payment.verify"><Button
@@ -318,8 +319,8 @@ export default function PaymentsAndCostsPage() {
                       {isIn(r) ? <ArrowDownLeft className="h-5 w-5" /> : <ArrowUpRight className="h-5 w-5" />}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold text-foreground">{title}{r.kind === 'REFUND' && <span className="ms-2 font-normal text-text-muted">({tx('Refund')})</span>}</p>
-                      {detail !== title && <p className="truncate text-sm text-text-muted">{detail}</p>}
+                      <p dir="auto" className="truncate text-sm font-semibold text-foreground">{title}{r.kind === 'REFUND' && <span className="ms-2 font-normal text-text-muted">({tx('Refund')})</span>}</p>
+                      {detail !== title && <p dir="auto" className="truncate text-sm text-text-muted">{detail}</p>}
                     </div>
                     <div className="shrink-0 text-end">
                       <p className={cn('text-sm font-semibold tabular', isIn(r) ? 'text-success' : 'text-foreground')}>{isIn(r) ? '+' : '−'}{money(r.amount)} MAD</p>

@@ -250,6 +250,17 @@ html[data-theme="dark"] { color-scheme: dark; }
     font-size: var(--text-xs);
     color: var(--color-text-muted);
   }
+  /* A name cut with "…" loses its last letters, also when the page reads the other way. */
+  .truncate[dir='auto'] {
+    text-align: -webkit-match-parent;
+    text-align: match-parent;
+  }
+  /* Arabic pages: plates, phones and "+2,080 MAD" keep their own order. */
+  [dir='rtl'] :is(.tabular, .font-mono):not([class*='text-end'], [class*='text-center'], [dir]) {
+    unicode-bidi: plaintext;
+    text-align: -webkit-match-parent;
+    text-align: match-parent;
+  }
   html[data-app="1"] :is(.tabular, .font-mono) {
     font-family: inherit;
     font-variant-numeric: tabular-nums;
@@ -311,7 +322,7 @@ html[data-theme="dark"] { color-scheme: dark; }
   /* The ONE remaining true-glass treatment: chrome floating over photography
      (sticky marketing nav, overlays). Warm graphite tint, not white. */
   .scrim {
-    background-color: hsl(30 9% 7% / 0.72);
+    background-color: hsl(30 9% 7% / 0.94);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
     border: 1px solid var(--color-hairline);

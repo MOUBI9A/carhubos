@@ -11,6 +11,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/lib/contexts/ToastContext';
 import api from '@/lib/api';
+import { fullDay } from '@/lib/numbers';
 
 type Car = {
   id: string;
@@ -137,7 +138,7 @@ export default function Inspections() {
                     />
                     <div className="min-w-0">
                       <div className="flex items-center gap-3 min-w-0">
-                        <h4 className="font-semibold text-foreground truncate">{item.car?.brand} {item.car?.model}</h4>
+                        <h4 dir="auto" className="font-semibold text-foreground truncate">{item.car?.brand} {item.car?.model}</h4>
                         <span className="font-mono tabular text-xs text-text-faint bg-surface-raised border border-hairline px-1.5 py-0.5 rounded-sm shrink-0">{item.car?.licensePlate}</span>
                       </div>
                       <div className="flex items-center gap-2 mt-1.5 text-xs text-text-muted min-w-0">
@@ -146,7 +147,7 @@ export default function Inspections() {
                         {item.inspector?.name ? (
                           <span className="inline-flex items-center gap-1.5 min-w-0">
                             <Avatar name={item.inspector.name} size={18} />
-                            <span className="truncate">{item.inspector.name}</span>
+                            <span dir="auto" className="truncate">{item.inspector.name}</span>
                           </span>
                         ) : (
                           <span>—</span>
@@ -252,7 +253,7 @@ export default function Inspections() {
                 failLabel={`${damageCount(selectedReport.damages)} ${t('damages')}`}
               />
               <span className="font-mono tabular text-xs text-text-faint">
-                {new Date(selectedReport.createdAt).toLocaleDateString()}
+                {fullDay(selectedReport.createdAt)}
               </span>
             </div>
             <div className="grid grid-cols-2 gap-3">

@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useFormatter } from 'next-intl';
+import { useFormatter } from '@/i18n/format';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle, ArrowDownLeft, ArrowUpRight, BellRing, Car, CheckCircle2, ChevronRight, Clock, FileWarning, Phone, Plus,
@@ -199,7 +199,7 @@ export default function HomePage() {
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">
-            {tx(greeting)}{user?.name ? `, ${user.name.split(' ')[0]}` : ''}
+            {tx(greeting)}{user?.name ? `${tx(',')} ${user.name.split(' ')[0]}` : ''}
           </h1>
           <p className="mt-1 text-sm text-text-muted first-letter:uppercase">{today && dates.long(today)}</p>
         </div>
@@ -306,8 +306,8 @@ export default function HomePage() {
                   <li key={p.id}>
                     <button type="button" onClick={() => setPaper(p)} className="group flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-start hover:bg-surface-raised">
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-semibold text-foreground">{p.car}</span>
-                        <span className="block truncate text-sm text-text-muted">{tx(PAPER_WORD[p.type] ?? p.type)}</span>
+                        <span dir="auto" className="block truncate text-sm font-semibold text-foreground">{p.car}</span>
+                        <span dir="auto" className="block truncate text-sm text-text-muted">{tx(PAPER_WORD[p.type] ?? p.type)}</span>
                       </span>
                       <span className={cn('shrink-0 rounded-md px-2 py-1 text-xs font-medium', p.severity === 'danger' ? 'bg-danger/10 text-danger' : 'bg-warning/10 text-warning')}>{daysLeft(p)}</span>
                       <ChevronRight className="h-4 w-4 shrink-0 text-text-faint rtl:rotate-180" />
@@ -339,8 +339,8 @@ export default function HomePage() {
                   <li key={a.id} className="flex items-center gap-3">
                     <Avatar name={a.user} size={36} />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium text-foreground">{tx(ACTIVITY_TEXT[a.action] ?? a.action)}</span>
-                      <span className="block truncate text-xs text-text-muted">{a.user}</span>
+                      <span dir="auto" className="block truncate text-sm font-medium text-foreground">{tx(ACTIVITY_TEXT[a.action] ?? a.action)}</span>
+                      <span dir="auto" className="block truncate text-xs text-text-muted">{a.user}</span>
                     </span>
                     <span className="shrink-0 text-xs text-text-faint">{a.time === 'Just now' ? tx('Just now') : a.time}</span>
                   </li>

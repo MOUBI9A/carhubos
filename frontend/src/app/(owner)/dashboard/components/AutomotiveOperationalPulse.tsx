@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Card } from '@/components/ui/Card';
 import { useTx } from '@/i18n/tx';
 import api from '@/lib/api';
+import { count } from '@/lib/numbers';
 
 interface OperationalMetrics {
   waitingVehicles: number;
@@ -129,7 +130,7 @@ export function AutomotiveOperationalPulse() {
           <p className="text-text-muted">
             <span>{tx('Estimated budget')}</span>
             <br />
-            <span className="font-semibold text-foreground">{Math.round(predictive.projected30DayCostMad).toLocaleString()} MAD</span>
+            <span className="font-semibold text-foreground">{count(Math.round(predictive.projected30DayCostMad))} MAD</span>
           </p>
         </div>
       )}

@@ -28,6 +28,7 @@ import { useToast } from '@/lib/contexts/ToastContext';
 import api from '@/lib/api';
 import { useTx } from '@/i18n/tx';
 import { useAuth } from '@/lib/contexts/AuthContext';
+import { fullDay } from '@/lib/numbers';
 
 interface BlacklistedCustomer {
   id: string;
@@ -236,7 +237,7 @@ export default function NetworkBlacklist() {
                   <Avatar name={`${customer.firstName} ${customer.lastName}`} size={44} />
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h4 className="truncate text-sm font-medium text-foreground">
+                      <h4 dir="auto" className="truncate text-sm font-medium text-foreground">
                         {customer.firstName} {customer.lastName}
                       </h4>
                       <Badge variant="destructive">
@@ -253,7 +254,7 @@ export default function NetworkBlacklist() {
                 <div className="hidden sm:block w-32 text-end shrink-0">
                   <p className="eyebrow">{tx("Added on")}</p>
                   <p className="mt-0.5 text-xs font-mono tabular text-text-muted">
-                    {new Date(customer.updatedAt).toLocaleDateString('en', { day: 'numeric', month: 'short', year: 'numeric' })}
+                    {fullDay(customer.updatedAt)}
                   </p>
                 </div>
 

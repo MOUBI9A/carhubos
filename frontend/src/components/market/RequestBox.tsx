@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from 'react';
-import { useFormatter, useLocale } from 'next-intl';
+import { useLocale } from 'next-intl';
+import { useFormatter } from '@/i18n/format';
 import { CheckCircle2, MessageCircle, Phone } from 'lucide-react';
 import api from '@/lib/api';
 import { useTx } from '@/i18n/tx';

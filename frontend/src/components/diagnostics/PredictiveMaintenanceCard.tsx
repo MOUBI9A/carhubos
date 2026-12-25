@@ -2,6 +2,8 @@
 
 import React, { useState } from 'react';
 import { useTx } from '@/i18n/tx';
+import { count } from '@/lib/numbers';
+import { fill } from '@/lib/site';
 
 export interface PredictiveServiceItem {
   key: string;
@@ -97,7 +99,7 @@ export function PredictiveMaintenanceCard({
             </span>
           </div>
           <p className="text-xs text-text-muted mt-0.5 font-mono">
-            {vehicleName} {tx("• Current Odometer:")} {currentMileage.toLocaleString()} km
+            {vehicleName} {tx("• Current Odometer:")} {count(currentMileage)} km
           </p>
         </div>
 
@@ -164,7 +166,7 @@ export function PredictiveMaintenanceCard({
                     {getStatusBadge(item.status)}
                   </div>
                   <span className="text-xs text-text-muted font-mono">
-                    {tx("Interval: every")} {item.intervalKm.toLocaleString()} km
+                    {tx("Interval: every")} {count(item.intervalKm)} km
                   </span>
                 </div>
                 <div className="text-right">
@@ -180,10 +182,10 @@ export function PredictiveMaintenanceCard({
                 <div className="flex justify-between text-xs font-mono mb-1">
                   <span className={isOverdue ? 'text-danger font-bold' : 'text-text-muted'}>
                     {isOverdue
-                      ? `Exceeded by ${Math.abs(item.remainingKm).toLocaleString()} km`
-                      : `${item.remainingKm.toLocaleString()} km remaining`}
+                      ? fill(tx('{n} km too late'), { n: count(Math.abs(item.remainingKm)) })
+                      : fill(tx('{n} km left'), { n: count(item.remainingKm) })}
                   </span>
-                  <span className="text-text-faint">{item.remainingDays > 0 ? `~${item.remainingDays} days` : tx("Overdue")}</span>
+                  <span className="text-text-faint">{item.remainingDays > 0 ? fill(tx('about {n} days'), { n: item.remainingDays }) : tx("Overdue")}</span>
                 </div>
                 <div className="w-full bg-surface-raised rounded-full h-1.5 overflow-hidden">
                   <div

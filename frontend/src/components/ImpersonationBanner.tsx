@@ -29,7 +29,7 @@ export function ImpersonationBanner() {
   return (
     <div className="sticky top-0 z-[60] flex items-center justify-center gap-3 px-4 py-2 bg-warning text-white text-xs font-bold">
       <ShieldAlert className="w-4 h-4 shrink-0" />
-      <span className="truncate">
+      <span dir="auto" className="truncate">
         {t('supportMode')}{' '}
         <span className="font-semibold">{user.name}</span>
         <span className="hidden sm:inline"> ({user.email})</span>

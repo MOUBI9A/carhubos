@@ -50,7 +50,7 @@ export function ReviewPage({ token, first }: { token: string; first: ReviewView 
     <div className="min-h-screen bg-background text-foreground" style={{ '--color-primary': siteColor(first.agency.color), '--color-primary-foreground': '#ffffff' } as CSSProperties}>
       <header className="border-b border-hairline bg-surface">
         <div className="mx-auto flex h-18 max-w-xl items-center justify-between gap-4 px-4 sm:px-6">
-          <p className="flex min-w-0 items-center gap-3 font-semibold"><AgencyLogo site={review.agency} size={40} /><span className="truncate">{review.agency.name}</span></p>
+          <p className="flex min-w-0 items-center gap-3 font-semibold"><AgencyLogo site={review.agency} size={40} /><span dir="auto" className="truncate">{review.agency.name}</span></p>
           <LocaleSwitcher className="shrink-0 text-sm" />
         </div>
       </header>

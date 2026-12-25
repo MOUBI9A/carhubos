@@ -27,6 +27,7 @@ import {
   VAULT_MAX_FILE_SIZE_BYTES,
 } from './useVaultFiles';
 import { useTx } from '@/i18n/tx';
+import { fullDay } from '@/lib/numbers';
 
 const MIME_LABELS: Record<string, string> = {
   'application/pdf': 'PDF',
@@ -277,13 +278,13 @@ export default function VaultFilesPage() {
                           <div className="w-10 h-10 rounded-xl flex items-center justify-center border border-hairline bg-surface-raised">
                             <Icon className="w-5 h-5 text-text-muted" />
                           </div>
-                          <p className="text-sm font-medium text-foreground truncate max-w-xs">{file.filename}</p>
+                          <p dir="auto" className="text-sm font-medium text-foreground truncate max-w-xs">{file.filename}</p>
                         </div>
                       </td>
                       <td className="px-6 py-4 text-text-muted">{formatMimeType(file.mimeType)}</td>
                       <td className="px-6 py-4 font-mono tabular text-text-muted">{formatFileSize(file.sizeBytes)}</td>
                       <td className="px-6 py-4 text-text-muted">
-                        {new Date(file.createdAt).toLocaleDateString('en-GB')}
+                        {fullDay(file.createdAt)}
                       </td>
                       <td className="px-6 py-4 text-end">
                         <div className="flex items-center justify-end gap-2">

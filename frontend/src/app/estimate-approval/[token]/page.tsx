@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { useFormatter } from 'next-intl';
+import { useFormatter } from '@/i18n/format';
 import { AlertCircle, Check, Loader2, MapPin, Phone } from 'lucide-react';
 import { BrandMark } from '@/components/BrandMark';
 import { LocaleSwitcher } from '@/components/LocaleSwitcher';

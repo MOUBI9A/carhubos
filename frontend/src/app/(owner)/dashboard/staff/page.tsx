@@ -281,13 +281,13 @@ export default function StaffPage() {
 
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <p className="text-sm font-medium text-foreground truncate">{member.name}</p>
+                    <p dir="auto" className="text-sm font-medium text-foreground truncate">{member.name}</p>
                     <Badge variant="outline" className="gap-1.5 shrink-0">
                       <span className={cn('w-1.5 h-1.5 rounded-full', style.dot)} aria-hidden />
                       {tx(word(ROLE, member.rolePreset))}
                     </Badge>
                   </div>
-                  <p className="text-xs text-text-muted mt-0.5 truncate">{member.email}</p>
+                  <p dir="auto" className="text-xs text-text-muted mt-0.5 truncate">{member.email}</p>
 
                   {visibleCaps.length > 0 ? (
                     <div className="mt-2.5 flex flex-wrap items-center gap-1.5">

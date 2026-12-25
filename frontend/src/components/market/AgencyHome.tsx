@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from 'react';
-import { useFormatter, useLocale } from 'next-intl';
+import { useLocale } from 'next-intl';
+import { useFormatter } from '@/i18n/format';
 import { Check, Clock, IdCard, MapPin, MessageCircle, Phone, Share2, Star } from 'lucide-react';
 import { AgencyImage } from '@/components/ui/AgencyImage';
 import { useTx } from '@/i18n/tx';

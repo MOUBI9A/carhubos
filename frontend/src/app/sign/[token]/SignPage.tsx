@@ -2,7 +2,7 @@
 
 import { useRef, useState, type CSSProperties } from 'react';
 import { CheckCircle2, Download, Loader2, Phone } from 'lucide-react';
-import { useFormatter } from 'next-intl';
+import { useFormatter } from '@/i18n/format';
 import { ContractPaper } from '@/components/contract/ContractPaper';
 import { SignaturePad, type SignatureHandle } from '@/components/contract/SignaturePad';
 import type { ContractView } from '@/components/contract/types';
@@ -68,7 +68,7 @@ export function SignPage({ token, first }: { token: string; first: ContractView 
     <div className="min-h-screen bg-background text-foreground" style={{ '--color-primary': siteColor(first.color), '--color-primary-foreground': '#ffffff' } as CSSProperties}>
       <header className="border-b border-hairline bg-surface">
         <div className="mx-auto flex h-18 max-w-3xl items-center justify-between gap-4 px-4 sm:px-6">
-          <p className="flex min-w-0 items-center gap-3 font-semibold"><AgencyLogo site={data.agency} size={40} /><span className="truncate">{data.agency.name}</span></p>
+          <p className="flex min-w-0 items-center gap-3 font-semibold"><AgencyLogo site={data.agency} size={40} /><span dir="auto" className="truncate">{data.agency.name}</span></p>
           <LocaleSwitcher className="shrink-0 text-sm" />
         </div>
       </header>

@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { useFormatter, useLocale } from 'next-intl';
+import { useLocale } from 'next-intl';
+import { useFormatter } from '@/i18n/format';
 import { BarChart3, Table2 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { useTx } from '@/i18n/tx';
@@ -375,7 +376,7 @@ export function RankBars({
         const body = (
           <>
             <span className="flex items-baseline justify-between gap-3">
-              <span className="min-w-0 truncate text-sm text-foreground">{r.label}</span>
+              <span dir="auto" className="min-w-0 truncate text-sm text-foreground">{r.label}</span>
               <span className="shrink-0 text-sm font-semibold tabular text-foreground">
                 {format.number(r.value)} <span className="font-normal text-text-faint">{unit}</span>
               </span>

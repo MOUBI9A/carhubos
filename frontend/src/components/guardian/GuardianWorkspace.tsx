@@ -360,10 +360,10 @@ export function GuardianWorkspace({ customer = false }: { customer?: boolean }) 
                   <span className="flex items-center gap-4 p-4">
                     <CarPhoto src={car.imageUrl} alt="" className="w-24 shrink-0" rounded="rounded-xl" />
                     <span className="min-w-0">
-                      <span className="block truncate font-semibold text-foreground">
+                      <span dir="auto" className="block truncate font-semibold text-foreground">
                         {car.brand} {car.model}
                       </span>
-                      <span className="block truncate text-sm text-text-muted">
+                      <span dir="auto" className="block truncate text-sm text-text-muted">
                         {b.customer.firstName} {b.customer.lastName}
                       </span>
                       <span className="block text-sm text-text-muted">

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useFormatter } from 'next-intl';
+import { useFormatter } from '@/i18n/format';
 import { Check, Loader2, Search, UserPlus } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
@@ -379,7 +379,7 @@ export function NewBookingModal({
                 >
                   <CarPhoto src={c.imageUrl} alt="" rounded="rounded-none" />
                   <span className="block p-3">
-                    <span className="block truncate text-sm font-semibold text-foreground">
+                    <span dir="auto" className="block truncate text-sm font-semibold text-foreground">
                       {c.brand} {c.model}
                     </span>
                     <span className="mt-0.5 block text-xs text-text-muted">

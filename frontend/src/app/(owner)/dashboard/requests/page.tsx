@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useFormatter } from 'next-intl';
+import { useFormatter } from '@/i18n/format';
 import { CalendarDays, Check, Globe, Loader2, Mail, MessageCircle, MessageSquareText, Phone, X } from 'lucide-react';
 import { Can } from '@/components/Can';
 import { AgencyImage } from '@/components/ui/AgencyImage';
@@ -154,7 +154,7 @@ export default function RequestsPage() {
                   <div className="flex items-start gap-4">
                     <AgencyImage src={r.car.imageUrl} alt={car} slot="car" ratio="3 / 2" rounded="rounded-xl" className="w-24 shrink-0 sm:w-36" />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-lg font-semibold tracking-tight">{r.name}</p>
+                      <p dir="auto" className="truncate text-lg font-semibold tracking-tight">{r.name}</p>
                       <p className="text-sm text-text-muted"><bdi dir="ltr">{r.phone}</bdi></p>
                       <p className="mt-2 font-medium">{car} <span className="whitespace-nowrap font-normal text-text-muted">{r.car.licensePlate}</span></p>
                       <p className="mt-0.5 flex gap-2 text-sm"><CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-text-muted" /><span>{dates.medium(r.startDate)} – {dates.medium(r.endDate)}</span></p>

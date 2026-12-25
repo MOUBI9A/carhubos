@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from 'react';
-import { useFormatter } from 'next-intl';
+import { useFormatter } from '@/i18n/format';
 import { ArrowRight, CalendarPlus, Phone, Star } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
@@ -176,7 +176,7 @@ export function BookingDetails({
             <div className="flex items-center gap-4">
               <CarPhoto src={b.car.imageUrl} alt="" className="w-28 shrink-0" rounded="rounded-xl" />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-lg font-semibold text-foreground">
+                <p dir="auto" className="truncate text-lg font-semibold text-foreground">
                   {b.car.brand} {b.car.model}
                 </p>
                 <p dir="ltr" className="text-sm text-text-muted rtl:text-end">
@@ -189,7 +189,7 @@ export function BookingDetails({
             <div className="flex items-center gap-3 rounded-2xl bg-surface-raised p-4">
               <Avatar name={`${b.customer.firstName} ${b.customer.lastName}`} size={44} />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-base font-semibold text-foreground">
+                <p dir="auto" className="truncate text-base font-semibold text-foreground">
                   {b.customer.firstName} {b.customer.lastName}
                 </p>
                 <p dir="ltr" className="text-sm text-text-muted rtl:text-end">

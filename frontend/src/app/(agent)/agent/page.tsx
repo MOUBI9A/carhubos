@@ -89,7 +89,7 @@ export default function AgentToday() {
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">
-            {tx('Hello')}{user?.name ? `, ${user.name.split(' ')[0]}` : ''}
+            {tx('Hello')}{user?.name ? `${tx(',')} ${user.name.split(' ')[0]}` : ''}
           </h1>
           <p className="mt-1 text-sm text-text-muted first-letter:uppercase">{dates.long(today)}</p>
         </div>

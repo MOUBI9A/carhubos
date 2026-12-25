@@ -114,7 +114,7 @@ export function DashboardLayout({
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-hairline bg-surface px-4 lg:hidden">
         <span className="flex min-w-0 items-center gap-2">
           <BrandMark className="h-6 w-6 shrink-0 text-primary" />
-          <span className="truncate text-base font-semibold tracking-tight text-foreground">
+          <span dir="auto" className="truncate text-base font-semibold tracking-tight text-foreground">
             {user?.agencyName || tc('brand')}
           </span>
         </span>

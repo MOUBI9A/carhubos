@@ -80,7 +80,7 @@ export class WebsiteService {
     const { slug, minAge, licenseYears, instagram, facebook, tiktok, ...rest } = dto;
     const data: Prisma.AgencyUpdateInput = { ...rest };
     const text = ['address', 'businessPhone', 'tagline', 'about'] as const;
-    for (const key of text) if (dto[key] !== undefined) data[key] = dto[key]!.trim() || null;
+    for (const key of text) if (dto[key] !== undefined) data[key] = dto[key].trim() || null;
     if (dto.city !== undefined) {
       if (!dto.city.trim()) throw new BadRequestException('Write the city of your agency.');
       data.city = dto.city.trim();

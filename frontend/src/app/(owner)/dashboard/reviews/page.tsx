@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useFormatter } from 'next-intl';
+import { useFormatter } from '@/i18n/format';
 import { MessageSquareReply, Star } from 'lucide-react';
 import { Can } from '@/components/Can';
 import { Stars } from '@/components/Stars';

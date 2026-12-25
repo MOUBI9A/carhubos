@@ -3,7 +3,7 @@
 import React from 'react';
 import Image from 'next/image';
 import { useLocale } from 'next-intl';
-import { Baby, BellRing, FileSpreadsheet, FileWarning, Gauge, Languages, Smartphone, Tag, Wrench, type LucideIcon } from 'lucide-react';
+import { Baby, BellRing, CircleHelp, FileSpreadsheet, FileWarning, Gauge, Languages, ReceiptText, Smartphone, Star, Tag, Wrench, type LucideIcon } from 'lucide-react';
 import { useTx } from '@/i18n/tx';
 import { cn } from '@/lib/utils';
 
@@ -43,9 +43,12 @@ const MORE: [LucideIcon, string][] = [
   [Gauge, 'Kilometers and fuel when the car leaves and comes back'],
   [FileWarning, 'A traffic fine arrives: CarHub finds the driver'],
   [Wrench, 'A reminder before every oil change'],
+  [ReceiptText, 'Invoices with VAT, and one Excel file for your accountant'],
+  [Star, 'Your clients give stars, and your website shows them'],
   [FileSpreadsheet, 'Your clients and cars come in from Excel'],
   [BellRing, 'An alert on your phone for every new request'],
   [Languages, 'French, Arabic and English'],
+  [CircleHelp, 'Help with short steps, inside the app'],
   [Smartphone, 'Works on iPhone and Android, nothing to buy'],
 ];
 

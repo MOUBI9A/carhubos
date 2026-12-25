@@ -29,6 +29,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { useHubDiscover, useListOnHub, useMyHubListings, type HubListing } from './useHub';
 import { useFleet } from '../fleet/useFleet';
 import { useTx } from '@/i18n/tx';
+import { count } from '@/lib/numbers';
 
 export default function HubPage() {
   const t = useTranslations('ownerPages');
@@ -59,7 +60,7 @@ export default function HubPage() {
       availableCars.map((c) => ({
         id: c.id,
         label: `${c.brand} ${c.model} (${c.year})`,
-        sublabel: `${c.licensePlate} • ${c.pricePerDay.toLocaleString()} ${tx('MAD/day')}`,
+        sublabel: `${c.licensePlate} • ${count(c.pricePerDay)} ${tx('MAD/day')}`,
       })),
     [availableCars],
   );
@@ -165,10 +166,10 @@ export default function HubPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           {[
-            { label: 'Cars offered', value: stats.activeListings.toLocaleString(), icon: Car },
-            { label: 'Agencies', value: stats.agencyCount.toLocaleString(), icon: Users },
-            { label: 'Average price per day', value: stats.avgRate.toLocaleString(), unit: 'MAD', icon: BarChart3 },
-            { label: 'All cars, per day', value: stats.totalValue.toLocaleString(), unit: 'MAD', icon: Zap },
+            { label: 'Cars offered', value: count(stats.activeListings), icon: Car },
+            { label: 'Agencies', value: count(stats.agencyCount), icon: Users },
+            { label: 'Average price per day', value: count(stats.avgRate), unit: 'MAD', icon: BarChart3 },
+            { label: 'All cars, per day', value: count(stats.totalValue), unit: 'MAD', icon: Zap },
           ].map((stat, i) => (
             <Card key={i}>
               <div className="flex items-center justify-between">
@@ -225,11 +226,11 @@ export default function HubPage() {
                   src={listing.car.imageUrl}
                   alt={`${listing.car.brand} ${listing.car.model}`}
                   plate={listing.car.licensePlate}
-                  price={`${listing.dailyRateB2B.toLocaleString()} MAD`}
+                  price={`${count(listing.dailyRateB2B)} MAD`}
                   rounded="rounded-none"
                 />
                 <div className="flex items-center justify-between gap-2 p-5">
-                  <h3 className="truncate font-semibold tracking-tight text-foreground">{listing.car.brand} {listing.car.model}</h3>
+                  <h3 dir="auto" className="truncate font-semibold tracking-tight text-foreground">{listing.car.brand} {listing.car.model}</h3>
                   <Badge variant="outline" className="shrink-0">
                     <span className={cn('me-1 w-1.5 h-1.5 rounded-full', listing.car.status === 'AVAILABLE' ? 'bg-success' : 'bg-warning')} />
                     {tx(listing.car.status === 'AVAILABLE' ? 'Free' : 'Not free now')}
@@ -288,14 +289,14 @@ export default function HubPage() {
                       src={listing.car.imageUrl}
                       alt={`${listing.car.brand} ${listing.car.model}`}
                       plate={listing.car.licensePlate}
-                      price={`${listing.dailyRateB2B.toLocaleString()} ${tx('MAD/day')}`}
+                      price={`${count(listing.dailyRateB2B)} ${tx('MAD/day')}`}
                       rounded="rounded-none"
                     />
                     <div className="p-5 space-y-4">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <p className="eyebrow">{listing.car.year}</p>
-                          <h3 className="mt-0.5 truncate font-semibold tracking-tight text-foreground">
+                          <h3 dir="auto" className="mt-0.5 truncate font-semibold tracking-tight text-foreground">
                             {listing.car.brand} {listing.car.model}
                           </h3>
                         </div>
@@ -310,8 +311,8 @@ export default function HubPage() {
                           <ShieldCheck className="w-4 h-4 text-text-muted" />
                         </div>
                         <div className="min-w-0">
-                          <p className="truncate text-xs font-medium text-foreground">{listing.agency.name}</p>
-                          <p className="truncate text-xs text-text-faint">{listing.agency.city}</p>
+                          <p dir="auto" className="truncate text-xs font-medium text-foreground">{listing.agency.name}</p>
+                          <p dir="auto" className="truncate text-xs text-text-faint">{listing.agency.city}</p>
                         </div>
                       </div>
 
@@ -395,7 +396,7 @@ export default function HubPage() {
                 <p className="mt-1 text-sm text-foreground">{tx('This agency has not added a phone number yet.')}</p>
               )}
             </div>
-            <p className="text-sm text-text-muted">{tx('Agree on the days and the handover together. The price is')} {contact.dailyRateB2B.toLocaleString()} MAD / {tx('day')}.</p>
+            <p className="text-sm text-text-muted">{tx('Agree on the days and the handover together. The price is')} {count(contact.dailyRateB2B)} MAD / {tx('day')}.</p>
           </div>
         )}
       </Modal>

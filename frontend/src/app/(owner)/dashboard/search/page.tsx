@@ -24,6 +24,7 @@ import api from '@/lib/api';
 import { useToast } from '@/lib/contexts/ToastContext';
 import { hasIdNumber } from '@/lib/id-number';
 import { useTx } from '@/i18n/tx';
+import { count } from '@/lib/numbers';
 
 interface SearchResults {
   cars: Array<{
@@ -239,13 +240,13 @@ export default function SearchPage() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <h3 className="text-sm font-medium text-foreground truncate">{car.brand} {car.model}</h3>
+                        <h3 dir="auto" className="text-sm font-medium text-foreground truncate">{car.brand} {car.model}</h3>
                         <Badge variant="outline" className={CAR_STATUS_COLOR[car.status] || 'text-text-muted bg-surface border-hairline'}>
                           {car.status.replace(/_/g, ' ').toLowerCase()}
                         </Badge>
                       </div>
                       <p className="text-xs text-text-muted mt-0.5">
-                        <span className="font-mono tabular">{car.licensePlate}</span> · <span className="font-mono tabular">{car.pricePerDay.toLocaleString()}</span> {tx("MAD/day")}
+                        <span className="font-mono tabular">{car.licensePlate}</span> · <span className="font-mono tabular">{count(car.pricePerDay)}</span> {tx("MAD/day")}
                       </p>
                     </div>
                     <ArrowRight className="w-4 h-4 text-primary shrink-0" />
@@ -274,7 +275,7 @@ export default function SearchPage() {
                     <Avatar name={`${customer.firstName} ${customer.lastName}`} size={44} />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <h3 className="text-sm font-medium text-foreground truncate">
+                        <h3 dir="auto" className="text-sm font-medium text-foreground truncate">
                           {customer.firstName} {customer.lastName}
                         </h3>
                         {customer.status === 'BLACKLISTED' && (
@@ -282,7 +283,7 @@ export default function SearchPage() {
                         )}
                       </div>
                       <p className="text-xs text-text-muted mt-0.5">
-                        {customer.phone} · <span className="font-mono tabular">{hasIdNumber(customer) ? customer.identityNumber : tx('ID number missing')}</span>
+                        <bdi dir="ltr">{customer.phone}</bdi> · <span className="font-mono tabular">{hasIdNumber(customer) ? customer.identityNumber : tx('ID number missing')}</span>
                       </p>
                     </div>
                     <ArrowRight className="w-4 h-4 text-primary shrink-0" />
@@ -314,17 +315,17 @@ export default function SearchPage() {
                     />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <h3 className="text-sm font-medium text-foreground font-mono tabular truncate">
+                        <h3 dir="auto" className="text-sm font-medium text-foreground font-mono tabular truncate">
                           {booking.id.slice(0, 8).toUpperCase()}
                         </h3>
                         <Badge variant="outline" className={BOOKING_STATUS_COLOR[booking.status] || 'text-text-muted bg-surface border-hairline'}>
                           {booking.status.toLowerCase()}
                         </Badge>
                       </div>
-                      <p className="text-xs text-text-muted mt-0.5 truncate">
+                      <p dir="auto" className="text-xs text-text-muted mt-0.5 truncate">
                         {booking.customer ? `${booking.customer.firstName} ${booking.customer.lastName}` : t('unknown')} •&nbsp;
                         {booking.car ? `${booking.car.brand} ${booking.car.model}` : t('notApplicable')} •&nbsp;
-                        <span className="font-mono tabular">{booking.totalPrice.toLocaleString()}</span> {t('madCurrency')}
+                        <span className="font-mono tabular">{count(booking.totalPrice)}</span> {t('madCurrency')}
                       </p>
                     </div>
                     <ArrowRight className="w-4 h-4 text-primary shrink-0" />

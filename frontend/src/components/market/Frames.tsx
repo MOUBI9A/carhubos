@@ -83,7 +83,7 @@ export function AgencyFrame({ site, children, bar = true }: { site: AgencySite; 
         <div className={cn(wrap, 'flex h-[4.5rem] items-center justify-between gap-4')}>
           <Link href={home} className="flex min-w-0 items-center gap-3">
             <AgencyLogo site={site} />
-            <span className="truncate text-lg font-semibold tracking-tight">{site.name}</span>
+            <span dir="auto" className="truncate text-lg font-semibold tracking-tight">{site.name}</span>
           </Link>
           <nav className="flex shrink-0 items-center gap-1">
             <Link href={`${home}#cars`} className={link}>{tx('Our cars')}</Link>

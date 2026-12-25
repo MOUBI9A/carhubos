@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from 'react';
-import { useFormatter } from 'next-intl';
+import { useFormatter } from '@/i18n/format';
 import { BadgeCheck, Copy, Download, MessageCircle, PenLine } from 'lucide-react';
 import { Can } from '@/components/Can';
 import { ContractPaper } from '@/components/contract/ContractPaper';

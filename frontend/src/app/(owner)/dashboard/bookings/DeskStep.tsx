@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from 'react';
-import { useFormatter } from 'next-intl';
+import { useFormatter } from '@/i18n/format';
 import { Button } from '@/components/ui/Button';
 import { bookingDays } from '@/components/booking/availability';
 import { useTx } from '@/i18n/tx';

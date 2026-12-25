@@ -395,7 +395,7 @@ export default function AccidentsPage() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-3 mb-1">
-                      <h3 className="font-semibold tracking-tight text-foreground truncate">
+                      <h3 dir="auto" className="font-semibold tracking-tight text-foreground truncate">
                         {accident.car.brand} {accident.car.model}
                       </h3>
                       <Badge

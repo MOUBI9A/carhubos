@@ -272,9 +272,9 @@ export default function OwnerSettings() {
                 <div className="flex items-center gap-3 min-w-0">
                   <Avatar name={member.name} size={40} />
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-foreground truncate">{member.name}</p>
+                    <p dir="auto" className="text-sm font-medium text-foreground truncate">{member.name}</p>
                     <Badge variant="outline" className="mt-1 font-normal text-text-muted">{tx(word(ROLE, member.role))}</Badge>
-                    <p className="text-xs text-text-faint mt-1 truncate">{member.email}</p>
+                    <p dir="auto" className="text-xs text-text-faint mt-1 truncate">{member.email}</p>
                   </div>
                 </div>
               </div>

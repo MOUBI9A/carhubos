@@ -1,6 +1,7 @@
 "use client";
 
-import { useFormatter, useLocale, useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
+import { useFormatter } from '@/i18n/format';
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -285,12 +286,12 @@ export default function CustomersPage() {
                     <div className="flex items-center gap-4 flex-1 min-w-0">
                       <Avatar name={fullName(customer)} size={40} />
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-foreground group-hover:text-primary transition-colors">
+                        <p dir="auto" className="truncate text-sm font-medium text-foreground group-hover:text-primary transition-colors">
                           {fullName(customer)}
                         </p>
                         <div className="mt-0.5 flex items-center gap-3 flex-wrap text-xs text-text-muted">
                           <span className="flex items-center gap-1">
-                            <Phone className="w-3 h-3" /> {customer.phone}
+                            <Phone className="w-3 h-3" /> <bdi dir="ltr">{customer.phone}</bdi>
                           </span>
                           {customer.email && (
                             <span className="hidden sm:flex items-center gap-1">

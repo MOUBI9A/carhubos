@@ -87,7 +87,7 @@ export function VaultFileAttachment({
             <div className="w-9 h-9 rounded-xl flex items-center justify-center border border-hairline bg-surface shrink-0">
               <FileText className="w-4 h-4 text-text-muted" />
             </div>
-            <p className="truncate text-sm font-medium text-foreground">{value.filename}</p>
+            <p dir="auto" className="truncate text-sm font-medium text-foreground">{value.filename}</p>
           </div>
           <button
             type="button"

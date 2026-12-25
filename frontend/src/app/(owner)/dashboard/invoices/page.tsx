@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useFormatter, useLocale } from 'next-intl';
+import { useLocale } from 'next-intl';
+import { useFormatter } from '@/i18n/format';
 import { Download, FileSpreadsheet, Search, Undo2 } from 'lucide-react';
 import { Can } from '@/components/Can';
 import { MonthSwitch, today } from '@/components/MonthSwitch';
@@ -117,8 +118,8 @@ export default function InvoicesPage() {
             {rows.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-5">
                 <div className="min-w-0 flex-1 basis-40">
-                  <p className="truncate text-sm font-semibold text-foreground">{r.client}</p>
-                  <p className="truncate text-sm text-text-muted"><bdi dir="ltr">{r.number}</bdi>, {dates.short(r.day)}, {r.car}</p>
+                  <p dir="auto" className="truncate text-sm font-semibold text-foreground">{r.client}</p>
+                  <p dir="auto" className="truncate text-sm text-text-muted"><bdi dir="ltr">{r.number}</bdi>, {dates.short(r.day)}, {r.car}</p>
                 </div>
                 {(r.kind === 'CREDIT' || r.takenBackBy) && <span className="rounded-md bg-surface-raised px-2 py-1 text-xs font-medium text-text-muted">{r.kind === 'CREDIT' ? tx('Credit note') : <>{tx('Cancelled by')} <bdi dir="ltr">{r.takenBackBy}</bdi></>}</span>}
                 <p className={cn('text-sm font-semibold tabular text-foreground', r.takenBackBy && 'text-text-faint line-through')}>{r.kind === 'CREDIT' && '−'}{money(r.total)} MAD</p>

@@ -390,7 +390,7 @@ export default function OnboardingPage() {
                     >
                       {isDone ? <Check className="w-3.5 h-3.5" /> : s.num}
                     </div>
-                    <span className="text-xs font-semibold hidden md:inline truncate">
+                    <span dir="auto" className="text-xs font-semibold hidden md:inline truncate">
                       {s.title}
                     </span>
                   </div>
@@ -904,7 +904,7 @@ export default function OnboardingPage() {
                         key={i}
                         className="p-2.5 rounded-lg bg-surface border border-hairline text-xs"
                       >
-                        <div className="font-semibold text-foreground truncate">
+                        <div dir="auto" className="font-semibold text-foreground truncate">
                           {c.brand} {c.model}
                         </div>
                         <div className="text-text-muted flex justify-between mt-1">

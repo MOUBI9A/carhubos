@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, type ReactNode } from 'react';
-import { useFormatter, useLocale } from 'next-intl';
+import { useLocale } from 'next-intl';
+import { useFormatter } from '@/i18n/format';
 import { Check, ChevronDown, Minus } from 'lucide-react';
 import { useTx } from '@/i18n/tx';
 import { IN_EVERY_PLAN, PLAN_FOR, planRows, priceOf, type PlanInfo, type PlanRow, type Soon } from '@/lib/plans';

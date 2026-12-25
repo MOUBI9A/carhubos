@@ -311,10 +311,10 @@ export function VaultAccessPanel({
                   <FileText className="w-4 h-4 text-primary" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold text-foreground truncate">
+                  <p dir="auto" className="text-xs font-semibold text-foreground truncate">
                     {doc.label ?? tx(word(PAPER, doc.type))}
                   </p>
-                  <p className="eyebrow truncate mt-0.5">{tx(word(PAPER, doc.type))}</p>
+                  <p dir="auto" className="eyebrow truncate mt-0.5">{tx(word(PAPER, doc.type))}</p>
                 </div>
                 {doc.storagePath && (
                   <Button

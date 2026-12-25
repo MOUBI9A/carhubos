@@ -10,20 +10,15 @@ function bcp47(locale: string): string {
   return isLocale(locale) ? localeToBcp47[locale] : localeToBcp47[defaultLocale];
 }
 
-/** Format a MAD amount (e.g. "1 250,00 MAD" in fr-MA). */
+/** Format a MAD amount like the rest of the app: "1 250 MAD", and cents only when there are some. */
 export function formatMoney(
   amount: number | null | undefined,
   locale: string = defaultLocale,
   opts?: { compact?: boolean },
 ): string {
   if (amount == null || Number.isNaN(Number(amount))) return '—';
-  return new Intl.NumberFormat(bcp47(locale), {
-    style: 'currency',
-    currency: 'MAD',
-    currencyDisplay: 'code',
-    minimumFractionDigits: opts?.compact ? 0 : 2,
-    maximumFractionDigits: 2,
-  }).format(Number(amount));
+  const cents = !opts?.compact && Number(amount) % 1 !== 0;
+  return `${formatNumber(amount, locale, { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: 2 })} MAD`;
 }
 
 /** Format a plain number with locale grouping. */
@@ -33,7 +28,7 @@ export function formatNumber(
   opts?: Intl.NumberFormatOptions,
 ): string {
   if (value == null || Number.isNaN(Number(value))) return '—';
-  return new Intl.NumberFormat(bcp47(locale), opts).format(Number(value));
+  return new Intl.NumberFormat(locale === 'ar' ? 'ar-u-nu-latn' : locale, opts).format(Number(value));
 }
 
 /** Short date (day month year). */

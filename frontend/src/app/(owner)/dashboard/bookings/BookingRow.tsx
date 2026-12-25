@@ -1,6 +1,6 @@
 "use client";
 
-import { useFormatter } from 'next-intl';
+import { useFormatter } from '@/i18n/format';
 import { ChevronRight } from 'lucide-react';
 import { CarPhoto } from '@/components/ui/AgencyImage';
 import { useDates } from '@/lib/useDates';
@@ -32,18 +32,18 @@ export function BookingRow({ booking, onOpen }: { booking: Booking; onOpen: (b: 
     >
       <CarPhoto src={booking.car.imageUrl} alt="" rounded="rounded-lg" className="w-16 shrink-0" />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-semibold text-foreground">
+        <span dir="auto" className="block truncate text-sm font-semibold text-foreground">
           {booking.customer.firstName} {booking.customer.lastName}
         </span>
-        <span className="block truncate text-sm text-text-muted">
+        <span dir="auto" className="block truncate text-sm text-text-muted">
           {booking.car.brand} {booking.car.model}
         </span>
         <span className="mt-0.5 block text-xs text-text-faint sm:hidden">
-          {dates.short(firstDay(booking))} → {dates.short(lastDay(booking))}
+          {dates.short(firstDay(booking))} – {dates.short(lastDay(booking))}
         </span>
       </span>
       <span className="hidden w-44 shrink-0 text-sm text-text-muted sm:block">
-        {dates.short(firstDay(booking))} → {dates.short(lastDay(booking))}
+        {dates.short(firstDay(booking))} – {dates.short(lastDay(booking))}
       </span>
       <span className="hidden w-28 shrink-0 text-end text-sm font-medium tabular text-foreground md:block">
         {format.number(booking.totalPrice)} MAD

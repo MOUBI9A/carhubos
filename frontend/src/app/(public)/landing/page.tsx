@@ -144,7 +144,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <ContactSection email="hamzamoadin37@gmail.com" whatsapp="+212616880653" />
+      <ContactSection email="support@carhub.codes" whatsapp="+212616880653" />
     </div>
   );
 }

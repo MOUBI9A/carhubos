@@ -97,7 +97,7 @@ export function PayOrder({ data, onChange, mayPay }: { data: Billing; onChange: 
           <div className="mt-6 flex flex-wrap items-center gap-3">
             {file ? (
               <span className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-xl bg-surface-raised ps-4 pe-1 text-sm font-medium text-foreground">
-                <Paperclip className="h-4 w-4 shrink-0" /><span className="truncate">{file.name}</span>
+                <Paperclip className="h-4 w-4 shrink-0" /><span dir="auto" className="truncate">{file.name}</span>
                 <button type="button" onClick={() => setFile(null)} aria-label={tx('Remove')} className="rounded-lg p-2 text-text-muted hover:text-foreground"><X className="h-4 w-4" /></button>
               </span>
             ) : (

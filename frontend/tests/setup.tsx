@@ -35,3 +35,6 @@ vi.mock('@/i18n/tx', async (original) => {
   const asWritten = (text: string) => text;
   return { ...(await original<typeof import('@/i18n/tx')>()), useTx: () => asWritten };
 });
+
+// The words on the screen of a test are English, so are the numbers.
+if (typeof document !== 'undefined') document.documentElement.lang = 'en';

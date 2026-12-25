@@ -3,9 +3,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { usePathname, useRouter } from 'next/navigation';
-import { ArrowRight, CalendarPlus, Search } from 'lucide-react';
+import { ArrowRight, CalendarPlus, CircleHelp, Search } from 'lucide-react';
+import { useLocale } from 'next-intl';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { isAppPath } from '@/lib/theme';
+import { HELP, inWords } from '@/lib/help';
 import { navFor } from '@/lib/nav';
 import { useTx } from '@/i18n/tx';
 import { cn } from '@/lib/utils';
@@ -35,6 +37,7 @@ export function CommandPalette() {
   const pathname = usePathname();
   const { role, viewer, can } = useAuth();
   const tx = useTx();
+  const locale = useLocale();
   const enabled = !!role && isAppPath(pathname);
 
   useEffect(() => {
@@ -77,6 +80,13 @@ export function CommandPalette() {
       ),
     ];
     const found = text ? all.filter((r) => plain(`${r.label} ${r.hint ?? ''}`).includes(plain(text))) : all;
+    // "How do I…" questions come after the pages.
+    if (text.length >= 3 && role !== 'ROOT_ADMIN') {
+      const words = plain(text).split(/\s+/);
+      const home = role === 'RENTER' ? '/portal/help' : '/dashboard/help';
+      for (const h of HELP.filter((x) => !!x.renter === (role === 'RENTER') && can(x.needs)))
+        if (words.every((w) => plain(inWords(h.q, locale)).includes(w))) found.push({ id: `help-${h.id}`, label: inWords(h.q, locale), hint: tx('Help'), icon: CircleHelp, href: `${home}#${h.id}` });
+    }
     if (staff && text.length >= 2) {
       found.push({
         id: 'search',
@@ -86,7 +96,7 @@ export function CommandPalette() {
       });
     }
     return found;
-  }, [role, viewer, can, query, tx]);
+  }, [role, viewer, can, query, tx, locale]);
 
   useEffect(() => setCursor(0), [query]);
   useEffect(() => {
@@ -153,7 +163,7 @@ export function CommandPalette() {
               )}
             >
               <row.icon className="h-5 w-5 shrink-0" strokeWidth={1.8} />
-              <span className="min-w-0 flex-1 truncate font-medium">{row.label}</span>
+              <span dir="auto" className="min-w-0 flex-1 truncate font-medium">{row.label}</span>
               {row.hint && <span className="shrink-0 text-xs text-text-faint">{row.hint}</span>}
               <ArrowRight className={cn('h-4 w-4 shrink-0 rtl:rotate-180', i !== cursor && 'invisible')} />
             </li>

@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useTx } from '@/i18n/tx';
 import { useToast } from '@/lib/contexts/ToastContext';
+import { count } from '@/lib/numbers';
 
 interface PartItem {
   partNumber: string;
@@ -373,10 +374,10 @@ export default function WorkOrdersPage() {
                         {tx(STAGE_WORD[order.status] ?? order.status)}
                       </span>
                     </td>
-                    <td className="py-3 px-4 text-end font-mono whitespace-nowrap">{Number(order.laborTotal).toLocaleString()} MAD</td>
-                    <td className="py-3 px-4 text-end font-mono whitespace-nowrap">{Number(order.partsTotal).toLocaleString()} MAD</td>
+                    <td className="py-3 px-4 text-end font-mono whitespace-nowrap">{count(Number(order.laborTotal))} MAD</td>
+                    <td className="py-3 px-4 text-end font-mono whitespace-nowrap">{count(Number(order.partsTotal))} MAD</td>
                     <td className="py-3 px-4 text-end font-mono whitespace-nowrap font-semibold text-foreground">
-                      {Number(order.totalAmount).toLocaleString()} MAD
+                      {count(Number(order.totalAmount))} MAD
                     </td>
                     <td className="py-3 px-4 text-end">
                       <div className="flex items-center justify-end gap-2">
@@ -602,7 +603,7 @@ export default function WorkOrdersPage() {
                     {parts.map((p, idx) => (
                       <li key={idx} className="py-1 flex justify-between">
                         <span>{p.quantity}x {p.name} ({p.partNumber})</span>
-                        <span className="font-mono">{(p.quantity * p.unitPrice).toLocaleString()} MAD</span>
+                        <span className="font-mono">{count((p.quantity * p.unitPrice))} MAD</span>
                       </li>
                     ))}
                   </ul>

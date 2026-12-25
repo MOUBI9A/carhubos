@@ -34,7 +34,7 @@ export function BottomBar({ onMenu }: { onMenu: () => void }) {
           className={cn(cell, active?.label === s.label ? 'text-primary' : 'text-text-muted')}
         >
           <s.icon className="h-6 w-6" strokeWidth={active?.label === s.label ? 2.2 : 1.8} />
-          <span className="max-w-full truncate">{tx(s.label)}</span>
+          <span dir="auto" className="max-w-full truncate">{tx(s.label)}</span>
         </Link>
       ))}
       <button

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { CalendarPlus, Check, Clock, X } from 'lucide-react';
-import { useFormatter } from 'next-intl';
+import { useFormatter } from '@/i18n/format';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { useToast } from '@/lib/contexts/ToastContext';

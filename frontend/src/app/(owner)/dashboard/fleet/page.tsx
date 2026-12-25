@@ -42,6 +42,7 @@ import { MAX_PHOTOS, PhotoButton, sendPhotos } from '@/components/cars/CarPhotos
 import { errorText } from '../website/types';
 import { Can } from '@/components/Can';
 import { useAuth } from '@/lib/contexts/AuthContext';
+import { count } from '@/lib/numbers';
 
 export default function CarsPage() {
   const { can } = useAuth();
@@ -264,18 +265,18 @@ export default function CarsPage() {
                       src={car.imageUrl}
                       alt={`${car.brand} ${car.model}`}
                       plate={car.licensePlate}
-                      price={`${car.pricePerDay.toLocaleString()} MAD / ${tx('day')}`}
+                      price={`${count(car.pricePerDay)} MAD / ${tx('day')}`}
                       rounded="rounded-none"
                     />
                     <div className="space-y-4 p-5">
                       <div>
-                          <h3 className="truncate font-semibold tracking-tight text-foreground">
+                          <h3 dir="auto" className="truncate font-semibold tracking-tight text-foreground">
                             {car.brand} {car.model}
                           </h3>
                         <div className="mt-1.5 flex items-center justify-between gap-2">
                           <p className="text-xs text-text-muted">
                             <span className="font-mono tabular">{car.year}</span> ·{' '}
-                            <span className="font-mono tabular">{car.mileage.toLocaleString()}</span> km
+                            <span className="font-mono tabular">{count(car.mileage)}</span> km
                           </p>
                         <Badge
                           variant={car.status === 'AVAILABLE' ? 'outline' : car.status === 'OUT_OF_SERVICE' ? 'destructive' : 'secondary'}

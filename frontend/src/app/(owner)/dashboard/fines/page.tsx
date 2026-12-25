@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from 'react';
-import { useFormatter } from 'next-intl';
+import { useFormatter } from '@/i18n/format';
 import { Check, Copy, MessageCircle, Phone, Plus, Trash2 } from 'lucide-react';
 import { Can } from '@/components/Can';
 import { Avatar } from '@/components/ui/Avatar';
@@ -188,7 +188,7 @@ export default function FinesPage() {
                       <div className="flex items-center gap-3 rounded-2xl bg-surface-raised p-3.5">
                         <Avatar name={name(f.booking)} size={40} />
                         <div className="min-w-0 flex-1">
-                          <p className="truncate font-semibold text-foreground">{name(f.booking)}</p>
+                          <p dir="auto" className="truncate font-semibold text-foreground">{name(f.booking)}</p>
                           <p className="text-sm text-text-muted">{dates.medium(f.booking.startDate)} – {dates.medium(f.booking.endDate)}</p>
                         </div>
                         <a href={telLink(f.booking.customer.phone)} aria-label={`${tx('Call')} ${name(f.booking)}`} className="flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-surface hover:border-primary/60"><Phone className="h-4 w-4" /></a>
@@ -234,7 +234,7 @@ export default function FinesPage() {
                 {drivers.map((d) => (
                   <button key={d.id} type="button" role="radio" aria-checked={driver === d.id} onClick={() => setDriver(d.id)} className={cn('flex w-full items-center gap-3 rounded-2xl border p-3.5 text-start', driver === d.id ? 'border-primary bg-primary/5' : 'border-hairline')}>
                     <Avatar name={name(d)} size={40} />
-                    <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{name(d)}</span><span className="block text-sm text-text-muted">{dates.medium(d.startDate)} – {dates.medium(d.endDate)}</span></span>
+                    <span className="min-w-0 flex-1"><span dir="auto" className="block truncate font-semibold">{name(d)}</span><span className="block text-sm text-text-muted">{dates.medium(d.startDate)} – {dates.medium(d.endDate)}</span></span>
                     {driver === d.id && <Check className="h-5 w-5 text-primary" />}
                   </button>
                 ))}

@@ -25,6 +25,7 @@ import api from '@/lib/api';
 import { useTx } from '@/i18n/tx';
 import { Can } from '@/components/Can';
 import { CAR_KIND, word } from '@/lib/words';
+import { count } from '@/lib/numbers';
 
 interface RefusalLog {
   id: string;
@@ -163,7 +164,7 @@ export default function WaitlistRefusals() {
         </div>
         <div className="rounded-2xl bg-surface border border-hairline p-4">
           <p className="text-2xl font-semibold text-foreground font-mono tabular">
-            {totalOpportunityLoss.toLocaleString()}
+            {count(totalOpportunityLoss)}
           </p>
           <p className="eyebrow mt-1 flex items-center gap-1.5">
             <span className="w-1.5 h-1.5 rounded-full bg-danger" />
@@ -217,7 +218,7 @@ export default function WaitlistRefusals() {
                   <div className="flex items-center gap-4 flex-1 min-w-0">
                     <Avatar name={item.customerName} size={40} />
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-foreground">{item.customerName}</p>
+                      <p dir="auto" className="truncate text-sm font-medium text-foreground">{item.customerName}</p>
                       <div className="mt-0.5 flex items-center gap-3 flex-wrap text-xs text-text-muted">
                         <span className="flex items-center gap-1">
                           <Phone className="w-3 h-3" /> {item.customerPhone}
@@ -229,7 +230,7 @@ export default function WaitlistRefusals() {
 
                   <div className="sm:w-28 sm:text-end shrink-0">
                     <p className="text-sm font-mono tabular text-foreground">
-                      {item.potentialRevenue.toLocaleString()} MAD
+                      {count(item.potentialRevenue)} MAD
                     </p>
                   </div>
 
@@ -281,11 +282,11 @@ export default function WaitlistRefusals() {
                   <div key={item.id} className="flex items-center gap-4 px-5 py-3.5">
                     <Avatar name={item.customerName} size={32} />
                     <div className="flex-1 min-w-0">
-                      <p className="truncate text-sm font-medium text-foreground">{item.customerName}</p>
+                      <p dir="auto" className="truncate text-sm font-medium text-foreground">{item.customerName}</p>
                       <p className="text-xs text-text-muted">{tx(word(CAR_KIND, item.requestedCarType))}</p>
                     </div>
                     <p className="text-sm font-mono tabular text-text-muted">
-                      {item.potentialRevenue.toLocaleString()} MAD
+                      {count(item.potentialRevenue)} MAD
                     </p>
                   </div>
                 ))}

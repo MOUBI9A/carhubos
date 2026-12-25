@@ -51,8 +51,8 @@ describe('PredictiveMaintenanceCard', () => {
     expect(screen.getByText('CRITICAL MAINTENANCE DUE')).toBeDefined();
     expect(screen.getByText('Engine Oil & Filter Change')).toBeDefined();
     expect(screen.getByText('Timing Belt Kit')).toBeDefined();
-    expect(screen.getByText('Exceeded by 2,500 km')).toBeDefined();
-    expect(screen.getByText('75,000 km remaining')).toBeDefined();
+    expect(screen.getByText('2,500 km too late')).toBeDefined();
+    expect(screen.getByText('75,000 km left')).toBeDefined();
   });
 
   it('filters items when filter tabs are clicked', () => {

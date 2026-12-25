@@ -31,7 +31,7 @@ interface AuthContextType {
   /** Role and rights together, for the menu and the buttons. */
   viewer: Viewer;
   /** `can('fleet.manage')`: may this person do it? Hide the button when not. */
-  can: (right: string) => boolean;
+  can: (right?: string) => boolean;
   isLoading: boolean;
   /** Gives back a ticket when the person must also type the code of the phone. */
   login: (email: string, password: string) => Promise<string | null>;
@@ -140,7 +140,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const viewer = useMemo<Viewer>(() => ({ role, capabilities: user?.capabilities }), [role, user?.capabilities]);
-  const can = useCallback((right: string) => mayDo(viewer, right), [viewer]);
+  const can = useCallback((right?: string) => mayDo(viewer, right), [viewer]);
 
   return (
     <AuthContext.Provider

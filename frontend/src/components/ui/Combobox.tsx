@@ -144,7 +144,7 @@ export function Combobox({
         )}
       >
         {icon && <span className="shrink-0 text-text-faint">{icon}</span>}
-        <span className="min-w-0 flex-1 truncate">
+        <span dir="auto" className="min-w-0 flex-1 truncate">
           {selected ? (
             <>
               <span className="font-medium text-foreground">{selected.label}</span>
@@ -189,8 +189,8 @@ export function Combobox({
                   className={cn('flex cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-sm', i === highlight && 'bg-primary/10')}
                 >
                   <span className="min-w-0">
-                    <span className="block truncate font-medium text-foreground">{o.label}</span>
-                    {o.sublabel && <span className="block truncate text-xs text-text-muted">{o.sublabel}</span>}
+                    <span dir="auto" className="block truncate font-medium text-foreground">{o.label}</span>
+                    {o.sublabel && <span dir="auto" className="block truncate text-xs text-text-muted">{o.sublabel}</span>}
                   </span>
                   {o.id === value && <Check className="h-4 w-4 shrink-0 text-primary" />}
                 </li>

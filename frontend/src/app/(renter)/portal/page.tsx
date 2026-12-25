@@ -330,8 +330,8 @@ export default function RenterPortal() {
                 <div className="flex items-center gap-4">
                   <Avatar name={me?.name} verified={me?.isVerified} size={56} className="shrink-0" />
                   <div className="min-w-0">
-                    <h2 className="text-lg font-semibold tracking-tight text-foreground truncate">{me?.name}</h2>
-                    <p className="text-xs text-text-faint font-medium truncate">{me?.email}</p>
+                    <h2 dir="auto" className="text-lg font-semibold tracking-tight text-foreground truncate">{me?.name}</h2>
+                    <p dir="auto" className="text-xs text-text-faint font-medium truncate">{me?.email}</p>
                   </div>
                 </div>
                 <div className="mt-6 pt-6 border-t border-hairline flex items-center justify-between gap-2">
@@ -339,12 +339,12 @@ export default function RenterPortal() {
                     {me?.isVerified ? (
                       <>
                         <ShieldCheck className="w-4 h-4 text-success shrink-0" />
-                        <span className="eyebrow text-success truncate">{t('identityVerified')}</span>
+                        <span dir="auto" className="eyebrow text-success truncate">{t('identityVerified')}</span>
                       </>
                     ) : (
                       <>
                         <ShieldAlert className="w-4 h-4 text-text-faint shrink-0" />
-                        <span className="eyebrow truncate">{t('notVerifiedYet')}</span>
+                        <span dir="auto" className="eyebrow truncate">{t('notVerifiedYet')}</span>
                       </>
                     )}
                   </div>
@@ -414,7 +414,7 @@ export default function RenterPortal() {
                         <QrCode className="w-4 h-4" strokeWidth={1.75} />
                         <span className="text-xs font-semibold ">{t('trustVaultCode')}</span>
                       </div>
-                      <p className="mt-4 font-mono tabular text-sm truncate">
+                      <p dir="auto" className="mt-4 font-mono tabular text-sm truncate">
                         {me.qrHash.slice(0, 8)}…{me.qrHash.slice(-6)}
                       </p>
                       <p className="mt-3 text-xs font-medium">
@@ -473,10 +473,10 @@ export default function RenterPortal() {
                       <FileText className="w-4 h-4 text-primary" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="text-xs font-semibold text-foreground truncate">
+                      <p dir="auto" className="text-xs font-semibold text-foreground truncate">
                         {doc.label ?? tx(word(PAPER, doc.type))}
                       </p>
-                      <p className="eyebrow truncate mt-0.5">{tx(word(PAPER, doc.type))}</p>
+                      <p dir="auto" className="eyebrow truncate mt-0.5">{tx(word(PAPER, doc.type))}</p>
                     </div>
                     {doc.storagePath && (
                       <Button
@@ -677,7 +677,7 @@ function ConsentGrantCard({
         <div className="flex items-start gap-3 min-w-0">
           <Avatar name={grant.agencyName ?? t('unknownAgency')} size={36} className="mt-0.5 shrink-0" />
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-foreground truncate">{grant.agencyName ?? t('unknownAgency')}</p>
+            <p dir="auto" className="text-sm font-semibold text-foreground truncate">{grant.agencyName ?? t('unknownAgency')}</p>
             <div className="flex flex-wrap gap-1.5 mt-2">
               {grant.scope.map((s) => (
                 <span

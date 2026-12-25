@@ -177,10 +177,4 @@ export const MAINTENANCE_TYPES = [
   { value: 'GENERAL', label: 'General Service' },
 ] as const;
 
-export function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-}
+export { fullDay as formatDate } from '@/lib/numbers';

@@ -258,8 +258,8 @@ export default function TrustConsole() {
                 {p.initials}
               </span>
               <span className="min-w-0">
-                <span className="block text-[11px] font-semibold text-foreground truncate leading-tight">{p.name.split(' ')[0]}</span>
-                <span className="block text-[9px] font-mono text-text-faint truncate">{p.cin}</span>
+                <span dir="auto" className="block text-[11px] font-semibold text-foreground truncate leading-tight">{p.name.split(' ')[0]}</span>
+                <span dir="auto" className="block text-[11px] font-mono text-text-muted truncate">{p.cin}</span>
               </span>
             </button>
           );
@@ -285,10 +285,10 @@ export default function TrustConsole() {
           <span
             className={cn(
               'inline-block h-5 w-5 transform rounded-full transition-transform duration-300 shadow',
-              networkOn ? 'translate-x-8 bg-primary' : 'translate-x-1 bg-text-faint',
+              networkOn ? 'translate-x-8 bg-primary rtl:-translate-x-8' : 'translate-x-1 bg-text-faint rtl:-translate-x-1',
             )}
           />
-          <span className={cn('absolute text-[8px] font-semibold tracking-wide', networkOn ? 'start-2 text-primary-foreground' : 'end-2 text-text-faint')}>
+          <span className={cn('absolute text-[10px] font-semibold', networkOn ? 'start-2 text-foreground' : 'end-2 text-text-muted')}>
             {networkOn ? tx('On') : tx('Off')}
           </span>
         </button>
@@ -307,7 +307,7 @@ export default function TrustConsole() {
 
       {/* Footer controls + honesty caption */}
       <div className="relative mt-4 pt-4 border-t border-hairline flex items-center justify-between gap-3">
-        <p className="text-[9px] text-text-faint leading-relaxed max-w-[62%] flex items-center gap-1.5">
+        <p className="text-xs text-text-muted leading-relaxed max-w-[70%] flex items-center gap-1.5">
           <Lock className="w-3 h-3 shrink-0 text-text-faint" />
           {tx('This is an example. The people are not real.')}
         </p>
@@ -485,8 +485,8 @@ function Verdict({
             <span
               key={t.label}
               className={cn(
-                'text-[9px] font-semibold uppercase tracking-wider rounded-full px-2 py-1 border animate-in fade-in slide-in-from-bottom-2',
-                t.tone === 'pos' ? 'text-success/80 bg-success/5 border-success/20' : 'text-warning/80 bg-warning/5 border-warning/20',
+                'text-[11px] font-semibold rounded-full px-2.5 py-1 border animate-in fade-in slide-in-from-bottom-2',
+                t.tone === 'pos' ? 'text-success bg-success/5 border-success/20' : 'text-warning bg-warning/5 border-warning/20',
               )}
               style={{ animationDelay: `${i * 70}ms` }}
             >

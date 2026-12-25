@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from 'react';
-import { useFormatter } from 'next-intl';
+import { useFormatter } from '@/i18n/format';
 import { Star } from 'lucide-react';
 import { Stars } from '@/components/Stars';
 import { useTx } from '@/i18n/tx';

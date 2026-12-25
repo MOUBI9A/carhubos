@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState } from 'react';
-import { useFormatter, useLocale } from 'next-intl';
+import { useLocale } from 'next-intl';
+import { useFormatter } from '@/i18n/format';
 import { AlertTriangle, CalendarCheck, Car, Check, Download, HardDrive, Mail, MessageCircle, ScanSearch, Users } from 'lucide-react';
 import { InEveryPlan, MonthOrYear, PlanTable } from '@/components/PlanTable';
 import { Button } from '@/components/ui/Button';
