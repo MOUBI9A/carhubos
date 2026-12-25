@@ -9,6 +9,7 @@ import api from '@/lib/api';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { useToast } from '@/lib/contexts/ToastContext';
 import { fill, whatsappLink } from '@/lib/site';
+import { Part } from './Part';
 import type { Booking } from './types';
 
 type Asked = { link: string; rating: number | null; comment: string | null };
@@ -33,16 +34,15 @@ function Box({ booking }: { booking: Booking }) {
   if (!asked) return null;
   const chat = whatsappLink(booking.customer.phone ?? null, fill(tx('Hello {name}, thank you for your rental. How was it? You can tell us here: {link}'), { name: booking.customer.firstName, link: asked.link }));
   return (
-    <section className="rounded-2xl border border-hairline p-4">
-      <h3 className="text-sm font-semibold text-foreground">{tx('Opinion of the client')}</h3>
+    <Part name="review" title="Opinion of the client" status={asked.rating ? `${asked.rating}/5` : tx('Not yet')} tone={asked.rating ? 'done' : 'plain'}>
       {asked.rating ? (
-        <div className="mt-3">
+        <div>
           <Stars value={asked.rating} size="h-5 w-5" />
           {asked.comment && <p dir="auto" className="mt-2 w-fit whitespace-pre-line text-sm text-foreground [overflow-wrap:anywhere]">{asked.comment}</p>}
         </div>
       ) : (
         <>
-          <p className="mt-1 text-sm text-text-muted">{tx('Send the link to the client. The stars appear on your website.')}</p>
+          <p className="text-sm text-text-muted">{tx('Send the link to the client. The stars appear on your website.')}</p>
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
             {chat && <a href={chat} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border px-4 text-sm font-semibold text-foreground transition-colors hover:bg-foreground/5"><MessageCircle className="h-4 w-4 shrink-0" />{tx('Ask on WhatsApp')}</a>}
             <Button
@@ -54,6 +54,6 @@ function Box({ booking }: { booking: Booking }) {
           </div>
         </>
       )}
-    </section>
+    </Part>
   );
 }

@@ -69,7 +69,7 @@ export const HELP: HelpItem[] = [
     id: 'car-leaves', topic: 'Bookings', href: '/dashboard/bookings', needs: 'booking.manage',
     q: ['The client is here to take the car. What do I do?', 'Le client vient chercher la voiture. Que faire ?', 'الزبون هنا ليأخذ السيارة. ماذا أفعل؟'],
     steps: [
-      ['Open the booking. Press {{Sign on this screen}} or {{Send to sign}} for the contract.', 'Ouvrez la réservation. Pour le contrat, appuyez sur {{Sign on this screen}} ou {{Send to sign}}.', 'افتح الحجز. للعقد اضغط على {{Sign on this screen}} أو {{Send to sign}}.'],
+      ['Open the booking and press {{Contract}}, then {{Sign on this screen}} or {{Send to sign}}.', 'Ouvrez la réservation et appuyez sur {{Contract}}, puis sur {{Sign on this screen}} ou {{Send to sign}}.', 'افتح الحجز واضغط على {{Contract}}، ثم {{Sign on this screen}} أو {{Send to sign}}.'],
       ['Press {{Give the car to the client}}. Write the kilometers and the fuel.', 'Appuyez sur {{Give the car to the client}}. Écrivez les kilomètres et le carburant.', 'اضغط على {{Give the car to the client}}. اكتب الكيلومترات والوقود.'],
       ['Take photos of the car, so you can compare when it comes back.', 'Prenez des photos de la voiture, pour comparer au retour.', 'التقط صورا للسيارة لتقارن عند عودتها.'],
     ],
@@ -116,7 +116,7 @@ export const HELP: HelpItem[] = [
     id: 'write-payment', topic: 'Money', href: '/dashboard/finance', needs: 'finance.view',
     q: ['A client paid. Where do I write it?', 'Un client a payé. Où l’écrire ?', 'دفع زبون. أين أكتب ذلك؟'],
     steps: [
-      ['Open the booking and press {{The client pays}}.', 'Ouvrez la réservation et appuyez sur {{The client pays}}.', 'افتح الحجز واضغط على {{The client pays}}.'],
+      ['Open the booking and press {{Payment}}, then {{The client pays}}.', 'Ouvrez la réservation et appuyez sur {{Payment}}, puis sur {{The client pays}}.', 'افتح الحجز واضغط على {{Payment}}، ثم {{The client pays}}.'],
       ['Write how much, and how: cash, card, transfer or cheque.', 'Écrivez combien, et comment : espèces, carte, virement ou chèque.', 'اكتب المبلغ وطريقة الدفع: نقدا أو بطاقة أو تحويل أو شيك.'],
       ['On the page of the money, {{Not paid}} shows the clients who still have to pay. When an agent takes money, you find it under {{To check}}.', 'Sur la page de l’argent, {{Not paid}} montre les clients qui doivent encore payer. Quand un agent reçoit de l’argent, vous le trouvez dans {{To check}}.', 'في صفحة المال، {{Not paid}} تعرض الزبائن الذين لم يدفعوا بعد. عندما يستلم موظف مالاً تجده في {{To check}}.'],
     ],
@@ -134,7 +134,7 @@ export const HELP: HelpItem[] = [
     id: 'make-invoice', topic: 'Money', href: '/dashboard/bookings', needs: 'payment.record',
     q: ['How do I make an invoice?', 'Comment faire une facture ?', 'كيف أنشئ فاتورة؟'],
     steps: [
-      ['Open the booking and press {{Make the invoice}}.', 'Ouvrez la réservation et appuyez sur {{Make the invoice}}.', 'افتح الحجز واضغط على {{Make the invoice}}.'],
+      ['Open the booking and press {{Invoice}}, then {{Make the invoice}}.', 'Ouvrez la réservation et appuyez sur {{Invoice}}, puis sur {{Make the invoice}}.', 'افتح الحجز واضغط على {{Invoice}}، ثم {{Make the invoice}}.'],
       ['For a company, write its name, its address and its ICE number.', 'Pour une société, écrivez son nom, son adresse et son numéro ICE.', 'إذا كان الزبون شركة فاكتب اسمها وعنوانها ورقم ICE.'],
       ['Send it by WhatsApp or email, or download the PDF.', 'Envoyez-la par WhatsApp ou email, ou téléchargez le PDF.', 'أرسلها عبر واتساب أو البريد، أو نزل ملف PDF.'],
     ],

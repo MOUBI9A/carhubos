@@ -14,10 +14,12 @@ import { useTx } from '@/i18n/tx';
 import api from '@/lib/api';
 import { useToast } from '@/lib/contexts/ToastContext';
 import { fill, whatsappLink } from '@/lib/site';
+import { Part } from './Part';
 import type { Booking } from './types';
+import { WhoDrives } from './WhoDrives';
 
 /** The contract of a booking: sign it here, send it to the client, or print it. */
-export function ContractBox({ booking, onSigned }: { booking: Booking; onSigned: (signed: NonNullable<Booking['contracts']>) => void }) {
+export function ContractBox({ booking, onSigned, onChanged }: { booking: Booking; onSigned: (signed: NonNullable<Booking['contracts']>) => void; onChanged: (part: Partial<Booking>) => void }) {
   const tx = useTx();
   const format = useFormatter();
   const { showToast } = useToast();
@@ -121,19 +123,20 @@ export function ContractBox({ booking, onSigned }: { booking: Booking; onSigned:
   );
 
   return (
-    <section className="rounded-2xl border border-hairline p-4">
-      <h3 className="text-sm font-semibold text-foreground">{tx('Contract')}</h3>
+    <>
+    <Part name="contract" title="Contract" status={tx(signed ? 'Signed' : 'Not signed')} tone={signed ? 'done' : ['APPROVED', 'ACTIVE', 'OVERDUE'].includes(booking.status) ? 'todo' : 'plain'}>
       {signed ? (
         <>
-          <p className="mb-3 mt-2 flex items-start gap-2 text-sm text-foreground">
+          <p className="mb-3 flex items-start gap-2 text-sm text-foreground">
             <BadgeCheck className="mt-0.5 h-5 w-5 shrink-0 text-success" />
             {fill(tx('Signed by {name} on {date}.'), { name: signed.signerName ?? customer.firstName, date: format.dateTime(new Date(signed.signedAt), { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Casablanca' }) })}
           </p>
           {pdf}
         </>
       ) : (
-        <div className="mt-3 grid gap-2">
+        <div className="grid gap-2">
           <Can right="contract.manage">
+            <WhoDrives booking={booking} onSaved={onChanged} />
             <div className="grid gap-2 sm:grid-cols-2">
               <Can right="contract.sign"><Button variant="outline" onClick={show} isLoading={busy === 'open'}><PenLine className="h-4 w-4" /> {tx('Sign on this screen')}</Button></Can>
               <Button variant="outline" onClick={() => send('whatsapp')} isLoading={busy === 'send'}><MessageCircle className="h-4 w-4" /> {tx('Send to sign')}</Button>
@@ -142,7 +145,7 @@ export function ContractBox({ booking, onSigned }: { booking: Booking; onSigned:
           {pdf}
         </div>
       )}
-
+    </Part>
       <Modal isOpen={open && !!contract} onClose={() => setOpen(false)} title={tx('Sign the contract')} description={tx('Give the phone to the client. The client reads, then signs with a finger.')} size="lg">
         {contract && (
           <div className="space-y-6">
@@ -159,6 +162,6 @@ export function ContractBox({ booking, onSigned }: { booking: Booking; onSigned:
           </div>
         )}
       </Modal>
-    </section>
+    </>
   );
 }

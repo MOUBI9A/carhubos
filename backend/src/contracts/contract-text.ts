@@ -4,7 +4,7 @@ import type { EmailLocale } from '../email/verification-email';
 export const TEXT = {
   en: {
     title: 'Car rental contract', number: 'Number', made: 'Made on',
-    client: 'The client', name: 'Name', id: 'ID card', passport: 'Passport', phone: 'Phone', licence: 'Driving licence number', second: 'Second driver',
+    client: 'The client', name: 'Name', id: 'ID card', passport: 'Passport', phone: 'Phone', licence: 'Driving licence number', second: 'Second driver', address: 'Address', secondLicence: 'Driving licence of the second driver',
     car: 'The car', model: 'Car', plate: 'License plate', km: 'Kilometers at the start', fuel: 'Fuel at the start',
     rental: 'The rental', from: 'The car leaves', to: 'The car comes back', days: 'Days',
     price: 'The price', rentalPrice: 'Rental', total: 'Total, VAT included', deposit: 'Deposit', kmLimit: 'Kilometers included', perDay: 'per day', noLimit: 'No limit', moreKm: 'Each kilometer more',
@@ -27,7 +27,7 @@ export const TEXT = {
   },
   fr: {
     title: 'Contrat de location de voiture', number: 'Numéro', made: 'Fait le',
-    client: 'Le locataire', name: 'Nom', id: 'CIN', passport: 'Passeport', phone: 'Téléphone', licence: 'Numéro du permis de conduire', second: 'Deuxième conducteur',
+    client: 'Le locataire', name: 'Nom', id: 'CIN', passport: 'Passeport', phone: 'Téléphone', licence: 'Numéro du permis de conduire', second: 'Deuxième conducteur', address: 'Adresse', secondLicence: 'Permis du deuxième conducteur',
     car: 'La voiture', model: 'Voiture', plate: 'Immatriculation', km: 'Kilométrage au départ', fuel: 'Carburant au départ',
     rental: 'La location', from: 'Départ', to: 'Retour', days: 'Jours',
     price: 'Le prix', rentalPrice: 'Location', total: 'Total TTC', deposit: 'Caution', kmLimit: 'Kilomètres inclus', perDay: 'par jour', noLimit: 'Sans limite', moreKm: 'Kilomètre en plus',
@@ -50,7 +50,7 @@ export const TEXT = {
   },
   ar: {
     title: 'عقد كراء سيارة', number: 'الرقم', made: 'حرر بتاريخ',
-    client: 'المكتري', name: 'الاسم', id: 'البطاقة الوطنية', passport: 'جواز السفر', phone: 'الهاتف', licence: 'رقم رخصة السياقة', second: 'السائق الثاني',
+    client: 'المكتري', name: 'الاسم', id: 'البطاقة الوطنية', passport: 'جواز السفر', phone: 'الهاتف', licence: 'رقم رخصة السياقة', second: 'السائق الثاني', address: 'العنوان', secondLicence: 'رخصة السائق الثاني',
     car: 'السيارة', model: 'السيارة', plate: 'لوحة الترقيم', km: 'الكيلومترات عند الخروج', fuel: 'الوقود عند الخروج',
     rental: 'الكراء', from: 'خروج السيارة', to: 'رجوع السيارة', days: 'الأيام',
     price: 'الثمن', rentalPrice: 'الكراء', total: 'المجموع مع الضريبة', deposit: 'الضمانة', kmLimit: 'الكيلومترات المشمولة', perDay: 'في اليوم', noLimit: 'بدون حد', moreKm: 'كل كيلومتر زائد',

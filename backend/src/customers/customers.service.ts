@@ -32,9 +32,7 @@ export class CustomersService {
       where: { agencyId, identityNumber: createCustomerDto.identityNumber },
     });
     if (existing) {
-      throw new ConflictException(
-        'Customer with this identity number already exists in your agency',
-      );
+      throw new ConflictException(`This ID number already belongs to ${existing.firstName} ${existing.lastName}`);
     }
 
     return this.prisma.customer.create({
@@ -65,6 +63,8 @@ export class CustomersService {
         email: row.email || null,
         identityType: row.identityType ?? 'CIN',
         identityNumber: id || `${NO_ID_YET}${randomUUID().slice(0, 8).toUpperCase()}`,
+        licenceNumber: row.licenceNumber?.trim() || null,
+        address: row.address?.trim() || null,
       });
     }
     const { count } = fresh.length ? await this.prisma.customer.createMany({ data: fresh, skipDuplicates: true }) : { count: 0 };

@@ -48,3 +48,12 @@ describe('cars', () => {
     expect(out).toMatchObject({ problem: null, data: { brand: 'Dacia', model: 'Logan', licensePlate: '12345-A-6', pricePerDay: 1250.5, fuelType: 'PETROL', gearbox: 'AUTOMATIC', mileage: 45200, year: 2023 } });
   });
 });
+
+describe('papers of a client', () => {
+  it('finds the licence and the address in the file of an agency', () => {
+    const header = ['Nom et prénom', 'GSM', 'CIN', 'N° Permis', 'Adresse', 'E-mail'];
+    expect(guessColumns('customers', header)).toEqual(['fullName', 'phone', 'identityNumber', 'licenceNumber', 'address', 'email']);
+    const [row] = buildRows('customers', [header, ['Omar Tazi', '612345678', 'BK1234', '12/3456', '4 rue Atlas, Fès', 'omar@example.com']], guessColumns('customers', header), true);
+    expect(row.data).toMatchObject({ licenceNumber: '12/3456', address: '4 rue Atlas, Fès', email: 'omar@example.com' });
+  });
+});

@@ -1,7 +1,7 @@
 "use client";
 
-import { useTranslations } from 'next-intl';
-import React, { useMemo, useState, use } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
+import { useMemo, useState, use } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -10,6 +10,8 @@ import {
   Mail,
   Fingerprint,
   Globe,
+  IdCard,
+  MapPin,
   ShieldCheck,
   ShieldOff,
   AlertTriangle,
@@ -49,7 +51,9 @@ import { useDates } from '@/lib/useDates';
 import { Can } from '@/components/Can';
 import { NewBookingModal } from '@/components/booking/NewBookingModal';
 import { telLink, whatsappLink } from '@/lib/site';
+import { countryName } from '@/lib/countries';
 import { count } from '@/lib/numbers';
+import { ClientForm } from '../ClientForm';
 
 const action = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border px-5 text-sm font-semibold text-foreground hover:bg-foreground/5';
 
@@ -96,6 +100,7 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
   const t = useTranslations('ownerPages');
   const { id } = use(params);
   const router = useRouter();
+  const locale = useLocale();
   const { showToast } = useToast();
   const { data: customer, isLoading, error, refetch } = useCustomerDetail(id);
 
@@ -103,51 +108,10 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
   const [isBlacklistModalOpen, setIsBlacklistModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isMutating, setIsMutating] = useState(false);
-  const [editForm, setEditForm] = useState({ firstName: '', lastName: '', phone: '', email: '', identityType: 'CIN', identityNumber: '' });
 
   const [booking, setBooking] = useState(false);
   // The same object while the window is open, or it would start again.
   const forThisClient = useMemo(() => (customer ? { client: customer } : undefined), [customer]);
-
-  const openEditModal = () => {
-    if (!customer) return;
-    setEditForm({
-      firstName: customer.firstName,
-      lastName: customer.lastName,
-      phone: customer.phone,
-      email: customer.email ?? '',
-      identityType: customer.identityType,
-      identityNumber: hasIdNumber(customer) ? customer.identityNumber : '',
-    });
-    setIsEditModalOpen(true);
-  };
-
-  const handleEdit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!customer) return;
-    if (!editForm.firstName.trim() || !editForm.lastName.trim() || !editForm.phone.trim()) {
-      showToast('danger', t('missingFieldsTitle'), t('nameAndPhoneRequired'));
-      return;
-    }
-    setIsMutating(true);
-    try {
-      await api.patch(`/customers/${customer.id}`, {
-        firstName: editForm.firstName.trim(),
-        lastName: editForm.lastName.trim(),
-        phone: editForm.phone.trim(),
-        ...(editForm.email.trim() ? { email: editForm.email.trim() } : {}),
-        ...(editForm.identityNumber.trim() ? { identityType: editForm.identityType, identityNumber: editForm.identityNumber.trim() } : {}),
-      });
-      setIsEditModalOpen(false);
-      showToast('success', t('profileUpdatedTitle'), t('clientRecordSynced'));
-      refetch();
-    } catch (err: any) {
-      const msg = err?.response?.data?.message || t('failedToUpdateClient');
-      showToast('danger', t('updateFailedTitle'), Array.isArray(msg) ? msg.join(' ') : String(msg));
-    } finally {
-      setIsMutating(false);
-    }
-  };
 
   const handleStatusToggle = async () => {
     if (!customer) return;
@@ -257,7 +221,7 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
         <div className="page-actions max-sm:w-full">
           <a href={telLink(customer.phone)} className={action}><Phone className="h-4 w-4" />{tx('Call')}</a>
           {whatsapp && <a href={whatsapp} target="_blank" rel="noopener noreferrer" className={action}><MessageCircle className="h-4 w-4" />WhatsApp</a>}
-          <Can right="customer.manage"><Button variant="outline" onClick={openEditModal}><Pencil className="h-4 w-4" />{tx('Change')}</Button></Can>
+          <Can right="customer.manage"><Button variant="outline" onClick={() => setIsEditModalOpen(true)}><Pencil className="h-4 w-4" />{tx('Change')}</Button></Can>
           {!isBlacklisted && <Can right="booking.create"><Button onClick={() => setBooking(true)}><Plus className="h-4 w-4" />{tx('New booking')}</Button></Can>}
         </div>
       </div>
@@ -297,8 +261,18 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
                 <Fingerprint className="w-3.5 h-3.5" /> {hasIdNumber(customer) ? <>{tx(word(PAPER, customer.identityType))} <span className="font-mono tabular">{customer.identityNumber}</span></> : <span className="font-semibold text-warning">{tx('ID number missing')}</span>}
               </span>
               <span className="text-xs text-text-muted flex items-center gap-1.5">
-                <Globe className="w-3.5 h-3.5" /> {customer.nationality}
+                <Globe className="w-3.5 h-3.5" /> {countryName(customer.nationality, locale)}
               </span>
+              {customer.licenceNumber && (
+                <span className="text-xs text-text-muted flex items-center gap-1.5">
+                  <IdCard className="w-3.5 h-3.5" /> {tx('Driving licence')} <bdi dir="ltr" className="tabular">{customer.licenceNumber}</bdi>
+                </span>
+              )}
+              {customer.address && (
+                <span className="text-xs text-text-muted flex items-center gap-1.5">
+                  <MapPin className="w-3.5 h-3.5" /> <bdi>{customer.address}</bdi>
+                </span>
+              )}
             </div>
           </div>
           <div className="flex gap-12 md:border-s border-hairline md:ps-12 shrink-0">
@@ -467,76 +441,7 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
 
       <NewBookingModal isOpen={booking} initial={forThisClient} onClose={() => setBooking(false)} onCreated={(id) => router.push(`/dashboard/bookings?booking=${id}`)} />
 
-      {/* ═══════ Edit Modal ═══════ */}
-      <Modal
-        isOpen={isEditModalOpen}
-        onClose={() => setIsEditModalOpen(false)}
-        title={t('editProfile')}
-        description={t('updateClientRecord')}
-      >
-        <form onSubmit={handleEdit} className="space-y-6">
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <label htmlFor="id-page-f1" className="eyebrow block px-1">{t('firstName')} *</label>
-              <input id="id-page-f1"
-                value={editForm.firstName}
-                onChange={(e) => setEditForm((f) => ({ ...f, firstName: e.target.value }))}
-                className={inputCls}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="id-page-f2" className="eyebrow block px-1">{t('lastName')} *</label>
-              <input id="id-page-f2"
-                value={editForm.lastName}
-                onChange={(e) => setEditForm((f) => ({ ...f, lastName: e.target.value }))}
-                className={inputCls}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="id-page-f3" className="eyebrow block px-1">{t('phone')} *</label>
-              <input id="id-page-f3"
-                value={editForm.phone}
-                onChange={(e) => setEditForm((f) => ({ ...f, phone: e.target.value }))}
-                className={inputCls}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="id-page-f4" className="eyebrow block px-1">{t('email')}</label>
-              <input id="id-page-f4"
-                value={editForm.email}
-                onChange={(e) => setEditForm((f) => ({ ...f, email: e.target.value }))}
-                type="email"
-                placeholder={t('optional')}
-                className={inputCls}
-              />
-            </div>
-            <label className="space-y-1.5">
-              <span className="eyebrow block px-1">{t('idType')}</span>
-              <select value={editForm.identityType} onChange={(e) => setEditForm((f) => ({ ...f, identityType: e.target.value }))} className={inputCls}>
-                <option value="CIN">CIN</option>
-                <option value="PASSPORT">{t('passport')}</option>
-              </select>
-            </label>
-            <label className="space-y-1.5">
-              <span className="eyebrow block px-1">{t('idNumber')}</span>
-              <input
-                value={editForm.identityNumber}
-                onChange={(e) => setEditForm((f) => ({ ...f, identityNumber: e.target.value }))}
-                placeholder="AB123456"
-                className={inputCls}
-              />
-            </label>
-          </div>
-          <div className="flex gap-4">
-            <Button type="button" variant="outline" className="flex-1 py-4" onClick={() => setIsEditModalOpen(false)} disabled={isMutating}>
-              {t('cancel')}
-            </Button>
-            <Button type="submit" className="flex-1 py-4" isLoading={isMutating}>
-              {isMutating ? t('savingEllipsis') : t('saveChanges')}
-            </Button>
-          </div>
-        </form>
-      </Modal>
+      <ClientForm isOpen={isEditModalOpen} onClose={() => setIsEditModalOpen(false)} client={customer} onSaved={() => refetch()} />
 
       {/* ═══════ Blacklist Confirmation ═══════ */}
       <Modal

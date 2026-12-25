@@ -69,8 +69,8 @@ export function PhoneAppModal({ isOpen, onClose }: { isOpen: boolean; onClose: (
   };
 
   const text: Record<AlertState, string> = {
-    on: 'You get an alert for a new request, a signed contract, more days and a service.',
-    off: 'A new request, a signed contract, more days, a service: your phone tells you, also when CarHub is closed.',
+    on: 'You get an alert for a new request, a signed contract, more days and a service. And each morning: the cars that leave, come back or are late.',
+    off: 'A new request, a signed contract, more days, a service: your phone tells you, also when CarHub is closed. And each morning: the cars that leave, come back or are late.',
     blocked: 'Alerts are blocked for this website. Open the settings of your browser, choose carhub.codes, and allow notifications.',
     'install-first': 'On an iPhone, put CarHub on the home screen first. Then open it from there and come back here.',
     never: 'This browser cannot show alerts. Try with Chrome, Edge, Firefox or Safari.',

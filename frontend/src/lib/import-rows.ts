@@ -20,6 +20,8 @@ export const FIELDS: Record<Kind, Field[]> = {
     { key: 'phone', label: 'Phone', names: /^(tel(ephone)?s?|telephone.*|gsm|mobile|portable|phones?( number)?|whats ?app|numero( de)? (tel(ephone)?|gsm)|الهاتف|رقم الهاتف)$/ },
     { key: 'email', label: 'Email', names: /^(e ?mails?|courriel|mail|adresse (e ?)?mail|البريد.*)$/ },
     { key: 'identityNumber', label: 'ID card or passport number', names: /^(cin|cni|cnie|n cin|numero cin|carte.*|passe?port.*|id( number| card)?|identite|piece.*|n piece.*|البطاقة.*|رقم البطاقة.*|جواز.*)$/ },
+    { key: 'licenceNumber', label: 'Driving licence number', names: /^(n |numero |num )?(du |de )?permis.*$|^(driv(ing|er s?) )?licen[cs]e.*$|^رخصة.*$|^رقم الرخصة$/ },
+    { key: 'address', label: 'Address of the client', names: /^(adresses?|domicile|address|العنوان)$/ },
   ],
   cars: [
     { key: 'brand', label: 'Brand', names: /^(marques?|brand|make|الماركة|العلامة)$/ },
@@ -83,7 +85,7 @@ function customer(v: Record<string, string>): Omit<Row, 'line'> {
     problem,
     title: `${first} ${last}`.trim(),
     detail: [phone, id].filter(Boolean).join(', '),
-    data: { firstName: (first || last).slice(0, 80), lastName: (first ? last : '').slice(0, 80) || '-', phone, ...(email ? { email } : {}), ...(id && hasIdNumber({ identityNumber: id }) ? { identityNumber: id, identityType: /^[A-Z]{1,2}\d{3,7}$/.test(id) ? 'CIN' : 'PASSPORT' } : {}) },
+    data: { firstName: (first || last).slice(0, 80), lastName: (first ? last : '').slice(0, 80) || '-', phone, ...(email ? { email } : {}), ...(id && hasIdNumber({ identityNumber: id }) ? { identityNumber: id, identityType: /^[A-Z]{1,2}\d{3,7}$/.test(id) ? 'CIN' : 'PASSPORT' } : {}), ...(v.licenceNumber ? { licenceNumber: v.licenceNumber.slice(0, 40) } : {}), ...(v.address ? { address: v.address.slice(0, 200) } : {}) },
   };
 }
 

@@ -52,6 +52,16 @@ export class CreateCustomerDto {
   @IsString()
   @IsOptional()
   nationality?: string;
+
+  @IsString()
+  @MaxLength(40)
+  @IsOptional()
+  licenceNumber?: string | null;
+
+  @IsString()
+  @MaxLength(200)
+  @IsOptional()
+  address?: string | null;
 }
 
 export class UpdateCustomerDto extends PartialType(CreateCustomerDto) {
@@ -99,6 +109,8 @@ export class ImportCustomerRow {
   @IsOptional() @IsEmail() @MaxLength(160) email?: string;
   @IsOptional() @IsIn([...IDENTITY_TYPES]) identityType?: string;
   @IsOptional() @IsString() @MaxLength(40) identityNumber?: string;
+  @IsOptional() @IsString() @MaxLength(40) licenceNumber?: string;
+  @IsOptional() @IsString() @MaxLength(200) address?: string;
 }
 
 export class ImportCustomersDto {

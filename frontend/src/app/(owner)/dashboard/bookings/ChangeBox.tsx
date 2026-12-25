@@ -143,7 +143,7 @@ export function ChangeBox({ booking, onChanged }: { booking: Booking; onChanged:
       fill(tx('Hello {name}, your booking is changed: {car}, from {from} to {to}. Price: {price} MAD.'), { name: booking.customer.firstName, car: `${booking.car.brand} ${booking.car.model}`, from: dates.long(old.start), to: dates.long(old.end), price: count(booking.totalPrice, cents) }),
     );
     return (
-      <div role="status" className="rounded-2xl border border-success/30 bg-success/5 p-4 text-sm">
+      <div role="status" className="mt-2 rounded-2xl border border-success/30 bg-success/5 p-4 text-sm">
         <p className="flex items-center gap-2 font-semibold text-foreground"><Check className="h-4 w-4 text-success" />{tx('The booking is changed')}</p>
         {done.signAgain && <p className="mt-1 text-foreground">{tx('The client signed the old contract. Ask for a new signature below.')}</p>}
         {chat && <a href={chat} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-surface px-4 font-semibold text-foreground hover:border-primary"><MessageCircle className="h-4 w-4" />{tx('Tell the client on WhatsApp')}</a>}
@@ -154,9 +154,9 @@ export function ChangeBox({ booking, onChanged }: { booking: Booking; onChanged:
   return (
     <Can right="booking.manage">
       {!open ? (
-        <Button type="button" variant="outline" className="w-full" onClick={begin}><Pencil className="h-4 w-4" />{tx(out ? 'Change the last day or the price' : 'Change the days, the car or the price')}</Button>
+        <button type="button" onClick={begin} className="flex min-h-10 items-center gap-2 text-start text-sm font-semibold text-primary hover:underline"><Pencil className="h-4 w-4 shrink-0" />{tx(out ? 'Change the last day or the price' : 'Change the days, the car or the price')}</button>
       ) : (
-        <form onSubmit={save} noValidate className="space-y-4 rounded-2xl border border-primary/40 bg-primary/5 p-4 sm:p-5">
+        <form onSubmit={save} noValidate className="mt-2 space-y-4 rounded-2xl border border-primary/40 bg-primary/5 p-4 sm:p-5">
           <h3 className="text-base font-semibold text-foreground">{tx('Change the booking')}</h3>
           <div className="grid grid-cols-2 gap-3">
             <label className="block text-sm text-text-muted">

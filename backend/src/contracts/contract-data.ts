@@ -38,6 +38,8 @@ export type ContractBooking = Prisma.BookingGetPayload<{ include: typeof CONTRAC
 
 const TAG: Record<EmailLocale, string> = { fr: 'fr-FR', en: 'en-GB', ar: 'ar-MA' };
 const BLANK = '____________________';
+/** What the agency wrote, or an empty line to fill in by hand on the paper. */
+const written = (label: string, value?: string | null, secret = false): Row => (value?.trim() ? { label, value: value.trim(), secret } : { label, value: BLANK });
 
 export function buildContract(b: ContractBooking, now = new Date()): ContractData {
   const { agency, customer, car } = b;
@@ -68,8 +70,9 @@ export function buildContract(b: ContractBooking, now = new Date()): ContractDat
           { label: t.name, value: `${customer.firstName} ${customer.lastName}`.replace(/ -$/, ''), strong: true },
           { label: customer.identityType === 'PASSPORT' ? t.passport : t.id, value: idForPaper(customer.identityNumber), secret: hasIdNumber(customer.identityNumber) },
           { label: t.phone, value: customer.phone },
-          { label: t.licence, value: BLANK },
-          ...(extras.some((e) => e.kind === 'SECOND_DRIVER') ? [{ label: t.second, value: BLANK }] : []),
+          written(t.address, customer.address),
+          written(t.licence, customer.licenceNumber, true),
+          ...(b.secondDriver || extras.some((e) => e.kind === 'SECOND_DRIVER') ? [written(t.second, b.secondDriver), written(t.secondLicence, b.secondLicence, true)] : []),
         ],
       },
       {

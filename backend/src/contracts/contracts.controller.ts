@@ -7,6 +7,7 @@ import { RequireCapabilities } from '../common/decorators/require-capabilities.d
 import { CapabilitiesGuard } from '../common/guards/capabilities.guard';
 import { MAX_SIGNATURE } from './contract-html';
 import { ContractsService } from './contracts.service';
+import { WhoDrivesDto } from './who-drives.dto';
 
 class SignContractDto {
   @IsString()
@@ -42,6 +43,12 @@ export class ContractsController {
   @RequireCapabilities('contract.manage')
   open(@CurrentUser() user: { agencyId: string }, @Param('bookingId') bookingId: string) {
     return this.contracts.open(user.agencyId, bookingId);
+  }
+
+  @Patch('booking/:bookingId/who-drives')
+  @RequireCapabilities('contract.manage')
+  whoDrives(@CurrentUser() user: { agencyId: string }, @Param('bookingId') bookingId: string, @Body() dto: WhoDrivesDto) {
+    return this.contracts.whoDrives(user.agencyId, bookingId, dto);
   }
 
   /** The rules CarHub prints when the agency did not write its own. */

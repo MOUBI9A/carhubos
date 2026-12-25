@@ -25,6 +25,7 @@ const TITLE: Record<string, Record<EmailLocale, string>> = {
   PAYMENT_TO_CHECK: { fr: 'Un paiement à vérifier', ar: 'دفع يجب التحقق منه', en: 'A payment to check' },
   DOMAIN_READY: { fr: 'Votre propre adresse marche', ar: 'عنوانك الخاص يعمل', en: 'Your own address works' },
   NEW_REVIEW: { fr: 'Un client a donné son avis', ar: 'زبون أعطى رأيه', en: 'A client wrote a review' },
+  MORNING: { fr: 'Votre journée', ar: 'يومك', en: 'Your day' },
   TEST: { fr: 'Les alertes marchent sur cet appareil', ar: 'التنبيهات تعمل على هذا الجهاز', en: 'Alerts work on this device' },
 };
 
@@ -32,6 +33,8 @@ export interface PushMessage {
   type: string;
   title: string;
   body?: string | null;
+  /** Words that change with the language of the phone. */
+  bodyIn?: (locale: EmailLocale) => string;
   relatedType?: string | null;
   relatedId?: string | null;
 }
@@ -55,7 +58,7 @@ export function pageOf(m: PushMessage): string {
 export function phoneText(m: PushMessage, locale: EmailLocale) {
   return JSON.stringify({
     title: TITLE[m.type]?.[locale] ?? m.title,
-    body: (m.body ?? '').slice(0, 180),
+    body: (m.bodyIn?.(locale) ?? m.body ?? '').slice(0, 180),
     url: pageOf(m),
     // The same news twice replaces the first one on the screen.
     tag: `${m.type}:${m.relatedId ?? ''}`,

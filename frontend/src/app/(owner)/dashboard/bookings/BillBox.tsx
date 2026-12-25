@@ -12,6 +12,7 @@ import { downloadBill } from '@/lib/bills';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { useToast } from '@/lib/contexts/ToastContext';
 import { fill, whatsappLink } from '@/lib/site';
+import { Part } from './Part';
 import type { Booking } from './types';
 
 type State = {
@@ -40,11 +41,11 @@ function Box({ booking }: { booking: Booking }) {
   const [busy, setBusy] = useState<'make' | 'pdf' | 'mail' | null>(null);
 
   // An extra cost or a longer rental changes the price: look again.
-  const { id, totalPrice } = booking;
+  const { id, totalPrice, status } = booking;
   const load = useCallback(() => api.get<State>(`/bills/booking/${id}`).then((r) => setState(r.data), () => setState(null)), [id]);
   useEffect(() => {
     void load();
-  }, [load, totalPrice]);
+  }, [load, totalPrice, status]);
   if (!state || (state.cancelled && !state.bill) || (state.total <= 0 && !state.bill)) return null;
 
   const { bill, buyer } = state;
@@ -71,11 +72,10 @@ function Box({ booking }: { booking: Booking }) {
   const chat = bill && whatsappLink(booking.customer.phone, fill(tx('Hello {name}, here is your invoice: {link}'), { name: booking.customer.firstName, link: bill.link }));
 
   return (
-    <section className="rounded-2xl border border-hairline p-4">
-      <h3 className="text-sm font-semibold text-foreground">{tx('Invoice')}</h3>
+    <Part name="bill" title="Invoice" status={bill ? <bdi dir="ltr">{bill.number}</bdi> : tx('Not made')} tone={bill && state.changed ? 'todo' : bill ? 'done' : 'plain'}>
       {bill && (
         <>
-          <p className="mb-3 mt-2 flex items-start gap-2 text-sm text-foreground">
+          <p className="mb-3 flex items-start gap-2 text-sm text-foreground">
             <ReceiptText className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
             <span><bdi dir="ltr" className="font-semibold">{bill.number}</bdi>, {bill.client}, {money(bill.total)}</span>
           </p>
@@ -95,10 +95,10 @@ function Box({ booking }: { booking: Booking }) {
       )}
 
       {!bill && !form && (
-        <Button variant="outline" className="mt-3 w-full" onClick={() => setForm(buyer)}><ReceiptText className="h-4 w-4" />{tx('Make the invoice')}</Button>
+        <Button variant="outline" className="w-full" onClick={() => setForm(buyer)}><ReceiptText className="h-4 w-4" />{tx('Make the invoice')}</Button>
       )}
       {!bill && form && (
-        <form className="mt-3 space-y-3" onSubmit={(e) => { e.preventDefault(); void make(form); }}>
+        <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); void make(form); }}>
           <label className="block text-sm text-text-muted">{tx('Name of the client or the company')}<input required maxLength={120} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={field} /></label>
           <label className="block text-sm text-text-muted">{tx('Address (optional)')}<input maxLength={240} value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className={field} /></label>
           <label className="block text-sm text-text-muted">{tx('ICE number, if it is a company')}<input inputMode="numeric" pattern="[0-9 ]{0,20}" maxLength={20} dir="ltr" value={form.ice} onChange={(e) => setForm({ ...form, ice: e.target.value })} className={`${field} rtl:text-right`} /></label>
@@ -110,6 +110,6 @@ function Box({ booking }: { booking: Booking }) {
           </div>
         </form>
       )}
-    </section>
+    </Part>
   );
 }

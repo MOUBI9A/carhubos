@@ -77,7 +77,7 @@ export function BillLines({ booking, rules, onChanged }: { booking: Booking; rul
   };
 
   return (
-    <div className="border-b border-hairline py-3 text-sm">
+    <div className="border-t border-hairline pt-3 text-sm">
       <dl className="space-y-1.5">
         {extras.length > 0 && (
           <div className="flex justify-between gap-4">
@@ -106,7 +106,7 @@ export function BillLines({ booking, rules, onChanged }: { booking: Booking; rul
       {booking.status !== 'CANCELLED' && (
         <Can right="booking.manage">
           {!open ? (
-            <button type="button" onClick={() => setOpen(true)} className="mt-2 flex h-10 items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
+            <button type="button" onClick={() => setOpen(true)} className="mt-1 flex h-10 items-center gap-2 text-sm font-semibold text-primary hover:underline">
               <Plus className="h-4 w-4" /> {tx('Add an extra cost')}
             </button>
           ) : (

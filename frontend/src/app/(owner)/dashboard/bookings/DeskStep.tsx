@@ -21,7 +21,7 @@ export interface DeskAnswer {
 }
 
 /** Two quick questions when a car leaves or comes back: the kilometers and the fuel. */
-export function DeskStep({ booking, back, rules, busy, onDone, onCancel }: { booking: Booking; back: boolean; rules: PriceRules; busy: boolean; onDone: (a: DeskAnswer) => void; onCancel: () => void }) {
+export function DeskStep({ booking, back, rules, busy, missing, onDone, onCancel }: { booking: Booking; back: boolean; rules: PriceRules; busy: boolean; missing: string[]; onDone: (a: DeskAnswer) => void; onCancel: () => void }) {
   const tx = useTx();
   const format = useFormatter();
   const [km, setKm] = useState(back ? '' : booking.car.mileage ? String(booking.car.mileage) : '');
@@ -47,6 +47,13 @@ export function DeskStep({ booking, back, rules, busy, onDone, onCancel }: { boo
   return (
     <form onSubmit={send} noValidate className="space-y-4 rounded-2xl border border-primary/40 bg-primary/5 p-4 sm:p-5">
       <h3 className="text-base font-semibold text-foreground">{tx(back ? 'The car is back: look at the dashboard' : 'Before the car leaves: look at the dashboard')}</h3>
+      {missing.length > 0 && (
+        <div className="rounded-xl bg-warning/10 p-3.5 text-sm text-foreground">
+          <p className="font-medium">{tx('Not done yet:')}</p>
+          <ul className="mt-1 list-disc ps-5">{missing.map((m) => <li key={m}>{m}</li>)}</ul>
+          <p className="mt-1 text-text-muted">{tx('You can continue and do it later.')}</p>
+        </div>
+      )}
       <label className="block text-sm font-medium text-foreground">
         {tx('Kilometers')}
         <input autoFocus value={km} onChange={(e) => setKm(e.target.value.replace(/\D/g, ''))} inputMode="numeric" dir="ltr" placeholder={out != null ? format.number(out) : '45200'} aria-invalid={!!problem} className="mt-1.5 h-12 w-full rounded-xl border border-border bg-surface px-4 text-lg font-semibold tabular text-foreground outline-none placeholder:font-normal placeholder:text-text-faint focus:border-primary aria-[invalid=true]:border-danger rtl:text-right" />

@@ -2,7 +2,7 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { useFormatter } from '@/i18n/format';
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   Search,
@@ -22,14 +22,13 @@ import { Card } from '@/components/ui/Card';
 import { Figures, PageHead } from '@/components/PageHead';
 import { Button } from '@/components/ui/Button';
 import { ImportModal } from '@/components/ImportModal';
-import { Modal } from '@/components/ui/Modal';
+import { ClientForm } from './ClientForm';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Badge } from '@/components/ui/badge';
 import { Avatar } from '@/components/ui/Avatar';
 import { AgencyImage } from '@/components/ui/AgencyImage';
 import { useToast } from '@/lib/contexts/ToastContext';
-import api from '@/lib/api';
 import { downloadExcel } from '@/lib/excel';
 import { hasIdNumber } from '@/lib/id-number';
 import { useTx } from '@/i18n/tx';
@@ -41,19 +40,6 @@ import {
 } from './types';
 import { PAPER, word } from '@/lib/words';
 import { Can } from '@/components/Can';
-
-const INITIAL_FORM = {
-  firstName: '',
-  lastName: '',
-  phone: '',
-  email: '',
-  identityType: 'CIN',
-  identityNumber: '',
-  nationality: 'MA',
-};
-
-const inputCls =
-  'w-full bg-surface border border-hairline rounded-2xl px-4 py-3.5 text-sm text-foreground outline-none focus:border-primary transition-all placeholder:text-text-faint';
 
 export default function CustomersPage() {
   const tx = useTx();
@@ -67,50 +53,10 @@ export default function CustomersPage() {
   const [isExporting, setIsExporting] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
   // "Add" buttons on other pages open the window here.
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('add') === '1') setIsAddModalOpen(true);
   }, []);
-  const [form, setForm] = useState(INITIAL_FORM);
-
-  const setField = (key: keyof typeof INITIAL_FORM) =>
-    (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
-      setForm((f) => ({ ...f, [key]: e.target.value }));
-
-  const closeAddModal = () => {
-    setIsAddModalOpen(false);
-    setForm(INITIAL_FORM);
-  };
-
-  const handleAddCustomer = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!form.firstName.trim() || !form.lastName.trim() || !form.phone.trim() || !form.identityNumber.trim()) {
-      showToast('danger', 'Missing Fields', 'Name, phone and identity number are required.');
-      return;
-    }
-    setIsSubmitting(true);
-    try {
-      await api.post('/customers', {
-        firstName: form.firstName.trim(),
-        lastName: form.lastName.trim(),
-        phone: form.phone.trim(),
-        identityType: form.identityType,
-        identityNumber: form.identityNumber.trim(),
-        nationality: form.nationality.trim() || 'MA',
-        ...(form.email.trim() ? { email: form.email.trim() } : {}),
-      });
-      closeAddModal();
-      showToast('success', 'Client Registered', `${form.firstName} ${form.lastName}`);
-      refetch();
-    } catch (err: any) {
-      const msg = err?.response?.data?.message || 'Failed to register client';
-      showToast('danger', 'Registration Failed', Array.isArray(msg) ? msg.join(' ') : String(msg));
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
   const exportCsv = async () => {
     setIsExporting(true);
     const list = await allCustomers().catch(() => null);
@@ -284,59 +230,7 @@ export default function CustomersPage() {
 
       <ImportModal kind="customers" isOpen={isImportOpen} onClose={() => setIsImportOpen(false)} onDone={refetch} />
 
-      {/* ═══════ Add Client Modal ═══════ */}
-      <Modal
-        isOpen={isAddModalOpen}
-        onClose={closeAddModal}
-        title={t('registerClientModal')}
-        description={t('addCustomerToRegistry')}
-      >
-        <form onSubmit={handleAddCustomer} className="space-y-6">
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <label htmlFor="customers-page-f1" className="eyebrow block px-1">{t('firstName')} *</label>
-              <input id="customers-page-f1" value={form.firstName} onChange={setField('firstName')} placeholder="Ahmed" className={inputCls} />
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="customers-page-f2" className="eyebrow block px-1">{t('lastName')} *</label>
-              <input id="customers-page-f2" value={form.lastName} onChange={setField('lastName')} placeholder="Benali" className={inputCls} />
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="customers-page-f3" className="eyebrow block px-1">{t('phone')} *</label>
-              <input id="customers-page-f3" value={form.phone} onChange={setField('phone')} placeholder="+212 6..." className={inputCls} />
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="customers-page-f4" className="eyebrow block px-1">{t('email')}</label>
-              <input id="customers-page-f4" value={form.email} onChange={setField('email')} type="email" placeholder={t('optional')} className={inputCls} />
-            </div>
-          </div>
-          <div className="grid grid-cols-3 gap-4">
-            <div className="space-y-1.5">
-              <label htmlFor="customers-page-f5" className="eyebrow block px-1">{t('idType')}</label>
-              <select id="customers-page-f5" value={form.identityType} onChange={setField('identityType')} className={cn(inputCls, 'appearance-none')}>
-                <option value="CIN">CIN</option>
-                <option value="PASSPORT">{t('passport')}</option>
-              </select>
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="customers-page-f6" className="eyebrow block px-1">{t('idNumber')} *</label>
-              <input id="customers-page-f6" value={form.identityNumber} onChange={setField('identityNumber')} placeholder="AB123456" className={cn(inputCls, 'font-mono tabular')} />
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="customers-page-f7" className="eyebrow block px-1">{t('nationality')}</label>
-              <input id="customers-page-f7" value={form.nationality} onChange={setField('nationality')} placeholder="MA" className={inputCls} />
-            </div>
-          </div>
-          <div className="flex gap-4">
-            <Button type="button" variant="outline" className="flex-1 py-4" onClick={closeAddModal} disabled={isSubmitting}>
-              {t('cancel')}
-            </Button>
-            <Button type="submit" className="flex-1 py-4" isLoading={isSubmitting}>
-              {isSubmitting ? t('registering') : t('registerClientModal')}
-            </Button>
-          </div>
-        </form>
-      </Modal>
+      <ClientForm isOpen={isAddModalOpen} onClose={() => setIsAddModalOpen(false)} onSaved={() => refetch()} />
     </div>
   );
 }

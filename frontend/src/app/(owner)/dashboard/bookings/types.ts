@@ -28,6 +28,8 @@ export interface BookingCustomer {
   lastName: string;
   phone: string;
   identityNumber?: string;
+  licenceNumber?: string | null;
+  address?: string | null;
 }
 
 export interface Booking {
@@ -52,6 +54,8 @@ export interface Booking {
   invoices?: { id: string; status: 'DUE' | 'PARTIAL' | 'PAID' | 'CANCELLED' }[];
   /** Costs added to the rental price: child seat, fuel, late days… */
   extras?: BookingExtra[];
+  secondDriver?: string | null;
+  secondLicence?: string | null;
   /** What the car showed when it left and when it came back. Fuel: 8 = full. */
   kmOut?: number | null;
   kmIn?: number | null;

@@ -11,6 +11,7 @@ import { count } from '@/lib/numbers';
 import { fill } from '@/lib/site';
 import { useDates } from '@/lib/useDates';
 import { cn } from '@/lib/utils';
+import { Part } from './Part';
 import type { Booking } from './types';
 
 interface Money {
@@ -26,7 +27,7 @@ const WORD = Object.fromEntries(METHODS);
 const cents = { maximumFractionDigits: 2 };
 
 /** Did the client pay? What is left, and one button to write what the client gives now. */
-export function MoneyBox({ booking, onChanged }: { booking: Booking; onChanged: () => void }) {
+export function MoneyBox({ booking, onChanged, onLeft }: { booking: Booking; onChanged: () => void; onLeft: (left: number) => void }) {
   const tx = useTx();
   const dates = useDates();
   const { showToast } = useToast();
@@ -41,6 +42,10 @@ export function MoneyBox({ booking, onChanged }: { booking: Booking; onChanged: 
   }, [booking.id]);
   // An extra cost or more days change what is left.
   useEffect(load, [load, booking.totalPrice]);
+
+  useEffect(() => {
+    if (money) onLeft(money.left);
+  }, [money, onLeft]);
 
   const cancelled = booking.status === 'CANCELLED';
   /** What can be written now: what the client still pays, or what goes back after a cancelled booking. */
@@ -93,20 +98,15 @@ export function MoneyBox({ booking, onChanged }: { booking: Booking; onChanged: 
   const done = !cancelled && money.left <= 0;
   const share = money.total > 0 ? Math.min(100, ((money.paid + money.waiting) / money.total) * 100) : 100;
 
+  const status = cancelled
+    ? money.paid > 0 ? fill(tx('You still have {n} MAD of this client'), { n: count(money.paid, cents) }) : tx('All the money is given back')
+    : done ? tx('Everything is paid') : fill(tx('{n} MAD left to pay'), { n: count(money.left, cents) });
+  const gone = ['ACTIVE', 'OVERDUE', 'COMPLETED'].includes(booking.status);
+
   return (
-    <section aria-label={tx('Payment')} className={cn('rounded-2xl border p-4', done ? 'border-success/30 bg-success/5' : 'border-hairline')}>
-      <div className="flex items-baseline justify-between gap-4">
-        <h3 className="text-sm font-semibold text-foreground">{tx('Payment')}</h3>
-        {done ? (
-          <p className="flex items-center gap-1.5 text-sm font-semibold text-success"><Check className="h-4 w-4" />{tx('Everything is paid')}</p>
-        ) : cancelled ? (
-          <p className={cn('text-end text-sm', money.paid > 0 ? 'font-medium text-warning' : 'text-text-muted')}>{money.paid > 0 ? fill(tx('You still have {n} MAD of this client'), { n: count(money.paid, cents) }) : tx('All the money is given back')}</p>
-        ) : (
-          <p className="text-sm text-text-muted">{tx('Left to pay')} <strong className="ms-1 text-base font-semibold tabular text-foreground">{count(money.left, cents)} MAD</strong></p>
-        )}
-      </div>
+    <Part name="money" title="Payment" status={status} tone={done || (cancelled && money.paid <= 0) ? 'done' : cancelled || gone ? 'todo' : 'plain'}>
       {!done && !cancelled && money.payments.length > 0 && (
-        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-surface-raised" aria-hidden><div className="h-full rounded-full bg-success" style={{ width: `${share}%` }} /></div>
+        <div className="h-1.5 overflow-hidden rounded-full bg-surface-raised" aria-hidden><div className="h-full rounded-full bg-success" style={{ width: `${share}%` }} /></div>
       )}
       {money.payments.length > 0 && (
         <ul className="mt-3 space-y-1.5 text-sm">
@@ -128,9 +128,9 @@ export function MoneyBox({ booking, onChanged }: { booking: Booking; onChanged: 
       {(cancelled ? money.paid > 0 : !done) && (
         <Can right={cancelled ? 'payment.verify' : 'payment.record'}>
           {!open ? (
-            <Button variant="outline" className="mt-3 w-full" onClick={start}>{cancelled ? <Undo2 className="h-4 w-4" /> : <Plus className="h-4 w-4" />}{tx(cancelled ? 'Give the money back' : 'The client pays')}</Button>
+            <Button variant="outline" className={cn('w-full', money.payments.length > 0 && 'mt-3')} onClick={start}>{cancelled ? <Undo2 className="h-4 w-4" /> : <Plus className="h-4 w-4" />}{tx(cancelled ? 'Give the money back' : 'The client pays')}</Button>
           ) : (
-            <form onSubmit={save} className="mt-4 space-y-3 border-t border-hairline pt-4">
+            <form onSubmit={save} className={cn('space-y-3', money.payments.length > 0 && 'mt-4 border-t border-hairline pt-4')}>
               <label className="block text-sm text-text-muted">
                 {tx('How much? (MAD)')}
                 <input autoFocus type="number" min={0.01} step="0.01" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className="mt-1 h-12 w-full rounded-xl border border-border bg-surface px-4 text-lg font-semibold tabular text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" />
@@ -150,6 +150,6 @@ export function MoneyBox({ booking, onChanged }: { booking: Booking; onChanged: 
           )}
         </Can>
       )}
-    </section>
+    </Part>
   );
 }

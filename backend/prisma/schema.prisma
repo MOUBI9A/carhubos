@@ -471,6 +471,9 @@ model Booking {
   fuelIn        Int?
   leftAt        DateTime?
   backAt        DateTime?
+  // Written on the contract when somebody else may drive too
+  secondDriver  String?
+  secondLicence String?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
@@ -693,6 +696,9 @@ model Customer {
   identityType   String   @default("CIN") // CIN, PASSPORT
   identityNumber String
   nationality    String   @default("MA")
+  // Printed on the contract
+  licenceNumber  String?
+  address        String?
   status         String   @default("ACTIVE") // ACTIVE, BLACKLISTED
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useFormatter } from '@/i18n/format';
 import { ArrowRight, CalendarPlus, MessageCircle, Phone, Star } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
@@ -28,6 +28,8 @@ import { ChangeBox } from './ChangeBox';
 import { MoneyBox } from './MoneyBox';
 import { ContractBox } from './ContractBox';
 import { ReviewAsk } from './ReviewAsk';
+import { DepositBox } from './DepositBox';
+import { OpenPart } from './Part';
 import { DeskStep, type DeskAnswer } from './DeskStep';
 import { IdNumberBox } from './IdNumberBox';
 
@@ -35,13 +37,6 @@ const field =
   'h-12 w-full rounded-xl border border-border bg-surface px-4 text-sm text-foreground outline-none transition-colors placeholder:text-text-faint focus:border-primary';
 
 const contact = 'flex h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 text-sm font-semibold text-foreground hover:border-primary/50';
-
-const DEPOSIT_WORD: Record<string, string> = {
-  PENDING: 'Not received yet',
-  HELD: 'You have it',
-  RETURNED: 'Given back',
-  CLAIMED: 'Kept',
-};
 
 /** What an agency writes to its client at this moment of the rental. */
 const HELLO: Record<BookingStatus, string> = {
@@ -52,6 +47,18 @@ const HELLO: Record<BookingStatus, string> = {
   COMPLETED: 'Hello {name}, thank you for your rental with {agency}.',
   CANCELLED: 'Hello {name}, your booking of the {car} is cancelled. {agency}',
 };
+
+const hasPaid = (b: Booking) => !!b.invoices?.some((i) => i.status === 'PAID' || i.status === 'PARTIAL');
+
+/** The first thing that is not done yet, so the window opens at the right place. */
+function nextPart(b: Booking, left: number | null): string | null {
+  const signed = !!b.contracts?.length;
+  const deposit = b.depositStatus === 'PENDING' && b.depositAmount > 0;
+  if (b.status === 'APPROVED') return !signed ? 'contract' : left ? 'money' : deposit ? 'deposit' : null;
+  if (b.status === 'ACTIVE' || b.status === 'OVERDUE') return !signed ? 'contract' : left ? 'money' : null;
+  if (b.status === 'COMPLETED') return left ? 'money' : b.depositStatus === 'HELD' ? 'deposit' : left === 0 ? 'review' : null;
+  return b.status === 'CANCELLED' ? 'money' : null;
+}
 
 const DONE_TEXT: Partial<Record<BookingStatus, string>> = {
   APPROVED: 'The booking is confirmed',
@@ -73,12 +80,14 @@ export function BookingDetails({
   const tx = useTx();
   const dates = useDates();
   const format = useFormatter();
-  const { user } = useAuth();
+  const { user, can } = useAuth();
   const { showToast } = useToast();
   const [current, setCurrent] = useState<Booking | null>(booking);
   const [review, setReview] = useState<Booking | null>(null);
-  const [amount, setAmount] = useState('');
-  const [confirming, setConfirming] = useState<'CANCELLED' | 'CLAIM' | null>(null);
+  /** undefined = the first thing that is not done yet; null = the person closed everything. */
+  const [part, setPart] = useState<string | null | undefined>(undefined);
+  const [left, setLeft] = useState<number | null>(null);
+  const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [desk, setDesk] = useState(false);
   const rules = usePrices(!!booking);
@@ -87,10 +96,14 @@ export function BookingDetails({
 
   useEffect(() => {
     setCurrent(booking);
-    setAmount('');
-    setConfirming(null);
+    setPart(undefined);
+    setLeft(null);
+    setConfirming(false);
     setDesk(false);
   }, [booking]);
+
+  /** After a change the server knows best: new lines on the bill, what is paid, who signed. */
+  const refresh = (id: string) => api.get<Booking>(`/bookings/${id}`).then(({ data }) => setCurrent((now) => (now?.id === id ? data : now)), () => undefined);
 
   const run = async (work: () => Promise<void>, failed: string) => {
     setBusy(true);
@@ -115,28 +128,20 @@ export function BookingDetails({
       await api.patch(`/bookings/${b.id}/status`, { status: to, ...answer });
       if (fuelCost) await api.post(`/bookings/${b.id}/extras`, { kind: 'FUEL', amount: fuelCost });
       showToast('success', tx(DONE_TEXT[to] ?? 'Booking updated'), `${b.customer.firstName} ${b.customer.lastName}`);
-      onClose();
       onChanged();
+      if (to === 'CANCELLED' && hasPaid(b)) {
+        // The window stays: the money that goes back is the next thing to write.
+        setConfirming(false);
+        await refresh(b.id);
+        return;
+      }
+      onClose();
       if (to === 'COMPLETED') {
         setStars(5);
         setComment('');
         setReview(b);
       }
     }, 'The booking was not changed');
-
-  const depositStep = (b: Booking, action: 'HOLD' | 'RETURN' | 'CLAIM') =>
-    run(async () => {
-      const extra = Number(amount);
-      const { data } = await api.patch(`/bookings/${b.id}/deposit`, {
-        action,
-        ...(action === 'CLAIM' ? { note: 'Kept from the booking page', ...(extra > 0 ? { claimAmount: extra } : {}) } : {}),
-      });
-      setCurrent({ ...b, ...data });
-      setAmount('');
-      setConfirming(null);
-      showToast('success', tx('Deposit'), tx(action === 'HOLD' ? 'You have it' : action === 'RETURN' ? 'Given back' : 'Kept'));
-      onChanged();
-    }, 'The deposit was not changed');
 
   const answerMoreDays = (b: Booking, accept: boolean) =>
     run(async () => {
@@ -154,21 +159,6 @@ export function BookingDetails({
       onChanged();
     }, 'The answer was not saved');
 
-  const takeDeposit = (b: Booking) => {
-    const value = Number(amount);
-    if (!(value > 0)) {
-      showToast('danger', tx('Check the deposit'), tx('Write an amount in dirhams, for example 5000.'));
-      return;
-    }
-    void run(async () => {
-      const { data } = await api.post(`/bookings/${b.id}/deposit`, { amount: value, method: 'CASH' });
-      setCurrent({ ...b, ...data });
-      setAmount('');
-      showToast('success', tx('Deposit'), `${format.number(value)} MAD`);
-      onChanged();
-    }, 'The deposit was not changed');
-  };
-
   const sendReview = (e: React.FormEvent) => {
     e.preventDefault();
     if (!review) return;
@@ -184,11 +174,37 @@ export function BookingDetails({
   const canCancel = !!b && BOOKING_TRANSITIONS[b.status].some((s) => s.to === 'CANCELLED');
   const needsId = !!b?.customer.identityNumber && !hasIdNumber({ identityNumber: b.customer.identityNumber });
   const days = b ? bookingDays(firstDay(b), lastDay(b)) : 0;
+  const openPart = b ? (part === undefined ? nextPart(b, left) : part) : null;
+  const parts = useMemo(() => ({ open: openPart, toggle: (name: string) => setPart(openPart === name ? null : name) }), [openPart]);
+  const atDesk = !!next && desk && (next.to === 'ACTIVE' || next.to === 'COMPLETED');
+  const missing = b
+    ? [
+        ...(b.contracts?.length ? [] : [tx('The contract is not signed')]),
+        ...(left ? [fill(tx('{n} MAD left to pay'), { n: format.number(left, { maximumFractionDigits: 2 }) })] : []),
+        ...(b.depositStatus === 'PENDING' && b.depositAmount > 0 ? [tx('The deposit is not received')] : []),
+      ]
+    : [];
+  /** A part of the window changed something: show it now, then ask the server for the rest. */
+  const changed = (some: Partial<Booking>) => {
+    if (!b) return;
+    setCurrent({ ...b, ...some });
+    setPart(undefined);
+    onChanged();
+    void refresh(b.id);
+  };
   const chat = b && whatsappLink(b.customer.phone, fill(tx(HELLO[b.status]), { name: b.customer.firstName, agency: user?.agencyName ?? '', car: `${b.car.brand} ${b.car.model}`, from: dates.long(firstDay(b)), to: dates.long(lastDay(b)), price: format.number(b.totalPrice) }).trim());
 
   return (
     <>
-      <Modal isOpen={!!booking && !!b} onClose={onClose} title={tx('Booking')} description={b ? tx(BOOKING_STATUS_STYLES[b.status].help) : undefined}>
+      <Modal isOpen={!!booking && !!b} onClose={onClose} title={tx('Booking')} description={b ? tx(BOOKING_STATUS_STYLES[b.status].help) : undefined}
+        footer={
+          b && next && !atDesk && can('booking.manage') ? (
+            <Button size="lg" className="w-full" disabled={needsId && next.to === 'ACTIVE'} isLoading={busy} onClick={() => (next.to === 'ACTIVE' || next.to === 'COMPLETED' ? setDesk(true) : move(b, next.to))}>
+              {tx(next.label)}
+            </Button>
+          ) : undefined
+        }
+      >
         {b && (
           <div className="space-y-6">
             <div className="flex items-center gap-4">
@@ -226,52 +242,10 @@ export function BookingDetails({
               </div>
             </div>
 
-            <dl className="divide-y divide-hairline text-sm">
-              <div className="flex items-center justify-between gap-4 py-3">
-                <dt className="text-text-muted">{tx('Dates')}</dt>
-                <dd className="flex flex-wrap items-center justify-end gap-x-2 text-end font-medium text-foreground">
-                  {dates.medium(firstDay(b))} <ArrowRight className="h-3.5 w-3.5 text-text-faint rtl:rotate-180" /> {dates.medium(lastDay(b))}
-                  <span className="font-normal text-text-muted">
-                    ({days} {tx(days === 1 ? 'day' : 'days')})
-                  </span>
-                </dd>
-              </div>
-              {b.kmOut != null && (
-                <div className="flex items-center justify-between gap-4 py-3">
-                  <dt className="text-text-muted">{tx('Kilometers')}</dt>
-                  <dd className="flex flex-wrap items-center justify-end gap-x-2 text-end text-foreground">
-                    <span className="font-medium">{format.number(b.kmOut)}</span>{b.fuelOut != null && <span className="text-text-muted">({fuelWord(b.fuelOut, tx)})</span>}
-                    {b.kmIn != null && <><ArrowRight className="h-3.5 w-3.5 text-text-faint rtl:rotate-180" /> <span className="font-medium">{format.number(b.kmIn)}</span>{b.fuelIn != null && <span className="text-text-muted">({fuelWord(b.fuelIn, tx)})</span>}</>}
-                  </dd>
-                </div>
-              )}
-              <div className="flex items-center justify-between gap-4 py-3">
-                <dt className="text-text-muted">{tx('Deposit')}</dt>
-                <dd className="text-end font-medium text-foreground">
-                  {b.depositAmount > 0 ? `${format.number(b.depositAmount)} MAD, ` : ''}
-                  <span className="font-normal text-text-muted">{tx(DEPOSIT_WORD[b.depositStatus] ?? b.depositStatus)}</span>
-                </dd>
-              </div>
-            </dl>
-            <BillLines
-              booking={b}
-              rules={rules}
-              onChanged={(part) => {
-                setCurrent({ ...b, ...part });
-                onChanged();
-              }}
-            />
-
-            <ChangeBox
-              key={b.id}
-              booking={b}
-              onChanged={(part) => {
-                setCurrent({ ...b, ...part });
-                onChanged();
-              }}
-            />
-            <MoneyBox booking={b} onChanged={onChanged} />
-
+            {atDesk ? (
+              <DeskStep booking={b} back={next!.to === 'COMPLETED'} rules={rules} busy={busy} missing={missing} onCancel={() => setDesk(false)} onDone={(answer) => move(b, next!.to, answer)} />
+            ) : (
+              <>
             {b.extensions?.[0] && (
               <section className="rounded-2xl border border-primary/40 bg-primary/5 p-4 sm:p-5">
                 <h3 className="flex items-center gap-2 text-base font-semibold text-foreground">
@@ -299,107 +273,57 @@ export function BookingDetails({
               <IdNumberBox
                 customerId={b.customer.id}
                 onSaved={(identityNumber) => {
-                  setCurrent({ ...b, customer: { ...b.customer, identityNumber } });
-                  onChanged();
+                  changed({ customer: { ...b.customer, identityNumber } });
                 }}
               />
             )}
 
-            {next && desk && (next.to === 'ACTIVE' || next.to === 'COMPLETED') && (
-              <DeskStep booking={b} back={next.to === 'COMPLETED'} rules={rules} busy={busy} onCancel={() => setDesk(false)} onDone={(answer) => move(b, next.to, answer)} />
-            )}
-            {next && !desk && (
-              <Can right="booking.manage"><Button size="lg" className="w-full" disabled={needsId && next.to === 'ACTIVE'} isLoading={busy} onClick={() => (next.to === 'ACTIVE' || next.to === 'COMPLETED' ? setDesk(true) : move(b, next.to))}>
-                {tx(next.label)}
+            <div>
+            <dl className="divide-y divide-hairline text-sm">
+              <div className="flex items-center justify-between gap-4 pb-3">
+                <dt className="text-text-muted">{tx('Dates')}</dt>
+                <dd className="flex flex-wrap items-center justify-end gap-x-2 text-end font-medium text-foreground">
+                  {dates.medium(firstDay(b))} <ArrowRight className="h-3.5 w-3.5 text-text-faint rtl:rotate-180" /> {dates.medium(lastDay(b))}
+                  <span className="font-normal text-text-muted">
+                    ({days} {tx(days === 1 ? 'day' : 'days')})
+                  </span>
+                </dd>
+              </div>
+              {b.kmOut != null && (
+                <div className="flex items-center justify-between gap-4 py-3">
+                  <dt className="text-text-muted">{tx('Kilometers')}</dt>
+                  <dd className="flex flex-wrap items-center justify-end gap-x-2 text-end text-foreground">
+                    <span className="font-medium">{format.number(b.kmOut)}</span>{b.fuelOut != null && <span className="text-text-muted">({fuelWord(b.fuelOut, tx)})</span>}
+                    {b.kmIn != null && <><ArrowRight className="h-3.5 w-3.5 text-text-faint rtl:rotate-180" /> <span className="font-medium">{format.number(b.kmIn)}</span>{b.fuelIn != null && <span className="text-text-muted">({fuelWord(b.fuelIn, tx)})</span>}</>}
+                  </dd>
+                </div>
+              )}
+            </dl>
+            <BillLines booking={b} rules={rules} onChanged={changed} />
+            <ChangeBox key={b.id} booking={b} onChanged={changed} />
+            </div>
+
+            <OpenPart.Provider value={parts}>
+              <div className="divide-y divide-hairline overflow-hidden rounded-2xl border border-hairline">
+                {b.status !== 'CANCELLED' && <ContractBox booking={b} onChanged={changed} onSigned={(contracts) => changed({ contracts })} />}
+                <MoneyBox booking={b} onLeft={setLeft} onChanged={() => changed({})} />
+                <DepositBox booking={b} onChanged={changed} />
+                <BillBox booking={b} />
+                <ReviewAsk booking={b} />
+              </div>
+            </OpenPart.Provider>
+
+            {canCancel && !confirming && (
+              <Can right="booking.manage"><Button variant="ghost" className="w-full text-danger hover:text-danger" onClick={() => setConfirming(true)}>
+                {tx('Cancel the booking')}
               </Button></Can>
             )}
-
-            {b.status !== 'CANCELLED' && (b.depositStatus === 'HELD' || (b.depositStatus === 'PENDING' && b.status !== 'COMPLETED')) && (
-              <section className="rounded-2xl border border-hairline p-4">
-                <h3 className="mb-3 text-sm font-semibold text-foreground">{tx('Deposit')}</h3>
-                {b.depositStatus === 'PENDING' && b.depositAmount <= 0 && (
-                  <div className="flex gap-2">
-                    <input
-                      type="number"
-                      min="0"
-                      inputMode="numeric"
-                      placeholder="5000"
-                      aria-label={tx('Deposit in dirhams')}
-                      value={amount}
-                      onChange={(e) => setAmount(e.target.value)}
-                      className={cn(field, 'flex-1')}
-                    />
-                    <Button variant="outline" disabled={busy} onClick={() => takeDeposit(b)}>
-                      {tx('Add deposit')}
-                    </Button>
-                  </div>
-                )}
-                {b.depositStatus === 'PENDING' && b.depositAmount > 0 && (
-                  <Button variant="outline" className="w-full" disabled={busy} onClick={() => depositStep(b, 'HOLD')}>
-                    {tx('I received the deposit')}
-                  </Button>
-                )}
-                {b.depositStatus === 'HELD' && confirming !== 'CLAIM' && (
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    <Button variant="outline" disabled={busy} onClick={() => depositStep(b, 'RETURN')}>
-                      {tx('Give the deposit back')}
-                    </Button>
-                    <Button variant="outline" disabled={busy} onClick={() => setConfirming('CLAIM')}>
-                      {tx('Keep the deposit')}
-                    </Button>
-                  </div>
-                )}
-                {b.depositStatus === 'HELD' && confirming === 'CLAIM' && (
-                  <div className="space-y-3">
-                    <p className="text-sm text-text-muted">{tx('Only for damage or unpaid money. You can add an extra amount for the repair.')}</p>
-                    <input
-                      type="number"
-                      min="0"
-                      inputMode="numeric"
-                      placeholder={tx('Extra amount in dirhams (optional)')}
-                      aria-label={tx('Extra amount in dirhams (optional)')}
-                      value={amount}
-                      onChange={(e) => setAmount(e.target.value)}
-                      className={field}
-                    />
-                    <div className="grid grid-cols-2 gap-2">
-                      <Button variant="outline" onClick={() => setConfirming(null)}>
-                        {tx('Back')}
-                      </Button>
-                      <Button variant="danger" disabled={busy} onClick={() => depositStep(b, 'CLAIM')}>
-                        {tx('Yes, keep it')}
-                      </Button>
-                    </div>
-                  </div>
-                )}
-              </section>
-            )}
-
-            {b.status !== 'CANCELLED' && (
-              <ContractBox
-                booking={b}
-                onSigned={(contracts) => {
-                  setCurrent({ ...b, contracts });
-                  onChanged();
-                }}
-              />
-            )}
-            <BillBox booking={b} />
-            <ReviewAsk booking={b} />
-
-            <div className="flex flex-col gap-2 sm:flex-row">
-              {canCancel && confirming !== 'CANCELLED' && (
-                <Can right="booking.manage"><Button variant="ghost" className="flex-1 text-danger hover:text-danger" onClick={() => setConfirming('CANCELLED')}>
-                  {tx('Cancel the booking')}
-                </Button></Can>
-              )}
-            </div>
-            {confirming === 'CANCELLED' && (
+            {confirming && (
               <div className="rounded-2xl bg-danger/10 p-4">
                 <p className="text-sm text-foreground">{tx('Cancel this booking? The car becomes free again. This cannot be undone.')}</p>
-                {b.invoices?.some((i) => i.status === 'PAID' || i.status === 'PARTIAL') && <p className="mt-2 text-sm font-medium text-foreground">{tx('The client already paid. Open the booking again after this, to write the money you give back.')}</p>}
+                {hasPaid(b) && <p className="mt-2 text-sm font-medium text-foreground">{tx('The client already paid. After this, write the money you give back.')}</p>}
                 <div className="mt-3 grid grid-cols-2 gap-2">
-                  <Button variant="outline" onClick={() => setConfirming(null)}>
+                  <Button variant="outline" onClick={() => setConfirming(false)}>
                     {tx('No, go back')}
                   </Button>
                   <Button variant="danger" isLoading={busy} onClick={() => move(b, 'CANCELLED')}>
@@ -407,6 +331,8 @@ export function BookingDetails({
                   </Button>
                 </div>
               </div>
+            )}
+              </>
             )}
           </div>
         )}

@@ -12,6 +12,8 @@ export interface Customer {
   identityType: IdentityType;
   identityNumber: string;
   nationality: string;
+  licenceNumber?: string | null;
+  address?: string | null;
   status: CustomerStatus;
   createdAt: string;
   updatedAt: string;

@@ -45,6 +45,57 @@ test.describe('New booking', () => {
     await expect(booking.getByText('(5 days)')).toBeVisible();
   });
 
+  test('the whole rental at the desk: contract, money, deposit, car out, car back', async ({ page }) => {
+    const dialog = await open(page);
+    await dialog.getByRole('button', { name: 'Choose a client' }).click();
+    await dialog.getByRole('textbox', { name: 'Search', exact: true }).fill('Test Renter');
+    await dialog.getByRole('option', { name: /Test Renter/ }).click();
+    await days(dialog, 0, 2);
+    await dialog.getByRole('radio').first().click();
+    await dialog.getByLabel('Deposit in dirhams (you can leave it empty)').fill('3000');
+    await dialog.getByRole('button', { name: 'Save the booking' }).click();
+
+    // One thing after the other: the window opens the part that is not done yet.
+    const booking = page.getByRole('dialog', { name: 'Booking', exact: true });
+    const part = (name: string) => booking.getByRole('region', { name });
+    await part('Contract').getByRole('button', { name: 'Add the driving licence and the address' }).click();
+    await part('Contract').getByLabel('Driving licence number').fill('12/345678');
+    await part('Contract').getByLabel('Address of the client').fill('12 rue Atlas, Casablanca');
+    await part('Contract').getByRole('button', { name: 'Save', exact: true }).click();
+    await part('Contract').getByRole('button', { name: 'Sign on this screen' }).click();
+    const paper = page.getByRole('dialog', { name: 'Sign the contract' });
+    await expect(paper.getByText('12 rue Atlas, Casablanca')).toBeVisible();
+    const pad = paper.locator('canvas');
+    await pad.scrollIntoViewIfNeeded();
+    const box = (await pad.boundingBox())!;
+    await page.mouse.move(box.x + 40, box.y + 60);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 120, box.y + 30, { steps: 6 });
+    await page.mouse.move(box.x + 200, box.y + 80, { steps: 6 });
+    await page.mouse.up();
+    await paper.getByRole('button', { name: 'I agree and I sign' }).click();
+    await expect(part('Contract').getByText('Signed', { exact: true })).toBeVisible();
+
+    await part('Payment').getByRole('button', { name: 'The client pays' }).click();
+    await part('Payment').getByRole('button', { name: 'Save the payment' }).click();
+    await expect(part('Payment').getByText('Everything is paid')).toBeVisible();
+    await part('Deposit').getByRole('button', { name: 'I received the deposit' }).click();
+    await expect(part('Deposit').getByText('You have 3,000 MAD')).toBeVisible();
+
+    await booking.getByRole('button', { name: 'Give the car to the client' }).click();
+    // Everything is done, so nothing is missing before the car leaves.
+    await expect(booking.getByText('Not done yet:')).toBeHidden();
+    await booking.getByLabel('Kilometers').fill('30100');
+    await booking.getByRole('button', { name: 'Give the car to the client' }).click();
+    await expect(page.getByText('The car is with the client')).toBeVisible();
+
+    await page.getByRole('button', { name: /Test Renter/ }).filter({ hasText: 'On rent' }).first().click();
+    await booking.getByRole('button', { name: 'The car is back' }).click();
+    await booking.getByLabel('Kilometers').fill('30250');
+    await booking.getByRole('button', { name: 'The car is back' }).click();
+    await expect(page.getByRole('dialog', { name: 'How was this client?' })).toBeVisible();
+  });
+
   test('a name that nobody has gives no result', async ({ page }) => {
     const dialog = await open(page);
     await dialog.getByRole('button', { name: 'Choose a client' }).click();
