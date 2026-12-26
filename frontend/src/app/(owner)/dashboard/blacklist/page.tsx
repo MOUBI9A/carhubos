@@ -149,9 +149,6 @@ export default function NetworkBlacklist() {
             className="w-full bg-surface border border-hairline rounded-2xl ps-11 pe-4 py-3.5 text-sm text-foreground outline-none focus:border-primary transition-all placeholder:text-text-faint"
           />
         </div>
-        <span className="eyebrow shrink-0">
-          {filtered.length}
-        </span>
       </div>
 
       {/* Blacklist directory */}

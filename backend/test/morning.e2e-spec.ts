@@ -2,6 +2,7 @@ import { randomUUID } from 'crypto';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { MorningService } from '../src/push/morning.service';
 import { phoneText } from '../src/push/push-text';
+import { RefusalLogsService } from '../src/refusal-logs/refusal-logs.service';
 import type { PushService } from '../src/push/push.service';
 
 const DAY = 86_400_000;
@@ -52,7 +53,7 @@ describe('The morning alert (live DB)', () => {
     await noPhone.book('APPROVED', 0, 1);
 
     const send = jest.fn().mockResolvedValue(1);
-    await new MorningService(prisma, { send } as unknown as PushService).daily(now);
+    await new MorningService(prisma, { send } as unknown as PushService, new RefusalLogsService(prisma)).daily(now);
     const said = new Map<string, { title: string; body: string; url: string }>(send.mock.calls.flatMap(([ids, message]) => ids.map((id: string) => [id, JSON.parse(phoneText(message, 'fr'))])));
     expect(said.get(busy.team.OWNER)).toMatchObject({ title: 'Votre journée', body: '1 départ, 1 retour, 1 voiture en retard, 1 client doit payer', url: '/' });
     expect(said.get(busy.team.AGENT)?.body).toBe('1 départ, 1 retour, 1 voiture en retard');

@@ -45,9 +45,11 @@ export const PAPER: Record<string, string> = {
 };
 
 export const CAR_KIND: Record<string, string> = {
+  ANY: 'Any car',
   ECONOMY: 'Small car',
   COMPACT: 'Family car',
   SUV: 'Big car (SUV)',
+  VAN: 'Van',
   LUXURY: 'Luxury car',
 };
 

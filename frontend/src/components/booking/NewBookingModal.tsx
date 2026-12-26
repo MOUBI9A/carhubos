@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useFormatter } from '@/i18n/format';
-import { Check, Loader2, Search, UserPlus } from 'lucide-react';
+import { Check, Clock, Loader2, Search, UserPlus } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Combobox } from '@/components/ui/Combobox';
@@ -69,7 +69,8 @@ export function NewBookingModal({
   isOpen: boolean;
   onClose: () => void;
   onCreated: (bookingId: string) => void;
-  initial?: { carId?: string; startDate?: string; newClient?: boolean; client?: BookingCustomer };
+  /** `person`: somebody who is maybe not a client yet, for example from the waiting list. */
+  initial?: { carId?: string; startDate?: string; endDate?: string; newClient?: boolean; client?: BookingCustomer; person?: { name: string; phone: string } };
 }) {
   const tx = useTx();
   const format = useFormatter();
@@ -93,15 +94,17 @@ export function NewBookingModal({
   const rules = usePrices(isOpen);
   const [adding, setAdding] = useState(false);
   const [person, setPerson] = useState({ firstName: '', lastName: '', phone: '', identityNumber: '' });
-  const [saving, setSaving] = useState<'client' | 'booking' | null>(null);
+  const [saving, setSaving] = useState<'client' | 'booking' | 'list' | null>(null);
 
+  const personName = initial?.person?.name;
+  const personPhone = initial?.person?.phone;
   const risk = useCustomerRisk(isOpen && customerId ? customerId : null);
 
   useEffect(() => {
     if (!isOpen) return;
     const first = initial?.startDate && initial.startDate >= todayIso() ? initial.startDate : todayIso();
     setStart(first);
-    setEnd(addDays(first, 3));
+    setEnd(initial?.endDate && initial.endDate > first ? initial.endDate : addDays(first, 3));
     setCarId(initial?.carId ?? '');
     setCarQuery('');
     if (initial?.client) keepClient(initial.client);
@@ -114,6 +117,24 @@ export function NewBookingModal({
     setAdding(!!initial?.newClient);
     setPerson({ firstName: '', lastName: '', phone: '', identityNumber: '' });
     let live = true;
+    if (personPhone) {
+      // Known by the phone number? Then this client. If not, the name and the phone are written already.
+      const [firstName, ...rest] = (personName ?? '').trim().split(/\s+/);
+      const digits = (v: string) => v.replace(/\D/g, '').slice(-9);
+      api
+        .get<{ items: BookingCustomer[] }>('/customers', { params: { page: 1, limit: 5, search: personPhone } })
+        .then(({ data }) => data.items.find((c) => digits(c.phone ?? '') === digits(personPhone)), () => undefined)
+        .then((known) => {
+          if (!live) return;
+          if (known) {
+            keepClient(known);
+            setCustomerId(known.id);
+          } else {
+            setPerson({ firstName, lastName: rest.join(' '), phone: personPhone, identityNumber: '' });
+            setAdding(true);
+          }
+        });
+    }
     api
       .get<FleetCar[]>('/cars')
       .then((c) => live && setCars(c.data))
@@ -121,7 +142,7 @@ export function NewBookingModal({
     return () => {
       live = false;
     };
-  }, [isOpen, initial?.carId, initial?.startDate, initial?.newClient, showToast, tx]);
+  }, [isOpen, initial?.carId, initial?.startDate, initial?.endDate, initial?.newClient, personName, personPhone, keepClient, showToast, tx]);
 
   const datesOk = !!start && !!end && end > start;
 
@@ -195,6 +216,21 @@ export function NewBookingModal({
       setSaving(null);
     }
   }, [person, showToast, tx, keepClient]);
+
+  const putOnList = async () => {
+    const client = clients.find((c) => c.id === customerId);
+    if (!client) return;
+    setSaving('list');
+    try {
+      await api.post('/refusal-logs', { customerName: `${client.firstName} ${client.lastName}`, customerPhone: client.phone, requestedCarType: 'ANY', requestedStartDate: start, requestedEndDate: end });
+      showToast('success', tx('The client is on your waiting list.'), tx('CarHub tells you when a car is free.'));
+      onClose();
+    } catch {
+      showToast('danger', tx('Not saved'), tx('Please try again.'));
+    } finally {
+      setSaving(null);
+    }
+  };
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -360,9 +396,14 @@ export function NewBookingModal({
               <Loader2 className="h-6 w-6 animate-spin text-primary" />
             </div>
           ) : offers.length === 0 ? (
-            <p className="rounded-2xl bg-surface-raised p-6 text-center text-sm text-text-muted">
-              {tx('No car is free on these days. Try other dates.')}
-            </p>
+            <div className="rounded-2xl bg-surface-raised p-6 text-center text-sm text-text-muted">
+              <p>{tx('No car is free on these days. Try other dates.')}</p>
+              {customerId && !carQuery && can('customer.manage') && (
+                <Button type="button" variant="outline" className="mt-4" onClick={putOnList} isLoading={saving === 'list'}>
+                  <Clock className="h-4 w-4" />{tx('Put the client on the waiting list')}
+                </Button>
+              )}
+            </div>
           ) : (
             <div role="radiogroup" aria-label={tx('Which car?')} className="grid max-h-80 grid-cols-2 gap-3 overflow-y-auto p-0.5 md:grid-cols-3">
               {offers.map(({ car: c, expired }) => (

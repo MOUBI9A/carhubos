@@ -104,6 +104,8 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
   const { showToast } = useToast();
   const { data: customer, isLoading, error, refetch } = useCustomerDetail(id);
 
+  /** A good client has many rentals: the last five first, so the papers below are not far away. */
+  const [allRentals, setAllRentals] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isBlacklistModalOpen, setIsBlacklistModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -320,8 +322,8 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
             </Card>
           ) : (
             <div className="space-y-4">
-              {customer.bookings.map((booking) => (
-                <div key={booking.id} className="flex items-center justify-between gap-4 p-4 bg-surface border border-hairline rounded-2xl hover:bg-surface-raised transition-colors group">
+              {(allRentals ? customer.bookings : customer.bookings.slice(0, 5)).map((booking) => (
+                <Link key={booking.id} href={`/dashboard/bookings?booking=${booking.id}`} className="flex items-center justify-between gap-4 p-4 bg-surface border border-hairline rounded-2xl hover:bg-surface-raised transition-colors group">
                   <div className="flex items-center gap-4 min-w-0">
                     <CarPhoto
                       src={booking.car.imageUrl}
@@ -330,12 +332,9 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
                       className="w-16 shrink-0"
                     />
                     <div className="min-w-0">
-                      <Link
-                        href={`/dashboard/bookings?booking=${booking.id}`}
-                        className="block truncate text-sm font-medium text-foreground transition-colors hover:text-primary"
-                      >
+                      <p className="truncate text-sm font-medium text-foreground transition-colors group-hover:text-primary">
                         {booking.car.brand} {booking.car.model}
-                      </Link>
+                      </p>
                       <p className="text-xs text-text-faint"><bdi>{booking.car.licensePlate}</bdi></p>
                       <p className="mt-0.5 text-xs text-text-muted">
                         {formatRange(booking.startDate, booking.endDate)}
@@ -348,8 +347,11 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
                     </p>
                     <StatusChip status={booking.status as BookingStatus} />
                   </div>
-                </div>
+                </Link>
               ))}
+              {!allRentals && customer.bookings.length > 5 && (
+                <Button variant="outline" className="w-full" onClick={() => setAllRentals(true)}>{tx('Show more')} ({customer.bookings.length - 5})</Button>
+              )}
             </div>
           )}
         </div>

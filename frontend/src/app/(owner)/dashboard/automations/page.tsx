@@ -7,12 +7,9 @@ import { PageHead } from '@/components/PageHead';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { Badge } from '@/components/ui/badge';
-import { AgencyImage } from '@/components/ui/AgencyImage';
 import {
   Zap,
   Plus,
-  ChevronRight,
-  Activity,
   Loader2,
   History,
   Bell,
@@ -166,10 +163,9 @@ export default function AutomationHub() {
   };
 
   const allRules = [...SYSTEM_RULES, ...customRules];
-  const activeCount = allRules.filter(r => r.isActive).length;
 
   return (
-    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20">
+    <div className="space-y-8 pb-20">
       <PageHead title={t('automationHub')} text={t('noCodeRules')}>
           <Button onClick={() => setIsAddRuleModalOpen(true)}>
             <Plus className="w-4 h-4 me-2" />
@@ -204,11 +200,9 @@ export default function AutomationHub() {
                             {t('alwaysOn')}
                           </Badge>
                         </div>
-                        <div className="mt-1 flex items-center gap-1.5 text-xs text-text-muted flex-wrap">
-                          <span>{tx("When…")} {tx(word(RULE_WHEN, rule.trigger))}</span>
-                          <ChevronRight className="w-3 h-3 text-text-faint shrink-0" />
-                          <span className="font-medium text-foreground">{tx(word(RULE_THEN, rule.action))}</span>
-                        </div>
+                        <p className="mt-1 text-sm text-text-muted">
+                          {tx("When…")} {tx(word(RULE_WHEN, rule.trigger))}: <span className="font-medium text-foreground">{tx(word(RULE_THEN, rule.action))}</span>
+                        </p>
                       </div>
                     </div>
                   </div>
@@ -228,7 +222,6 @@ export default function AutomationHub() {
             </div>
           ) : customRules.length === 0 ? (
             <Card className="flex flex-col items-center gap-5 py-14 text-center">
-              <AgencyImage slot="empty" alt="" ratio="1 / 1" rounded="rounded-2xl" className="w-20" />
               <div>
                 <p className="font-medium text-foreground">{t('noCustomRulesYet')}</p>
                 <p className="mx-auto mt-1 max-w-xs text-sm text-text-muted">
@@ -261,23 +254,21 @@ export default function AutomationHub() {
                               {rule.isActive ? t('active') : t('paused')}
                             </Badge>
                           </div>
-                          <div className="mt-1 flex items-center gap-1.5 text-xs text-text-muted flex-wrap">
-                            <span>{tx("When…")} {tx(word(RULE_WHEN, rule.trigger))}</span>
-                            <ChevronRight className="w-3 h-3 text-text-faint shrink-0" />
-                            <span className={cn('font-medium', rule.isActive ? 'text-foreground' : 'text-text-muted')}>{tx(word(RULE_THEN, rule.action))}</span>
-                          </div>
+                          <p className="mt-1 text-sm text-text-muted">
+                            {tx("When…")} {tx(word(RULE_WHEN, rule.trigger))}: <span className={cn('font-medium', rule.isActive && 'text-foreground')}>{tx(word(RULE_THEN, rule.action))}</span>
+                          </p>
                         </div>
                       </div>
                       <div className="flex items-center gap-5 shrink-0 border-t border-hairline pt-4 md:border-t-0 md:border-s md:pt-0 md:ps-6">
-                        <div className="text-end">
-                          <p className="eyebrow">{t('type')}</p>
-                          <p className="text-xs font-medium text-text-muted">{rule.type}</p>
-                        </div>
                         <button
                           onClick={() => toggleRule(rule)}
                           disabled={togglingId === rule.id}
+                          type="button"
+                          role="switch"
+                          aria-checked={rule.isActive}
+                          aria-label={rule.name}
                           className={cn(
-                            'w-10 h-5 rounded-full relative border transition-all disabled:opacity-50',
+                            'w-10 h-5 rounded-full relative border transition-all disabled:opacity-50 before:absolute before:-inset-3',
                             rule.isActive ? 'bg-primary/20 border-primary' : 'bg-surface border-hairline'
                           )}
                         >
@@ -298,33 +289,6 @@ export default function AutomationHub() {
         {/* Sidebar */}
         <div className="lg:col-span-1 space-y-8 pt-10">
           <EmailSettings />
-          <Card>
-            <CardHeader>
-              <CardTitle>{t('executionMetrics')}</CardTitle>
-            </CardHeader>
-            <div className="space-y-6">
-              {[
-                { label: t('activeRules'), value: String(activeCount), icon: Activity },
-              ].map((stat, i) => (
-                <div key={i} className="flex items-center gap-4">
-                  <div className="w-9 h-9 rounded-lg bg-surface-raised flex items-center justify-center border border-hairline">
-                    <stat.icon className="w-4 h-4 text-text-muted" />
-                  </div>
-                  <div>
-                    <p className="eyebrow">{stat.label}</p>
-                    <p className="mt-0.5 text-lg font-semibold font-mono tabular text-foreground">{stat.value}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </Card>
-
-          <Card>
-            <p className="eyebrow mb-3">{t('whyAutomate')}</p>
-            <p className="text-xs text-text-muted leading-relaxed">
-              {t('buildRuleToAutomate')}
-            </p>
-          </Card>
         </div>
       </div>
 
@@ -337,7 +301,7 @@ export default function AutomationHub() {
       >
         <form className="space-y-6" onSubmit={handleCreateRule}>
           <div className="space-y-1.5">
-            <label htmlFor="automations-page-f1" className="eyebrow block px-1">{t('ruleName')}</label>
+            <label htmlFor="automations-page-f1" className="block text-sm font-medium text-foreground">{t('ruleName')}</label>
             <input id="automations-page-f1"
               name="name"
               required
@@ -347,13 +311,13 @@ export default function AutomationHub() {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-1.5 p-5 rounded-2xl border border-hairline bg-surface">
-              <label htmlFor="rule-when" className="eyebrow block">{t('ifTrigger')}</label>
+              <label htmlFor="rule-when" className="block text-sm font-medium text-foreground">{t('ifTrigger')}</label>
               <select id="rule-when" name="trigger" className="w-full bg-background border border-hairline rounded-xl px-4 py-3 text-sm text-foreground outline-none appearance-none focus:border-primary transition-all">
                 {TRIGGERS.map((code) => <option key={code} value={code}>{tx(word(RULE_WHEN, code))}</option>)}
               </select>
             </div>
             <div className="space-y-1.5 p-5 rounded-2xl border border-hairline bg-surface">
-              <label htmlFor="rule-then" className="eyebrow block">{t('thenAction')}</label>
+              <label htmlFor="rule-then" className="block text-sm font-medium text-foreground">{t('thenAction')}</label>
               <select id="rule-then" name="action" className="w-full bg-background border border-hairline rounded-xl px-4 py-3 text-sm text-foreground outline-none appearance-none focus:border-primary transition-all">
                 {ACTIONS.map((code) => <option key={code} value={code}>{tx(word(RULE_THEN, code))}</option>)}
               </select>

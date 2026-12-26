@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { EmailLocale } from '../email/verification-email';
 import { PrismaService } from '../prisma/prisma.service';
+import { RefusalLogsService } from '../refusal-logs/refusal-logs.service';
 import { PushService } from './push.service';
 
 export interface Day {
@@ -9,20 +10,23 @@ export interface Day {
   late: number;
   requests: number;
   unpaid: number;
+  /** Clients of the waiting list who can have a car now. */
+  waiting?: number;
 }
 const NOTHING: Day = { leaving: 0, back: 0, late: 0, requests: 0, unpaid: 0 };
 
 /** One line that fits on a locked phone. Only what is not zero. */
 export function dayText(d: Day, locale: EmailLocale): string {
+  const waiting = d.waiting ?? 0;
   const some = (n: number, one: string, many: string) => (n ? [`${n} ${n === 1 ? one : many}`] : []);
   if (locale === 'ar') {
     const line = (n: number, word: string) => (n ? [`${word}: ${n}`] : []);
-    return [...line(d.leaving, 'سيارات تخرج'), ...line(d.back, 'سيارات تعود'), ...line(d.late, 'سيارات متأخرة'), ...line(d.requests, 'طلبات تنتظر'), ...line(d.unpaid, 'زبناء لم يدفعوا')].join('، ');
+    return [...line(d.leaving, 'سيارات تخرج'), ...line(d.back, 'سيارات تعود'), ...line(d.late, 'سيارات متأخرة'), ...line(d.requests, 'طلبات تنتظر'), ...line(waiting, 'زبناء ينتظرون وتوجد سيارة'), ...line(d.unpaid, 'زبناء لم يدفعوا')].join('، ');
   }
   if (locale === 'fr') {
-    return [...some(d.leaving, 'départ', 'départs'), ...some(d.back, 'retour', 'retours'), ...some(d.late, 'voiture en retard', 'voitures en retard'), ...some(d.requests, 'demande attend', 'demandes attendent'), ...some(d.unpaid, 'client doit payer', 'clients doivent payer')].join(', ');
+    return [...some(d.leaving, 'départ', 'départs'), ...some(d.back, 'retour', 'retours'), ...some(d.late, 'voiture en retard', 'voitures en retard'), ...some(d.requests, 'demande attend', 'demandes attendent'), ...some(waiting, 'client en attente peut avoir une voiture', 'clients en attente peuvent avoir une voiture'), ...some(d.unpaid, 'client doit payer', 'clients doivent payer')].join(', ');
   }
-  return [...some(d.leaving, 'car leaves', 'cars leave'), ...some(d.back, 'car comes back', 'cars come back'), ...some(d.late, 'car is late', 'cars are late'), ...some(d.requests, 'request waits', 'requests wait'), ...some(d.unpaid, 'client has to pay', 'clients have to pay')].join(', ');
+  return [...some(d.leaving, 'car leaves', 'cars leave'), ...some(d.back, 'car comes back', 'cars come back'), ...some(d.late, 'car is late', 'cars are late'), ...some(d.requests, 'request waits', 'requests wait'), ...some(waiting, 'waiting client can have a car', 'waiting clients can have a car'), ...some(d.unpaid, 'client has to pay', 'clients have to pay')].join(', ');
 }
 
 /** "3 cars leave, 1 comes back": on the phones of the team, once each morning, and never when there is nothing. */
@@ -31,6 +35,7 @@ export class MorningService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly push: PushService,
+    private readonly waitingList: RefusalLogsService,
   ) {}
 
   async daily(now = new Date()): Promise<number> {
@@ -54,7 +59,7 @@ export class MorningService {
 
     let told = 0;
     for (const id of agencies) {
-      const day = days.get(id) ?? NOTHING;
+      const day = { ...(days.get(id) ?? NOTHING), waiting: await this.waitingList.canBeCalled(id) };
       // What clients owe is for the owner and the managers.
       for (const [people, d] of [
         [team.filter((m) => m.agencyId === id && m.role !== 'AGENT'), day],

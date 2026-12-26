@@ -377,8 +377,8 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
       {/* ═══════ Breadcrumb & Actions ═══════ */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <Link href="/dashboard/fleet" className="group flex w-fit items-center gap-2 text-text-muted transition-colors hover:text-foreground">
-          <ChevronLeft className="w-4 h-4 transition-transform group-hover:-translate-x-1" />
-          <span className="eyebrow">{tx("Fleet")}</span>
+          <ChevronLeft className="w-4 h-4 transition-transform group-hover:-translate-x-1 rtl:rotate-180" />
+          <span className="text-sm">{tx("All cars")}</span>
         </Link>
         <div className="page-actions max-sm:w-full">
           <Can right="fleet.manage"><Button disabled={locked} variant="outline" onClick={() => setIsEditOpen(true)}><Pencil className="h-4 w-4" />{tx('Change')}</Button></Can>
@@ -491,7 +491,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                       ? `${booking.customer.firstName} ${booking.customer.lastName}`
                       : 'Unassigned customer';
                     return (
-                    <div key={booking.id} className="group flex items-center justify-between gap-4 rounded-xl border border-hairline bg-surface p-4 transition-colors hover:bg-surface-raised">
+                    <Link key={booking.id} href={`/dashboard/bookings?booking=${booking.id}`} className="group flex items-center justify-between gap-4 rounded-xl border border-hairline bg-surface p-4 transition-colors hover:bg-surface-raised">
                       <div className="flex items-center gap-4 min-w-0">
                         <Avatar name={booking.customer ? renterName : undefined} size={40} />
                         <div className="min-w-0">
@@ -509,7 +509,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                         </p>
                         <StatusChip status={booking.status as BookingStatus} />
                       </div>
-                    </div>
+                    </Link>
                     );
                   })}
                 </div>

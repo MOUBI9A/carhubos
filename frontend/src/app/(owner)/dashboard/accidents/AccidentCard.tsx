@@ -43,9 +43,9 @@ export function AccidentCard({ accident: a, level, busy, onStage }: { accident: 
   return (
     <Card className="space-y-6 p-5 sm:p-6">
       <div>
-        <h2 dir="auto" className="text-lg font-semibold text-foreground">{a.car.brand} {a.car.model}</h2>
+        <h2 className="text-lg font-semibold text-foreground"><bdi>{a.car.brand} {a.car.model}</bdi></h2>
         <p className="text-sm text-text-muted"><bdi>{a.car.licensePlate}</bdi></p>
-        <p dir="auto" className="mt-3 text-foreground">{a.description}</p>
+        <p className="mt-3 text-foreground"><bdi>{a.description}</bdi></p>
       </div>
 
       <dl className="space-y-2 text-sm">

@@ -2782,6 +2782,15 @@ const TX: Record<string, [en: string, fr: string, ar: string]> = {
   "See the photos from before": ["See the photos from before", "Voir les photos d’avant", "عرض الصور السابقة"],
   "There are no photos of the car": ["There are no photos of the car", "Il n’y a pas de photos de la voiture", "لا توجد صور للسيارة"],
   "Press the stage where you are now.": ["Press the stage where you are now.", "Appuyez sur l’étape où vous en êtes.", "اضغط على المرحلة التي أنت فيها."],
+  "Any car": ["Any car", "N’importe quelle voiture", "أي سيارة"],
+  "These days are over": ["These days are over", "Ces jours sont passés", "انتهت هذه الأيام"],
+  "No car is free on these days yet": ["No car is free on these days yet", "Pas encore de voiture libre ces jours-là", "لا توجد سيارة متاحة في هذه الأيام بعد"],
+  "Can have a car now": ["Can have a car now", "Peuvent avoir une voiture", "يمكنهم أخذ سيارة الآن"],
+  "Put the client on the waiting list": ["Put the client on the waiting list", "Mettre le client sur la liste d’attente", "ضع الزبون في لائحة الانتظار"],
+  "CarHub tells you when a car is free.": ["CarHub tells you when a car is free.", "CarHub vous dit quand une voiture est libre.", "يخبرك CarHub عندما تتوفر سيارة."],
+  "Remove from the list": ["Remove from the list", "Retirer de la liste", "إزالة من اللائحة"],
+  "Hello {name}, this is {agency}. A car is free from {from} to {to}. Do you still want it?": ["Hello {name}, this is {agency}. A car is free from {from} to {to}. Do you still want it?", "Bonjour {name}, c’est {agency}. Une voiture est libre du {from} au {to}. La voulez-vous toujours ?", "مرحبا {name}، معك {agency}. توجد سيارة متاحة من {from} إلى {to}. هل ما زلت تريدها؟"],
+  "Hello {name}, this is {agency}. Do you still need a car from {from} to {to}?": ["Hello {name}, this is {agency}. Do you still need a car from {from} to {to}?", "Bonjour {name}, c’est {agency}. Avez-vous toujours besoin d’une voiture du {from} au {to} ?", "مرحبا {name}، معك {agency}. هل ما زلت تحتاج سيارة من {from} إلى {to}؟"],
 };
 
 export type Tx = (text: string) => string;
