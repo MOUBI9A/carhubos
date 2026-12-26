@@ -47,7 +47,7 @@ export function DashboardLayout({
     let wait = 0;
     const mark = () => {
       wait = 0;
-      document.documentElement.toggleAttribute('data-scrolled', window.scrollY > 120);
+      document.documentElement.toggleAttribute('data-scrolled', window.scrollY > 48);
     };
     const onScroll = () => {
       if (!wait) wait = requestAnimationFrame(mark);

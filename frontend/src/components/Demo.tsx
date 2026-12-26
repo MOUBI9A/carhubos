@@ -92,9 +92,10 @@ export function Demo() {
         </div>
         {first && (
           <div className="mt-3 flex flex-col gap-3 border-t border-primary/15 pt-3 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm text-text-muted">{tx('Look first at')}</span>
-              {FIRST.filter((f) => can(f.right)).map((f) => <Link key={f.href} href={f.href} className="inline-flex min-h-10 items-center rounded-full border border-border bg-surface px-3.5 text-sm font-medium text-foreground hover:border-primary">{tx(f.label)}</Link>)}
+            {/* Phones: one line to slide, so the first page of the example starts higher. */}
+            <div className="flex items-center gap-2 max-sm:-mx-1 max-sm:overflow-x-auto max-sm:px-1 max-sm:[scrollbar-width:none] sm:flex-wrap max-sm:[&::-webkit-scrollbar]:hidden">
+              <span className="shrink-0 text-sm text-text-muted">{tx('Look first at')}</span>
+              {FIRST.filter((f) => can(f.right)).map((f) => <Link key={f.href} href={f.href} className="inline-flex min-h-10 shrink-0 items-center whitespace-nowrap rounded-full border border-border bg-surface px-3.5 text-sm font-medium text-foreground hover:border-primary">{tx(f.label)}</Link>)}
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <span className="text-sm text-text-muted">{tx('See it as')}</span>
