@@ -2,7 +2,7 @@
 
 import { EVENT, word } from '@/lib/words';
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import { IntentLink as Link } from '@/components/ui/IntentLink';
 import { useRouter } from 'next/navigation';
 import { useFormatter } from '@/i18n/format';
 import { useQueryClient } from '@tanstack/react-query';
@@ -17,7 +17,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import { CarPhoto } from '@/components/ui/AgencyImage';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { ChartCard, ColumnChart, SplitBar, type ChartPoint } from '@/components/charts';
-import { NewBookingModal } from '@/components/booking/NewBookingModal';
+import { NewBookingModal } from '@/components/booking/NewBookingWindow';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { useToast } from '@/lib/contexts/ToastContext';
 import { useDates } from '@/lib/useDates';

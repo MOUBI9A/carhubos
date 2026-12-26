@@ -11,11 +11,8 @@ import { HELP, inWords } from '@/lib/help';
 import { navFor } from '@/lib/nav';
 import { useTx } from '@/i18n/tx';
 import { cn } from '@/lib/utils';
+import { OPEN_EVENT } from '@/lib/search-open';
 
-const OPEN_EVENT = 'carhub:search';
-
-/** Opens the search box from anywhere (menu button, phone header, Ctrl/Cmd + K). */
-export const openCommandPalette = () => window.dispatchEvent(new Event(OPEN_EVENT));
 
 const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
@@ -28,8 +25,9 @@ interface Row {
 }
 
 /** One box to find a page, a car, a client or a booking. Only shows what this person may open. */
-export function CommandPalette() {
-  const [isOpen, setIsOpen] = useState(false);
+export function CommandPalette({ startOpen = false }: { startOpen?: boolean }) {
+  // `startOpen`: the code came because somebody asked for the box (CommandPaletteGate).
+  const [isOpen, setIsOpen] = useState(startOpen);
   const [query, setQuery] = useState('');
   const [cursor, setCursor] = useState(0);
   const listRef = useRef<HTMLUListElement>(null);

@@ -7,7 +7,7 @@ import { ArrowDownLeft, ArrowUpRight, BellRing, Check, Clock, Plus, RefreshCw, S
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { NewBookingModal } from '@/components/booking/NewBookingModal';
+import { NewBookingModal } from '@/components/booking/NewBookingWindow';
 import { addDays, todayIso } from '@/components/booking/availability';
 import { agendaOf, type Agenda } from '@/components/today/agenda';
 import { Heading, link, TodayCard, TodoTile } from '@/components/today/Today';

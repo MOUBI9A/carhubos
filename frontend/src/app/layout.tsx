@@ -7,12 +7,16 @@ import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import "./globals.css";
 import { AuthProvider } from "@/lib/contexts/AuthContext";
 import { ToastProvider } from "@/lib/contexts/ToastContext";
-import { CommandPalette } from "@/components/CommandPalette";
+import { CommandPaletteGate } from "@/components/CommandPaletteGate";
 import { QueryProvider } from "@/lib/QueryProvider";
 import { dirForLocale, type Locale } from "@/i18n/config";
 import { ThemeSync } from "@/components/ThemeSync";
 import { PageCount } from "@/components/PageCount";
 import { THEME_SCRIPT } from "@/lib/theme";
+import { earlyScript } from "@/lib/early";
+
+// The same address as lib/api.ts.
+const API_URL = process.env.NEXT_PUBLIC_API_URL || (process.env.NODE_ENV === 'production' ? '/api' : 'http://localhost:5406/api');
 
 // ── CarHub Lux type system (Phase 12) ──────────────────────────────────────────
 // Fraunces = warm editorial serif for marketing display only.
@@ -77,6 +81,8 @@ export default async function RootLayout({
         }`}
       >
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        {/* App pages ask "who is it?" now, while the code is still coming (lib/early.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: earlyScript(API_URL) }} />
         {/* The short texts of this language. It must be here, before the page starts to work. */}
         {/* eslint-disable-next-line @next/next/no-sync-scripts */}
         <script src={textsFile(locale)} />
@@ -87,7 +93,7 @@ export default async function RootLayout({
             <AuthProvider>
               <ToastProvider>
                 {children}
-                <CommandPalette />
+                <CommandPaletteGate />
               </ToastProvider>
             </AuthProvider>
           </QueryProvider>

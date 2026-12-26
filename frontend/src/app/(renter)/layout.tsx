@@ -6,7 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Camera, Car, CircleHelp, Home, KeyRound, LogOut } from 'lucide-react';
-import { AccountModal } from '@/components/AccountModal';
+import { AccountModal } from '@/components/AccountWindow';
 import { LocaleSwitcher } from '@/components/LocaleSwitcher';
 import { Badge } from '@/components/ui/badge';
 import { Avatar } from '@/components/ui/Avatar';
@@ -24,7 +24,7 @@ const TABS = [
 
 export default function RenterLayout({ children }: { children: React.ReactNode }) {
   const tx = useTx();
-  const { role, isLoading, logout, user } = useAuth();
+  const { role, isLoading, isChecked, logout, user } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const t = useTranslations('nav.renter');
@@ -37,13 +37,13 @@ export default function RenterLayout({ children }: { children: React.ReactNode }
   };
 
   React.useEffect(() => {
-    if (isLoading) return;
+    if (isLoading || !isChecked) return;
     if (!role) {
       router.push('/login');
     } else if (role !== 'RENTER') {
       router.push(HOME_BY_ROLE[role] ?? '/login');
     }
-  }, [role, isLoading, router]);
+  }, [role, isLoading, isChecked, router]);
 
   if (isLoading || !role || role !== 'RENTER') {
     return (

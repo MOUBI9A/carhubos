@@ -5,7 +5,7 @@ import { Check, MessageCircle, Pencil } from 'lucide-react';
 import { Can } from '@/components/Can';
 import { LockNotice } from '@/components/LockNotice';
 import { addDays, isCarFree, todayIso } from '@/components/booking/availability';
-import { bookingErrorText } from '@/components/booking/NewBookingModal';
+import { bookingErrorText } from '@/components/booking/booking-errors';
 import { Button } from '@/components/ui/Button';
 import { useTx } from '@/i18n/tx';
 import api from '@/lib/api';

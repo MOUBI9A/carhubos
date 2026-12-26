@@ -3,6 +3,7 @@
 import type { Agenda } from '@/components/today/agenda';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
+import { earlyOr } from '@/lib/early';
 
 export interface CommandCentreData {
   revenue: { mtd: number; growth: number };
@@ -47,8 +48,8 @@ export const commandCentreKeys = {
 };
 
 async function fetchCommandCentre(): Promise<CommandCentreData> {
-  const res = await api.get('/analytics/command-centre');
-  return res.data;
+  // The first page asked for its numbers while its code was still coming (lib/early.ts).
+  return earlyOr<CommandCentreData>('home', async () => (await api.get('/analytics/command-centre')).data);
 }
 
 /**

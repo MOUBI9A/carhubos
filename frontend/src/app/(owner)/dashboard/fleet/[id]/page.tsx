@@ -66,7 +66,7 @@ import { StatusChip } from '../../bookings/BookingRow';
 import type { BookingStatus } from '../../bookings/types';
 import { count } from '@/lib/numbers';
 import { useDates } from '@/lib/useDates';
-import { NewBookingModal } from '@/components/booking/NewBookingModal';
+import { NewBookingModal } from '@/components/booking/NewBookingWindow';
 
 const action = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border px-5 text-sm font-semibold text-foreground hover:bg-foreground/5';
 

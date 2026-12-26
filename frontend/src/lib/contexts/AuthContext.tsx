@@ -1,11 +1,12 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { turnOffAlerts } from '@/lib/phone-app';
 import api from '@/lib/api';
 import { useRouter } from 'next/navigation';
 import { inDemo, setInDemo } from '@/lib/demo';
 import { can as mayDo, type Viewer } from '@/lib/nav';
+import { APP_PATH, earlyOr, keepPerson as keep, keptPerson } from '@/lib/early';
 
 type UserRole = 'ROOT_ADMIN' | 'OWNER' | 'MANAGER' | 'AGENT' | 'RENTER' | null;
 
@@ -36,6 +37,8 @@ interface AuthContextType {
   /** `can('fleet.manage')`: may this person do it? Hide the button when not. */
   can: (right?: string) => boolean;
   isLoading: boolean;
+  /** The server answered who it is (before that the app may show who was here last time). */
+  isChecked: boolean;
   /** Gives back a ticket when the person must also type the code of the phone. */
   login: (email: string, password: string) => Promise<string | null>;
   loginCode: (ticket: string, code: string) => Promise<void>;
@@ -50,22 +53,40 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [role, setRole] = useState<UserRole>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isChecked, setIsChecked] = useState(false);
   const router = useRouter();
 
   const refreshUser = async () => {
     try {
-      const { data } = await api.get('/auth/me');
+      // The first script of the page may have asked already (lib/early.ts).
+      const data = await earlyOr<{ user?: User }>('me', async () => (await api.get('/auth/me')).data);
       if (data && data.user) {
         setInDemo(!!data.user.demo);
         setUser(data.user);
         setRole(data.user.role);
+        keep(data.user);
         return data.user;
       }
     } catch (e) {
-      // Not authenticated or error
+      // Nobody is logged in: forget who was here. Without internet, keep what we know.
+      if ((e as { response?: { status?: number } })?.response?.status === 401) {
+        keep(null);
+        setUser(null);
+        setRole(null);
+      }
     }
     return null;
   };
+
+  // Before the first picture: somebody who was here before gets the app at once.
+  useLayoutEffect(() => {
+    if (!APP_PATH.test(window.location.pathname)) return;
+    const known = keptPerson<User>();
+    if (!known) return;
+    setUser(known);
+    setRole(known.role);
+    setIsLoading(false);
+  }, []);
 
   useEffect(() => {
     // Hydrate user by calling the API using the HttpOnly cookie
@@ -74,6 +95,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         await refreshUser();
       } finally {
         setIsLoading(false);
+        setIsChecked(true);
       }
     };
     
@@ -131,6 +153,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // Ignore errors on logout
     }
     setInDemo(false);
+    keep(null);
     setRole(null);
     setUser(null);
     router.push(after);
@@ -140,6 +163,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // session and returns them to the platform console.
   const exitImpersonation = async () => {
     const { data } = await api.post('/auth/exit-impersonation');
+    keep(null);
     setUser(data.user);
     setRole(data.user.role);
     router.push('/admin');
@@ -150,7 +174,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, role, viewer, can, isLoading, login, loginCode, logout, exitImpersonation, refreshUser }}
+      value={{ user, role, viewer, can, isLoading, isChecked, login, loginCode, logout, exitImpersonation, refreshUser }}
     >
       {children}
     </AuthContext.Provider>

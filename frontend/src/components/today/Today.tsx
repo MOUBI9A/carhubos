@@ -1,6 +1,6 @@
 "use client";
 
-import Link from 'next/link';
+import { IntentLink as Link } from '@/components/ui/IntentLink';
 import { ArrowDownLeft, ArrowUpRight, CheckCircle2, Phone } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { CarPhoto } from '@/components/ui/AgencyImage';

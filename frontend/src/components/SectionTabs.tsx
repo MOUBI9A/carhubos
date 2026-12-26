@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from 'react';
-import Link from 'next/link';
+import { IntentLink as Link } from '@/components/ui/IntentLink';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { findNav } from '@/lib/nav';

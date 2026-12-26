@@ -1,19 +1,19 @@
 "use client";
 
 import { useState } from 'react';
-import Link from 'next/link';
+import { IntentLink as Link } from '@/components/ui/IntentLink';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { CircleHelp, LogOut, Search, X } from 'lucide-react';
 import { useAuth } from '@/lib/contexts/AuthContext';
-import { AccountModal } from '@/components/AccountModal';
+import { AccountModal } from '@/components/AccountWindow';
 import { Avatar } from '@/components/ui/Avatar';
 import { BrandMark } from '@/components/BrandMark';
 import { LocaleSwitcher } from '@/components/LocaleSwitcher';
 import { NotificationBell } from '@/components/NotificationBell';
 import { TellUs } from '@/components/TellUs';
 import { ThemeSwitch } from '@/components/ThemeSwitch';
-import { openCommandPalette } from '@/components/CommandPalette';
+import { openCommandPalette } from '@/lib/search-open';
 import { isDemoAccount } from '@/lib/demo';
 import { findNav, navFor } from '@/lib/nav';
 import { useTx } from '@/i18n/tx';

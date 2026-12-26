@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { ShieldAlert } from 'lucide-react';
-import { AccountModal } from '@/components/AccountModal';
+import { AccountModal } from '@/components/AccountWindow';
 import { Button } from '@/components/ui/Button';
 import { useTx } from '@/i18n/tx';
 import api from '@/lib/api';

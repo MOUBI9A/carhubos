@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { demoStop, inDemo } from './demo';
 import { sayServer } from './server-says';
+import { CHANGES_PERSON, keepPerson } from './early';
 
 // In local development the Nest API listens on :5406. In production the
 // frontend and backend share one origin and Vercel routes /api/* directly to
@@ -47,7 +48,11 @@ function isPublicPath(pathname: string): boolean {
 // ── Response interceptor ──────────────────────────────────────────────────────
 // Redirect to /login on 401, /verify-email on unverified 403, and /onboarding on incomplete 403.
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    // Somebody else is logged in now (login, logout, the demo, an admin looking as an agency).
+    if (typeof window !== 'undefined' && CHANGES_PERSON.test(response.config?.url ?? '')) keepPerson(null);
+    return response;
+  },
   (error) => {
     if (typeof window !== 'undefined') {
       // The server speaks English. A sentence we know is said in the language of the reader;

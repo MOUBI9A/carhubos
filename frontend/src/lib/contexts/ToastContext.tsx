@@ -1,7 +1,6 @@
 "use client";
 
 import React, { createContext, useContext, useState, useCallback } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
 import { 
   AlertTriangle, 
   CheckCircle2, 
@@ -79,15 +78,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         // On a phone at the top, one at a time: the buttons to press next are at the bottom.
         className="pointer-events-none fixed inset-x-3 top-[max(0.75rem,env(safe-area-inset-top))] z-[200] flex flex-col gap-3 max-sm:[&>*:not(:last-child)]:hidden sm:inset-x-auto sm:bottom-20 sm:end-6 sm:top-auto sm:w-96 lg:bottom-6"
       >
-        <AnimatePresence>
+          {/* Plain CSS for the small movement: no animation library on every page for this. */}
           {toasts.map((toast) => (
-            <motion.div
-              key={toast.id}
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.2 } }}
-              className="pointer-events-auto"
-            >
+            <div key={toast.id} className="pointer-events-auto animate-in fade-in-0 zoom-in-95 duration-200">
               <div className={cn(
                 "relative flex gap-3 overflow-hidden rounded-2xl border border-hairline bg-popover p-4 ps-5 shadow-lg",
                 "before:absolute before:start-0 before:top-0 before:bottom-0 before:w-1",
@@ -119,9 +112,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                   <X className="w-4 h-4 text-text-faint" />
                 </button>
               </div>
-            </motion.div>
+            </div>
           ))}
-        </AnimatePresence>
       </div>
     </ToastContext.Provider>
   );

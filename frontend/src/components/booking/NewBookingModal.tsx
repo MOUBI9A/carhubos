@@ -17,7 +17,7 @@ import { LockNotice } from '@/components/LockNotice';
 import { useCarLock } from '@/lib/useCarLock';
 import { ReadIdButton } from '@/components/ReadIdButton';
 import { countryCode } from '@/lib/mrz';
-import { useTx, type Tx } from '@/i18n/tx';
+import { useTx } from '@/i18n/tx';
 import { useClientSearch } from './useClientSearch';
 import api from '@/lib/api';
 import { cn } from '@/lib/utils';
@@ -27,21 +27,13 @@ import { extraPrice, OFFERED, quote, type ExtraKind } from '@/lib/price';
 import { fill } from '@/lib/site';
 import { usePrices } from '@/lib/usePrices';
 import { addDays, bookingDays, isCarFree, todayIso } from './availability';
+import { bookingErrorText } from './booking-errors';
 
 const field =
   'h-12 w-full rounded-xl border border-border bg-surface px-4 text-sm text-foreground outline-none transition-colors placeholder:text-text-faint focus:border-primary';
 
 /** The server answers in technical English; say it in the reader's words. */
-export function bookingErrorText(message: unknown, tx: Tx): string {
-  const text = Array.isArray(message) ? message.join(' ') : String(message ?? '');
-  if (/right now/i.test(text)) return tx('A colleague is booking this car right now. Choose another car, or wait.');
-  if (/already booked for these dates\.$/i.test(text)) return tx('Someone just booked this car on these days. Choose another car.');
-  if (/already booked/i.test(text)) return tx('This car is already booked on these days. The client is now on the waiting list.');
-  if (/Vehicle Hard-Locked/i.test(text)) return tx('A paper of this car has expired. Renew it first.');
-  if (/Renter Hard-Locked/i.test(text)) return tx('This client is on the blacklist. A reason is needed to continue.');
-  if (/plan|quota|limit/i.test(text)) return tx('Your plan has reached its limit of bookings for this month.');
-  return tx('Check the details and try again.');
-}
+export { bookingErrorText } from './booking-errors';
 
 function Step({ n, title, done, children }: { n: number; title: string; done: boolean; children: React.ReactNode }) {
   return (

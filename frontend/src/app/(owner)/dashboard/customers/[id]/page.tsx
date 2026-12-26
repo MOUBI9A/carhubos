@@ -48,7 +48,7 @@ import { hasIdNumber } from '@/lib/id-number';
 import { useTx } from '@/i18n/tx';
 import { useDates } from '@/lib/useDates';
 import { Can } from '@/components/Can';
-import { NewBookingModal } from '@/components/booking/NewBookingModal';
+import { NewBookingModal } from '@/components/booking/NewBookingWindow';
 import { fill, telLink, whatsappLink } from '@/lib/site';
 import { countryName } from '@/lib/countries';
 import { count } from '@/lib/numbers';

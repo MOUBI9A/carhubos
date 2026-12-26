@@ -9,7 +9,7 @@ import { Card } from '@/components/ui/Card';
 import { PageHead } from '@/components/PageHead';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { NewBookingModal } from '@/components/booking/NewBookingModal';
+import { NewBookingModal } from '@/components/booking/NewBookingWindow';
 import { addDays, todayIso } from '@/components/booking/availability';
 import { useDates } from '@/lib/useDates';
 import { useTx } from '@/i18n/tx';

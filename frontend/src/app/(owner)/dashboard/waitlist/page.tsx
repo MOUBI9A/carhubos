@@ -7,7 +7,7 @@ import { CheckCircle2, Loader2, Plus } from 'lucide-react';
 import api from '@/lib/api';
 import { Can } from '@/components/Can';
 import { Figures, PageHead } from '@/components/PageHead';
-import { NewBookingModal } from '@/components/booking/NewBookingModal';
+import { NewBookingModal } from '@/components/booking/NewBookingWindow';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
