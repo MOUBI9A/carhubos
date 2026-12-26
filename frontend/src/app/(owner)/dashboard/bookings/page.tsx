@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from 'next-intl';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, CalendarDays, CalendarPlus, Car, ChevronLeft, ChevronRight, List, Plus, RefreshCw, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -45,6 +45,9 @@ export default function BookingsPage() {
   const [anchor, setAnchor] = useState(todayIso);
   const [status, setStatus] = useState<BookingStatus | 'ALL'>('ALL');
   const [query, setQuery] = useState('');
+  const [searching, setSearching] = useState(false);
+  const searchBox = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (searching) searchBox.current?.focus(); }, [searching]);
   const [open, setOpen] = useState<Booking | null>(null);
   const [todo, setTodo] = useState<Todo | null>(null);
   const [round, setRound] = useState(0);
@@ -236,17 +239,30 @@ export default function BookingsPage() {
 
           {/* Colours, and a filter at the same time */}
           <div className="flex flex-wrap items-center gap-3 lg:flex-nowrap">
-            <label className="relative order-first w-full lg:order-last lg:ms-auto lg:w-64 lg:shrink-0">
+            {/* Phones: the search waits behind its sign, so the list starts higher. */}
+            <label className={cn('relative order-first w-full lg:order-last lg:ms-auto lg:w-64 lg:shrink-0', !searching && !query && 'max-sm:hidden')}>
               <Search className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-faint" />
               <input
+                ref={searchBox}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
+                onBlur={() => setSearching(false)}
                 placeholder={tx('Search a client or a car')}
                 aria-label={tx('Search a client or a car')}
                 className="h-12 w-full rounded-xl border border-hairline bg-surface pe-3 ps-10 text-sm text-foreground outline-none placeholder:text-text-faint focus:border-primary"
               />
             </label>
             <div className="-mx-4 flex max-w-[calc(100%+2rem)] gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:max-w-full sm:flex-wrap sm:px-0">
+            {!searching && !query && (
+              <button
+                type="button"
+                onClick={() => setSearching(true)}
+                aria-label={tx('Search a client or a car')}
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-hairline bg-surface text-text-muted sm:hidden"
+              >
+                <Search className="h-4 w-4" />
+              </button>
+            )}
             {(['ALL', ...BOOKING_STATUSES] as const).map((s) => {
               const on = status === s;
               // A colour that nobody has now only takes place.

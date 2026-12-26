@@ -43,6 +43,25 @@ export function DashboardLayout({
   const [sidebarOpen, setSidebarOpen] = React.useState(false);
 
   // Close the mobile drawer whenever the route changes.
+  // Phones: after a little scrolling the floating button keeps only its sign (see globals.css).
+  React.useEffect(() => {
+    let wait = 0;
+    const mark = () => {
+      wait = 0;
+      document.documentElement.toggleAttribute('data-scrolled', window.scrollY > 120);
+    };
+    const onScroll = () => {
+      if (!wait) wait = requestAnimationFrame(mark);
+    };
+    mark();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      cancelAnimationFrame(wait);
+      document.documentElement.removeAttribute('data-scrolled');
+    };
+  }, [pathname]);
+
   React.useEffect(() => {
     setSidebarOpen(false);
   }, [pathname]);
@@ -132,7 +151,7 @@ export function DashboardLayout({
         </span>
       </header>
 
-      <main className="relative min-h-screen overflow-x-clip px-4 pb-28 pt-4 lg:ms-64 lg:p-8">
+      <main className="relative min-h-screen overflow-x-clip px-4 pb-36 pt-4 sm:pb-28 lg:ms-64 lg:p-8">
         <div className="mx-auto max-w-[1440px]">
           <Demo />
           <SectionTabs />

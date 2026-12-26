@@ -27,10 +27,10 @@ export function WebRequestsNotice() {
   }, [allowed]);
   if (!waiting) return null;
   return (
-    <Link href="/dashboard/requests" className="flex items-center gap-4 rounded-2xl bg-primary px-5 py-4 text-primary-foreground transition-colors hover:bg-primary/90">
+    <Link href="/dashboard/requests" className="flex items-center gap-3 rounded-2xl bg-primary px-4 py-3 text-sm text-primary-foreground transition-colors hover:bg-primary/90 sm:gap-4 sm:px-5 sm:py-4 sm:text-base">
       <Globe className="h-6 w-6 shrink-0" />
       <span className="flex-1 font-semibold">{waiting === 1 ? tx('1 person asked for a car on your website') : fill(tx('{n} people asked for a car on your website'), { n: waiting })}</span>
-      <span className="flex items-center gap-2 text-sm font-semibold">{tx('Answer')}<ArrowRight className="h-4 w-4 rtl:rotate-180" /></span>
+      <span className="flex items-center gap-2 text-sm font-semibold"><span className="max-sm:sr-only">{tx('Answer')}</span><ArrowRight className="h-4 w-4 rtl:rotate-180" /></span>
     </Link>
   );
 }

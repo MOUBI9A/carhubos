@@ -25,7 +25,7 @@ export function SectionTabs() {
   return (
     <nav
       aria-label={tx(current.section.label)}
-      className="-mx-4 mb-6 overflow-x-auto border-b border-hairline px-4 [scrollbar-width:none] lg:-mx-8 lg:mb-8 lg:px-8 [&::-webkit-scrollbar]:hidden"
+      className="-mx-4 mb-4 overflow-x-auto border-b border-hairline px-4 [scrollbar-width:none] sm:mb-6 lg:-mx-8 lg:mb-8 lg:px-8 [&::-webkit-scrollbar]:hidden"
     >
       <div className="flex w-max gap-1">
         {current.section.pages.map((p) => {

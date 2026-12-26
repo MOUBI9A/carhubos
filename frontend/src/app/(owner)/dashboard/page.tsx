@@ -33,7 +33,7 @@ import { WebRequestsNotice } from '@/components/WebRequestsNotice';
 import { AutomotiveOperationalPulse } from './components/AutomotiveOperationalPulse';
 
 const quick =
-  'inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 text-sm font-semibold text-foreground transition-colors hover:border-primary/50';
+  'inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-border bg-surface px-2 text-[0.8125rem] font-semibold text-foreground transition-colors hover:border-primary/50 sm:h-12 sm:gap-2 sm:px-4 sm:text-sm';
 
 const PAPER_WORD: Record<string, string> = {
   INSURANCE: 'Insurance',
@@ -139,8 +139,8 @@ export default function HomePage() {
     return (
       <div className="space-y-6">
         <Skeleton className="h-10 w-72" />
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
-          {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-20 rounded-2xl sm:h-36" />)}
+        <div className="grid grid-cols-3 gap-2 sm:gap-3 xl:grid-cols-6">
+          {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-24 rounded-2xl sm:h-36" />)}
         </div>
         <div className="grid gap-6 lg:grid-cols-3">
           <Skeleton className="h-96 rounded-2xl lg:col-span-2" />
@@ -186,12 +186,12 @@ export default function HomePage() {
 
   return (
     <div className="space-y-6 pb-10 lg:space-y-8">
-      <header className="flex flex-wrap items-center justify-between gap-4">
+      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 sm:gap-y-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">
+          <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl md:text-3xl">
             {tx(greeting)}{user?.name ? `${tx(',')} ${user.name.split(' ')[0]}` : ''}
           </h1>
-          <p className="mt-1 text-sm text-text-muted first-letter:uppercase">{today && dates.long(today)}</p>
+          <p className="mt-0.5 text-sm text-text-muted first-letter:uppercase sm:mt-1">{today && dates.long(today)}</p>
         </div>
         <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:gap-3">
           <Can right="customer.manage">
@@ -204,10 +204,13 @@ export default function HomePage() {
               <Car className="h-4 w-4" /> {tx('Add car')}
             </Link>
           </Can>
-          <Button size="lg" className="order-first col-span-2 sm:order-none" onClick={() => setBooking({})}>
-            <Plus className="h-5 w-5" />
-            {tx('New booking')}
-          </Button>
+          {/* Phones: the same floating button as on every other page. */}
+          <Can right="booking.create">
+            <Button size="lg" className="float-on-phone" onClick={() => setBooking({})}>
+              <Plus className="h-5 w-5" />
+              {tx('New booking')}
+            </Button>
+          </Can>
         </div>
       </header>
 
@@ -218,7 +221,7 @@ export default function HomePage() {
 
       {/* What needs you now */}
       <section aria-label={tx('To do')}>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+        <div className="grid grid-cols-3 gap-2 sm:gap-3 xl:grid-cols-6">
           <TodoTile href="/dashboard/bookings?show=accept" icon={BellRing} label={tx('Bookings to accept')} count={agenda.requests} tone="warning" />
           <TodoTile href="/dashboard/bookings?show=out" icon={ArrowUpRight} label={tx('Cars leave today')} count={agenda.pickups.length} tone="info" />
           <TodoTile href="/dashboard/bookings?show=back" icon={ArrowDownLeft} label={tx('Cars come back today')} count={agenda.returns.length} tone="success" />

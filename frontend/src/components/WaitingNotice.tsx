@@ -27,10 +27,10 @@ export function WaitingNotice() {
   }, [allowed]);
   if (!count) return null;
   return (
-    <Link href="/dashboard/waitlist" className="flex items-center gap-4 rounded-2xl border border-hairline bg-surface px-5 py-4 text-foreground transition-colors hover:border-primary/50">
+    <Link href="/dashboard/waitlist" className="flex items-center gap-3 rounded-2xl border border-hairline bg-surface px-4 py-3 text-sm text-foreground transition-colors hover:border-primary/50 sm:gap-4 sm:px-5 sm:py-4 sm:text-base">
       <Clock className="h-6 w-6 shrink-0 text-success" />
       <span className="flex-1 font-semibold">{count === 1 ? tx('1 waiting client can have a car now') : fill(tx('{n} waiting clients can have a car now'), { n: count })}</span>
-      <span className="flex items-center gap-2 text-sm font-semibold text-primary">{tx('See all')}<ArrowRight className="h-4 w-4 rtl:rotate-180" /></span>
+      <span className="flex items-center gap-2 text-sm font-semibold text-primary"><span className="max-sm:sr-only">{tx('See all')}</span><ArrowRight className="h-4 w-4 rtl:rotate-180" /></span>
     </Link>
   );
 }

@@ -375,8 +375,25 @@ html[data-theme="dark"] { color-scheme: dark; }
   /* The buttons beside the title of a page. On a phone they fill the row, so three buttons need two rows, not three. */
   .page-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
   @media (max-width: 639px) {
-    .page-actions { gap: 0.5rem; }
-    .page-actions > * { flex: 1 1 auto; padding-inline: 0.875rem; white-space: nowrap; }
+    /* Phones: the top of a page stays small so the list comes first. The other actions take one short line. */
+    .page-actions { gap: 0.5rem; flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+    .page-actions::-webkit-scrollbar { display: none; }
+    .page-actions > * { flex: none; min-height: 2.5rem; padding-inline: 0.75rem; white-space: nowrap; font-size: 0.8125rem; }
+    /* Only the floating button inside: no empty line under the title. */
+    .page-actions:not(:has(> :not([data-variant="primary"]))) { position: absolute; }
+    .page-actions > [data-variant="primary"] { font-size: 0.9375rem; }
+  }
+  /* Phones: the main thing you can do on a page waits above the thumb, at the same place on every page. */
+  @media (max-width: 639px) {
+    .page-actions > [data-variant="primary"], .float-on-phone {
+      position: fixed; z-index: 25; inset-inline-end: 1rem; bottom: calc(4.75rem + env(safe-area-inset-bottom));
+      min-height: 3.25rem; padding-inline: 1.25rem; border-radius: 9999px;
+      box-shadow: 0 12px 24px -10px color-mix(in oklab, var(--color-action) 70%, transparent), 0 2px 6px rgb(0 0 0 / 0.14);
+    }
+    /* After a little scrolling it keeps only its sign, so it hides less of the list (set by DashboardLayout). */
+    html[data-scrolled] .page-actions > [data-variant="primary"], html[data-scrolled] .float-on-phone {
+      width: 3.25rem; padding-inline: 0; gap: 0; font-size: 0;
+    }
   }
 
   .btn-outline-infinity { border: 1px solid var(--color-hairline); }

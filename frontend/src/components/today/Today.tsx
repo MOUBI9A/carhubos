@@ -28,15 +28,16 @@ export function TodoTile({ href, icon: Icon, label, count, note, tone }: {
   return (
     <Link
       href={href}
-      className="group flex flex-col gap-3 rounded-2xl border border-hairline bg-surface p-4 shadow-soft transition-colors hover:border-primary/50 sm:gap-4"
+      className="group relative flex flex-col gap-3 rounded-2xl border border-hairline bg-surface p-3 shadow-soft transition-colors hover:border-primary/50 sm:gap-4 sm:p-4"
     >
-      <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', count > 0 ? colour : 'bg-surface-raised text-text-faint')}>
-        <Icon className="h-5 w-5" />
+      {/* Phones: three small tiles side by side, so the day's cars come sooner. */}
+      <span className={cn('flex h-7 w-7 shrink-0 items-center justify-center rounded-lg max-sm:absolute max-sm:end-2.5 max-sm:top-2.5 sm:h-10 sm:w-10 sm:rounded-xl', count > 0 ? colour : 'bg-surface-raised text-text-faint')}>
+        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
       </span>
       <span className="block min-w-0">
-        <span className={cn('block text-3xl font-semibold leading-none tracking-tight', count > 0 ? 'text-foreground' : 'text-text-faint')}>{count}</span>
-        <span className="mt-2 block">
-          <span className="block text-sm font-medium text-foreground">{label}</span>
+        <span className={cn('block text-2xl font-semibold leading-none tracking-tight sm:text-3xl', count > 0 ? 'text-foreground' : 'text-text-faint')}>{count}</span>
+        <span className="mt-1.5 block sm:mt-2">
+          <span className="block text-xs font-medium leading-snug text-foreground sm:text-sm">{label}</span>
           {note && <span className="block text-xs text-text-muted">{note}</span>}
         </span>
       </span>
