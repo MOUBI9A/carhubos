@@ -5,6 +5,7 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  MaxLength,
   Min,
 } from 'class-validator';
 
@@ -16,10 +17,12 @@ export const REFUSAL_STATUSES = ['WAITING', 'RECOVERED', 'LOST'] as const;
 export class CreateRefusalLogDto {
   @IsString()
   @IsNotEmpty()
+  @MaxLength(160)
   customerName: string;
 
   @IsString()
   @IsNotEmpty()
+  @MaxLength(40)
   customerPhone: string;
 
   @IsString()

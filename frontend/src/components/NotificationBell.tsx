@@ -25,6 +25,7 @@ interface Message {
 const TITLE: Record<string, string> = {
   BOOKING_REQUEST: 'New booking request',
   WEB_REQUEST: 'New request from your website',
+  WAITING: 'A client waits for a car',
   EXTENSION_REQUEST: 'A client asks for more days',
   CONSENT_APPROVED: 'A client shared documents with you',
   CONSENT_REVOKED: 'A client stopped sharing documents',
@@ -107,6 +108,8 @@ export function NotificationBell({ className }: { className?: string }) {
       router.push(`/dashboard/fleet/${m.relatedId}`);
     } else if (m.type === 'WEB_REQUEST') {
       router.push('/dashboard/requests');
+    } else if (m.type === 'WAITING') {
+      router.push('/dashboard/waitlist');
     } else if (m.type === 'PAYMENT_TO_CHECK') {
       router.push('/admin/payments');
     } else if (m.type.startsWith('PLAN_')) {

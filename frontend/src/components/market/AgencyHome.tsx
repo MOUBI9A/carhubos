@@ -16,6 +16,7 @@ import { ShareButton } from './ShareButton';
 import { SiteReviews } from './SiteReviews';
 import { SocialLinks } from './SocialLinks';
 import { StaySearch } from './StaySearch';
+import { WaitBox } from './WaitBox';
 
 const apiBase = process.env.NEXT_PUBLIC_API_URL || '/api';
 
@@ -151,8 +152,8 @@ export function AgencyHome({ site, result }: { site: AgencySite; result: MarketR
           empty={
             <div className="rounded-2xl border border-dashed border-border bg-surface px-6 py-14 text-center">
               <p className="text-lg font-semibold">{tx('No car is free on these days.')}</p>
-              <p className="mt-1 text-text-muted">{tx('Try other days, or ask the agency.')}</p>
-              {chat && <a href={chat} target="_blank" rel="noopener noreferrer" className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-5 font-semibold text-primary-foreground"><MessageCircle className="h-4 w-4" />WhatsApp</a>}
+              <div className="mt-2"><WaitBox site={site} from={result.from} to={result.to} type={value('type')} /></div>
+              {chat && <a href={chat} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex min-h-11 items-center gap-2 font-semibold text-primary hover:underline"><MessageCircle className="h-4 w-4" />{tx('Or write on WhatsApp')}</a>}
             </div>
           }
         />

@@ -1,8 +1,9 @@
 import { Body, Controller, Get, Header, HttpCode, Param, Post, Query } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import { AskForCarDto, MarketQueryDto, StayQueryDto } from './dto/market.dto';
+import { AskForCarDto, MarketQueryDto, StayQueryDto, WaitForCarDto } from './dto/market.dto';
 import { MarketService } from './market.service';
 import { RequestsService } from './requests.service';
+import { WaitingService } from './waiting.service';
 
 /** Open to everybody, no account: the marketplace, the websites of the agencies, and the request for a car. */
 @Controller('public')
@@ -10,6 +11,7 @@ export class MarketController {
   constructor(
     private readonly market: MarketService,
     private readonly requests: RequestsService,
+    private readonly waiting: WaitingService,
   ) {}
 
   @Get('market')
@@ -47,6 +49,12 @@ export class MarketController {
   @Throttle({ default: { limit: 20, ttl: 60000 } })
   async visit(@Param('slug') slug: string) {
     await this.market.visit(slug);
+  }
+
+  @Post('sites/:slug/waiting')
+  @Throttle({ default: { limit: Number(process.env.AUTH_THROTTLE_LIMIT ?? 8), ttl: 60000 } })
+  wait(@Param('slug') slug: string, @Body() dto: WaitForCarDto) {
+    return this.waiting.join(slug, dto);
   }
 
   @Post('requests')

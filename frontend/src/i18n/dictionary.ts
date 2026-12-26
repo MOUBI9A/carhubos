@@ -2792,6 +2792,14 @@ const TX: Record<string, [en: string, fr: string, ar: string]> = {
   "Hello {name}, this is {agency}. A car is free from {from} to {to}. Do you still want it?": ["Hello {name}, this is {agency}. A car is free from {from} to {to}. Do you still want it?", "Bonjour {name}, c’est {agency}. Une voiture est libre du {from} au {to}. La voulez-vous toujours ?", "مرحبا {name}، معك {agency}. توجد سيارة متاحة من {from} إلى {to}. هل ما زلت تريدها؟"],
   "Hello {name}, this is {agency}. Do you still need a car from {from} to {to}?": ["Hello {name}, this is {agency}. Do you still need a car from {from} to {to}?", "Bonjour {name}, c’est {agency}. Avez-vous toujours besoin d’une voiture du {from} au {to} ?", "مرحبا {name}، معك {agency}. هل ما زلت تحتاج سيارة من {from} إلى {to}؟"],
   "To film today": ["To film today", "À filmer aujourd’hui", "للتصوير اليوم"],
+  "A client waits for a car": ["A client waits for a car", "Un client attend une voiture", "زبون ينتظر سيارة"],
+  "You are on the list": ["You are on the list", "Vous êtes sur la liste", "أنت في اللائحة"],
+  "This is an example agency: nobody will call you.": ["This is an example agency: nobody will call you.", "C’est une agence d’exemple : personne ne vous appellera.", "هذه وكالة تجريبية: لن يتصل بك أحد."],
+  "{agency} calls you on {phone} when a car is free.": ["{agency} calls you on {phone} when a car is free.", "{agency} vous appelle au {phone} quand une voiture est libre.", "تتصل بك {agency} على {phone} عندما تتوفر سيارة."],
+  "Or write on WhatsApp": ["Or write on WhatsApp", "Ou écrivez sur WhatsApp", "أو اكتب على واتساب"],
+  "Write your name and a phone number.": ["Write your name and a phone number.", "Écrivez votre nom et un numéro de téléphone.", "اكتب اسمك ورقم هاتفك."],
+  "Leave your phone number. {agency} calls you when a car is free on these days.": ["Leave your phone number. {agency} calls you when a car is free on these days.", "Laissez votre numéro. {agency} vous appelle si une voiture se libère ces jours-là.", "اترك رقم هاتفك. تتصل بك {agency} عندما تتوفر سيارة في هذه الأيام."],
+  "Call me when a car is free": ["Call me when a car is free", "Être rappelé", "اتصلوا بي عندما تتوفر سيارة"],
 };
 
 export type Tx = (text: string) => string;

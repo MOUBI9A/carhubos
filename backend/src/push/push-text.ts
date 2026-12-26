@@ -3,6 +3,7 @@ import type { EmailLocale } from '../email/verification-email';
 /** What the phone shows, in the language of its owner. Rules an owner wrote keep their own words. */
 const TITLE: Record<string, Record<EmailLocale, string>> = {
   WEB_REQUEST: { fr: 'Nouvelle demande depuis votre site', ar: 'طلب جديد من موقعك', en: 'New request from your website' },
+  WAITING: { fr: 'Un client attend une voiture', ar: 'زبون ينتظر سيارة', en: 'A client waits for a car' },
   BOOKING_REQUEST: { fr: 'Nouvelle demande de réservation', ar: 'طلب حجز جديد', en: 'New booking request' },
   EXTENSION_REQUEST: { fr: 'Un client demande plus de jours', ar: 'زبون يطلب أياما إضافية', en: 'A client asks for more days' },
   EXTENSION_ACCEPTED: { fr: 'Vous pouvez garder la voiture plus longtemps', ar: 'يمكنك الاحتفاظ بالسيارة مدة أطول', en: 'You can keep the car longer' },
@@ -42,6 +43,7 @@ export interface PushMessage {
 /** The page that opens when the person presses the alert. */
 export function pageOf(m: PushMessage): string {
   if (m.type === 'WEB_REQUEST') return '/dashboard/requests';
+  if (m.type === 'WAITING') return '/dashboard/waitlist';
   if (m.type.startsWith('EXTENSION_') && m.type !== 'EXTENSION_REQUEST') return '/portal/history';
   if (m.type === 'CONSENT_REQUESTED' || m.type === 'BOOKING_CHANGED') return '/portal';
   if (m.type.startsWith('CONSENT_')) return '/dashboard/customers';

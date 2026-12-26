@@ -25,6 +25,17 @@ export class StayQueryDto {
   @IsOptional() @IsString() @MaxLength(20) to?: string;
 }
 
+/** No car is free: "tell me when there is one". */
+export class WaitForCarDto {
+  @IsString() @MaxLength(20) from!: string;
+  @IsString() @MaxLength(20) to!: string;
+  @Given('type') @IsIn([...CATEGORIES]) type?: string;
+  @IsString() @IsNotEmpty() @MaxLength(80) name!: string;
+  @IsString() @Matches(/^\+?[\d\s().-]{8,24}$/, { message: 'Write a phone number the agency can call.' }) phone!: string;
+  /** People never see this field; programs that fill every field do. */
+  @IsOptional() @IsString() @MaxLength(200) website?: string;
+}
+
 export class AskForCarDto {
   @IsUUID() carId!: string;
   @IsString() @MaxLength(20) from!: string;
