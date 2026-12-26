@@ -1,5 +1,6 @@
 "use client";
 
+import { rawMessage } from '@/lib/server-says';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useFormatter } from '@/i18n/format';
 import { ArrowRight, CalendarPlus, MessageCircle, Phone, Star } from 'lucide-react';
@@ -114,7 +115,7 @@ export function BookingDetails({
     try {
       await work();
     } catch (err: any) {
-      const text = String(err?.response?.data?.message ?? '');
+      const text = String(rawMessage(err) ?? '');
       showToast(
         'danger',
         tx(failed),

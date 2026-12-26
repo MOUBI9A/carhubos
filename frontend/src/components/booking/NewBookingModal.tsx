@@ -1,5 +1,6 @@
 "use client";
 
+import { rawMessage } from '@/lib/server-says';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useFormatter } from '@/i18n/format';
 import { Check, Clock, Loader2, Search, UserPlus } from 'lucide-react';
@@ -255,7 +256,7 @@ export function NewBookingModal({
       onCreated(data.id);
       onClose();
     } catch (err: any) {
-      showToast('danger', tx('The booking was not saved'), bookingErrorText(err?.response?.data?.message, tx));
+      showToast('danger', tx('The booking was not saved'), bookingErrorText(rawMessage(err), tx));
     } finally {
       setSaving(null);
     }

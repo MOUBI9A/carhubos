@@ -1,5 +1,6 @@
 "use client";
 
+import { photoUrl } from '@/lib/photo-size';
 import { type CSSProperties, type ReactNode } from 'react';
 import Link from 'next/link';
 import { MessageCircle, Phone } from 'lucide-react';
@@ -57,7 +58,7 @@ export function MarketFrame({ children }: { children: ReactNode }) {
 /** The logo of the agency, or its first letters on its own colour. */
 export function AgencyLogo({ site, size = 44 }: { site: Pick<AgencySite, 'name' | 'logoUrl'>; size?: number }) {
   if (site.logoUrl) {
-    return <img src={site.logoUrl} alt="" width={size} height={size} className="shrink-0 rounded-xl bg-white object-contain ring-1 ring-hairline" style={{ width: size, height: size }} />;
+    return <img src={photoUrl(site.logoUrl, 'thumb')} onError={(e) => { if (site.logoUrl && e.currentTarget.src !== site.logoUrl) e.currentTarget.src = site.logoUrl; }} alt="" width={size} height={size} className="shrink-0 rounded-xl bg-white object-contain ring-1 ring-hairline" style={{ width: size, height: size }} />;
   }
   const letters = site.name.trim().split(/\s+/).slice(0, 2).map((w) => [...w][0]).join('').toUpperCase();
   return (

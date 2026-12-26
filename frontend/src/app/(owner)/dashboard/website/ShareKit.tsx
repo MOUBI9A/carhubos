@@ -7,7 +7,7 @@ import { Check, Copy, Download } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import api from '@/lib/api';
-import { translate } from '@/i18n/dictionary';
+import { loadTexts, translate } from '@/i18n/tx';
 import { useTx } from '@/i18n/tx';
 import { autoTagline, cityName, fill, showPhone, siteColor, type MarketCar, type MarketResult } from '@/lib/site';
 import { drawPoster, POSTER_SIZE, shortLink, type PosterShape } from '@/lib/poster';
@@ -50,6 +50,16 @@ export function ShareKit({ site, link }: { site: Website; link: string }) {
     };
   }, [site.slug]);
 
+  // The picture can be in another language than the page: its words are fetched when it is chosen.
+  const [ready, setReady] = useState('');
+  useEffect(() => {
+    let live = true;
+    void loadTexts(lang).then(() => live && setReady(lang));
+    return () => {
+      live = false;
+    };
+  }, [lang]);
+
   const car = cars.find((c) => c.id === carId);
   const words = useMemo(() => {
     const t = (text: string) => translate(text, lang);
@@ -80,7 +90,8 @@ export function ShareKit({ site, link }: { site: Website; link: string }) {
         .join('\n'),
       photo: car?.photos[0] ?? site.coverUrl ?? [...cars].sort((a, b) => a.pricePerDay - b.pricePerDay).find((c) => c.photos[0])?.photos[0],
     };
-  }, [lang, car, cars, link, site, format]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `ready` says that the words of `lang` have arrived
+  }, [lang, ready, car, cars, link, site, format]);
 
   useEffect(() => {
     if (!canvas.current) return;

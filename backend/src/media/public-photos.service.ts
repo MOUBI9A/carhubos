@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, Logger, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { randomUUID } from 'crypto';
+import sharp from 'sharp';
 import { EntitlementsService } from '../entitlements/entitlements.service';
 
 const BUCKET = 'public-photos';
@@ -16,6 +17,23 @@ export function photoType(b: Buffer): 'jpg' | 'png' | 'webp' | null {
 }
 
 const MIME = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' } as const;
+
+/**
+ * Light copies of a photo, beside the photo itself: "<photo>.s.webp" for a card, "<photo>.t.webp" for a
+ * small square in a list. A list of 20 cars then weighs about as much as one photo did.
+ * The website asks for them by this name (frontend/src/lib/photo-size.ts): keep the two in step.
+ */
+export const COPIES = [
+  { end: '.l.webp', width: 1280, quality: 74 },
+  { end: '.s.webp', width: 768, quality: 72 },
+  { end: '.t.webp', width: 240, quality: 70 },
+] as const;
+
+export async function lightCopies(photo: Buffer): Promise<{ end: string; body: Buffer }[]> {
+  // "rotate()" turns a phone photo the right way up before its hidden notes are dropped.
+  const upright = sharp(photo, { failOn: 'none' }).rotate();
+  return Promise.all(COPIES.map(async ({ end, width, quality }) => ({ end, body: await upright.clone().resize({ width, withoutEnlargement: true }).webp({ quality }).toBuffer() })));
+}
 
 /**
  * Photos everybody may see: cars, covers and logos on the websites of the agencies.
@@ -59,7 +77,20 @@ export class PublicPhotosService {
       this.logger.error(`Photo upload failed: ${error.message}`);
       throw new ServiceUnavailableException('The photo was not saved. Please try again.');
     }
+    await this.saveCopies(path, file.buffer);
     return this.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+  }
+
+  /** The photo is saved already: a copy that fails only means the big photo is shown in its place. */
+  private async saveCopies(path: string, photo: Buffer) {
+    try {
+      for (const { end, body } of await lightCopies(photo)) {
+        const { error } = await this.storage.from(BUCKET).upload(path + end, body, { contentType: 'image/webp', cacheControl: '31536000', upsert: true });
+        if (error) this.logger.warn(`Light copy ${end} not saved: ${error.message}`);
+      }
+    } catch (err) {
+      this.logger.warn(`Light copies not made: ${(err as Error).message}`);
+    }
   }
 
   /** Removes one of our own photos. An address from another website is left alone. */
@@ -69,7 +100,7 @@ export class PublicPhotosService {
     if (!url || at < 0) return;
     const path = decodeURIComponent(url.slice(at + BUCKET.length + 2).split('?')[0]);
     if (path.includes('..')) return;
-    const { error } = await this.storage.from(BUCKET).remove([path]);
+    const { error } = await this.storage.from(BUCKET).remove([path, ...COPIES.map((c) => path + c.end)]);
     if (error) this.logger.error(`Photo removal failed: ${error.message}`);
   }
 

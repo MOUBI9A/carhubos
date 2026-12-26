@@ -1,4 +1,4 @@
-import type { Tx } from '@/i18n/dictionary';
+import type { Tx } from '@/i18n/store';
 
 export interface PlanInfo {
   id: string;

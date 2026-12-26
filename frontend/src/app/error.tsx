@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { AlertTriangle, RefreshCw } from "lucide-react";
-import { translate } from "@/i18n/dictionary";
+import { translate } from "@/i18n/tx";
 import { isOldVersion, tellProblem } from "@/lib/problems";
 
 /**

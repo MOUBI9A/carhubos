@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { demoStop, inDemo } from './demo';
+import { sayServer } from './server-says';
 
 // In local development the Nest API listens on :5406. In production the
 // frontend and backend share one origin and Vercel routes /api/* directly to
@@ -49,6 +50,14 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (typeof window !== 'undefined') {
+      // The server speaks English. A sentence we know is said in the language of the reader;
+      // code that must read the first sentence uses rawMessage() from lib/server-says.
+      const data = error?.response?.data;
+      const locale = document.documentElement.lang || 'en';
+      if (locale !== 'en' && data && typeof data === 'object' && !Array.isArray(data) && 'message' in data && !('rawMessage' in data)) {
+        const said = sayServer(data.message, locale);
+        if (said) Object.assign(data, { rawMessage: data.message, message: said });
+      }
       const pathname = window.location.pathname;
       const status = error?.response?.status;
       const code = error?.response?.data?.code;

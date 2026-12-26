@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Fraunces, Hanken_Grotesk, IBM_Plex_Mono, Noto_Sans_Arabic } from "next/font/google";
 import { headers } from "next/headers";
 import { NextIntlClientProvider } from "next-intl";
+import { textsFile } from '@/i18n/dict-server';
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import "./globals.css";
 import { AuthProvider } from "@/lib/contexts/AuthContext";
@@ -75,6 +76,9 @@ export default async function RootLayout({
         }`}
       >
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        {/* The short texts of this language. It must be here, before the page starts to work. */}
+        {/* eslint-disable-next-line @next/next/no-sync-scripts */}
+        <script src={textsFile(locale)} />
         <NextIntlClientProvider messages={messages}>
           <ThemeSync />
           <QueryProvider>

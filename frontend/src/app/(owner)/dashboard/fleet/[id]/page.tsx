@@ -395,6 +395,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
         <div className="flex flex-col md:flex-row">
           <div className="md:w-80 lg:w-96 shrink-0">
             <CarPhoto
+              size="card"
               src={car.imageUrl}
               alt={`${car.brand} ${car.model}`}
               plate={car.licensePlate}

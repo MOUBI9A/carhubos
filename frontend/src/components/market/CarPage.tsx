@@ -23,12 +23,12 @@ function Gallery({ photos, name }: { photos: string[]; name: string }) {
   const [shown, setShown] = useState(0);
   return (
     <div>
-      <AgencyImage src={photos[shown]} alt={name} slot="car" ratio="3 / 2" rounded="rounded-2xl" />
+      <AgencyImage src={photos[shown]} alt={name} slot="car" ratio="3 / 2" rounded="rounded-2xl" size="large" sizes="(min-width: 1024px) 55vw, 100vw" eager />
       {photos.length > 1 && (
         <div className="mt-3 flex gap-3 overflow-x-auto pb-1">
           {photos.map((p, i) => (
             <button key={p} type="button" aria-label={fill(tx('Photo {n}'), { n: i + 1 })} aria-pressed={i === shown} onClick={() => setShown(i)} className={cn('w-24 shrink-0 overflow-hidden rounded-xl outline-none ring-2 focus-visible:ring-primary sm:w-28', i === shown ? 'ring-primary' : 'ring-transparent hover:ring-border')}>
-              <AgencyImage src={p} alt="" slot="car" ratio="3 / 2" rounded="rounded-none" />
+              <AgencyImage src={p} alt="" slot="car" ratio="3 / 2" rounded="rounded-none" size="thumb" />
             </button>
           ))}
         </div>

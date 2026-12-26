@@ -13,6 +13,8 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
+      // The tests read the words of every language, like the server does.
+      'server-only': path.resolve(__dirname, './tests/server-only.ts'),
     },
   },
 });

@@ -1,6 +1,7 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
+import { loadTexts } from '@/i18n/tx';
 import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
 import { Languages } from 'lucide-react';
@@ -32,9 +33,8 @@ export function LocaleSwitcher({ className, variant = 'compact' }: Props) {
     if (next === locale) return;
     // eslint-disable-next-line react-hooks/immutability
     document.cookie = `${LOCALE_COOKIE}=${next};path=/;max-age=${60 * 60 * 24 * 365};samesite=lax`;
-    startTransition(() => {
-      router.refresh();
-    });
+    // The words of the new language come first, then the page is drawn again.
+    void loadTexts(next).then(() => startTransition(() => router.refresh()));
   }
 
   if (variant === 'pills') {

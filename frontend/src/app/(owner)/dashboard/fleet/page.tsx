@@ -331,7 +331,7 @@ export default function CarsPage() {
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {photos.map((p) => (
                 <li key={p.url} className="relative overflow-hidden rounded-xl bg-surface-raised">
-                  <img src={p.url} alt="" className="aspect-[3/2] w-full object-cover" />
+                  <img src={p.url} alt="" loading="lazy" className="aspect-[3/2] w-full object-cover" />
                   <button
                     type="button"
                     aria-label={tx('Remove the photo')}

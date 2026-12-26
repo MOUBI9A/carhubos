@@ -1,5 +1,6 @@
 "use client";
 
+import { rawMessage } from '@/lib/server-says';
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
@@ -299,7 +300,7 @@ export default function OnboardingPage() {
       setCsvText('');
       showToast('success', tx("Cars added"), `${data.importedCount} ${tx("cars")}`);
     } catch (err: any) {
-      const msg = err?.response?.data?.message;
+      const msg = rawMessage(err);
       showToast(
         'danger',
         tx("The cars were not added"),

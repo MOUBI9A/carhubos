@@ -1,5 +1,6 @@
 "use client";
 
+import { photoUrl } from '@/lib/photo-size';
 import { useState } from 'react';
 import { ImagePlus, Loader2, Star, X } from 'lucide-react';
 import api from '@/lib/api';
@@ -68,7 +69,7 @@ export function CarPhotos({ carId, photos, onChange }: { carId: string; photos: 
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {photos.map((url, i) => (
           <li key={url} className="relative overflow-hidden rounded-xl bg-surface-raised">
-            <img src={url} alt={fill(tx('Photo {n}'), { n: i + 1 })} className="aspect-[3/2] w-full object-cover" />
+            <img src={photoUrl(url, 'card')} onError={(e) => { if (e.currentTarget.src !== url) e.currentTarget.src = url; }} alt={fill(tx('Photo {n}'), { n: i + 1 })} loading="lazy" className="aspect-[3/2] w-full object-cover" />
             {i === 0 ? (
               <span className="absolute bottom-2 start-2 rounded-lg bg-white/95 px-2 py-1 text-xs font-semibold text-[#1a1923]">{tx('First photo')}</span>
             ) : (

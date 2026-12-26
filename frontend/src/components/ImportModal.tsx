@@ -1,5 +1,6 @@
 "use client";
 
+import { rawMessage } from '@/lib/server-says';
 import { useMemo, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, FileSpreadsheet, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
@@ -103,7 +104,7 @@ export function ImportModal({ kind, isOpen, onClose, onDone }: { kind: Kind; isO
       setResult(total);
       onDone();
     } catch (err) {
-      const text = String((err as { response?: { data?: { message?: unknown } } }).response?.data?.message ?? '');
+      const text = String(rawMessage(err) ?? '');
       if (total.added) onDone();
       setProblem(tx(/plan|limit/i.test(text) ? 'Your plan has reached its limit. Look at “Plan and billing”.' : 'Not everything was added. Check your internet and press again: nothing is added two times.'));
     } finally {

@@ -114,7 +114,7 @@ export function AgencyHome({ site, result }: { site: AgencySite; result: MarketR
               <p className="mt-7 flex flex-wrap items-center gap-3 font-medium">{tx('Cars from')} <PricePlate size="lg" price={format.number(site.fromPrice)} unit={tx('day')} /></p>
             )}
           </div>
-          <AgencyImage src={site.coverUrl} alt="" slot="agency" rounded="rounded-none" fill eager className="order-1 min-h-56 sm:min-h-80 lg:order-2" />
+          <AgencyImage src={site.coverUrl} alt="" slot="agency" rounded="rounded-none" fill eager sizes="(min-width: 1024px) 50vw, 100vw" className="order-1 min-h-56 sm:min-h-80 lg:order-2" />
         </div>
       </section>
 

@@ -12,7 +12,7 @@ import { Card } from '@/components/ui/Card';
 import { PageHead } from '@/components/PageHead';
 import { Modal } from '@/components/ui/Modal';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { translate } from '@/i18n/dictionary';
+import { loadTexts, translate } from '@/i18n/tx';
 import { useTx } from '@/i18n/tx';
 import api from '@/lib/api';
 import { EXTRA_WORD } from '@/lib/extras';
@@ -63,6 +63,8 @@ export default function RequestsPage() {
   const load = useCallback(async () => {
     try {
       const { data } = await api.get<WebRequest[]>('/web-requests');
+      // The first message to a visitor is in the language the visitor used.
+      await Promise.all([...new Set(data.map((r) => r.locale))].map(loadTexts));
       setItems(data);
       setFailed(false);
     } catch {

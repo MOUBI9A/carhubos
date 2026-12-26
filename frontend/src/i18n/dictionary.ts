@@ -1,8 +1,13 @@
+import 'server-only';
+
 /**
  * Short interface texts keyed by their plain-English wording:
  *   const tx = useTx();  tx('Cars on rent')  →  "Voitures louées" in French.
  * Unknown texts are returned unchanged, so a missing entry is never an error.
  * Longer page copy still belongs in messages/*.json.
+ *
+ * Only the server reads this file. The browser gets one language of it (store.ts, app/dict):
+ * in a component use `useTx()`, and `translate` from './tx' for another language.
  */
 const TX: Record<string, [en: string, fr: string, ar: string]> = {
   "Connection problem": ["Connection problem", "Problème de connexion", "مشكلة في الاتصال"],
@@ -2903,9 +2908,130 @@ const TX: Record<string, [en: string, fr: string, ar: string]> = {
   "Other agencies have not written anything.": ["Other agencies have not written anything.", "Les autres agences n’ont rien écrit.", "لم تكتب الوكالات الأخرى أي شيء."],
   "1 rental with you, in {month}.": ["1 rental with you, in {month}.", "1 location chez vous, en {month}.", "كراء واحد عندك، في {month}."],
   "{n} rentals with you, the last one in {month}.": ["{n} rentals with you, the last one in {month}.", "{n} locations chez vous, la dernière en {month}.", "{n} من عمليات الكراء عندك، آخرها في {month}."],
+  "A credit note cannot be cancelled.": ["A credit note cannot be cancelled.", "Un avoir ne peut pas être annulé.", "لا يمكن إلغاء إشعار دائن."],
+  "A matching consent request already exists.": ["A matching consent request already exists.", "Cette demande existe déjà.", "هذا الطلب موجود من قبل."],
+  "A reason is required.": ["A reason is required.", "Écrivez une raison.", "اكتب السبب."],
+  "Provide a dispute reason.": ["Provide a dispute reason.", "Écrivez une raison.", "اكتب السبب."],
+  "Provide a reopening reason.": ["Provide a reopening reason.", "Écrivez une raison.", "اكتب السبب."],
+  "A recipient phone number is required.": ["A recipient phone number is required.", "Il faut un numéro de téléphone.", "يلزم رقم هاتف."],
+  "A rental can be one year long, not more.": ["A rental can be one year long, not more.", "Une location dure un an au maximum.", "مدة الكراء سنة واحدة على الأكثر."],
+  "A renter can only be reviewed after the booking is completed.": ["A renter can only be reviewed after the booking is completed.", "Vous pouvez noter un client quand la location est terminée.", "يمكنك تقييم الزبون بعد انتهاء الكراء."],
+  "A return date is required": ["A return date is required", "Choisissez le jour de retour.", "اختر يوم الرجوع."],
+  "A start date is required": ["A start date is required", "Choisissez le jour de départ.", "اختر يوم الخروج."],
+  "A valid invoice is required": ["A valid invoice is required", "Choisissez une facture.", "اختر فاتورة."],
+  "A valid vehicle must be provided": ["A valid vehicle must be provided", "Choisissez une voiture.", "اختر سيارة."],
+  "A valid vehicle must be selected": ["A valid vehicle must be selected", "Choisissez une voiture.", "اختر سيارة."],
+  "A vehicle is required": ["A vehicle is required", "Choisissez une voiture.", "اختر سيارة."],
+  "Amount must be greater than zero": ["Amount must be greater than zero", "Le montant doit être plus grand que zéro.", "يجب أن يكون المبلغ أكبر من صفر."],
+  "Amount must be greater than zero.": ["Amount must be greater than zero.", "Le montant doit être plus grand que zéro.", "يجب أن يكون المبلغ أكبر من صفر."],
+  "At least one vehicle must be added to your fleet before completing onboarding.": ["At least one vehicle must be added to your fleet before completing onboarding.", "Ajoutez au moins une voiture pour terminer.", "أضف سيارة واحدة على الأقل لإنهاء التسجيل."],
+  "Cannot delete account while you have an ongoing vehicle rental. Please return the vehicle first.": ["Cannot delete account while you have an ongoing vehicle rental. Please return the vehicle first.", "Vous avez une location en cours. Rendez d’abord la voiture.", "لديك كراء جارٍ. أرجع السيارة أولا."],
+  "Cannot record payments against a cancelled invoice.": ["Cannot record payments against a cancelled invoice.", "Cette facture est annulée : pas de paiement possible.", "هذه الفاتورة ملغاة: لا يمكن تسجيل دفعة."],
+  "Cannot remove staff.manage from the last member holding it.": ["Cannot remove staff.manage from the last member holding it.", "Une personne au moins doit pouvoir gérer l’équipe.", "يجب أن يبقى شخص واحد على الأقل يدير الفريق."],
+  "Cannot remove the last owner.": ["Cannot remove the last owner.", "Il faut garder un propriétaire.", "يجب أن يبقى مالك واحد."],
+  "Car is already booked for overlapping dates by another booking.": ["Car is already booked for overlapping dates by another booking.", "Cette voiture est déjà réservée ces jours-là.", "هذه السيارة محجوزة في هذه الأيام."],
+  "Car is already listed on the hub": ["Car is already listed on the hub", "Cette voiture est déjà proposée aux agences partenaires.", "هذه السيارة معروضة من قبل على الوكالات الشريكة."],
+  "Change the price of the booking. The difference goes back to the client.": ["Change the price of the booking. The difference goes back to the client.", "Changez le prix de la réservation. La différence revient au client.", "غيّر ثمن الحجز. الفرق يرجع إلى الزبون."],
+  "Choose a photo.": ["Choose a photo.", "Choisissez une photo.", "اختر صورة."],
+  "Choose the day the car leaves and the day it comes back.": ["Choose the day the car leaves and the day it comes back.", "Choisissez le jour de départ et le jour de retour.", "اختر يوم الخروج ويوم الرجوع."],
+  "Contract is already signed": ["Contract is already signed", "Le contrat est déjà signé.", "العقد موقّع من قبل."],
+  "Draw the signature in the box.": ["Draw the signature in the box.", "Dessinez la signature dans le cadre.", "ارسم التوقيع داخل الإطار."],
+  "Email already exists": ["Email already exists", "Cet e-mail a déjà un compte.", "هذا البريد له حساب من قبل."],
+  "Email already exists.": ["Email already exists.", "Cet e-mail a déjà un compte.", "هذا البريد له حساب من قبل."],
+  "Email verification required. Please verify your email to access this resource.": ["Email verification required. Please verify your email to access this resource.", "Confirmez d’abord votre e-mail.", "أكّد بريدك الإلكتروني أولا."],
+  "End date must be after start date": ["End date must be after start date", "Le dernier jour doit être après le premier jour.", "يجب أن يكون اليوم الأخير بعد اليوم الأول."],
+  "The last day must be after the first day.": ["The last day must be after the first day.", "Le dernier jour doit être après le premier jour.", "يجب أن يكون اليوم الأخير بعد اليوم الأول."],
+  "Failed to generate a download link.": ["Failed to generate a download link.", "Le fichier ne s’ouvre pas. Réessayez.", "تعذر فتح الملف. حاول مرة أخرى."],
+  "Failed to store the file.": ["Failed to store the file.", "Le fichier n’est pas enregistré. Réessayez.", "لم يتم حفظ الملف. حاول مرة أخرى."],
+  "File content does not match its declared MIME type.": ["File content does not match its declared MIME type.", "Ce fichier n’est pas ce que dit son nom. Utilisez une photo ou un PDF.", "هذا الملف ليس كما يقول اسمه. استعمل صورة أو PDF."],
+  "File is required.": ["File is required.", "Choisissez un fichier.", "اختر ملفا."],
+  "No file provided.": ["No file provided.", "Choisissez un fichier.", "اختر ملفا."],
+  "Missing evidence file.": ["Missing evidence file.", "Choisissez un fichier.", "اختر ملفا."],
+  "Invalid credentials": ["Invalid credentials", "E-mail ou mot de passe incorrect.", "البريد أو كلمة السر غير صحيحة."],
+  "Invalid password confirmation.": ["Invalid password confirmation.", "Le mot de passe n’est pas correct.", "كلمة السر غير صحيحة."],
+  "Leave the agency first.": ["Leave the agency first.", "Quittez d’abord l’agence.", "غادر الوكالة أولا."],
+  "Link the booking customer to a renter account first.": ["Link the booking customer to a renter account first.", "Ce client n’a pas encore de compte CarHub.", "هذا الزبون ليس له حساب CarHub بعد."],
+  "No open request for this booking": ["No open request for this booking", "Il n’y a pas de demande pour cette réservation.", "لا يوجد طلب لهذا الحجز."],
+  "Only Owners or Managers can verify liquidity.": ["Only Owners or Managers can verify liquidity.", "Seul le propriétaire ou un responsable peut confirmer un paiement.", "المالك أو المسؤول فقط يؤكد الدفعة."],
+  "Only a car you have now can be kept longer.": ["Only a car you have now can be kept longer.", "Vous pouvez prolonger seulement une voiture que vous avez maintenant.", "يمكنك تمديد كراء سيارة هي عندك الآن فقط."],
+  "Only pending payments can be verified.": ["Only pending payments can be verified.", "Ce paiement est déjà confirmé.", "هذه الدفعة مؤكدة من قبل."],
+  "Only the agency that filed this entry can lift it.": ["Only the agency that filed this entry can lift it.", "Seule l’agence qui a écrit cette ligne peut l’enlever.", "الوكالة التي كتبت هذا السطر وحدها تستطيع حذفه."],
+  "Only the owner or a manager can change the price.": ["Only the owner or a manager can change the price.", "Seul le propriétaire ou un responsable peut changer le prix.", "المالك أو المسؤول فقط يغيّر الثمن."],
+  "Open an agency first.": ["Open an agency first.", "Créez d’abord une agence.", "أنشئ وكالة أولا."],
+  "Report already exists for this booking and phase.": ["Report already exists for this booking and phase.", "Ce contrôle existe déjà pour cette location.", "هذا الفحص موجود من قبل لهذا الكراء."],
+  "Report changed. Refresh before continuing.": ["Report changed. Refresh before continuing.", "Le contrôle a changé. Actualisez la page.", "تغيّر الفحص. حدّث الصفحة."],
+  "Sign the contract first.": ["Sign the contract first.", "Signez d’abord le contrat.", "وقّع العقد أولا."],
+  "Start again.": ["Start again.", "Recommencez.", "ابدأ من جديد."],
+  "The booking customer needs a valid international or Moroccan mobile phone number.": ["The booking customer needs a valid international or Moroccan mobile phone number.", "Il faut un numéro de mobile correct pour ce client.", "يلزم رقم هاتف محمول صحيح لهذا الزبون."],
+  "The car already left. Only the last day and the price can change.": ["The car already left. Only the last day and the price can change.", "La voiture est déjà partie. Seuls le dernier jour et le prix peuvent changer.", "خرجت السيارة. يمكن تغيير اليوم الأخير والثمن فقط."],
+  "The car is not back yet.": ["The car is not back yet.", "La voiture n’est pas encore rentrée.", "لم ترجع السيارة بعد."],
+  "The email could not be sent. Please try again in a few minutes.": ["The email could not be sent. Please try again in a few minutes.", "L’e-mail n’est pas parti. Réessayez dans quelques minutes.", "لم يُرسل البريد. حاول بعد بضع دقائق."],
+  "The email could not be sent. Try again in a few minutes.": ["The email could not be sent. Try again in a few minutes.", "L’e-mail n’est pas parti. Réessayez dans quelques minutes.", "لم يُرسل البريد. حاول بعد بضع دقائق."],
+  "The first day is already over.": ["The first day is already over.", "Le premier jour est déjà passé.", "اليوم الأول انتهى."],
+  "The second step is already on.": ["The second step is already on.", "Le code de connexion est déjà activé.", "رمز الدخول مفعّل من قبل."],
+  "There is no proof.": ["There is no proof.", "Il n’y a pas de preuve.", "لا يوجد إثبات."],
+  "There is nothing to pay for this booking.": ["There is nothing to pay for this booking.", "Il n’y a rien à payer pour cette réservation.", "لا يوجد ما يُدفع لهذا الحجز."],
+  "This agency has no plan.": ["This agency has no plan.", "Cette agence n’a pas d’offre.", "هذه الوكالة ليس لها عرض."],
+  "This booking already has an invoice.": ["This booking already has an invoice.", "Cette réservation a déjà une facture.", "لهذا الحجز فاتورة من قبل."],
+  "This booking has already been reviewed.": ["This booking has already been reviewed.", "Vous avez déjà noté cette location.", "سبق أن قيّمت هذا الكراء."],
+  "This booking is cancelled.": ["This booking is cancelled.", "Cette réservation est annulée.", "هذا الحجز ملغى."],
+  "This browser cannot receive alerts.": ["This browser cannot receive alerts.", "Ce navigateur ne peut pas recevoir d’alertes.", "هذا المتصفح لا يستقبل التنبيهات."],
+  "This car is not free on these days any more. Choose other days or another car.": ["This car is not free on these days any more. Choose other days or another car.", "Cette voiture n’est plus libre ces jours-là. Choisissez d’autres jours ou une autre voiture.", "لم تعد هذه السيارة متاحة في هذه الأيام. اختر أياما أخرى أو سيارة أخرى."],
+  "This client has no email address.": ["This client has no email address.", "Ce client n’a pas d’adresse e-mail.", "هذا الزبون ليس له بريد إلكتروني."],
+  "This code is not right.": ["This code is not right.", "Ce code n’est pas correct.", "هذا الرمز غير صحيح."],
+  "This customer has rental history and cannot be deleted. Blacklist them instead to block future bookings.": ["This customer has rental history and cannot be deleted. Blacklist them instead to block future bookings.", "Ce client a déjà loué : il ne peut pas être supprimé. Mettez-le sur la liste noire pour bloquer ses réservations.", "هذا الزبون سبق أن اكترى: لا يمكن حذفه. ضعه في القائمة السوداء لمنع حجوزاته."],
+  "This fine is already on a bill.": ["This fine is already on a bill.", "Cette amende est déjà sur une facture.", "هذه المخالفة موجودة على فاتورة."],
+  "This fine is on the bill of a client. Take it off the bill first.": ["This fine is on the bill of a client. Take it off the bill first.", "Cette amende est sur la facture d’un client. Enlevez-la d’abord de la facture.", "هذه المخالفة على فاتورة زبون. احذفها من الفاتورة أولا."],
+  "This invoice is already cancelled.": ["This invoice is already cancelled.", "Cette facture est déjà annulée.", "هذه الفاتورة ملغاة من قبل."],
+  "This line is not on the bill any more.": ["This line is not on the bill any more.", "Cette ligne n’est plus sur la facture.", "هذا السطر لم يعد في الفاتورة."],
+  "This link does not work any more.": ["This link does not work any more.", "Ce lien ne marche plus.", "هذا الرابط لم يعد يعمل."],
+  "This link does not work any more. Ask the agency for the invoice.": ["This link does not work any more. Ask the agency for the invoice.", "Ce lien ne marche plus. Demandez la facture à l’agence.", "هذا الرابط لم يعد يعمل. اطلب الفاتورة من الوكالة."],
+  "This link is too old or was already used. Ask for a new one.": ["This link is too old or was already used. Ask for a new one.", "Ce lien est trop ancien ou déjà utilisé. Demandez-en un nouveau.", "هذا الرابط قديم أو مستعمل. اطلب رابطا جديدا."],
+  "This paper is not here any more.": ["This paper is not here any more.", "Ce papier n’est plus là.", "هذه الوثيقة لم تعد موجودة."],
+  "This rental is already finished.": ["This rental is already finished.", "Cette location est déjà terminée.", "هذا الكراء انتهى."],
+  "This rental is finished. It cannot be changed any more.": ["This rental is finished. It cannot be changed any more.", "Cette location est terminée. Elle ne peut plus changer.", "هذا الكراء انتهى. لا يمكن تغييره."],
+  "This rental is not here any more.": ["This rental is not here any more.", "Cette location n’est plus là.", "هذا الكراء لم يعد موجودا."],
+  "This repair is finished. Make a new one.": ["This repair is finished. Make a new one.", "Cette réparation est terminée. Créez-en une nouvelle.", "هذا الإصلاح انتهى. أنشئ إصلاحا جديدا."],
+  "This request already has an answer.": ["This request already has an answer.", "Cette demande a déjà une réponse.", "لهذا الطلب جواب من قبل."],
+  "This vehicle has booking history and cannot be deleted. Set it to OUT_OF_SERVICE instead.": ["This vehicle has booking history and cannot be deleted. Set it to OUT_OF_SERVICE instead.", "Cette voiture a déjà été louée : elle ne peut pas être supprimée. Mettez-la « Hors service ».", "هذه السيارة سبق كراؤها: لا يمكن حذفها. اجعلها «خارج الخدمة»."],
+  "This verification link has already been used.": ["This verification link has already been used.", "Ce lien a déjà été utilisé.", "هذا الرابط مستعمل من قبل."],
+  "Too many requests today. Please call the agency.": ["Too many requests today. Please call the agency.", "Trop de demandes aujourd’hui. Appelez l’agence.", "طلبات كثيرة اليوم. اتصل بالوكالة."],
+  "Too many wrong codes. Wait 15 minutes.": ["Too many wrong codes. Wait 15 minutes.", "Trop de codes faux. Attendez 15 minutes.", "رموز خاطئة كثيرة. انتظر 15 دقيقة."],
+  "Too many wrong passwords. Wait 15 minutes or choose a new password.": ["Too many wrong passwords. Wait 15 minutes or choose a new password.", "Trop de mots de passe faux. Attendez 15 minutes ou choisissez un nouveau mot de passe.", "كلمات سر خاطئة كثيرة. انتظر 15 دقيقة أو اختر كلمة سر جديدة."],
+  "Use a photo or a PDF.": ["Use a photo or a PDF.", "Utilisez une photo ou un PDF.", "استعمل صورة أو ملف PDF."],
+  "Verification link has expired. Please request a new one.": ["Verification link has expired. Please request a new one.", "Ce lien n’est plus valable. Demandez-en un nouveau.", "هذا الرابط لم يعد صالحا. اطلب رابطا جديدا."],
+  "Verification link is invalid or has expired.": ["Verification link is invalid or has expired.", "Ce lien n’est plus valable. Demandez-en un nouveau.", "هذا الرابط لم يعد صالحا. اطلب رابطا جديدا."],
+  "Work order is already invoiced": ["Work order is already invoiced", "Cette réparation a déjà une facture.", "لهذا الإصلاح فاتورة من قبل."],
+  "Write a phone number or an ID number.": ["Write a phone number or an ID number.", "Écrivez un téléphone ou un numéro de CIN.", "اكتب رقم هاتف أو رقم بطاقة."],
+  "Write the day and the hour of the fine.": ["Write the day and the hour of the fine.", "Écrivez le jour et l’heure de l’amende.", "اكتب يوم وساعة المخالفة."],
+  "You already asked. The agency will answer soon.": ["You already asked. The agency will answer soon.", "Vous avez déjà demandé. L’agence répond bientôt.", "سبق أن طلبت. الوكالة ستجيب قريبا."],
+  "You are logged out. Log in again.": ["You are logged out. Log in again.", "Vous êtes déconnecté. Reconnectez-vous.", "تم تسجيل خروجك. سجّل الدخول من جديد."],
+  "You are not in an agency.": ["You are not in an agency.", "Vous n’êtes dans aucune agence.", "لست في أي وكالة."],
+  "You cannot remove yourself.": ["You cannot remove yourself.", "Vous ne pouvez pas vous enlever vous-même.", "لا يمكنك حذف نفسك."],
+  "Do the final check first: the repair is finished when no warning light is on.": ["Do the final check first: the repair is finished when no warning light is on.", "Faites d’abord le contrôle final : la réparation est finie quand aucun voyant n’est allumé.", "قم بالفحص النهائي أولا: ينتهي الإصلاح عندما لا يبقى أي ضوء تحذير."],
+  "The final check comes after the work.": ["The final check comes after the work.", "Le contrôle final vient après le travail.", "الفحص النهائي يأتي بعد العمل."],
+  "Each defect needs its own unused close-up photo.": ["Each defect needs its own unused close-up photo.", "Chaque défaut a besoin de sa propre photo de près.", "كل عيب يحتاج إلى صورة قريبة خاصة به."],
+  "Each repair needs its own unused after-repair photo.": ["Each repair needs its own unused after-repair photo.", "Chaque réparation a besoin de sa propre photo d’après.", "كل إصلاح يحتاج إلى صورة خاصة به بعد الإصلاح."],
+  "Use a different photograph for each defect or repair.": ["Use a different photograph for each defect or repair.", "Utilisez une photo différente pour chaque défaut ou réparation.", "استعمل صورة مختلفة لكل عيب أو إصلاح."],
+  "Inspection edits are closed.": ["Inspection edits are closed.", "Ce contrôle est fermé : il ne peut plus changer.", "هذا الفحص مغلق: لا يمكن تغييره."],
+  "Evidence is closed for this report state.": ["Evidence is closed for this report state.", "Ce contrôle est fermé : il ne peut plus changer.", "هذا الفحص مغلق: لا يمكن تغييره."],
+  "Unsupported or invalid media contents.": ["Unsupported or invalid media contents.", "Ce fichier ne s’ouvre pas. Utilisez une photo ou une vidéo.", "هذا الملف لا يفتح. استعمل صورة أو فيديو."],
+  "Pilot file size limit exceeded (32 MB video, 8 MB image).": ["Pilot file size limit exceeded (32 MB video, 8 MB image).", "Ce fichier est trop gros (32 Mo pour une vidéo, 8 Mo pour une photo).", "هذا الملف كبير جدا (32 ميغا للفيديو، 8 ميغا للصورة)."],
+  "Resolve outstanding findings before publishing.": ["Resolve outstanding findings before publishing.", "Regardez d’abord tous les défauts trouvés.", "راجع أولا كل العيوب الموجودة."],
+  "This is not here any more.": ["This is not here any more.", "Ce n’est plus là.", "هذا لم يعد موجودا."],
+  "Too many tries. Wait a minute and try again.": ["Too many tries. Wait a minute and try again.", "Trop d’essais. Attendez une minute et réessayez.", "محاولات كثيرة. انتظر دقيقة وحاول مرة أخرى."],
+  "A car can have {n} photos.": ["A car can have {n} photos.", "Une voiture peut avoir {n} photos.", "يمكن أن يكون للسيارة {n} صور."],
+  "The client owes {n} MAD, not more.": ["The client owes {n} MAD, not more.", "Le client doit {n} MAD, pas plus.", "على الزبون {n} درهم، لا أكثر."],
+  "The client paid {n} MAD, not more.": ["The client paid {n} MAD, not more.", "Le client a payé {n} MAD, pas plus.", "دفع الزبون {n} درهم، لا أكثر."],
+  "The car left with {n} km. It cannot come back with less.": ["The car left with {n} km. It cannot come back with less.", "La voiture est partie avec {n} km. Elle ne peut pas revenir avec moins.", "خرجت السيارة بـ {n} كلم. لا يمكن أن ترجع بأقل."],
+  "You can ask for 1 to {n} more days.": ["You can ask for 1 to {n} more days.", "Vous pouvez demander de 1 à {n} jours de plus.", "يمكنك طلب من يوم إلى {n} يوما إضافيا."],
+  "A rental lasts 1 to {n} days.": ["A rental lasts 1 to {n} days.", "Une location dure de 1 à {n} jours.", "مدة الكراء من يوم إلى {n} يوما."],
+  "Please wait {n} seconds before requesting another email.": ["Please wait {n} seconds before requesting another email.", "Attendez {n} secondes avant de demander un autre e-mail.", "انتظر {n} ثانية قبل طلب بريد آخر."],
+  "The plate {name} is already in your cars.": ["The plate {name} is already in your cars.", "La plaque {name} est déjà dans vos voitures.", "اللوحة {name} موجودة من قبل في سياراتك."],
+  "This file is bigger than {n} MB.": ["This file is bigger than {n} MB.", "Ce fichier fait plus de {n} Mo.", "هذا الملف أكبر من {n} ميغا."],
 };
 
-export type Tx = (text: string) => string;
+export type { Tx } from './store';
 
 /** For code outside React components. Inside a component use `useTx()`. */
 export function translate(text: string, locale: string): string {
@@ -2916,11 +3042,3 @@ export function translate(text: string, locale: string): string {
 
 /** Every short text, for the tests. */
 export const allTexts = () => Object.keys(TX);
-
-let outputs: Set<string> | null = null;
-/** True when `text` is one of our own sentences, in any language (not a raw server message). */
-export function isOurText(text: string): boolean {
-  if (TX[text]) return true;
-  outputs ??= new Set(Object.values(TX).flat());
-  return outputs.has(text);
-}
