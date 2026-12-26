@@ -27,6 +27,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Files of the reading program, copied from npm at build (scripts/ocr-files.mjs).
+    "public/ocr/**",
   ]),
 ]);
 
