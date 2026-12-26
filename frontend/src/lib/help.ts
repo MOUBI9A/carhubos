@@ -293,6 +293,33 @@ export const HELP: HelpItem[] = [
     ],
   },
   {
+    id: 'read-id', topic: 'Clients', href: '/dashboard/customers', needs: 'customer.manage',
+    q: ['Can the camera read a passport or an ID card?', 'L’appareil photo peut-il lire un passeport ou une carte d’identité ?', 'هل تقرأ الكاميرا جواز السفر أو البطاقة الوطنية؟'],
+    steps: [
+      ['Press {{Add client}}, then {{Read the passport or the ID card with the camera}}.', 'Appuyez sur {{Add client}}, puis sur {{Read the passport or the ID card with the camera}}.', 'اضغط على {{Add client}} ثم على {{Read the passport or the ID card with the camera}}.'],
+      ['Take a photo of the lines of letters: at the bottom of the passport, or on the back of the card. From straight above, in good light.', 'Prenez en photo les lignes de lettres : en bas du passeport, ou au dos de la carte. Bien au-dessus, avec une bonne lumière.', 'صوّر سطور الحروف: أسفل جواز السفر، أو خلف البطاقة. من فوق مباشرة، في ضوء جيد.'],
+      ['The name and the number are written for you. Always check them against the document.', 'Le nom et le numéro sont écrits pour vous. Vérifiez-les toujours avec le document.', 'يُكتب الاسم والرقم لك. تحقق منهما دائما مع الوثيقة.'],
+      ['The photo stays on your device. A driving licence has no such lines: type its number.', 'La photo reste sur votre appareil. Un permis de conduire n’a pas ces lignes : tapez son numéro.', 'الصورة تبقى على جهازك. رخصة السياقة ليس فيها هذه السطور: اكتب رقمها.'],
+    ],
+  },
+  {
+    id: 'phone-calendar', topic: 'Bookings', href: '/dashboard/bookings', needs: 'settings.manage',
+    q: ['How do I see my rentals in the calendar of my phone?', 'Comment voir mes locations dans le calendrier de mon téléphone ?', 'كيف أرى كراءاتي في تقويم هاتفي؟'],
+    steps: [
+      ['In {{Calendar}}, press {{In my phone calendar}}, then {{Turn the link on}}.', 'Dans {{Calendar}}, appuyez sur {{In my phone calendar}}, puis sur {{Turn the link on}}.', 'في {{Calendar}} اضغط على {{In my phone calendar}} ثم على {{Turn the link on}}.'],
+      ['iPhone: scan the code with the camera. Google Calendar: press {{Copy the link}} and add it with "From URL".', 'iPhone : scannez le code avec l’appareil photo. Google Agenda : appuyez sur {{Copy the link}} et ajoutez-le avec « À partir de l’URL ».', 'آيفون: امسح الرمز بالكاميرا. تقويم Google: اضغط على {{Copy the link}} وأضفه بـ«من عنوان URL».'],
+      ['Who has the link sees your calendar. {{New link}} stops the old one at once.', 'Qui a le lien voit votre calendrier. {{New link}} arrête l’ancien tout de suite.', 'من لديه الرابط يرى تقويمك. {{New link}} يوقف القديم فورا.'],
+    ],
+  },
+  {
+    id: 'tell-us', topic: 'Start', href: '/dashboard',
+    q: ['Something is hard or missing. How do I tell you?', 'Quelque chose est difficile ou manque. Comment vous le dire ?', 'شيء صعب أو ناقص. كيف أخبركم؟'],
+    steps: [
+      ['Press {{Tell us what is hard}} in the menu and write a few words.', 'Appuyez sur {{Tell us what is hard}} dans le menu et écrivez quelques mots.', 'اضغط على {{Tell us what is hard}} في القائمة واكتب بضع كلمات.'],
+      ['We read every message and answer by email.', 'Nous lisons chaque message et répondons par e-mail.', 'نقرأ كل رسالة ونجيب بالبريد.'],
+    ],
+  },
+  {
     id: 'two-steps', topic: 'Team and safety', href: '/dashboard/settings',
     q: ['How do I protect my account better?', 'Comment mieux protéger mon compte ?', 'كيف أحمي حسابي أكثر؟'],
     steps: [

@@ -9,6 +9,8 @@ import api from '@/lib/api';
 import { useToast } from '@/lib/contexts/ToastContext';
 import { countries } from '@/lib/countries';
 import { hasIdNumber } from '@/lib/id-number';
+import { countryCode } from '@/lib/mrz';
+import { ReadIdButton } from '@/components/ReadIdButton';
 import { fill } from '@/lib/site';
 import type { Customer } from './types';
 
@@ -77,6 +79,15 @@ export function ClientForm({ isOpen, onClose, client, onSaved }: { isOpen: boole
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={tx(client ? 'Change the client' : 'New client')} description={tx('Name, phone and ID number are enough. The rest is for the contract.')}>
       <form onSubmit={save} noValidate className="space-y-6">
+        {!client && (
+          <ReadIdButton
+            onNumber={(identityNumber) => setForm((f) => ({ ...f, identityNumber }))}
+            onRead={(doc) => {
+              setProblem('');
+              setForm((f) => ({ ...f, firstName: doc.firstName || f.firstName, lastName: doc.lastName || f.lastName, identityType: doc.kind, identityNumber: doc.number, nationality: countryCode(doc.nationality) ?? f.nationality }));
+            }}
+          />
+        )}
         <div className="grid gap-4 sm:grid-cols-2">
           {text('firstName', 'First name', { placeholder: 'Ahmed' })}
           {text('lastName', 'Last name', { placeholder: 'Benali' })}

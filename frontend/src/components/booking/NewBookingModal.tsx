@@ -15,6 +15,8 @@ import type { FleetCar } from '@/app/(owner)/dashboard/fleet/types';
 import type { Booking, BookingCustomer } from '@/app/(owner)/dashboard/bookings/types';
 import { LockNotice } from '@/components/LockNotice';
 import { useCarLock } from '@/lib/useCarLock';
+import { ReadIdButton } from '@/components/ReadIdButton';
+import { countryCode } from '@/lib/mrz';
 import { useTx, type Tx } from '@/i18n/tx';
 import { useClientSearch } from './useClientSearch';
 import api from '@/lib/api';
@@ -95,6 +97,9 @@ export function NewBookingModal({
   const rules = usePrices(isOpen);
   const [adding, setAdding] = useState(false);
   const [person, setPerson] = useState({ firstName: '', lastName: '', phone: '', identityNumber: '' });
+  // What the camera read from a passport or an identity card (components/ReadIdButton).
+  const [readKind, setReadKind] = useState<'CIN' | 'PASSPORT' | null>(null);
+  const [readNationality, setReadNationality] = useState<string | null>(null);
   const [saving, setSaving] = useState<'client' | 'booking' | 'list' | null>(null);
 
   const personName = initial?.person?.name;
@@ -202,7 +207,7 @@ export function NewBookingModal({
     }
     setSaving('client');
     try {
-      const { data } = await api.post<BookingCustomer>('/customers', { ...values, identityType: 'CIN' });
+      const { data } = await api.post<BookingCustomer>('/customers', { ...values, identityNumber: values.identityNumber.toUpperCase(), identityType: readKind ?? 'CIN', ...(readNationality ? { nationality: readNationality } : {}) });
       keepClient(data);
       setCustomerId(data.id);
       setAdding(false);
@@ -216,7 +221,7 @@ export function NewBookingModal({
     } finally {
       setSaving(null);
     }
-  }, [person, showToast, tx, keepClient]);
+  }, [person, showToast, tx, keepClient, readKind, readNationality]);
 
   const putOnList = async () => {
     const client = clients.find((c) => c.id === customerId);
@@ -288,6 +293,16 @@ export function NewBookingModal({
           </div>
           {adding && (
             <div className="mt-3 grid gap-3 rounded-2xl bg-surface-raised p-4 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <ReadIdButton
+                  onNumber={(identityNumber) => setPerson((p) => ({ ...p, identityNumber }))}
+                  onRead={(doc) => {
+                    setPerson((p) => ({ ...p, firstName: doc.firstName || p.firstName, lastName: doc.lastName || p.lastName, identityNumber: doc.number }));
+                    setReadKind(doc.kind);
+                    setReadNationality(countryCode(doc.nationality));
+                  }}
+                />
+              </div>
               {([
                 ['firstName', 'First name'],
                 ['lastName', 'Last name'],

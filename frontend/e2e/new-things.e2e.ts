@@ -56,3 +56,32 @@ test('a new agency sees its first week, until it says it does not need it', asyn
   await expect(page.getByRole('heading', { name: 'Money received this month' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Your first week' })).toHaveCount(0);
 });
+
+test('a photo of an identity card fills the form of a new client, on the device itself', async ({ page }) => {
+  test.setTimeout(90_000);
+  const outside: string[] = [];
+  page.on('request', (r) => {
+    const { hostname } = new URL(r.url());
+    if (!['localhost', '127.0.0.1'].includes(hostname)) outside.push(r.url());
+  });
+  await page.goto('/dashboard/customers?add=1');
+  const form = page.getByRole('dialog', { name: 'New client' });
+  const photo = form.getByLabel('Photo of the passport or of the ID card');
+
+  // A photo without the lines of letters: nothing is written, the person types as before.
+  await photo.setInputFiles('e2e/files/no-lines.jpg');
+  await expect(form.getByText(/The camera could not read it/)).toBeVisible({ timeout: 60_000 });
+  await expect(form.getByLabel('Last name')).toHaveValue('');
+
+  // A made-up card (e2e/files): the check digits fit, so the name and the number are written.
+  await photo.setInputFiles('e2e/files/made-up-card.jpg');
+  await expect(form.getByText(/^Read\. .*check the name and the number against the document\./i)).toBeVisible({ timeout: 60_000 });
+  await expect(form.getByLabel('First name')).toHaveValue('Salma Zineb');
+  await expect(form.getByLabel('Last name')).toHaveValue('El Amrani');
+  await expect(form.getByLabel('Its number')).toHaveValue('BE812345');
+  await expect(form.getByLabel('Identity document')).toHaveValue('CIN');
+  await form.getByRole('button', { name: /Write .*AB1234567.* instead/ }).click();
+  await expect(form.getByLabel('Its number')).toHaveValue('AB1234567');
+  // The photo and the reading program stay here: nothing was asked from another website.
+  expect(outside.filter((url) => !/fonts\.(googleapis|gstatic)\.com/.test(url))).toEqual([]);
+});

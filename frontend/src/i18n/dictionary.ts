@@ -3101,6 +3101,16 @@ const TX: Record<string, [en: string, fr: string, ar: string]> = {
   "In my phone calendar": ["In my phone calendar", "Dans le calendrier du téléphone", "في تقويم الهاتف"],
   "Copy the link by hand": ["Copy the link by hand", "Copiez le lien à la main", "انسخ الرابط يدويًا"],
   "Send": ["Send", "Envoyer", "إرسال"],
+  "Read the passport or the ID card with the camera": ["Read the passport or the ID card with the camera", "Lire le passeport ou la carte d’identité avec l’appareil photo", "اقرأ جواز السفر أو البطاقة الوطنية بالكاميرا"],
+  "Take a photo of the lines of letters: at the bottom of the passport, or on the back of the card. The photo stays on this device.": ["Take a photo of the lines of letters: at the bottom of the passport, or on the back of the card. The photo stays on this device.", "Prenez en photo les lignes de lettres : en bas du passeport, ou au dos de la carte. La photo reste sur cet appareil.", "صوّر سطور الحروف: أسفل جواز السفر، أو خلف البطاقة. الصورة تبقى على هذا الجهاز."],
+  "Photo of the passport or of the ID card": ["Photo of the passport or of the ID card", "Photo du passeport ou de la carte d’identité", "صورة جواز السفر أو البطاقة الوطنية"],
+  "Getting ready. The first time takes a little longer.": ["Getting ready. The first time takes a little longer.", "Préparation. La première fois est un peu plus longue.", "جارٍ التحضير. المرة الأولى تأخذ وقتًا أطول قليلًا."],
+  "Reading the photo…": ["Reading the photo…", "Lecture de la photo…", "جارٍ قراءة الصورة…"],
+  "The camera could not read it. Take the photo again from straight above, in good light, with the lines of letters sharp. Or type the name and the number.": ["The camera could not read it. Take the photo again from straight above, in good light, with the lines of letters sharp. Or type the name and the number.", "La lecture n’a pas marché. Reprenez la photo bien au-dessus, avec une bonne lumière et des lignes de lettres nettes. Ou tapez le nom et le numéro.", "لم تنجح القراءة. أعد التصوير من فوق مباشرة، في ضوء جيد، مع سطور حروف واضحة. أو اكتب الاسم والرقم."],
+  "Read. Check the name and the number against the document.": ["Read. Check the name and the number against the document.", "C’est lu. Vérifiez le nom et le numéro avec le document.", "تمت القراءة. تحقق من الاسم والرقم مع الوثيقة."],
+  "This card has two numbers. We wrote {number}.": ["This card has two numbers. We wrote {number}.", "Cette carte a deux numéros. Nous avons écrit {number}.", "هذه البطاقة فيها رقمان. كتبنا {number}."],
+  "Write {number} instead": ["Write {number} instead", "Écrire {number} à la place", "اكتب {number} بدله"],
+  "Read. A letter of the name may be wrong: check the name and the number against the document.": ["Read. A letter of the name may be wrong: check the name and the number against the document.", "C’est lu. Une lettre du nom peut être fausse : vérifiez le nom et le numéro avec le document.", "تمت القراءة. قد يكون حرف من الاسم خطأ: تحقق من الاسم والرقم مع الوثيقة."],
 };
 
 export type { Tx } from './store';
