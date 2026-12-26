@@ -6,6 +6,8 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
+import { DEMO_SLUG, demoDayKey } from '../auth/demo';
+import { addDays, today } from '../market/days';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { ROLE_PRESETS } from '../common/capabilities';
@@ -24,6 +26,9 @@ import {
 const TENANT_ROSTER_CAP = 500;
 import { ProvisionTenantDto } from './dto/provision-tenant.dto';
 import { slugForAgency } from '../market/slug';
+
+/** The public demo is a copy of the example agency: counting it would count the same rentals twice. */
+const NOT_THE_DEMO = { OR: [{ subdomain: null }, { subdomain: { not: DEMO_SLUG } }] };
 
 @Injectable()
 export class SaasAdminService {
@@ -119,21 +124,24 @@ export class SaasAdminService {
   async getPlatformOverview() {
     // How big the history of the real agencies is. Only numbers: the people belong to their agencies.
     const real = { agency: { deletedAt: null, isDemo: false } };
-    const [agenciesCount, activeBookings, totalRevenue, clients, rentals, oldRentals] = await Promise.all([
+    const shown = { deletedAt: null, ...NOT_THE_DEMO };
+    const month = demoDayKey(addDays(today(), -29));
+    const [agenciesCount, activeBookings, totalRevenue, clients, rentals, oldRentals, demo] = await Promise.all([
       // Soft-deleted agencies are excluded from the platform roster.
-      this.prisma.agency.count({ where: { deletedAt: null } }),
-      this.prisma.booking.count({ where: { status: 'ACTIVE' } }),
+      this.prisma.agency.count({ where: shown }),
+      this.prisma.booking.count({ where: { status: 'ACTIVE', agency: shown } }),
       this.prisma.invoice.aggregate({
         _sum: { amount: true },
-        where: { status: 'PAID' },
+        where: { status: 'PAID', agency: shown },
       }),
       this.prisma.customer.count({ where: real }),
       this.prisma.booking.count({ where: { ...real, status: { not: 'CANCELLED' } } }),
       this.prisma.oldRental.count({ where: real }),
+      this.prisma.siteVisit.aggregate({ _sum: { views: true }, where: { day: { gte: month, startsWith: 'open:' } } }),
     ]);
 
     const agencies = await this.prisma.agency.findMany({
-      where: { deletedAt: null },
+      where: shown,
       include: {
         subscription: {
           include: { plan: { select: { key: true, name: true } } },
@@ -151,6 +159,7 @@ export class SaasAdminService {
         platformGMV: totalRevenue._sum.amount || 0, // rental GMV (not MRR)
       },
       history: { clients, rentals, oldRentals },
+      demoOpens: demo._sum.views ?? 0,
       agencies: agencies.map((a) => ({
         id: a.id,
         name: a.name,
@@ -175,6 +184,7 @@ export class SaasAdminService {
    */
   async getFounderMetrics() {
     const subs = await this.prisma.subscription.findMany({
+      where: { agency: NOT_THE_DEMO },
       include: { plan: { select: { key: true, priceMonthly: true } } },
     });
 

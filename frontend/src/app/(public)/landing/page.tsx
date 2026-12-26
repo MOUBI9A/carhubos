@@ -66,10 +66,11 @@ export default function LandingPage() {
               <Link href="/signup">
                 <Button variant="premium" size="lg">{t('ctaStart')}</Button>
               </Link>
-              <Link href="#product">
-                <Button variant="outline" size="lg">{t('ctaHow')}</Button>
+              <Link href="/demo" prefetch={false}>
+                <Button variant="outline" size="lg">{t('ctaDemo')}</Button>
               </Link>
             </div>
+            <p className="mt-4 text-sm text-text-muted">{t('ctaDemoNote')}</p>
           </div>
 
           <div className="relative animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-150">

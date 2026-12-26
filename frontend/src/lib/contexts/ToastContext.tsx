@@ -10,6 +10,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { justExplained } from '@/lib/demo';
 import { defaultLocale, isLocale, LOCALE_COOKIE, type Locale } from '@/i18n/config';
 import { isOurText, translate } from '@/i18n/tx';
 
@@ -53,6 +54,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
 
   const showToast = useCallback((type: ToastType, title: string, message: string) => {
+    if (type === 'danger' && justExplained()) return;
     const id = Math.random().toString(36).slice(2, 11);
     const locale = currentLocale();
     setToasts((prev) => [

@@ -17,5 +17,5 @@ export function doorOf(typed: string | null | undefined): Door {
 export const mainSite = (path = '') => (ROOT_HOST === 'localhost' ? `http://localhost:3002${path}` : `https://www.${ROOT_HOST}${path}`);
 
 /** Pages of CarHub that an agency website does not have. */
-const HOUSE = new Set(['login', 'signup', 'dashboard', 'admin', 'agent', 'portal', 'cars', 'landing', 'sign', 'review', 'onboarding', 'verify-email', 'forgot-password', 'reset-password', 'privacy', 'terms', 'support', 'account-deletion', 'estimate-approval']);
+const HOUSE = new Set(['login', 'signup', 'demo', 'dashboard', 'admin', 'agent', 'portal', 'cars', 'landing', 'sign', 'review', 'onboarding', 'verify-email', 'forgot-password', 'reset-password', 'privacy', 'terms', 'support', 'account-deletion', 'estimate-approval']);
 export const isHousePage = (pathname: string) => HOUSE.has(pathname.split('/')[1] ?? '');

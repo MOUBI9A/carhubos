@@ -12,8 +12,8 @@ import { HubService } from './hub.service';
  * set grows with the whole platform, not one tenant, unlike most lists here.
  */
 describe('HubService.discoverAssets', () => {
-  function makeService(findMany: jest.Mock) {
-    return new HubService({ hubListing: { findMany } } as any);
+  function makeService(findMany: jest.Mock, isDemo = false) {
+    return new HubService({ hubListing: { findMany }, agency: { findUnique: jest.fn().mockResolvedValue({ isDemo }) } } as any);
   }
 
   it('excludes the caller\'s own agency and filters on ACTIVE + AVAILABLE', async () => {
@@ -27,6 +27,12 @@ describe('HubService.discoverAssets', () => {
       status: 'ACTIVE',
       car: { status: 'AVAILABLE' },
     });
+  });
+
+  it('an example agency sees only the cars of other example agencies: anybody can open the demo', async () => {
+    const findMany = jest.fn().mockResolvedValue([]);
+    await makeService(findMany, true).discoverAssets('demo');
+    expect(findMany.mock.calls[0][0].where.agency).toEqual({ isDemo: true });
   });
 
   it('caps the result at 100 rows, newest first', async () => {

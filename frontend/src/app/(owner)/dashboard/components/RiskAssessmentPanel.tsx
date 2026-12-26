@@ -17,6 +17,8 @@ const ANSWER: Record<RiskStatus, { icon: LucideIcon; tone: string; title: string
   NEW: { icon: ShieldQuestion, tone: 'bg-surface-raised text-text-muted', title: 'New client', advice: 'No agency knows this client yet. Check the ID card, take the full deposit, and film the car.' },
 };
 
+const KNOWN = { icon: ShieldCheck, tone: 'bg-primary/10 text-primary', title: 'You know this client', advice: 'Other agencies have not written anything.' };
+
 /** What other agencies say about a client, shown while a booking is made. */
 export function RiskAssessmentPanel({
   assessment,
@@ -36,7 +38,11 @@ export function RiskAssessmentPanel({
   if (isLoading) return <p className="rounded-2xl border border-hairline p-4 text-sm text-text-muted" aria-live="polite">{tx('Checking this client…')}</p>;
   if (isError || !assessment) return <p className="rounded-2xl border border-hairline p-4 text-sm text-text-muted">{tx('The check is not available now')}</p>;
 
-  const { icon: Icon, tone, title, advice } = ANSWER[assessment.status];
+  const own = assessment.own ?? { rentals: 0, last: null };
+  // A client of the last years is not a stranger, even when no other agency wrote about them.
+  const known = assessment.status === 'NEW' && own.rentals > 0;
+  const { icon: Icon, tone, title, advice } = known ? KNOWN : ANSWER[assessment.status];
+  const rentals = own.rentals > 0 && own.last && fill(tx(own.rentals === 1 ? '1 rental with you, in {month}.' : '{n} rentals with you, the last one in {month}.'), { n: own.rentals, month: dates.month(own.last) });
   const flag = assessment.flags[0];
   const review = assessment.latestReview;
   const from = (name: string, city: string) => [name, city].filter(Boolean).join(', ');
@@ -48,6 +54,7 @@ export function RiskAssessmentPanel({
         <div className="min-w-0 flex-1">
           <p className="text-xs text-text-muted">{tx('What other agencies say')}</p>
           <h4 className="font-semibold text-foreground">{tx(title)}</h4>
+          {rentals && <p className="mt-0.5 text-sm font-medium text-foreground">{rentals}</p>}
           <p className="mt-0.5 text-sm text-text-muted">{tx(advice)}</p>
         </div>
         {assessment.reviewCount > 0 && (

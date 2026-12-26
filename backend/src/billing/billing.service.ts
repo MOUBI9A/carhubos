@@ -66,7 +66,7 @@ export class BillingService {
   // ── The agency ─────────────────────────────────────────────────────────────
 
   /** Everything the page "Plan and billing" shows. */
-  async mine(agencyId: string) {
+  async mine(agencyId: string, demo = false) {
     const settings = await this.settings.get();
     const [plan, usage, plans, order, invoices] = await Promise.all([
       this.entitlements.getEntitlements(agencyId),
@@ -84,7 +84,8 @@ export class BillingService {
       soon: soon(),
       salesOpen: open,
       graceDays: GRACE_DAYS,
-      bank: open ? { holder: settings.bankHolder, name: settings.bankName, rib: settings.bankRib, iban: settings.bankIban, swift: settings.bankSwift } : null,
+      // Anybody can open the demo; the bank account is only for an agency that pays.
+      bank: open && !demo ? { holder: settings.bankHolder, name: settings.bankName, rib: settings.bankRib, iban: settings.bankIban, swift: settings.bankSwift } : null,
       order: order && shape(order),
       invoices: invoices.map(shape),
     };

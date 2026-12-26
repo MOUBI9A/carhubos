@@ -1,4 +1,5 @@
 import { BadRequestException, HttpException, HttpStatus, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { DEMO_SLUG } from '../auth/demo';
 import { phoneKey } from '../common/phone';
 import { PrismaService } from '../prisma/prisma.service';
 import { PushService } from '../push/push.service';
@@ -33,7 +34,8 @@ export class WaitingService {
     });
     if (!agency) throw new NotFoundException('Agency not found');
     // A program filled the hidden field: it sees a normal answer, and nothing is saved.
-    if (dto.website) return { ok: true };
+    // On the public demo nobody would ever read it.
+    if (dto.website || slug.toLowerCase() === DEMO_SLUG) return { ok: true };
 
     const recent = await this.prisma.refusalLog.findMany({
       where: { agencyId: agency.id, createdAt: { gte: new Date(Date.now() - DAY_MS) } },

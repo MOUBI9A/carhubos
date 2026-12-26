@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { demoStop, inDemo } from './demo';
 
 // In local development the Nest API listens on :5406. In production the
 // frontend and backend share one origin and Vercel routes /api/* directly to
@@ -21,6 +22,7 @@ const PUBLIC_PREFIXES = [
   '/sign/',
   '/review/',
   '/login',
+  '/demo',
   '/signup',
   '/forgot-password',
   '/reset-password',
@@ -53,13 +55,16 @@ api.interceptors.response.use(
 
       if (status === 401) {
         if (!isPublicPath(pathname)) {
-          window.location.href = '/login';
+          // The demo ends after some hours; opening it again needs no password.
+          window.location.href = inDemo() ? '/demo' : '/login';
         }
       } else if (status === 403) {
         if (code === 'EMAIL_VERIFICATION_REQUIRED' && !pathname.startsWith('/verify-email')) {
           window.location.href = '/verify-email';
         } else if (code === 'ONBOARDING_INCOMPLETE' && !pathname.startsWith('/onboarding')) {
           window.location.href = '/onboarding';
+        } else if (code === 'DEMO_ONLY') {
+          demoStop('save', error.config?.url);
         } else if (code === 'PLAN_LIMIT_REACHED' || code === 'PLAN_FEATURE' || code === 'SUBSCRIPTION_SUSPENDED') {
           // One window explains it, wherever the person is (components/PlanLimit).
           window.dispatchEvent(new CustomEvent('carhub:plan-stop', { detail: error.response.data }));

@@ -15,9 +15,10 @@ test.describe('The check of a client', () => {
     return { dialog, check: dialog.getByRole('region', { name: 'What other agencies say' }) };
   }
 
-  test('says when nobody knows the client yet', async ({ page }) => {
+  test('says when no other agency wrote about the client', async ({ page }) => {
     const { check } = await choose(page, 'Test Renter');
-    await expect(check.getByRole('heading', { name: 'New client' })).toBeVisible();
+    // After the booking test this client has one finished rental here, and is not a stranger any more.
+    await expect(check.getByRole('heading', { name: /^(New client|You know this client)$/ })).toBeVisible();
   });
 
   test('a blocked client needs a written reason', async ({ page }) => {

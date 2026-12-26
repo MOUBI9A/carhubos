@@ -1,11 +1,12 @@
 import { Controller, Post, Body, HttpCode, HttpStatus, Res, Get, Delete, UseGuards, Req, BadRequestException, UnauthorizedException } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
-import { LoginDto, RegisterDto, VerifyEmailDto, ResendVerificationDto, DeleteAccountDto, ForgotPasswordDto, ResetPasswordDto, LoginCodeDto, PasswordDto, CodeDto } from './dto/auth.dto';
+import { LoginDto, RegisterDto, VerifyEmailDto, ResendVerificationDto, DeleteAccountDto, ForgotPasswordDto, ResetPasswordDto, LoginCodeDto, DemoDto, PasswordDto, CodeDto } from './dto/auth.dto';
 import { TwoStepService } from './two-step.service';
 import { readTicket } from './two-step';
 import type { Response, Request } from 'express';
 import { AuthGuard } from './auth.guard';
+import { DEMO_HOURS } from './demo';
 import { AllowUnverified } from '../common/decorators/allow-unverified.decorator';
 import { AllowIncompleteOnboarding } from '../common/decorators/allow-incomplete-onboarding.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
@@ -19,13 +20,13 @@ const AUTH_THROTTLE_LIMIT =
     : 5;
 
 /** The session lives in a cookie that scripts of the page cannot read. */
-const openSession = (res: Response, token: string) =>
+const openSession = (res: Response, token: string, hours = 7 * 24) =>
   res.cookie('infinity_token', token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
     path: '/',
-    maxAge: 7 * 24 * 60 * 60 * 1000,
+    maxAge: hours * 60 * 60 * 1000,
   });
 
 @AllowUnverified()
@@ -75,6 +76,16 @@ export class AuthController {
     const data = await this.authService.issueSessionForUser(userId);
     openSession(res, data.access_token);
     return data;
+  }
+
+  /** "Try the demo": no account, no password. The visitor sees an example agency and can change nothing in it. */
+  @Throttle({ default: { limit: 20, ttl: 60000 } })
+  @HttpCode(HttpStatus.OK)
+  @Post('demo')
+  async demo(@Body() dto: DemoDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const { access_token, user } = await this.authService.openDemo(dto.as ?? 'OWNER', req.cookies?.['infinity_token']);
+    openSession(res, access_token, DEMO_HOURS);
+    return { user };
   }
 
   @UseGuards(AuthGuard)

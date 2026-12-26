@@ -42,14 +42,14 @@ const AGENCY_A = 'agency-a';
 const AGENCY_B = 'agency-b';
 const RESOURCE_ID = 'resource-owned-by-b';
 
-function agencyScopedFindFirst() {
+function agencyScopedFindFirst(more: object = {}) {
   // Simulates a real Prisma findFirst({ where: { id, agencyId } }): only
   // returns a row when BOTH the id and the caller's agencyId match.
   return jest.fn(({ where }: any) => {
     const matches = where.id === RESOURCE_ID && where.agencyId === AGENCY_B;
     return Promise.resolve(
       matches
-        ? { id: RESOURCE_ID, agencyId: AGENCY_B, data: { events: [], dtcs: [] } }
+        ? { id: RESOURCE_ID, agencyId: AGENCY_B, data: { events: [], dtcs: [] }, ...more }
         : null,
     );
   });
@@ -73,7 +73,7 @@ describe('Multi-tenant boundary — agency A can never reach agency B resources'
 
   it('CustomersService.findOne 404s across tenants', async () => {
     const prisma = {
-      customer: { findFirst: agencyScopedFindFirst() },
+      customer: { findFirst: agencyScopedFindFirst({ oldRentals: [] }) },
       payment: { aggregate: jest.fn().mockResolvedValue({ _sum: { amount: null } }) },
     };
     const svc = new CustomersService(prisma as any, {} as any);

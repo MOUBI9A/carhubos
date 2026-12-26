@@ -106,7 +106,8 @@ export class VaultStorageService {
   ): Promise<string> {
     const { data, error } = await this.getClient()
       .storage.from(this.getBucket())
-      .createSignedUrl(storagePath, expiresInSeconds);
+      // The public demo shows the photos of the example agency (prisma/demo/public-demo.sql).
+      .createSignedUrl(storagePath.replace(/^copy:/, ''), expiresInSeconds);
 
     if (error || !data?.signedUrl) {
       this.logger.error(
@@ -126,6 +127,7 @@ export class VaultStorageService {
    * one, and the caller (vault.service.ts) removes the DB row regardless.
    */
   async remove(storagePath: string): Promise<void> {
+    if (storagePath.startsWith('copy:')) return;
     const { error } = await this.getClient()
       .storage.from(this.getBucket())
       .remove([storagePath]);

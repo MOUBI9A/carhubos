@@ -9,6 +9,7 @@ import {
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { Request } from 'express';
+import { assertDemoMay } from './demo';
 import { PrismaService } from '../prisma/prisma.service';
 import { ALLOW_UNVERIFIED_KEY } from '../common/decorators/allow-unverified.decorator';
 import { ALLOW_INCOMPLETE_ONBOARDING_KEY } from '../common/decorators/allow-incomplete-onboarding.decorator';
@@ -62,6 +63,7 @@ export class AuthGuard implements CanActivate {
     }
 
     const user = request['user'];
+    if (user.demo) assertDemoMay(request);
     const state = await this.stillWanted(user);
 
     // If no reflector is provided (e.g. legacy unit tests without Nest DI context), allow

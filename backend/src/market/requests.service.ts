@@ -10,6 +10,7 @@ import { toEmailLocale } from '../email/verification-email';
 import { PushService } from '../push/push.service';
 import { tell } from '../push/tell';
 import { EntitlementsService } from '../entitlements/entitlements.service';
+import { DEMO_SLUG } from '../auth/demo';
 import { PrismaService } from '../prisma/prisma.service';
 import { isRealAddress } from '../reminders/reminders.service';
 import { checkStay, DAY_MS, today, toDate } from './days';
@@ -83,7 +84,8 @@ export class RequestsService {
       total: new Prisma.Decimal(lines.reduce((sum, l) => sum + l.amount, rental)).toDecimalPlaces(2),
     };
     // A program filled the hidden field: it sees a normal answer, and nothing is saved.
-    if (dto.website) return answer;
+    // On the public demo nobody would ever read it.
+    if (dto.website || agency.subdomain === DEMO_SLUG) return answer;
 
     const since = new Date(Date.now() - DAY_MS);
     const recent = await this.prisma.webRequest.findMany({

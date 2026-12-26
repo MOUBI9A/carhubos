@@ -6,6 +6,7 @@ import { Sidebar } from './Sidebar';
 import { SectionTabs } from './SectionTabs';
 import { BottomBar } from './BottomBar';
 import { BrandMark } from './BrandMark';
+import { Demo } from './Demo';
 import { NotificationBell } from './NotificationBell';
 import { PhoneAppBoot, PhoneAppCard } from './PhoneApp';
 import { PlanLimit } from './PlanLimit';
@@ -133,6 +134,7 @@ export function DashboardLayout({
 
       <main className="relative min-h-screen overflow-x-clip px-4 pb-28 pt-4 lg:ms-64 lg:p-8">
         <div className="mx-auto max-w-[1440px]">
+          <Demo />
           <SectionTabs />
           <PhoneAppCard />
           {children}

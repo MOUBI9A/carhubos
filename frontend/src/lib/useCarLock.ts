@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import api from '@/lib/api';
+import { inDemo } from '@/lib/demo';
 
 /** `car`: the page of a car. `booking`: a car chosen in a new booking. */
 export type LockKind = 'car' | 'booking';
@@ -41,8 +42,9 @@ export function useCarLock(
   );
 
   useEffect(() => {
-    if (!carId) {
-      setState({ by: null, checked: false });
+    if (!carId || inDemo()) {
+      // In the demo nobody works on the cars: they are always free.
+      setState({ by: null, checked: !!carId });
       return;
     }
     let live = true;

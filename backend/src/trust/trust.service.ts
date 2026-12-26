@@ -227,7 +227,9 @@ export class TrustService {
 
     const identity = await this.resolveIdentityForCustomer(customer);
 
-    const [reviews, activeFlags] = await Promise.all([
+    // What this agency knows itself, also from the years before CarHub.
+    const own = { agencyId, customerId };
+    const [reviews, activeFlags, done, old] = await Promise.all([
       this.prisma.renterReview.findMany({
         where: { identityId: identity.id, status: 'PUBLISHED' },
         include: { agency: { select: { name: true, city: true } } },
@@ -238,7 +240,10 @@ export class TrustService {
         include: { agency: { select: { name: true, city: true } } },
         orderBy: { createdAt: 'desc' },
       }),
+      this.prisma.booking.aggregate({ where: { ...own, status: 'COMPLETED' }, _count: true, _max: { endDate: true } }),
+      this.prisma.oldRental.aggregate({ where: own, _count: true, _max: { startDate: true } }),
     ]);
+    const last = Math.max(done._max.endDate?.getTime() ?? 0, old._max.startDate?.getTime() ?? 0);
 
     // The cached aggregates on `identity` are kept fresh by recompute() calls
     // triggered from every mutation that can change them (review create,
@@ -293,6 +298,7 @@ export class TrustService {
       globalScore: identity.globalScore,
       reviewCount: identity.reviewCount,
       agencyCount,
+      own: { rentals: done._count + old._count, last: last ? new Date(last) : null },
       activeFlagCount: activeFlags.length,
       depositMultiplier,
       recommendation: this.recommendation(status),
@@ -443,9 +449,11 @@ export class TrustService {
   }
 
   /** Cross-tenant network feed of active flags (masked identity, agency name only). */
-  async listBlacklist(_agencyId: string) {
+  async listBlacklist(agencyId: string) {
+    const me = await this.prisma.agency.findUnique({ where: { id: agencyId }, select: { isDemo: true } });
     const entries = await this.prisma.blacklistEntry.findMany({
-      where: { status: 'ACTIVE' },
+      // Anybody can open the demo: an example agency reads only what other example agencies wrote.
+      where: { status: 'ACTIVE', ...(me?.isDemo ? { agency: { isDemo: true } } : {}) },
       include: {
         agency: { select: { name: true, city: true } },
         identity: {

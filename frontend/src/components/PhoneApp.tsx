@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { useTx } from '@/i18n/tx';
 import api from '@/lib/api';
+import { inDemo } from '@/lib/demo';
 import { useToast } from '@/lib/contexts/ToastContext';
 import { alertState, askInstall, bootPhoneApp, canInstall, isApple, isInstalled, onInstallChange, turnOffAlerts, turnOnAlerts, type AlertState } from '@/lib/phone-app';
 
@@ -128,7 +129,7 @@ export function PhoneAppCard() {
       return false;
     }
   }, () => false);
-  if (!useful || gone || !['/dashboard', '/agent'].includes(pathname)) return null;
+  if (!useful || gone || inDemo() || !['/dashboard', '/agent'].includes(pathname)) return null;
 
   const later = () => {
     try {

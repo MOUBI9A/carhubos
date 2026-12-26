@@ -26,7 +26,7 @@ export class BillingController {
   @Get()
   @RequireCapabilities('finance.view')
   mine(@CurrentUser() user: any) {
-    return this.billing.mine(user.agencyId);
+    return this.billing.mine(user.agencyId, !!user.demo);
   }
 
   @Post('orders')

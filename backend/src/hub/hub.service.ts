@@ -58,11 +58,14 @@ export class HubService {
    * Search for cars available from other agencies
    */
   async discoverAssets(myAgencyId: string) {
+    const me = await this.prisma.agency.findUnique({ where: { id: myAgencyId }, select: { isDemo: true } });
     return this.prisma.hubListing.findMany({
       where: {
         agencyId: { not: myAgencyId },
         status: 'ACTIVE',
         car: { status: 'AVAILABLE' },
+        // Anybody can open the demo: an example agency never sees the phone of a real one.
+        ...(me?.isDemo ? { agency: { isDemo: true } } : {}),
       },
       include: {
         car: true,

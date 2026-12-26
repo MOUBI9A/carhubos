@@ -4,6 +4,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { turnOffAlerts } from '@/lib/phone-app';
 import api from '@/lib/api';
 import { useRouter } from 'next/navigation';
+import { inDemo, setInDemo } from '@/lib/demo';
 import { can as mayDo, type Viewer } from '@/lib/nav';
 
 type UserRole = 'ROOT_ADMIN' | 'OWNER' | 'MANAGER' | 'AGENT' | 'RENTER' | null;
@@ -21,6 +22,8 @@ interface User {
   onboardingCurrentStep?: number;
   isImpersonated?: boolean;
   impersonatorId?: string;
+  /** A visitor of the public demo: reads everything, saves nothing. */
+  demo?: boolean;
   /** What this person may do, as the server checks it. */
   capabilities?: string[];
 }
@@ -53,6 +56,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const { data } = await api.get('/auth/me');
       if (data && data.user) {
+        setInDemo(!!data.user.demo);
         setUser(data.user);
         setRole(data.user.role);
         return data.user;
@@ -120,14 +124,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = async () => {
     await turnOffAlerts().catch(() => undefined);
+    const after = inDemo() ? '/landing' : '/login';
     try {
       await api.post('/auth/logout');
     } catch (e) {
       // Ignore errors on logout
     }
+    setInDemo(false);
     setRole(null);
     setUser(null);
-    router.push('/login');
+    router.push(after);
   };
 
   // Exit an impersonation session: swaps the cookie back to the founder's own

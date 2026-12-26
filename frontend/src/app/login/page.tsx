@@ -137,6 +137,8 @@ export default function LoginPage() {
       <p className="mt-8 text-base text-text-muted">
         {tx('New here?')}{' '}
         <Link href="/signup" className="font-semibold text-primary hover:underline">{tx('Create your agency for free')}</Link>
+        <span aria-hidden> · </span>
+        <Link href="/demo" prefetch={false} className="font-semibold text-primary hover:underline">{tx('Try the demo')}</Link>
       </p>
     </AuthShell>
   );

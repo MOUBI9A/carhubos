@@ -16,7 +16,9 @@ import { EmailService } from '../email/email.service';
 import type { EmailLocale } from '../email/verification-email';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import * as bcrypt from 'bcryptjs';
+import { today } from '../market/days';
 import { forgetSession } from './auth.guard';
+import { DEMO_HOURS, DEMO_MAIL, DEMO_SLUG, demoDayKey } from './demo';
 import { makeTicket } from './two-step';
 import { WrongPasswords } from './wrong-passwords';
 import * as crypto from 'crypto';
@@ -188,7 +190,7 @@ export class AuthService {
     const answer = { message: 'If this email has an account, a link is on its way.' };
     const user = await this.usersService.findOneByEmail(email);
     // The people of the demo company have no mailbox.
-    if (!user || user.email.endsWith('@carhub.os')) return answer;
+    if (!user || user.email.endsWith('@carhub.os') || user.email.endsWith(DEMO_MAIL)) return answer;
     const expires = Date.now() + RESET_LINK_MS;
     const token = `${user.id}.${expires}.${this.resetSignature(user.id, expires, user.password)}`;
     try {
@@ -476,6 +478,34 @@ export class AuthService {
     };
   }
 
+  /**
+   * The public demo. A person who is logged in for real keeps that login: pressing "Try the demo" by
+   * accident must not throw an agency out of its own work.
+   */
+  async openDemo(role: 'OWNER' | 'AGENT', cookie?: string) {
+    if (cookie) {
+      const now = await this.jwtService.verifyAsync(cookie).catch(() => null);
+      const real = now && !now.demo && (await this.prisma.user.findUnique({ where: { id: now.sub }, select: { tokenVersion: true, closedAt: true } }));
+      if (real && !real.closedAt && real.tokenVersion === (now.tv ?? 0)) throw new ConflictException({ code: 'ALREADY_IN', message: 'You are logged in. Log out first to see the demo.' });
+    }
+    const user = await this.prisma.user.findFirst({
+      where: { role, closedAt: null, agency: { subdomain: DEMO_SLUG, isDemo: true, deletedAt: null } },
+      include: { agency: { select: { onboardingStatus: true } } },
+    });
+    if (!user?.agencyId) throw new NotFoundException({ code: 'NO_DEMO', message: 'The demo is not open.' });
+    const day = demoDayKey(today());
+    await this.prisma.siteVisit
+      .upsert({ where: { agencyId_day: { agencyId: user.agencyId, day } }, create: { agencyId: user.agencyId, day, views: 1 }, update: { views: { increment: 1 } } })
+      .catch(() => undefined); // The number is nice to have; the visitor comes first.
+    return {
+      access_token: await this.jwtService.signAsync(
+        { sub: user.id, tv: user.tokenVersion, email: user.email, role: user.role, agencyId: user.agencyId, isVerified: true, onboardingStatus: user.agency?.onboardingStatus, demo: true },
+        { expiresIn: `${DEMO_HOURS}h` },
+      ),
+      user: { id: user.id, email: user.email, name: user.name, role: user.role, agencyId: user.agencyId, isVerified: true, onboardingStatus: user.agency?.onboardingStatus },
+    };
+  }
+
   /** "Log out everywhere": every phone and computer of this person, also a stolen one. */
   async endAllSessions(userId: string) {
     await this.prisma.user.update({ where: { id: userId }, data: { tokenVersion: { increment: 1 } } });
@@ -567,6 +597,7 @@ export class AuthService {
       capabilities:
         user.memberships?.find((m) => m.agencyId === user.agencyId)?.capabilities ?? [],
       isImpersonated: fallbackUser?.isImpersonated,
+      demo: fallbackUser?.demo,
       impersonatorId: fallbackUser?.impersonatorId,
     };
   }
