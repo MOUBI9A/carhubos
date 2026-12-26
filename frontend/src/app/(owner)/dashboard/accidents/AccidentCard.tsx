@@ -36,7 +36,7 @@ export function AccidentCard({ accident: a, level, busy, onStage }: { accident: 
     ['Date', formatDate(a.occurredAt, locale)],
     ['How bad', tx(level)],
     ...(a.location ? [['Place', a.location] as [string, string]] : []),
-    ...(a.estimatedCost != null ? [['Estimated cost', `${format.number(Number(a.estimatedCost))} MAD`] as [string, string]] : []),
+    ...(a.estimatedCost != null ? [['Estimated cost', `${format.number(Number(a.estimatedCost))} ${tx('MAD')}`] as [string, string]] : []),
     ...(a.thirdParty ? [['Other people involved', tx('Yes')] as [string, string]] : []),
   ];
 

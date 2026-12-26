@@ -426,7 +426,7 @@ export function NewBookingModal({
                       {c.brand} {c.model}
                     </span>
                     <span className="mt-0.5 block text-xs text-text-muted">
-                      {expired ? tx('Papers expired') : `${format.number(c.pricePerDay)} MAD ${tx('per day')}`}
+                      {expired ? tx('Papers expired') : `${format.number(c.pricePerDay)} ${tx('MAD')} ${tx('per day')}`}
                     </span>
                   </span>
                 </button>
@@ -442,7 +442,7 @@ export function NewBookingModal({
                 <label key={e.kind} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-border px-4 py-2 text-sm has-checked:border-primary has-checked:bg-primary/5">
                   <input type="checkbox" checked={extras.includes(e.kind)} onChange={() => setExtras((list) => (list.includes(e.kind) ? list.filter((k) => k !== e.kind) : [...list, e.kind]))} className="h-5 w-5 accent-primary" />
                   <span className="min-w-0 flex-1 font-medium text-foreground">{tx(EXTRA_WORD[e.kind])}</span>
-                  <span className="shrink-0 text-text-muted">{format.number(e.price)} MAD{e.per === 'DAY' && ` ${tx('per day')}`}</span>
+                  <span className="shrink-0 text-text-muted">{format.number(e.price)} {tx('MAD')}{e.per === 'DAY' && ` ${tx('per day')}`}</span>
                 </label>
               ))}
             </div>
@@ -480,16 +480,16 @@ export function NewBookingModal({
             ) : car && days > 0 ? (
               <>
                 <p className="text-2xl font-semibold tracking-tight text-foreground">
-                  {format.number(total)} <span className="text-base font-normal text-text-muted">MAD</span>
+                  {format.number(total)} <span className="text-base font-normal text-text-muted">{tx('MAD')}</span>
                 </p>
                 <p className="text-sm text-text-muted">
                   {agreed !== null
                     ? tx('Price agreed with the client')
-                    : <>{days} {tx(days === 1 ? 'day' : 'days')} × {format.number(car.pricePerDay)} MAD{price?.off ? <span className="font-medium text-success">, {fill(tx('{n}% less'), { n: price.off })}</span> : null}{price && price.busy > 0 ? `, ${tx('busy days')}` : ''}</>}, {tx('VAT included')}
+                    : <>{days} {tx(days === 1 ? 'day' : 'days')} × {format.number(car.pricePerDay)} {tx('MAD')}{price?.off ? <span className="font-medium text-success">, {fill(tx('{n}% less'), { n: price.off })}</span> : null}{price && price.busy > 0 ? `, ${tx('busy days')}` : ''}</>}, {tx('VAT included')}
                 </p>
                 {can('payment.verify') &&
                   (special === null ? (
-                    <button type="button" onClick={() => setSpecial(String(price?.total ?? ''))} className="mt-0.5 h-8 text-sm font-semibold text-primary hover:underline">{tx('Change the price')}</button>
+                    <button type="button" onClick={() => setSpecial(String(price?.total ?? ''))} className="h-10 text-sm font-semibold text-primary hover:underline">{tx('Change the price')}</button>
                   ) : (
                     <span className="mt-1.5 flex items-center gap-2 text-sm">
                       <input autoFocus aria-label={tx('Price of the rental (MAD)')} value={special} onChange={(e) => setSpecial(e.target.value)} type="number" min={1} inputMode="decimal" className="h-10 w-32 rounded-lg border border-border bg-surface px-3 text-foreground outline-none focus:border-primary" />

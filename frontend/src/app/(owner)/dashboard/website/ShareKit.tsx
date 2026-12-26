@@ -154,7 +154,7 @@ export function ShareKit({ site, link }: { site: Website; link: string }) {
             {tx('Which car?')}
             <select value={carId} onChange={(e) => setCarId(e.target.value)} className="mt-2 h-12 w-full rounded-xl border border-hairline bg-surface px-4 text-base font-normal outline-none focus:border-primary">
               <option value="">{tx('My whole agency')}</option>
-              {cars.map((c) => <option key={c.id} value={c.id}>{`${c.brand} ${c.model} ${c.year}, ${format.number(c.pricePerDay)} MAD`}</option>)}
+              {cars.map((c) => <option key={c.id} value={c.id}>{`${c.brand} ${c.model} ${c.year}, ${format.number(c.pricePerDay)} ${tx('MAD')}`}</option>)}
             </select>
           </label>
           <div>

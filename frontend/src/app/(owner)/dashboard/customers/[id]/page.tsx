@@ -86,7 +86,7 @@ function PastProblems({ bookings, before }: { bookings: CustomerDetail['bookings
           <li key={p.id} className="text-sm">
             <p className="font-medium text-foreground">
               {p.car.brand} {p.car.model}, {dates.full(p.occurredAt)}
-              {p.estimatedCost ? `, ${count(Number(p.estimatedCost))} MAD` : ''}
+              {p.estimatedCost ? `, ${count(Number(p.estimatedCost))} ${tx('MAD')}` : ''}
             </p>
             <p className="text-text-muted">{p.description}</p>
           </li>
@@ -290,7 +290,7 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
             <div>
               <p className="eyebrow mb-1 md:text-end">{t('verifiedSpend')}</p>
               <p className="text-2xl font-semibold tracking-tight text-foreground md:text-end">
-                <span className="font-mono tabular">{count(customer.lifetimeSpend)}</span> <span className="text-xs text-text-faint">MAD</span>
+                <span className="font-mono tabular">{count(customer.lifetimeSpend)}</span> <span className="text-xs text-text-faint">{tx('MAD')}</span>
               </p>
             </div>
             <div>
@@ -347,7 +347,7 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
                   </div>
                   <div className="flex items-center gap-4 shrink-0">
                     <p className="text-sm font-mono tabular text-foreground hidden sm:block">
-                      {count(booking.totalPrice)} <span className="text-text-faint text-xs">MAD</span>
+                      {count(booking.totalPrice)} <span className="text-text-faint text-xs">{tx('MAD')}</span>
                     </p>
                     <StatusChip status={booking.status as BookingStatus} />
                   </div>
@@ -403,7 +403,7 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
             <div className="space-y-4">
               {[
                 { icon: History, label: t('registered'), value: formatDate(customer.createdAt) },
-                { icon: Wallet, label: t('verifiedSpend'), value: `${count(customer.lifetimeSpend)} MAD` },
+                { icon: Wallet, label: t('verifiedSpend'), value: `${count(customer.lifetimeSpend)} ${tx('MAD')}` },
                 { icon: CalendarDays, label: t('totalRentals'), value: String(customer.bookings.length + customer.oldRentals.length) },
               ].map((row) => (
                 <div key={row.label} className="flex items-center justify-between">

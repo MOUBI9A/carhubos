@@ -63,10 +63,10 @@ function MoneyCard({ data }: { data: CommandCentreData }) {
     <ChartCard
       empty={tx('No payments in these days.')}
       title={tx('Money received')}
-      subtitle={`${format.number(Math.round(total))} MAD ${tx('in the last')} ${days} ${tx('days')}`}
+      subtitle={`${format.number(Math.round(total))} ${tx('MAD')} ${tx('in the last')} ${days} ${tx('days')}`}
       series={[{ name: tx('Money received') }]}
       data={points}
-      unit="MAD"
+      unit={tx('MAD')}
       firstColumn={tx('Day')}
       actions={
         <div role="group" aria-label={tx('Days shown')} className="flex rounded-lg border border-hairline p-0.5">
@@ -76,7 +76,7 @@ function MoneyCard({ data }: { data: CommandCentreData }) {
               type="button"
               aria-pressed={days === n}
               onClick={() => setDays(n)}
-              className={cn('h-8 rounded-md px-2.5 text-sm font-medium', days === n ? 'bg-primary/10 text-primary' : 'text-text-muted hover:text-foreground')}
+              className={cn('h-10 rounded-md px-3 text-sm font-medium', days === n ? 'bg-primary/10 text-primary' : 'text-text-muted hover:text-foreground')}
             >
               {n} {tx('days')}
             </button>
@@ -84,7 +84,7 @@ function MoneyCard({ data }: { data: CommandCentreData }) {
         </div>
       }
     >
-      <ColumnChart data={points} series={[{ name: tx('Money received') }]} unit="MAD" label={tx('Money received')} />
+      <ColumnChart data={points} series={[{ name: tx('Money received') }]} unit={tx('MAD')} label={tx('Money received')} />
     </ChartCard>
   );
 }
@@ -218,7 +218,7 @@ export default function HomePage() {
 
       {welcome && isNew && (
         <Card className="relative p-5 sm:p-6">
-          <button type="button" aria-label={tx('Close')} onClick={() => setWelcome(false)} className="absolute end-3 top-3 rounded-lg p-2 text-text-faint hover:bg-surface-raised hover:text-foreground">
+          <button type="button" aria-label={tx('Close')} onClick={() => setWelcome(false)} className="absolute end-2 top-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2 text-text-faint hover:bg-surface-raised hover:text-foreground">
             <X className="h-5 w-5" />
           </button>
           <h2 className="pe-10 text-lg font-semibold text-foreground">{tx('Your agency is ready. What do you want to do first?')}</h2>
@@ -243,7 +243,7 @@ export default function HomePage() {
             href="/dashboard/finance?show=owe"
             icon={Wallet}
             label={tx('Rentals not paid')}
-            note={agenda.owing.amount > 0 ? `${format.number(Math.round(agenda.owing.amount))} MAD` : undefined}
+            note={agenda.owing.amount > 0 ? `${format.number(Math.round(agenda.owing.amount))} ${tx('MAD')}` : undefined}
             count={agenda.owing.count}
             tone="primary"
           />
@@ -275,7 +275,7 @@ export default function HomePage() {
           <Card className="p-5 sm:p-6">
             <h2 className="text-sm font-medium text-text-muted">{tx('Money received this month')}</h2>
             <p className="mt-2 text-4xl font-semibold tracking-tight text-foreground">
-              {format.number(Math.round(data.revenue.mtd))} <span className="text-lg font-normal text-text-muted">MAD</span>
+              {format.number(Math.round(data.revenue.mtd))} <span className="text-lg font-normal text-text-muted">{tx('MAD')}</span>
             </p>
             {data.revenue.mtd > 0 && data.revenue.growth !== 0 && (
               <p className={cn('mt-2 text-sm font-medium', data.revenue.growth > 0 ? 'text-success' : 'text-danger')}>
@@ -317,7 +317,7 @@ export default function HomePage() {
               <span className="block p-5">
                 <span className="block text-sm text-text-muted">{tx('Best earning car')}</span>
                 <span className="mt-0.5 block text-lg font-semibold text-foreground">{data.starAsset.brand} {data.starAsset.model}</span>
-                <span className="mt-1 block text-sm text-text-muted">{tx('Total earned')}: <strong className="font-semibold text-foreground">{format.number(Math.round(data.starAsset.totalRevenue))} MAD</strong></span>
+                <span className="mt-1 block text-sm text-text-muted">{tx('Total earned')}: <strong className="font-semibold text-foreground">{format.number(Math.round(data.starAsset.totalRevenue))} {tx('MAD')}</strong></span>
               </span>
             </Link>
           )}

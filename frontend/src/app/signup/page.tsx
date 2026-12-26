@@ -119,7 +119,7 @@ export default function SignupPage() {
             {!isLoading && <ArrowRight className="w-4 h-4 group-hover:translate-x-1 rtl:group-hover:-translate-x-1 rtl:rotate-180 transition-transform" />}
           </Button>
 
-          <p className="flex items-center justify-center gap-2 text-[11px] text-text-faint pt-1 text-center">
+          <p className="flex items-center justify-center gap-2 text-xs text-text-faint pt-1 text-center">
             <ShieldCheck className="w-3 h-3 shrink-0" />
             {t('ownerNote')}
           </p>
@@ -150,7 +150,7 @@ function Field({
     <div className="space-y-1.5">
       <div className="flex items-center justify-between px-1">
         <p className="eyebrow">{label}</p>
-        {hint && <p className="text-[10px] font-medium text-text-faint">{hint}</p>}
+        {hint && <p className="text-xs font-medium text-text-faint">{hint}</p>}
       </div>
       <div className="relative group">
         <Icon className="absolute start-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-faint group-focus-within:text-primary transition-colors z-10" />

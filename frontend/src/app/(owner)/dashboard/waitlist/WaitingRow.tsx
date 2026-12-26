@@ -31,7 +31,7 @@ export function WaitingRow({ item, busy, onBook, onLost }: { item: Waiting; busy
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-baseline justify-between gap-x-4">
             <span dir="auto" className="font-semibold text-foreground">{item.customerName}</span>
-            <span className="tabular text-sm font-semibold text-foreground">{count(item.potentialRevenue)} MAD</span>
+            <span className="tabular text-sm font-semibold text-foreground">{count(item.potentialRevenue)} {tx('MAD')}</span>
           </p>
           <p className="text-sm text-text-muted">{tx(word(CAR_KIND, item.requestedCarType))}, {days.from} – {days.to}</p>
           <p className="text-sm text-text-muted"><bdi dir="ltr">{showPhone(item.customerPhone)}</bdi></p>

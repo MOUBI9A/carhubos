@@ -298,7 +298,7 @@ function PlanForm({ plan, busy, onClose, onSave }: { plan: PlanInfo; busy: boole
             <label className="block text-sm font-medium text-foreground sm:col-span-2">
               {tx('Price for one month (MAD)')}
               <input required type="number" min={1} step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} className={`${input} mt-1.5`} />
-              <span className="mt-1.5 block font-normal text-text-muted">{tx('One year:')} {priceOf(Number(price) || 0, 12)} MAD</span>
+              <span className="mt-1.5 block font-normal text-text-muted">{tx('One year:')} {priceOf(Number(price) || 0, 12)} {tx('MAD')}</span>
             </label>
           )}
           {LIMITS.map(([k, label]) => (

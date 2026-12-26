@@ -114,9 +114,9 @@ export default function MoneyOverviewPage() {
     label: name(m.key),
     title: dates.month(`${m.key}-15`),
     values: [m.revenue, m.expenses],
-    note: `${tx('Profit')}: ${money(m.revenue - m.expenses)} MAD`,
+    note: `${tx('Profit')}: ${money(m.revenue - m.expenses)} ${tx('MAD')}`,
   }));
-  const gain: ChartPoint[] = months.map((m) => ({ label: name(m.key), title: dates.month(`${m.key}-15`), values: [Math.max(m.revenue - m.expenses, 0)], note: m.revenue < m.expenses ? `${tx('Loss')}: ${money(m.expenses - m.revenue)} MAD` : undefined }));
+  const gain: ChartPoint[] = months.map((m) => ({ label: name(m.key), title: dates.month(`${m.key}-15`), values: [Math.max(m.revenue - m.expenses, 0)], note: m.revenue < m.expenses ? `${tx('Loss')}: ${money(m.expenses - m.revenue)} ${tx('MAD')}` : undefined }));
   const occupancy: ChartPoint[] = data.occupancy.map((d) => ({ label: dates.dayNumber(d.date), title: dates.long(d.date), values: [d.percent], note: `${d.carsOut} ${tx('cars with clients')}` }));
   const costs = data.costsByCategory.reduce((n, c) => n + c.amount, 0);
   const advice = ADVICE[data.advisor.action] ?? ADVICE.OPTIMIZE_PRICING;
@@ -133,7 +133,7 @@ export default function MoneyOverviewPage() {
             const months = data.monthlyData;
             const sum = (pick: (m: (typeof months)[number]) => number) => cents(months.reduce((n, m) => n + pick(m), 0));
             downloadExcel(`CarHub ${tx('Results by month')}`, [
-              [tx('Month'), `${tx('Revenue')} (MAD)`, `${tx('Costs')} (MAD)`, `${tx('Profit')} (MAD)`],
+              [tx('Month'), `${tx('Revenue')} (${tx('MAD')})`, `${tx('Costs')} (${tx('MAD')})`, `${tx('Profit')} (${tx('MAD')})`],
               ...months.map((m) => [dates.month(`${m.key}-15`), cents(m.revenue), cents(m.expenses), cents(m.revenue - m.expenses)]),
               [tx('Total'), sum((m) => m.revenue), sum((m) => m.expenses), sum((m) => m.revenue - m.expenses)],
             ], { totals: 1, rtl: locale === 'ar' });
@@ -147,9 +147,9 @@ export default function MoneyOverviewPage() {
 
       <section aria-label={tx('This month')} className="overflow-hidden rounded-2xl border border-hairline bg-hairline shadow-soft">
         <div className="grid gap-px sm:grid-cols-2 xl:grid-cols-4">
-          <Tile label={`${tx('Money in')}, ${dates.month(`${now.key}-15`)}`} value={money(now.revenue)} unit="MAD" note={tx('Payments you received')} />
-          <Tile label={`${tx('Costs')}, ${dates.month(`${now.key}-15`)}`} value={money(now.expenses)} unit="MAD" note={tx('Salaries, rent, repairs…')} />
-          <Tile label={tx('Profit this month')} value={money(profit)} unit="MAD" tone={!now.revenue && !now.expenses ? undefined : profit >= 0 ? 'good' : 'bad'} note={!now.revenue && !now.expenses ? tx('Nothing yet this month') : profit >= 0 ? tx('You earn more than you spend') : tx('You spend more than you earn')} />
+          <Tile label={`${tx('Money in')}, ${dates.month(`${now.key}-15`)}`} value={money(now.revenue)} unit={tx('MAD')} note={tx('Payments you received')} />
+          <Tile label={`${tx('Costs')}, ${dates.month(`${now.key}-15`)}`} value={money(now.expenses)} unit={tx('MAD')} note={tx('Salaries, rent, repairs…')} />
+          <Tile label={tx('Profit this month')} value={money(profit)} unit={tx('MAD')} tone={!now.revenue && !now.expenses ? undefined : profit >= 0 ? 'good' : 'bad'} note={!now.revenue && !now.expenses ? tx('Nothing yet this month') : profit >= 0 ? tx('You earn more than you spend') : tx('You spend more than you earn')} />
           <Tile label={tx('Days rented')} value={format.number(data.utilization.percent)} unit="%" note={tx('Average of all cars, last 30 days')} />
         </div>
       </section>
@@ -157,15 +157,15 @@ export default function MoneyOverviewPage() {
       <ChartCard
         empty={tx('Your money appears here with the first payment.')}
         title={mode === 'both' ? tx('Money in and costs') : tx('Profit')}
-        subtitle={`${tx('Last')} ${months.length} ${tx('months')}: ${money(totals.revenue - totals.expenses)} MAD ${tx('profit')}`}
+        subtitle={`${tx('Last')} ${months.length} ${tx('months')}: ${money(totals.revenue - totals.expenses)} ${tx('MAD')} ${tx('profit')}`}
         series={mode === 'both' ? [{ name: tx('Money in') }, { name: tx('Costs') }] : [{ name: tx('Profit') }]}
         data={mode === 'both' ? both : months.map((m, i) => ({ ...gain[i], values: [m.revenue - m.expenses] }))}
-        unit="MAD"
+        unit={tx('MAD')}
         firstColumn={tx('Month')}
         actions={
           <div role="group" aria-label={tx('View')} className="flex rounded-lg border border-hairline p-0.5">
             {([['both', 'Money in and costs'], ['profit', 'Profit']] as const).map(([id, label]) => (
-              <button key={id} type="button" aria-pressed={mode === id} onClick={() => setMode(id)} className={cn('h-8 rounded-md px-2.5 text-sm font-medium', mode === id ? 'bg-primary/10 text-primary' : 'text-text-muted hover:text-foreground')}>
+              <button key={id} type="button" aria-pressed={mode === id} onClick={() => setMode(id)} className={cn('h-10 rounded-md px-3 text-sm font-medium', mode === id ? 'bg-primary/10 text-primary' : 'text-text-muted hover:text-foreground')}>
                 {tx(label)}
               </button>
             ))}
@@ -176,7 +176,7 @@ export default function MoneyOverviewPage() {
           key={mode}
           data={mode === 'both' ? both : gain}
           series={mode === 'both' ? [{ name: tx('Money in') }, { name: tx('Costs') }] : [{ name: tx('Profit') }]}
-          unit="MAD"
+          unit={tx('MAD')}
           height={300}
           label={mode === 'both' ? tx('Money in and costs') : tx('Profit')}
         />
@@ -189,7 +189,7 @@ export default function MoneyOverviewPage() {
           {data.topCars.length === 0 ? (
             <p className="py-6 text-sm text-text-muted">{tx('No rentals yet.')}</p>
           ) : (
-            <RankBars unit="MAD" onSelect={(id) => router.push(`/dashboard/fleet/${id}`)} rows={data.topCars.map((c) => ({ id: c.id, label: c.name, value: Math.round(c.revenue), note: `${c.rentals} ${tx('rentals')}` }))} />
+            <RankBars unit={tx('MAD')} onSelect={(id) => router.push(`/dashboard/fleet/${id}`)} rows={data.topCars.map((c) => ({ id: c.id, label: c.name, value: Math.round(c.revenue), note: `${c.rentals} ${tx('rentals')}` }))} />
           )}
         </Card>
         <Card className="p-5 sm:p-6">
@@ -199,7 +199,7 @@ export default function MoneyOverviewPage() {
             <p className="py-6 text-sm text-text-muted">{tx('No costs yet.')}</p>
           ) : (
             <RankBars
-              unit="MAD"
+              unit={tx('MAD')}
               rows={data.costsByCategory.slice(0, 6).map((c) => ({
                 id: c.category,
                 label: tx(CATEGORY_LABEL[c.category] ?? 'Other'),
@@ -228,13 +228,13 @@ export default function MoneyOverviewPage() {
           <h2 className="text-lg font-semibold tracking-tight text-foreground">{tx('What to expect in 30 days')}</h2>
           <p className="mt-0.5 text-sm text-text-muted">{tx('An estimate from your bookings, payments and planned costs')}</p>
           <p className={cn('mt-4 text-3xl font-semibold tracking-tight', data.forecast.projected30Day >= 0 ? 'text-success' : 'text-danger')}>
-            {data.forecast.projected30Day >= 0 ? '+' : '−'}{money(Math.abs(data.forecast.projected30Day))} <span className="text-base font-normal">MAD</span>
+            {data.forecast.projected30Day >= 0 ? '+' : '−'}{money(Math.abs(data.forecast.projected30Day))} <span className="text-base font-normal">{tx('MAD')}</span>
           </p>
           <ul className="mt-4 divide-y divide-hairline text-sm">
             {[...inflow.map((f) => ({ ...f, in: true })), ...outflow.map((f) => ({ ...f, in: false }))].map((f) => (
               <li key={f.source} className="flex items-center justify-between gap-4 py-3">
                 <span className="text-text-muted">{flowText(f.source, tx)}</span>
-                <span className={cn('shrink-0 font-semibold tabular', f.in ? 'text-success' : 'text-danger')}>{f.in ? '+' : '−'}{money(f.amount)} MAD</span>
+                <span className={cn('shrink-0 font-semibold tabular', f.in ? 'text-success' : 'text-danger')}>{f.in ? '+' : '−'}{money(f.amount)} {tx('MAD')}</span>
               </li>
             ))}
           </ul>
@@ -244,7 +244,7 @@ export default function MoneyOverviewPage() {
           <Card className="p-5 sm:p-6">
             <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight text-foreground"><Lightbulb className="h-5 w-5 text-warning" />{tx('Advice')}</h2>
             <p className="mt-2 text-sm text-text-muted">{tx(advice.text)}</p>
-            <Link href={advice.href} className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-primary underline-offset-4 hover:underline">
+            <Link href={advice.href} className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary underline-offset-4 hover:underline">
               {tx(advice.button)} <ArrowRight className="h-4 w-4 rtl:rotate-180" />
             </Link>
           </Card>
@@ -256,7 +256,7 @@ export default function MoneyOverviewPage() {
               <ul className="-mx-2">
                 {data.exceptions.map((ex) => (
                   <li key={ex.id}>
-                    <Link href={ex.link} className="flex items-start gap-3 rounded-lg px-2 py-2 text-sm text-text-muted hover:bg-surface-raised hover:text-foreground">
+                    <Link href={ex.link} className="flex min-h-11 items-center gap-3 rounded-lg px-2 py-2 text-sm text-text-muted hover:bg-surface-raised hover:text-foreground">
                       <span className={cn('mt-1.5 h-2 w-2 shrink-0 rounded-full', ex.severity === 'danger' ? 'bg-danger' : ex.severity === 'warning' ? 'bg-warning' : 'bg-info')} />
                       {attentionText(ex.msg, tx)}
                     </Link>

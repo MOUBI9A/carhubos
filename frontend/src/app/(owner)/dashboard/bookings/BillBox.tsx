@@ -49,7 +49,7 @@ function Box({ booking }: { booking: Booking }) {
   if (!state || (state.cancelled && !state.bill) || (state.total <= 0 && !state.bill)) return null;
 
   const { bill, buyer } = state;
-  const money = (n: number) => `${format.number(n, { maximumFractionDigits: 2 })} MAD`;
+  const money = (n: number) => `${format.number(n, { maximumFractionDigits: 2 })} ${tx('MAD')}`;
 
   const run = async (what: NonNullable<typeof busy>, work: () => Promise<void>) => {
     setBusy(what);

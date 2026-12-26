@@ -308,7 +308,7 @@ export default function StaffPage() {
                   <button
                     onClick={() => setRemovingMember(member)}
                     aria-label={`${tx('Remove')} ${member.name}`}
-                    className="p-2.5 text-text-faint hover:text-danger hover:bg-danger/10 rounded-xl transition-colors"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center p-2.5 text-text-faint hover:text-danger hover:bg-danger/10 rounded-xl transition-colors"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>

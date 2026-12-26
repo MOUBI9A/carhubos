@@ -376,7 +376,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20">
       {/* ═══════ Breadcrumb & Actions ═══════ */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <Link href="/dashboard/fleet" className="group flex w-fit items-center gap-2 text-text-muted transition-colors hover:text-foreground">
+        <Link href="/dashboard/fleet" className="group flex min-h-11 w-fit items-center gap-2 text-text-muted transition-colors hover:text-foreground">
           <ChevronLeft className="w-4 h-4 transition-transform group-hover:-translate-x-1 rtl:rotate-180" />
           <span className="text-sm">{tx("All cars")}</span>
         </Link>
@@ -438,7 +438,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                 <p className="eyebrow">{tx("Money received")}</p>
                 <p className="mt-1 text-2xl font-semibold tracking-tight text-foreground">
                   <span className="font-mono tabular metal-text">{count(car.financials.totalRevenue)}</span>
-                  <span className="ms-1.5 text-sm font-normal text-text-faint">MAD</span>
+                  <span className="ms-1.5 text-sm font-normal text-text-faint">{tx('MAD')}</span>
                 </p>
               </div>
             </div>
@@ -453,7 +453,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
             className={cn(
-              'relative flex items-center gap-2 whitespace-nowrap pb-4 text-sm font-medium transition-colors',
+              'relative flex min-h-11 items-center gap-2 whitespace-nowrap pb-3 pt-1 text-sm font-medium transition-colors',
               activeTab === tab.id ? 'text-primary' : 'text-text-muted hover:text-foreground',
             )}
           >
@@ -506,7 +506,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                       </div>
                       <div className="flex items-center gap-4 shrink-0">
                         <p className="hidden text-xs text-foreground sm:block">
-                          <span className="font-mono tabular font-medium">{count(booking.totalPrice)}</span> <span className="text-xs text-text-faint">MAD</span>
+                          <span className="font-mono tabular font-medium">{count(booking.totalPrice)}</span> <span className="text-xs text-text-faint">{tx('MAD')}</span>
                         </p>
                         <StatusChip status={booking.status as BookingStatus} />
                       </div>
@@ -553,7 +553,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                     { icon: Fuel, label: 'Fuel', value: tx(SPEC_WORD[car.fuelType] ?? car.fuelType) },
                     { icon: Cog, label: 'Gearbox', value: tx(SPEC_WORD[car.gearbox] ?? car.gearbox) },
                     { icon: Gauge, label: 'Mileage', value: `${count(car.mileage)} km` },
-                    { icon: DollarSign, label: 'Price per day', value: `${count(car.pricePerDay)} MAD` },
+                    { icon: DollarSign, label: 'Price per day', value: `${count(car.pricePerDay)} ${tx('MAD')}` },
                   ].map((spec) => (
                     <div key={spec.label} className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
@@ -711,7 +711,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                             {record.garageName || '—'}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-foreground font-mono tabular">
-                            {count(record.cost)} MAD
+                            {count(record.cost)} {tx('MAD')}
                           </td>
                           <td className="px-6 py-4 text-end">
                             <span className={cn(
@@ -788,14 +788,14 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                 <div className="flex items-center justify-between rounded-2xl border border-hairline bg-surface-raised p-5">
                   <div>
                     <p className="eyebrow">{tx("Money received")}</p>
-                    <p className="mt-1 text-2xl font-semibold tracking-tight text-foreground"><span className="font-mono tabular">{count(car.financials.totalRevenue)}</span> <span className="text-sm font-normal text-text-faint">MAD</span></p>
+                    <p className="mt-1 text-2xl font-semibold tracking-tight text-foreground"><span className="font-mono tabular">{count(car.financials.totalRevenue)}</span> <span className="text-sm font-normal text-text-faint">{tx('MAD')}</span></p>
                   </div>
                   <TrendingUp className="w-6 h-6 text-text-faint" />
                 </div>
                 <div className="flex items-center justify-between rounded-2xl border border-hairline bg-surface-raised p-5">
                   <div>
                     <p className="eyebrow">{tx("Repair costs")}</p>
-                    <p className="mt-1 text-2xl font-semibold tracking-tight text-foreground"><span className="font-mono tabular">{count(car.financials.totalMaintenanceCost)}</span> <span className="text-sm font-normal text-text-faint">MAD</span></p>
+                    <p className="mt-1 text-2xl font-semibold tracking-tight text-foreground"><span className="font-mono tabular">{count(car.financials.totalMaintenanceCost)}</span> <span className="text-sm font-normal text-text-faint">{tx('MAD')}</span></p>
                   </div>
                   <Wrench className="w-6 h-6 text-text-faint" />
                 </div>
@@ -803,7 +803,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                   <div>
                     <p className="eyebrow">{tx("Left after repairs")}</p>
                     <p className={cn('mt-1 text-2xl font-semibold tracking-tight', car.financials.netProfit >= 0 ? 'text-success' : 'text-danger')}>
-                      <span className="font-mono tabular">{car.financials.netProfit >= 0 ? '+' : ''}{count(car.financials.netProfit)}</span> <span className="text-sm font-normal text-text-faint">MAD</span>
+                      <span className="font-mono tabular">{car.financials.netProfit >= 0 ? '+' : ''}{count(car.financials.netProfit)}</span> <span className="text-sm font-normal text-text-faint">{tx('MAD')}</span>
                     </p>
                   </div>
                   <DollarSign className="w-6 h-6 text-text-faint" />

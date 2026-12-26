@@ -163,7 +163,7 @@ export default function FinesPage() {
         </Card>
       ) : (
         <>
-          {waiting.length > 0 && <p className="text-sm font-medium text-foreground">{fill(tx('To do: {n}'), { n: waiting.length })}, {format.number(waiting.reduce((s, f) => s + Number(f.amount), 0))} MAD</p>}
+          {waiting.length > 0 && <p className="text-sm font-medium text-foreground">{fill(tx('To do: {n}'), { n: waiting.length })}, {format.number(waiting.reduce((s, f) => s + Number(f.amount), 0))} {tx('MAD')}</p>}
           <ul className="grid gap-4 xl:grid-cols-2">
             {fines.map((f) => {
               const chat = f.booking && whatsappLink(f.booking.customer.phone, fill(tx('Hello {name}, we received a traffic fine for the {car} on {date}: {price} MAD. You had the car at this moment.'), { name: f.booking.customer.firstName, car: `${f.car.brand} ${f.car.model}`, date: when(f.happenedAt), price: format.number(Number(f.amount)) }));
@@ -178,7 +178,7 @@ export default function FinesPage() {
                         <p className="text-sm text-text-muted">{when(f.happenedAt)}</p>
                       </div>
                       <div className="shrink-0 text-end">
-                        <p className="text-lg font-semibold text-foreground">{format.number(Number(f.amount))} MAD</p>
+                        <p className="text-lg font-semibold text-foreground">{format.number(Number(f.amount))} {tx('MAD')}</p>
                         <p className={cn('text-sm font-medium', f.status === 'NEW' ? 'text-warning' : 'text-success')}>{tx(f.status === 'NEW' ? 'To do' : f.status === 'CHARGED' ? 'On the bill' : 'Settled')}</p>
                       </div>
                     </div>

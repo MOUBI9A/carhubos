@@ -102,7 +102,7 @@ export default function ContactSection({
   }
 
   return (
-    <section id="contact" className="relative py-24 md:py-32 border-t border-hairline scroll-mt-24">
+    <section id="contact" className="relative py-16 md:py-24 border-t border-hairline scroll-mt-24">
       <div className="mx-auto max-w-6xl px-6">
         <div className="max-w-2xl mx-auto text-center mb-14 md:mb-16 animate-in fade-in slide-in-from-bottom-6 duration-1000">
           <h2 className="display text-4xl md:text-5xl lg:text-6xl text-foreground mb-5">
@@ -174,12 +174,12 @@ export default function ContactSection({
                 </a>
               </div>
 
-              <div className="mt-8 pt-8 border-t border-hairline space-y-4">
+              <div className="mt-8 pt-6 border-t border-hairline space-y-1">
                 <div className="flex items-center gap-3">
                   <Mail className="w-4 h-4 text-text-faint shrink-0" aria-hidden="true" />
                   <a
                     href={`mailto:${email}`}
-                    className="text-sm font-medium text-text-muted hover:text-foreground transition-colors underline decoration-hairline underline-offset-4"
+                    className="inline-flex min-h-10 items-center text-sm font-medium text-text-muted hover:text-foreground transition-colors underline decoration-hairline underline-offset-4"
                   >
                     {email}
                   </a>
@@ -191,17 +191,17 @@ export default function ContactSection({
                       href={quickWhatsappHref}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-sm font-medium text-text-muted hover:text-foreground transition-colors underline decoration-hairline underline-offset-4"
+                      className="inline-flex min-h-10 items-center text-sm font-medium text-text-muted hover:text-foreground transition-colors underline decoration-hairline underline-offset-4"
                     >
                       {whatsapp}
                     </a>
                   ) : (
-                    <span className="text-sm font-medium text-text-faint">WhatsApp &mdash; coming soon</span>
+                    <span className="text-sm font-medium text-text-faint">WhatsApp</span>
                   )}
                 </div>
               </div>
 
-              <p className="mt-auto pt-8 text-[11px] text-text-faint leading-relaxed">
+              <p className="mt-auto pt-8 text-xs text-text-faint leading-relaxed">
                 {tx('We usually answer within a day.')}
               </p>
             </div>

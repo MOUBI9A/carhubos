@@ -18,7 +18,7 @@ export function formatMoney(
 ): string {
   if (amount == null || Number.isNaN(Number(amount))) return '—';
   const cents = !opts?.compact && Number(amount) % 1 !== 0;
-  return `${formatNumber(amount, locale, { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: 2 })} MAD`;
+  return `${formatNumber(amount, locale, { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: 2 })} ${locale === 'ar' ? 'درهم' : 'MAD'}`;
 }
 
 /** Format a plain number with locale grouping. */

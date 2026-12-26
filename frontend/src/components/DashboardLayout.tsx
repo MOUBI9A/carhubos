@@ -125,7 +125,7 @@ export function DashboardLayout({
             type="button"
             onClick={openCommandPalette}
             aria-label={tx('Search')}
-            className="rounded-lg p-2.5 text-text-muted transition-colors hover:bg-surface-raised hover:text-foreground"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2.5 text-text-muted transition-colors hover:bg-surface-raised hover:text-foreground"
           >
             <Search className="h-5 w-5" />
           </button>

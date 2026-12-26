@@ -95,7 +95,7 @@ export default function ReviewsPage() {
                     <p className="mt-1.5 font-semibold text-foreground"><bdi>{r.client}</bdi></p>
                     <p className="text-sm text-text-muted"><bdi>{r.car}</bdi>, <bdi>{dates.medium(r.answeredAt.slice(0, 10))}</bdi></p>
                   </div>
-                  <Link href={`/dashboard/bookings?booking=${r.bookingId}`} className="text-sm font-semibold text-primary hover:underline">{tx('Open the booking')}</Link>
+                  <Link href={`/dashboard/bookings?booking=${r.bookingId}`} className="inline-flex min-h-10 items-center text-sm font-semibold text-primary hover:underline">{tx('Open the booking')}</Link>
                 </div>
                 {r.comment && <p dir="auto" className="mt-3 w-fit max-w-prose whitespace-pre-line leading-relaxed text-foreground [overflow-wrap:anywhere]">{r.comment}</p>}
                 {r.hiddenAt && <p className="mt-3 text-sm font-medium text-text-muted">{tx('CarHub hid this review. Nobody sees it on your website.')}</p>}

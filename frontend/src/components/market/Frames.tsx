@@ -21,13 +21,13 @@ export function MarketFrame({ children }: { children: ReactNode }) {
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <header className="border-b border-hairline bg-surface">
         <div className={cn(wrap, 'flex h-16 items-center justify-between gap-4')}>
-          <Link href="/cars" className="flex items-center gap-2 text-lg font-semibold">
+          <Link href="/cars" className="flex min-h-11 items-center gap-2 text-lg font-semibold">
             <BrandMark className="h-8 w-8 text-primary" />
             CarHub
           </Link>
           <div className="flex items-center gap-3 sm:gap-5">
-            <Link href="/landing" className="hidden text-sm font-semibold text-primary hover:underline sm:block">{tx('For agencies')}</Link>
-            <Link href="/login" className="hidden text-sm font-medium text-text-muted hover:text-foreground sm:block">{tx('Log in')}</Link>
+            <Link href="/landing" className="hidden min-h-11 items-center text-sm font-semibold text-primary hover:underline sm:inline-flex">{tx('For agencies')}</Link>
+            <Link href="/login" className="hidden min-h-11 items-center text-sm font-medium text-text-muted hover:text-foreground sm:inline-flex">{tx('Log in')}</Link>
             <LocaleSwitcher className="text-sm" />
           </div>
         </div>
@@ -46,9 +46,9 @@ export function MarketFrame({ children }: { children: ReactNode }) {
           </div>
         </div>
         <div className={cn(wrap, 'flex flex-wrap gap-x-6 gap-y-2 border-t border-hairline py-5 text-sm text-text-muted')}>
-          <Link href="/privacy" className="hover:text-foreground">{tx('Privacy')}</Link>
-          <Link href="/terms" className="hover:text-foreground">{tx('Terms')}</Link>
-          <Link href="/support" className="hover:text-foreground">{tx('Help')}</Link>
+          <Link href="/privacy" className="inline-flex min-h-10 items-center hover:text-foreground">{tx('Privacy')}</Link>
+          <Link href="/terms" className="inline-flex min-h-10 items-center hover:text-foreground">{tx('Terms')}</Link>
+          <Link href="/support" className="inline-flex min-h-10 items-center hover:text-foreground">{tx('Help')}</Link>
         </div>
       </footer>
     </div>
@@ -105,7 +105,7 @@ export function AgencyFrame({ site, children, bar = true }: { site: AgencySite; 
           {!site.hideBrand && (
             <p className="flex items-center gap-2">
               {tx('Website made with')}
-              <a href={mainSite('/landing')} className="flex items-center gap-1.5 font-semibold text-foreground">
+              <a href={mainSite('/landing')} className="flex min-h-10 items-center gap-1.5 font-semibold text-foreground">
                 <BrandMark className="h-5 w-5 text-[#6a3cc8]" />CarHub
               </a>
             </p>

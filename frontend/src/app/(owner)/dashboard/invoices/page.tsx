@@ -70,7 +70,7 @@ export default function InvoicesPage() {
   const excel = () => {
     if (!book) return;
     downloadExcel(`${tx('Invoices')} ${book.month}`, [
-      [tx('Number'), tx('Day'), tx('Client'), 'ICE', tx('Car'), `${tx('Without VAT')} (MAD)`, `${tx('VAT')} (MAD)`, `${tx('Total')} (MAD)`, tx('Note')],
+      [tx('Number'), tx('Day'), tx('Client'), 'ICE', tx('Car'), `${tx('Without VAT')} (${tx('MAD')})`, `${tx('VAT')} (${tx('MAD')})`, `${tx('Total')} (${tx('MAD')})`, tx('Note')],
       ...[...book.rows].reverse().map((r) => [r.number, new Date(`${r.day}T12:00:00Z`), r.client, r.ice, r.car, signed(r, r.net), signed(r, r.vat), signed(r, r.total), r.kind === 'CREDIT' ? tx('Credit note') : r.takenBackBy ? `${tx('Cancelled by')} ${r.takenBackBy}` : '']),
       [tx('Total'), null, null, null, null, book.totals.net, book.totals.vat, book.totals.total, null],
     ], { sheet: tx('Invoices'), totals: 1, rtl: locale === 'ar' });
@@ -90,7 +90,7 @@ export default function InvoicesPage() {
           {([['Without VAT', book?.totals.net], ['VAT', book?.totals.vat], ['Total', book?.totals.total]] as const).map(([label, value]) => (
             <div key={label} className="min-w-0 px-3 py-4 sm:px-5">
               <dt className="text-sm text-text-muted">{tx(label)}</dt>
-              <dd className="mt-1 text-base font-semibold tabular text-foreground sm:text-2xl">{book ? format.number(value ?? 0, { maximumFractionDigits: 0 }) : '…'} <span className="block text-xs font-normal text-text-muted sm:inline sm:text-sm">MAD</span></dd>
+              <dd className="mt-1 text-base font-semibold tabular text-foreground sm:text-2xl">{book ? format.number(value ?? 0, { maximumFractionDigits: 0 }) : '…'} <span className="block text-xs font-normal text-text-muted sm:inline sm:text-sm">{tx('MAD')}</span></dd>
             </div>
           ))}
         </dl>
@@ -120,7 +120,7 @@ export default function InvoicesPage() {
                   <p dir="auto" className="truncate text-sm text-text-muted"><bdi dir="ltr">{r.number}</bdi>, {dates.short(r.day)}, {r.car}</p>
                 </div>
                 {(r.kind === 'CREDIT' || r.takenBackBy) && <span className="rounded-md bg-surface-raised px-2 py-1 text-xs font-medium text-text-muted">{r.kind === 'CREDIT' ? tx('Credit note') : <>{tx('Cancelled by')} <bdi dir="ltr">{r.takenBackBy}</bdi></>}</span>}
-                <p className={cn('text-sm font-semibold tabular text-foreground', r.takenBackBy && 'text-text-faint line-through')}>{r.kind === 'CREDIT' && '−'}{money(r.total)} MAD</p>
+                <p className={cn('text-sm font-semibold tabular text-foreground', r.takenBackBy && 'text-text-faint line-through')}>{r.kind === 'CREDIT' && '−'}{money(r.total)} {tx('MAD')}</p>
                 <div className="flex gap-1">
                   <Button variant="ghost" className="px-3" aria-label={`PDF ${r.number}`} isLoading={busy === r.id} onClick={() => act(r.id, () => downloadBill(r))}><Download className="h-4 w-4" /></Button>
                   {r.kind === 'INVOICE' && !r.takenBackBy && (

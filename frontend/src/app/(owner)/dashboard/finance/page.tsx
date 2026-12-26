@@ -167,7 +167,7 @@ export default function PaymentsAndCostsPage() {
       isIn(r) ? r.amount : null, isIn(r) ? null : r.amount,
     ]);
     downloadExcel(`CarHub ${book.month}`, [
-      [tx('Day'), tx('What is it?'), tx('Name or note'), tx('Car'), tx('Plate'), tx('For'), tx('How, or what kind'), tx('Receipt number'), `${tx('Money in')} (MAD)`, `${tx('Money out')} (MAD)`],
+      [tx('Day'), tx('What is it?'), tx('Name or note'), tx('Car'), tx('Plate'), tx('For'), tx('How, or what kind'), tx('Receipt number'), `${tx('Money in')} (${tx('MAD')})`, `${tx('Money out')} (${tx('MAD')})`],
       ...lines,
       [tx('Total'), '', '', '', '', '', '', '', book.totals.in, Math.round((book.totals.refunds + book.totals.costs) * 100) / 100],
       [tx('What stays'), '', '', '', '', '', '', '', book.totals.left, null],
@@ -183,7 +183,7 @@ export default function PaymentsAndCostsPage() {
     void save(
       'cost',
       () => api.post('/expenses', { category, date: String(data.get('date') || today()), description: String(data.get('desc') || '').trim() || tx(CATEGORY_LABEL[category] ?? 'Other'), amount: value }),
-      [tx('Cost added'), `${money(value)} MAD`],
+      [tx('Cost added'), `${money(value)} ${tx('MAD')}`],
       tx('The cost was not added'),
     );
   };
@@ -208,7 +208,7 @@ export default function PaymentsAndCostsPage() {
           reference: String(data.get('reference') || '').trim() || undefined,
           autoVerify: true,
         }),
-      [tx(type === 'REFUND' ? 'Refund saved' : 'Payment saved'), `${money(value)} MAD`],
+      [tx(type === 'REFUND' ? 'Refund saved' : 'Payment saved'), `${money(value)} ${tx('MAD')}`],
       tx('The payment was not saved'),
     );
   };
@@ -243,7 +243,7 @@ export default function PaymentsAndCostsPage() {
           {([['Money in', book?.totals.in, 'text-success'], ['Money out', (book?.totals.costs ?? 0) + (book?.totals.refunds ?? 0), 'text-foreground'], ['What stays', book?.totals.left, (book?.totals.left ?? 0) < 0 ? 'text-danger' : 'text-foreground']] as const).map(([label, value, tone]) => (
             <div key={label} className="min-w-0 px-3 py-4 sm:px-5">
               <dt className="text-sm text-text-muted">{tx(label)}</dt>
-              <dd className={cn('mt-1 text-base font-semibold tabular sm:text-2xl', tone)}>{book ? format.number(value ?? 0, { maximumFractionDigits: 0 }) : '…'} <span className="block text-xs font-normal text-text-muted sm:inline sm:text-sm">MAD</span></dd>
+              <dd className={cn('mt-1 text-base font-semibold tabular sm:text-2xl', tone)}>{book ? format.number(value ?? 0, { maximumFractionDigits: 0 }) : '…'} <span className="block text-xs font-normal text-text-muted sm:inline sm:text-sm">{tx('MAD')}</span></dd>
             </div>
           ))}
         </dl>
@@ -301,7 +301,7 @@ export default function PaymentsAndCostsPage() {
           ) : (
             <>
               <p className="border-b border-hairline px-4 py-4 text-sm text-text-muted sm:px-5">
-                {tx('Clients still have to pay you')} <strong className="text-base font-semibold tabular text-foreground">{money(owing.total)} MAD</strong>
+                {tx('Clients still have to pay you')} <strong className="text-base font-semibold tabular text-foreground">{money(owing.total)} {tx('MAD')}</strong>
               </p>
               <ul className="divide-y divide-hairline">
                 {owing.items.map((o) => {
@@ -314,7 +314,7 @@ export default function PaymentsAndCostsPage() {
                         <p dir="auto" className="truncate font-semibold text-foreground">{name}</p>
                         <p className="text-sm text-text-muted">{o.car.brand} {o.car.model}, {o.status === 'COMPLETED' ? fill(tx('came back {day}'), { day: dates.short(o.endDate) }) : tx('has the car now')}</p>
                       </div>
-                      <p className="text-base font-semibold tabular text-foreground">{money(o.left)} MAD</p>
+                      <p className="text-base font-semibold tabular text-foreground">{money(o.left)} {tx('MAD')}</p>
                       <div className="flex w-full gap-2 sm:w-auto">
                         {wa && <a href={wa} target="_blank" rel="noopener noreferrer" aria-label={`${tx('Remind on WhatsApp')}: ${name}`} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-border px-4 text-sm font-semibold text-foreground hover:bg-foreground/5"><MessageCircle className="h-4 w-4" />{tx('Remind')}</a>}
                         <Link href={`/dashboard/bookings?booking=${o.id}`} className="inline-flex min-h-11 flex-1 items-center justify-center whitespace-nowrap rounded-xl bg-action px-4 text-sm font-semibold text-action-foreground hover:bg-action-hover">{tx('The client pays')}</Link>
@@ -343,11 +343,11 @@ export default function PaymentsAndCostsPage() {
                     <p dir="auto" className="truncate text-sm font-semibold text-foreground">{who(p.invoice?.booking) || '—'}</p>
                     <p dir="auto" className="truncate text-sm text-text-muted">{carOf(p.invoice?.booking)}{p.invoice?.label && `, ${extraTitle({ kind: p.invoice.label }, tx)}`}</p>
                   </div>
-                  <p className="text-base font-semibold tabular text-foreground">{money(Number(p.amount))} MAD</p>
+                  <p className="text-base font-semibold tabular text-foreground">{money(Number(p.amount))} {tx('MAD')}</p>
                   <Can right="payment.verify"><Button
                     className="w-full sm:w-auto"
                     isLoading={busy === p.id}
-                    onClick={() => save(p.id, () => api.patch(`/payments/${p.id}/verify`), [tx('Payment confirmed'), `${money(Number(p.amount))} MAD`], tx('The payment was not saved'))}
+                    onClick={() => save(p.id, () => api.patch(`/payments/${p.id}/verify`), [tx('Payment confirmed'), `${money(Number(p.amount))} ${tx('MAD')}`], tx('The payment was not saved'))}
                   >
                     {tx('I received this money')}
                   </Button></Can>
@@ -375,11 +375,11 @@ export default function PaymentsAndCostsPage() {
                       {detail !== title && <p dir="auto" className="truncate text-sm text-text-muted">{detail}</p>}
                     </div>
                     <div className="shrink-0 text-end">
-                      <p className={cn('text-sm font-semibold tabular', isIn(r) ? 'text-success' : 'text-foreground')}>{isIn(r) ? '+' : '−'}{money(r.amount)} MAD</p>
+                      <p className={cn('text-sm font-semibold tabular', isIn(r) ? 'text-success' : 'text-foreground')}>{isIn(r) ? '+' : '−'}{money(r.amount)} {tx('MAD')}</p>
                       <p className="text-xs text-text-faint">{dates.medium(r.date)}</p>
                     </div>
                     {r.kind === 'COST' && (
-                      <Can right="expense.manage"><button type="button" onClick={() => setRemoving(r)} aria-label={`${tx('Remove')}: ${title}`} className="-me-2 rounded-lg p-2.5 text-text-faint transition-colors hover:bg-danger/10 hover:text-danger">
+                      <Can right="expense.manage"><button type="button" onClick={() => setRemoving(r)} aria-label={`${tx('Remove')}: ${title}`} className="-me-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2.5 text-text-faint transition-colors hover:bg-danger/10 hover:text-danger">
                         <Trash2 className="h-4 w-4" />
                       </button></Can>
                     )}
@@ -430,7 +430,7 @@ export default function PaymentsAndCostsPage() {
               <p className="rounded-xl bg-surface-raised p-4 text-sm text-text-muted">{tx('Every rental is paid. There is nothing to collect.')}</p>
             ) : (
               <Combobox
-                options={openInvoices.map((i) => ({ id: i.id, label: `${who(i.booking) || '—'}, ${carOf(i.booking)}${i.label ? `, ${extraTitle({ kind: i.label }, tx)}` : ''}`, sublabel: `${money(Number(i.left))} MAD ${tx('to pay')}` }))}
+                options={openInvoices.map((i) => ({ id: i.id, label: `${who(i.booking) || '—'}, ${carOf(i.booking)}${i.label ? `, ${extraTitle({ kind: i.label }, tx)}` : ''}`, sublabel: `${money(Number(i.left))} ${tx('MAD')} ${tx('to pay')}` }))}
                 value={invoiceId}
                 onChange={(id) => {
                   setInvoiceId(id);
@@ -444,7 +444,7 @@ export default function PaymentsAndCostsPage() {
           <label className="block text-sm text-text-muted">
             {tx('How much? (MAD)')}
             <input value={amount} onChange={(e) => setAmount(e.target.value)} type="number" inputMode="decimal" step="0.01" min="0.01" required placeholder="0.00" className={cn(field, 'text-lg font-semibold')} />
-            {invoice && <span className="mt-1 block text-xs">{tx('Total price')}: {money(Number(invoice.amount))} MAD, {tx('still to pay')}: {money(Number(invoice.left))} MAD</span>}
+            {invoice && <span className="mt-1 block text-xs">{tx('Total price')}: {money(Number(invoice.amount))} {tx('MAD')}, {tx('still to pay')}: {money(Number(invoice.left))} {tx('MAD')}</span>}
           </label>
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block text-sm text-text-muted">
@@ -472,7 +472,7 @@ export default function PaymentsAndCostsPage() {
         </form>
       </Modal>
 
-      <Modal isOpen={!!removing} onClose={() => setRemoving(null)} title={tx('Remove this cost?')} description={removing ? `${removing.title}, ${money(removing.amount)} MAD` : undefined} size="sm">
+      <Modal isOpen={!!removing} onClose={() => setRemoving(null)} title={tx('Remove this cost?')} description={removing ? `${removing.title}, ${money(removing.amount)} ${tx('MAD')}` : undefined} size="sm">
         <div className="grid grid-cols-2 gap-3">
           <Button variant="outline" onClick={() => setRemoving(null)}>{tx('No, go back')}</Button>
           <Button

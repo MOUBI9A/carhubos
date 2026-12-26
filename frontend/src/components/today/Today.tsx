@@ -9,7 +9,7 @@ import { useTx } from '@/i18n/tx';
 import { cn } from '@/lib/utils';
 import type { Agenda, Visit } from './agenda';
 
-export const link = 'text-sm font-semibold text-primary hover:underline underline-offset-4';
+export const link = 'inline-flex min-h-10 items-center text-sm font-semibold text-primary hover:underline underline-offset-4';
 
 export function Heading({ title, children }: { title: string; children?: React.ReactNode }) {
   return (

@@ -166,7 +166,7 @@ export default function AdminPulse() {
               <TrendingUp className="w-5 h-5 text-success" />
             </div>
           </div>
-          <CardTitle className="text-2xl"><AnimatedNumber value={data.stats.platformGMV} className="font-mono tabular" /> <span className="text-xs text-text-faint">MAD</span></CardTitle>
+          <CardTitle className="text-2xl"><AnimatedNumber value={data.stats.platformGMV} className="font-mono tabular" /> <span className="text-xs text-text-faint">{tx('MAD')}</span></CardTitle>
           <CardDescription>{t('platformGmv')}</CardDescription>
         </Card>
 

@@ -52,7 +52,7 @@ export function NextRental() {
         <h2 className={status === 'OVERDUE' ? 'text-sm font-semibold text-danger' : 'text-sm font-semibold text-primary'}>{tx(title)}</h2>
         <p className="text-xl font-semibold tracking-tight text-foreground">{car.brand} {car.model} <span className="text-base font-normal text-text-muted tabular">{car.licensePlate}</span></p>
         <p className="text-foreground">{fill(tx(line), { day })}</p>
-        <p className="flex flex-wrap items-center gap-x-3 text-sm text-text-muted">{car.agency?.name}, {format.number(Number(booking.totalPrice))} MAD <LeftToPay booking={booking} /></p>
+        <p className="flex flex-wrap items-center gap-x-3 text-sm text-text-muted">{car.agency?.name}, {format.number(Number(booking.totalPrice))} {tx('MAD')} <LeftToPay booking={booking} /></p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <ContractLink booking={booking} strong />
           {phone && <a href={telLink(phone)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border px-4 text-sm font-semibold text-foreground hover:border-primary"><Phone className="h-4 w-4" />{tx('Call the agency')}</a>}

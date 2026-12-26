@@ -30,7 +30,7 @@ export function ContractLink({ booking, strong }: { booking: PortalBooking; stro
       className={
         toSign && strong
           ? 'inline-flex min-h-11 items-center gap-2 rounded-xl bg-action px-4 text-sm font-semibold text-action-foreground hover:bg-action-hover'
-          : 'inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-primary hover:underline'
+          : 'inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-primary hover:underline'
       }
     >
       {toSign ? <FileSignature className="h-4 w-4" /> : <FileText className="h-4 w-4" />}

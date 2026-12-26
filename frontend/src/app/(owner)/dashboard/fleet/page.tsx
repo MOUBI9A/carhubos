@@ -226,26 +226,36 @@ export default function CarsPage() {
         />
       ) : (
         <div className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-6 lg:grid-cols-4">
             {paginatedCars.map((car) => {
               const score = complianceScore(car.documents);
               const health = complianceHealth(score);
               const statusStyle = STATUS_STYLES[car.status];
               return (
                 <Link key={car.id} href={`/dashboard/fleet/${car.id}`}>
-                  <Card padding="none" className="group h-full cursor-pointer overflow-hidden">
-                    <CarPhoto
-                      src={car.imageUrl}
-                      alt={`${car.brand} ${car.model}`}
-                      plate={car.licensePlate}
-                      price={`${count(car.pricePerDay)} MAD / ${tx('day')}`}
-                      rounded="rounded-none"
-                    />
-                    <div className="space-y-4 p-5">
+                  <Card padding="none" className="group flex h-full cursor-pointer overflow-hidden md:block">
+                    {/* Phone: a small picture beside the words, so more cars fit on one screen. */}
+                    <div className="relative w-28 shrink-0 md:hidden">
+                      <AgencyImage src={car.imageUrl} alt="" slot="car" fill rounded="rounded-none" size="thumb" className="absolute inset-0" />
+                    </div>
+                    <div className="hidden md:block">
+                      <CarPhoto
+                        src={car.imageUrl}
+                        alt={`${car.brand} ${car.model}`}
+                        plate={car.licensePlate}
+                        price={`${count(car.pricePerDay)} ${tx('MAD')} / ${tx('day')}`}
+                        rounded="rounded-none"
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1 space-y-2.5 p-3.5 md:space-y-4 md:p-5">
                       <div>
                           <h3 dir="auto" className="truncate font-semibold tracking-tight text-foreground">
                             {car.brand} {car.model}
                           </h3>
+                        <p className="mt-0.5 flex flex-wrap gap-x-2 text-sm text-text-muted md:hidden">
+                          <span dir="ltr" className="font-medium text-foreground">{car.licensePlate}</span>
+                          <span>{count(car.pricePerDay)} {tx('MAD')} / {tx('day')}</span>
+                        </p>
                         <div className="mt-1.5 flex items-center justify-between gap-2">
                           <p className="text-xs text-text-muted">
                             <span className="font-mono tabular">{car.year}</span> ·{' '}
@@ -261,7 +271,7 @@ export default function CarsPage() {
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between gap-2 border-t border-hairline pt-3 text-sm">
+                      <div className="flex items-center justify-between gap-2 border-t border-hairline pt-2.5 text-sm md:pt-3">
                         <span className={cn('flex items-center gap-1.5', health === 'success' ? 'text-success' : HEALTH_STYLES[health].text)}>
                           {score === 100 && car.documents.length > 0 ? <ShieldCheck className="h-4 w-4" /> : <AlertTriangle className="h-4 w-4" />}
                           {car.documents.length === 0 ? tx('No papers') : score === 100 ? tx('Papers are valid') : tx('Papers to renew')}
@@ -339,7 +349,7 @@ export default function CarsPage() {
                       URL.revokeObjectURL(p.url);
                       setPhotos((old) => old.filter((x) => x.url !== p.url));
                     }}
-                    className="absolute end-2 top-2 grid h-9 w-9 place-items-center rounded-lg bg-white/95 text-[#1a1923] shadow-sm hover:bg-white"
+                    className="absolute end-2 top-2 grid h-11 w-11 place-items-center rounded-lg bg-white/95 text-[#1a1923] shadow-sm hover:bg-white"
                   >
                     <X className="h-4 w-4" />
                   </button>

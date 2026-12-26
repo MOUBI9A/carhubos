@@ -157,7 +157,7 @@ export default function RequestsPage() {
                       <p className="text-sm text-text-muted"><bdi dir="ltr">{r.phone}</bdi></p>
                       <p className="mt-2 font-medium">{car} <span className="whitespace-nowrap font-normal text-text-muted">{r.car.licensePlate}</span></p>
                       <p className="mt-0.5 flex gap-2 text-sm"><CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-text-muted" /><span>{dates.medium(r.startDate)} – {dates.medium(r.endDate)}</span></p>
-                      <p className="mt-0.5 text-sm font-semibold">{format.number(r.price)} MAD <span className="font-normal text-text-muted">{fill(tx(days === 1 ? 'for 1 day' : 'for {n} days'), { n: days })}</span></p>
+                      <p className="mt-0.5 text-sm font-semibold">{format.number(r.price)} {tx('MAD')} <span className="font-normal text-text-muted">{fill(tx(days === 1 ? 'for 1 day' : 'for {n} days'), { n: days })}</span></p>
                     </div>
                   </div>
                   {r.extras.length > 0 && <p className="text-sm text-foreground"><span className="text-text-muted">{tx('Extras')}: </span>{r.extras.map((e) => tx(EXTRA_WORD[e.split(':')[0] as ExtraKind] ?? 'Other cost')).join(', ')}</p>}
@@ -186,7 +186,7 @@ export default function RequestsPage() {
                   ) : (
                     <div className="mt-auto flex items-center justify-between gap-3">
                       <p className={cn('text-sm font-semibold', r.status === 'ACCEPTED' ? 'text-success' : 'text-text-muted')}>{r.status === 'ACCEPTED' ? tx('Accepted') : tx('Refused')}</p>
-                      {r.bookingId && <Link href={`/dashboard/bookings?booking=${r.bookingId}`} className="text-sm font-semibold text-primary hover:underline">{tx('Open the booking')}</Link>}
+                      {r.bookingId && <Link href={`/dashboard/bookings?booking=${r.bookingId}`} className="inline-flex min-h-10 items-center text-sm font-semibold text-primary hover:underline">{tx('Open the booking')}</Link>}
                     </div>
                   )}
                 </Card>

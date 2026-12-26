@@ -117,7 +117,7 @@ export default function SafetyPage() {
               </ul>
             )}
             {data.backups.length > 3 && !allCopies && (
-              <button type="button" onClick={() => setAllCopies(true)} className="mt-3 text-sm font-medium text-primary hover:underline">{tx('Show all copies')} ({data.backups.length})</button>
+              <button type="button" onClick={() => setAllCopies(true)} className="mt-3 inline-flex min-h-10 items-center text-sm font-medium text-primary hover:underline">{tx('Show all copies')} ({data.backups.length})</button>
             )}
             <p className="mt-3 max-w-3xl text-sm text-text-muted">{tx('CarHub keeps the last 14 copies, in the same Supabase account as the data. Once a week, download one to your computer: if you lose the account, you still have it. It holds private data of clients: keep it for you. Photos and scanned papers are not in the copy.')}</p>
           </>
@@ -128,7 +128,7 @@ export default function SafetyPage() {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <h2 className="text-xl font-semibold text-foreground">{tx('Problems')} {openProblems.length > 0 && <span className="text-text-muted">({openProblems.length})</span>}</h2>
           {!!data && data.problems.length > openProblems.length && (
-            <button type="button" onClick={() => setAll(!all)} className="text-sm font-medium text-primary hover:underline">{tx(all ? 'Hide the solved ones' : 'Show the solved ones too')}</button>
+            <button type="button" onClick={() => setAll(!all)} className="inline-flex min-h-10 items-center text-sm font-medium text-primary hover:underline">{tx(all ? 'Hide the solved ones' : 'Show the solved ones too')}</button>
           )}
         </div>
         <p className="mt-1 text-sm text-text-muted">{tx('When the server has a new problem, CarHub writes to support@carhub.codes at once.')}</p>

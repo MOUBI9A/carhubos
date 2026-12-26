@@ -63,7 +63,7 @@ export function SmallChoices({ value, go }: { value: (key: string) => string; go
       <select aria-label={tx('Highest price')} value={value('maxPrice')} onChange={(e) => go({ maxPrice: e.target.value })} className={pick}>
         <option value="">{tx('Any price')}</option>
         {[300, 400, 600, 1000, 2000].map((p) => (
-          <option key={p} value={p}>{`≤ ${p} MAD`}</option>
+          <option key={p} value={p}>{`≤ ${p} ${tx('MAD')}`}</option>
         ))}
       </select>
       <select aria-label={tx('Order')} value={value('sort')} onChange={(e) => go({ sort: e.target.value })} className={pick}>
@@ -80,7 +80,7 @@ export function CarGrid({ result, own, busy, onPage, empty }: { result: MarketRe
   if (!result.items.length) return <>{empty}</>;
   return (
     <div className={cn('transition-opacity', busy && 'opacity-50')} aria-busy={busy}>
-      <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
         {result.items.map((car) => (
           <li key={car.id}><CarCard car={car} stay={result} own={own} /></li>
         ))}

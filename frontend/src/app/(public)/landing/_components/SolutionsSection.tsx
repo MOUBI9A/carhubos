@@ -35,7 +35,7 @@ const SECURITY = [
 export default function SolutionsSection() {
   const tx = useTx();
   return (
-    <section id="solutions" className="relative scroll-mt-24 border-t border-hairline py-24 md:py-32">
+    <section id="solutions" className="relative scroll-mt-24 border-t border-hairline py-16 md:py-24">
       <div className="mx-auto max-w-6xl px-6">
         <div className="mb-14 max-w-3xl md:mb-16">
           <h2 className="display mb-5 text-4xl text-foreground md:text-5xl lg:text-6xl">
@@ -77,7 +77,7 @@ export default function SolutionsSection() {
             ))}
             <Link
               href="#contact"
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground transition-colors hover:text-primary"
+              className="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-foreground transition-colors hover:text-primary"
             >
               {tx('Ask us about security')}
               <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />

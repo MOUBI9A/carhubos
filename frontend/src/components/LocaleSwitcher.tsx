@@ -56,7 +56,7 @@ export function LocaleSwitcher({ className, variant = 'compact' }: Props) {
             disabled={pending}
             aria-pressed={code === locale}
             className={cn(
-              'px-2.5 py-1 rounded-full text-xs font-semibold  transition-colors',
+              'min-h-11 min-w-11 rounded-full px-3 text-sm font-semibold transition-colors',
               code === locale
                 ? 'bg-primary text-primary-foreground'
                 : 'text-text-muted hover:text-foreground',
@@ -72,7 +72,7 @@ export function LocaleSwitcher({ className, variant = 'compact' }: Props) {
   return (
     <label
       className={cn(
-        'inline-flex items-center gap-2 text-text-muted hover:text-foreground transition-colors',
+        'inline-flex min-h-11 items-center gap-2 text-text-muted hover:text-foreground transition-colors',
         pending && 'opacity-70',
         className,
       )}
@@ -84,7 +84,7 @@ export function LocaleSwitcher({ className, variant = 'compact' }: Props) {
         disabled={pending}
         onChange={(e) => setLocale(e.target.value as Locale)}
         aria-label={t('language')}
-        className="bg-transparent text-sm font-medium outline-none cursor-pointer appearance-none pe-1"
+        className="min-h-11 bg-transparent text-sm font-medium outline-none cursor-pointer appearance-none pe-1"
       >
         {locales.map((code) => (
           <option key={code} value={code} className="bg-surface text-foreground">

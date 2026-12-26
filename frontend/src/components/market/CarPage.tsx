@@ -115,7 +115,7 @@ export function CarPage({ car, more, own }: { car: CarPageData; more: MarketCar[
       {more.length > 0 && (
         <section className="mt-16">
           <h2 className="mb-6 text-2xl font-semibold tracking-tight">{own ? tx('Our other cars') : fill(tx('More cars from {agency}'), { agency: agency.name })}</h2>
-          <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{more.map((c) => <li key={c.id}><CarCard car={c} stay={car} own={own} /></li>)}</ul>
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">{more.map((c) => <li key={c.id}><CarCard car={c} stay={car} own={own} /></li>)}</ul>
         </section>
       )}
     </div>

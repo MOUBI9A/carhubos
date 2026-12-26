@@ -13,6 +13,7 @@ export default function PublicNav() {
   const close = () => setOpen(false);
   const t = useTranslations('nav');
   const tc = useTranslations('common');
+  const tl = useTranslations('landing');
 
   const LINKS = [
     { href: '/cars', label: t('findCar') },
@@ -23,18 +24,16 @@ export default function PublicNav() {
   ];
 
   return (
-    <nav className="fixed inset-x-0 top-0 z-50 scrim">
-      <div className="mx-auto max-w-6xl px-6 h-20 flex items-center justify-between">
-        <Link href="/landing" onClick={close} className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-surface-raised border border-hairline">
-            <BrandMark className="h-7 w-7 text-metal" />
-          </div>
-          <span className="font-display text-lg text-foreground">{tc('brand')}</span>
+    <nav className="fixed inset-x-0 top-0 z-50 border-b border-hairline bg-surface">
+      <div className="mx-auto max-w-6xl px-6 h-16 flex items-center justify-between">
+        <Link href="/landing" onClick={close} className="flex min-h-11 items-center gap-2 text-lg font-semibold text-foreground">
+          <BrandMark className="h-8 w-8 text-primary" />
+          {tc('brand')}
         </Link>
 
-        <div className="hidden md:flex items-center gap-10">
+        <div className="hidden md:flex items-center gap-8">
           {LINKS.map((l) => (
-            <Link key={l.href} href={l.href} className="text-sm font-medium text-text-muted hover:text-foreground transition-colors">
+            <Link key={l.href} href={l.href} className="inline-flex min-h-11 items-center text-sm font-medium text-text-muted hover:text-foreground transition-colors">
               {l.label}
             </Link>
           ))}
@@ -46,7 +45,7 @@ export default function PublicNav() {
             <Button variant="ghost" size="sm">{t('login')}</Button>
           </Link>
           <Link href="/signup">
-            <Button variant="primary" size="sm">{t('getStarted')}</Button>
+            <Button variant="primary" size="sm">{tl('ctaStart')}</Button>
           </Link>
         </div>
 
@@ -55,7 +54,7 @@ export default function PublicNav() {
           onClick={() => setOpen((o) => !o)}
           aria-label={open ? tc('closeMenu') : tc('openMenu')}
           aria-expanded={open}
-          className="md:hidden p-2 -me-2 rounded-lg text-text-muted hover:text-foreground hover:bg-surface transition-colors"
+          className="md:hidden flex h-11 w-11 items-center justify-center -me-2 rounded-lg text-text-muted hover:text-foreground hover:bg-surface-raised transition-colors"
         >
           {open ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
         </button>
@@ -63,7 +62,7 @@ export default function PublicNav() {
 
       {/* Mobile menu panel */}
       {open && (
-        <div className="md:hidden border-t border-hairline scrim animate-in fade-in slide-in-from-top-2 duration-200">
+        <div className="md:hidden border-t border-hairline bg-surface animate-in fade-in slide-in-from-top-2 duration-200">
           <div className="mx-auto max-w-6xl px-6 py-5 flex flex-col">
             {LINKS.map((l) => (
               <Link
@@ -84,7 +83,7 @@ export default function PublicNav() {
                 <Button variant="outline" className="w-full">{t('login')}</Button>
               </Link>
               <Link href="/signup" onClick={close}>
-                <Button variant="primary" className="w-full">{t('getStarted')}</Button>
+                <Button variant="primary" className="w-full">{tl('ctaStart')}</Button>
               </Link>
             </div>
           </div>

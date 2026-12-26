@@ -38,7 +38,7 @@ const REPORTS: Report[] = [
         '/analytics/erp-dashboard',
       );
       return [
-        [tx('Month'), `${tx('Revenue')} (MAD)`, `${tx('Costs')} (MAD)`, `${tx('Profit')} (MAD)`],
+        [tx('Month'), `${tx('Revenue')} (${tx('MAD')})`, `${tx('Costs')} (${tx('MAD')})`, `${tx('Profit')} (${tx('MAD')})`],
         ...data.monthlyData.map((m) => [
           m.key,
           cents(m.revenue),
@@ -61,7 +61,7 @@ const REPORTS: Report[] = [
         }>
       >('/cars');
       return [
-        [tx('Car'), tx('Year'), tx('Plate'), tx('Status'), `${tx('Price per day')} (MAD)`, tx('Mileage (km)'), `${tx('margin')} (%)`],
+        [tx('Car'), tx('Year'), tx('Plate'), tx('Status'), `${tx('Price per day')} (${tx('MAD')})`, tx('Mileage (km)'), `${tx('margin')} (%)`],
         ...data.map((c) => [
           `${c.brand} ${c.model}`, c.year, c.licensePlate, tx(CAR_STATE[c.status] ?? c.status), Number(c.pricePerDay ?? 0), c.mileage,
           c.currentRoi === undefined ? '' : Math.round(Number(c.currentRoi)),

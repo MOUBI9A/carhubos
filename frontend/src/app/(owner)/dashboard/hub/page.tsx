@@ -149,7 +149,7 @@ export default function HubPage() {
         items={[
           { label: tx('Cars offered'), value: isLoading ? undefined : count(stats.activeListings) },
           { label: tx('Agencies'), value: isLoading ? undefined : count(stats.agencyCount) },
-          { label: tx('Average price per day'), value: isLoading ? undefined : count(stats.avgRate), unit: 'MAD' },
+          { label: tx('Average price per day'), value: isLoading ? undefined : count(stats.avgRate), unit: tx('MAD') },
         ]}
       />
 
@@ -158,7 +158,7 @@ export default function HubPage() {
         <button
           onClick={() => setActiveTab('marketplace')}
           className={cn(
-            "px-5 py-2 rounded-xl text-xs font-medium transition-all",
+            "min-h-10 px-5 py-2 rounded-xl text-sm font-medium transition-all",
             activeTab === 'marketplace' ? "bg-primary text-primary-foreground" : "text-text-muted hover:text-foreground"
           )}
         >
@@ -167,7 +167,7 @@ export default function HubPage() {
         <button
           onClick={() => setActiveTab('my-fleet')}
           className={cn(
-            "px-5 py-2 rounded-xl text-xs font-medium transition-all",
+            "min-h-10 px-5 py-2 rounded-xl text-sm font-medium transition-all",
             activeTab === 'my-fleet' ? "bg-primary text-primary-foreground" : "text-text-muted hover:text-foreground"
           )}
         >
@@ -190,7 +190,7 @@ export default function HubPage() {
                   src={listing.car.imageUrl}
                   alt={`${listing.car.brand} ${listing.car.model}`}
                   plate={listing.car.licensePlate}
-                  price={`${count(listing.dailyRateB2B)} MAD`}
+                  price={`${count(listing.dailyRateB2B)} ${tx('MAD')}`}
                   rounded="rounded-none"
                 />
                 <div className="flex items-center justify-between gap-2 p-5">
@@ -360,7 +360,7 @@ export default function HubPage() {
                 <p className="mt-1 text-sm text-foreground">{tx('This agency has not added a phone number yet.')}</p>
               )}
             </div>
-            <p className="text-sm text-text-muted">{tx('Agree on the days and the handover together. The price is')} {count(contact.dailyRateB2B)} MAD / {tx('day')}.</p>
+            <p className="text-sm text-text-muted">{tx('Agree on the days and the handover together. The price is')} {count(contact.dailyRateB2B)} {tx('MAD')} / {tx('day')}.</p>
           </div>
         )}
       </Modal>

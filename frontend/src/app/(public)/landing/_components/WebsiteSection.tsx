@@ -21,7 +21,7 @@ export default function WebsiteSection() {
   const locale = useLocale();
   const lang = locale === 'fr' || locale === 'ar' ? locale : 'en';
   return (
-    <section id="website" className="relative scroll-mt-24 border-t border-hairline py-24 md:py-32">
+    <section id="website" className="relative scroll-mt-24 border-t border-hairline py-16 md:py-24">
       <div className="mx-auto grid max-w-6xl items-center gap-14 px-6 lg:grid-cols-2 lg:gap-20">
         <div>
           <h2 className="display mb-5 text-4xl text-foreground md:text-5xl">{tx('Your agency gets its own website.')}</h2>
@@ -34,7 +34,7 @@ export default function WebsiteSection() {
             ))}
           </ul>
           <div className="mt-10 flex flex-col gap-3 sm:flex-row">
-            <Link href="/signup"><Button variant="primary" size="lg" className="w-full">{tx('Create my website')}</Button></Link>
+            <Link href="/signup"><Button variant="primary" size="lg" className="w-full">{tx('Start free')}</Button></Link>
             <Link href="/cars"><Button variant="outline" size="lg" className="w-full">{tx('See the marketplace')}</Button></Link>
           </div>
         </div>

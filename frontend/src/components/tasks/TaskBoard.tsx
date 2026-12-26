@@ -104,7 +104,7 @@ export function TaskBoard() {
     }
   };
 
-  const action = 'inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors';
+  const action = 'inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors';
 
   return (
     <div className="space-y-6 pb-10 lg:space-y-8">
@@ -154,7 +154,7 @@ export function TaskBoard() {
                       <div className="mt-3 flex items-center gap-2 text-xs text-text-muted">
                         {task.assignee?.name && (
                           <>
-                            <Avatar name={task.assignee.name} size={22} />
+                            <Avatar name={task.assignee.name} size={26} />
                             <span dir="auto" className="truncate">{task.assignee.name}</span>
                           </>
                         )}

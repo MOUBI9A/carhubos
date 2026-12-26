@@ -93,7 +93,7 @@ export function ChartCard({
             aria-pressed={asTable}
             title={asTable ? tx('Show the graph') : tx('Show the numbers')}
             aria-label={asTable ? tx('Show the graph') : tx('Show the numbers')}
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-hairline text-text-muted transition-colors hover:bg-surface-raised hover:text-foreground"
+            className="flex h-11 w-11 items-center justify-center rounded-lg border border-hairline text-text-muted transition-colors hover:bg-surface-raised hover:text-foreground"
           >
             {asTable ? <BarChart3 className="h-4 w-4" /> : <Table2 className="h-4 w-4" />}
           </button>

@@ -30,7 +30,7 @@ export function Asked() {
             <CarPhoto src={r.car.imageUrl} alt="" className="w-24 shrink-0" rounded="rounded-lg" />
             <div className="min-w-0 flex-1 basis-48">
               <p className="font-semibold text-foreground">{r.car.brand} {r.car.model} <span className="font-normal text-text-muted">{r.car.year}</span></p>
-              <p className="text-sm text-text-muted">{dates.medium(r.startDate)} – {dates.medium(r.endDate)}, {format.number(Number(r.price))} MAD</p>
+              <p className="text-sm text-text-muted">{dates.medium(r.startDate)} – {dates.medium(r.endDate)}, {format.number(Number(r.price))} {tx('MAD')}</p>
               <p className={r.status === 'DECLINED' ? 'mt-1 text-sm font-medium text-danger' : 'mt-1 text-sm font-medium text-warning'}>
                 {r.agency.name}: {tx(r.status === 'DECLINED' ? 'this car is not possible on these days' : 'they call you to confirm')}
               </p>

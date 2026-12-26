@@ -21,7 +21,7 @@ export function DepositBox({ booking: b, onChanged }: { booking: Booking; onChan
   const [amount, setAmount] = useState('');
   const [keeping, setKeeping] = useState(false);
   const [busy, setBusy] = useState(false);
-  const money = `${format.number(b.depositAmount)} MAD`;
+  const money = `${format.number(b.depositAmount)} ${tx('MAD')}`;
 
   const run = async (work: () => Promise<{ data: Partial<Booking> }>, said: string) => {
     setBusy(true);
@@ -53,7 +53,7 @@ export function DepositBox({ booking: b, onChanged }: { booking: Booking; onChan
       showToast('danger', tx('Check the deposit'), tx('Write an amount in dirhams, for example 5000.'));
       return;
     }
-    void run(() => api.post(`/bookings/${b.id}/deposit`, { amount: value, method: 'CASH' }), `${format.number(value)} MAD`);
+    void run(() => api.post(`/bookings/${b.id}/deposit`, { amount: value, method: 'CASH' }), `${format.number(value)} ${tx('MAD')}`);
   };
 
   const closed = b.status === 'CANCELLED' || b.status === 'COMPLETED';

@@ -253,12 +253,12 @@ export default function TrustConsole() {
                 active ? 'bg-surface-raised border-primary/40 ring-1 ring-primary/40' : 'bg-surface border-hairline hover:border-border',
               )}
             >
-              <span className="shrink-0 w-7 h-7 rounded-lg bg-surface-raised border border-hairline flex items-center justify-center text-[10px] font-semibold text-cream">
+              <span className="shrink-0 w-7 h-7 rounded-lg bg-surface-raised border border-hairline flex items-center justify-center text-[0.75rem] font-semibold text-text-muted">
                 {p.initials}
               </span>
               <span className="min-w-0">
-                <span dir="auto" className="block text-[11px] font-semibold text-foreground truncate leading-tight">{p.name.split(' ')[0]}</span>
-                <span dir="auto" className="block text-[11px] font-mono text-text-muted truncate">{p.cin}</span>
+                <span dir="auto" className="block text-xs font-semibold text-foreground truncate leading-tight">{p.name.split(' ')[0]}</span>
+                <span dir="auto" className="block text-xs font-mono text-text-muted truncate">{p.cin}</span>
               </span>
             </button>
           );
@@ -271,23 +271,23 @@ export default function TrustConsole() {
         <button
           role="switch"
           aria-checked={networkOn}
-          aria-label="Toggle the CarHub trust network"
+          aria-label={tx('With CarHub')}
           onClick={() => {
             setAutoplay(false);
             setNetworkOn((v) => !v);
           }}
           className={cn(
-            'relative inline-flex h-7 w-14 items-center rounded-full border transition-colors',
+            'relative inline-flex h-9 w-16 items-center rounded-full border transition-colors',
             networkOn ? 'bg-primary/30 border-primary/50' : 'bg-surface border-hairline',
           )}
         >
           <span
             className={cn(
               'inline-block h-5 w-5 transform rounded-full transition-transform duration-300 shadow',
-              networkOn ? 'translate-x-8 bg-primary rtl:-translate-x-8' : 'translate-x-1 bg-text-faint rtl:-translate-x-1',
+              networkOn ? 'translate-x-10 bg-primary rtl:-translate-x-10' : 'translate-x-1 bg-text-faint rtl:-translate-x-1',
             )}
           />
-          <span className={cn('absolute text-[10px] font-semibold', networkOn ? 'start-2 text-foreground' : 'end-2 text-text-muted')}>
+          <span className={cn('absolute text-[0.75rem] font-semibold', networkOn ? 'start-2 text-foreground' : 'end-2 text-text-muted')}>
             {networkOn ? tx('On') : tx('Off')}
           </span>
         </button>
@@ -314,14 +314,14 @@ export default function TrustConsole() {
           <button
             onClick={() => setAutoplay((v) => !v)}
             aria-label={autoplay ? 'Pause auto-cycle' : 'Play auto-cycle'}
-            className="w-8 h-8 rounded-lg bg-surface-raised border border-hairline flex items-center justify-center text-text-muted hover:text-foreground hover:border-border transition-colors"
+            className="w-11 h-11 rounded-lg bg-surface-raised border border-hairline flex items-center justify-center text-text-muted hover:text-foreground hover:border-border transition-colors"
           >
             {autoplay ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
           </button>
           <button
             onClick={rerun}
             aria-label="Re-run the check"
-            className="w-8 h-8 rounded-lg bg-surface-raised border border-hairline flex items-center justify-center text-text-muted hover:text-foreground hover:border-border transition-colors"
+            className="w-11 h-11 rounded-lg bg-surface-raised border border-hairline flex items-center justify-center text-text-muted hover:text-foreground hover:border-border transition-colors"
           >
             <RotateCw className="w-3.5 h-3.5" />
           </button>
@@ -372,7 +372,7 @@ function Querying({ persona, phase }: { persona: Persona; phase: Phase }) {
               <div className={cn('w-9 h-9 rounded-xl border flex items-center justify-center', lit ? 'border-success/40 bg-success/10' : 'border-hairline bg-surface-raised')}>
                 <Building2 className={cn('w-4 h-4', lit ? 'text-success' : 'text-text-faint')} />
               </div>
-              <span className="text-[8px] font-medium tracking-wide text-text-faint">{city}</span>
+              <span className="text-[0.75rem] font-medium tracking-wide text-text-faint">{city}</span>
             </div>
           );
         })}
@@ -445,16 +445,16 @@ function Verdict({
             <span className="font-mono tabular text-lg font-semibold text-foreground leading-none">
               {persona.score === null ? '—' : displayScore.toFixed(1)}
             </span>
-            <span className="text-[8px] font-medium text-text-faint tracking-wide">{persona.score === null ? tx('No score') : '/ 5'}</span>
+            <span className="text-[0.75rem] font-medium text-text-faint tracking-wide">{persona.score === null ? tx('No score') : '/ 5'}</span>
           </div>
         </div>
         <div className="min-w-0">
-          <span className={cn('inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide', band.pill, persona.blocked && 'animate-pulse')}>
+          <span className={cn('inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.75rem] font-semibold uppercase tracking-wide', band.pill, persona.blocked && 'animate-pulse')}>
             <band.Icon className="w-3.5 h-3.5" />
             {tx(band.label)}
           </span>
-          <p className="text-[11px] text-text-muted mt-2 font-medium">{tx(persona.aha)}</p>
-          <p className="text-[10px] text-text-faint">
+          <p className="text-xs text-text-muted mt-2 font-medium">{tx(persona.aha)}</p>
+          <p className="text-[0.75rem] text-text-faint">
             {persona.reviewCount} {tx('reviews')} · {persona.agencyCount} {tx('agencies')}
           </p>
         </div>
@@ -463,15 +463,15 @@ function Verdict({
       {/* Hard-block banner */}
       {persona.blocked && persona.flag && (
         <div className="rounded-xl border border-danger/30 bg-danger/10 p-3 mb-3">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-danger mb-1">{tx('Booking blocked')}</p>
-          <p className="text-[11px] text-text-muted leading-relaxed">
+          <p className="text-[0.75rem] font-semibold uppercase tracking-wide text-danger mb-1">{tx('Booking blocked')}</p>
+          <p className="text-xs text-text-muted leading-relaxed">
             <span className="font-semibold text-foreground">{tx(persona.flag.reason)}</span> · {persona.flag.severity} · flagged by {persona.flag.agency}, {persona.flag.city} · {persona.flag.evidence} evidence files
           </p>
           <div className="mt-2 flex items-center gap-2 opacity-60">
             <input
               disabled
               placeholder={tx('The manager writes a reason')}
-              className="flex-1 rounded-md bg-surface-raised border border-hairline px-2 py-1 text-[10px] text-text-faint placeholder:text-text-faint"
+              className="flex-1 rounded-md bg-surface-raised border border-hairline px-2 py-1 text-[0.75rem] text-text-faint placeholder:text-text-faint"
             />
           </div>
         </div>
@@ -484,7 +484,7 @@ function Verdict({
             <span
               key={t.label}
               className={cn(
-                'text-[11px] font-semibold rounded-full px-2.5 py-1 border animate-in fade-in slide-in-from-bottom-2',
+                'text-xs font-semibold rounded-full px-2.5 py-1 border animate-in fade-in slide-in-from-bottom-2',
                 t.tone === 'pos' ? 'text-success bg-success/5 border-success/20' : 'text-warning bg-warning/5 border-warning/20',
               )}
               style={{ animationDelay: `${i * 70}ms` }}
@@ -505,8 +505,8 @@ function Verdict({
       <div className="grid grid-cols-3 gap-2">
         {persona.response.map((r) => (
           <div key={tx(r.label)} className="rounded-lg bg-surface-raised border border-hairline px-2.5 py-2">
-            <p className="text-[8px] font-semibold uppercase tracking-widest text-text-faint mb-0.5">{tx(r.label)}</p>
-            <p className={cn('text-[11px] font-semibold', persona.blocked && r.value === 'Blocked' ? 'text-danger' : 'text-foreground')}>{tx(r.value)}</p>
+            <p className="text-[0.75rem] font-semibold uppercase tracking-widest text-text-faint mb-0.5">{tx(r.label)}</p>
+            <p className={cn('text-xs font-semibold', persona.blocked && r.value === 'Blocked' ? 'text-danger' : 'text-foreground')}>{tx(r.value)}</p>
           </div>
         ))}
       </div>

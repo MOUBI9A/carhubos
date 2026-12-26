@@ -132,9 +132,9 @@ export function RepairForm({ repair, carId, onClose, onSaved }: { repair: Repair
 
         <dl aria-live="polite" className="space-y-1.5 rounded-2xl bg-surface-raised p-4 text-sm">
           {[['Work', price.work], ['Parts', price.pieces], ...(vatRate ? [['VAT', price.vat]] : [])].map(([name, value]) => (
-            <div key={name} className="flex justify-between gap-4 text-text-muted"><dt>{tx(name as string)}{name === 'VAT' && ` ${vatRate}%`}</dt><dd className="tabular">{count(value as number, { maximumFractionDigits: 2 })} MAD</dd></div>
+            <div key={name} className="flex justify-between gap-4 text-text-muted"><dt>{tx(name as string)}{name === 'VAT' && ` ${vatRate}%`}</dt><dd className="tabular">{count(value as number, { maximumFractionDigits: 2 })} {tx('MAD')}</dd></div>
           ))}
-          <div className="flex justify-between gap-4 border-t border-hairline pt-2 text-base font-semibold text-foreground"><dt>{tx('Total')}</dt><dd className="tabular">{count(price.total, { maximumFractionDigits: 2 })} MAD</dd></div>
+          <div className="flex justify-between gap-4 border-t border-hairline pt-2 text-base font-semibold text-foreground"><dt>{tx('Total')}</dt><dd className="tabular">{count(price.total, { maximumFractionDigits: 2 })} {tx('MAD')}</dd></div>
         </dl>
 
         {error && <p role="alert" className="rounded-xl bg-danger/10 p-3 text-sm text-danger">{tx(error)}</p>}

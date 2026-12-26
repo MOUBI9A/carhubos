@@ -39,11 +39,11 @@ export function ThemeSwitch({ className }: { className?: string }) {
           title={tx(label)}
           onClick={() => choose(id)}
           className={cn(
-            'flex h-8 w-9 items-center justify-center rounded-md transition-colors',
+            'flex h-11 w-11 items-center justify-center rounded-md transition-colors',
             theme === id ? 'bg-surface text-primary shadow-sm' : 'text-text-faint hover:text-foreground',
           )}
         >
-          <Icon className="h-4 w-4" />
+          <Icon className="h-5 w-5" />
         </button>
       ))}
     </div>

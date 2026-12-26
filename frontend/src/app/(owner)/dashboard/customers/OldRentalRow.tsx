@@ -62,7 +62,7 @@ export function OldRentalRow({ rental, onChanged }: { rental: OldRental; onChang
           <span className="block text-sm text-text-muted">{days}</span>
         </span>
         <span className="flex shrink-0 flex-col items-end gap-1 text-sm">
-          {rental.price !== null && <span className="tabular text-foreground">{count(Number(rental.price))} <span className="text-xs text-text-muted">MAD</span></span>}
+          {rental.price !== null && <span className="tabular text-foreground">{count(Number(rental.price))} <span className="text-xs text-text-muted">{tx('MAD')}</span></span>}
           {rental.hasPaper && <span className="flex items-center gap-1 text-text-muted"><FileText className="h-4 w-4" />{tx('Contract')}</span>}
         </span>
       </button>

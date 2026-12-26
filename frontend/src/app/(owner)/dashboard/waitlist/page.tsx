@@ -81,7 +81,7 @@ export default function WaitingListPage() {
         items={[
           { label: tx('Clients waiting'), dot: 'bg-warning', value: waiting.length },
           { label: tx('Can have a car now'), dot: 'bg-success', value: canHaveOne },
-          { label: tx('Money you could still earn'), value: count(waiting.reduce((sum, r) => sum + r.potentialRevenue, 0)), unit: 'MAD' },
+          { label: tx('Money you could still earn'), value: count(waiting.reduce((sum, r) => sum + r.potentialRevenue, 0)), unit: tx('MAD') },
         ]}
       />
 
@@ -110,7 +110,7 @@ export default function WaitingListPage() {
                     <span dir="auto" className="block truncate text-sm font-medium text-foreground">{item.customerName}</span>
                     <span className="block text-sm text-text-muted">{tx(word(CAR_KIND, item.requestedCarType))}</span>
                   </span>
-                  <span className="tabular text-sm text-text-muted">{count(item.potentialRevenue)} MAD</span>
+                  <span className="tabular text-sm text-text-muted">{count(item.potentialRevenue)} {tx('MAD')}</span>
                 </li>
               ))}
             </ul>

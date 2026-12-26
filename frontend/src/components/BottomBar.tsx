@@ -19,7 +19,7 @@ export function BottomBar({ onMenu }: { onMenu: () => void }) {
 
   const active = findNav(viewer, pathname)?.section;
   const sections = navFor(viewer).slice(0, 4);
-  const cell = 'flex min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium tracking-tight';
+  const cell = 'flex min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[0.75rem] font-medium tracking-tight';
 
   return (
     <nav

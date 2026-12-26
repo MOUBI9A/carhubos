@@ -259,7 +259,7 @@ export function BookingDetails({
                 </h3>
                 <p className="mt-2 text-sm text-foreground">
                   {tx('New last day:')} <strong>{dates.medium(b.extensions[0].newEndDate.slice(0, 10))}</strong>,{' '}
-                  <strong className="whitespace-nowrap">+{format.number(Number(b.extensions[0].extraPrice))} MAD</strong>
+                  <strong className="whitespace-nowrap">+{format.number(Number(b.extensions[0].extraPrice))} {tx('MAD')}</strong>
                 </p>
                 <p className="mt-1 text-sm text-text-muted">{tx('The car is free on these days.')}</p>
                 <Can right="booking.manage">

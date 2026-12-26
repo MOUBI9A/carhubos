@@ -68,7 +68,7 @@ export function MoneyBox({ booking, onChanged, onLeft }: { booking: Booking; onC
       const { data } = await api.post<Money>(`/payments/booking/${booking.id}${cancelled ? '/back' : ''}`, { amount: value, method });
       setMoney(data);
       setOpen(false);
-      if (cancelled) showToast('success', 'Money given back', `${count(value, cents)} MAD`);
+      if (cancelled) showToast('success', 'Money given back', `${count(value, cents)} ${tx('MAD')}`);
       else showToast('success', 'Payment saved', data.left > 0 ? fill(tx('{n} MAD left to pay'), { n: count(data.left, cents) }) : tx('Everything is paid'));
       onChanged();
     } catch {
@@ -116,7 +116,7 @@ export function MoneyBox({ booking, onChanged, onLeft }: { booking: Booking; onC
                 {dates.short(p.date)}, {tx(p.type === 'REFUND' ? 'Money given back' : (WORD[p.method] ?? 'Cash'))}
                 {p.status === 'PENDING' && <span className="ms-2 whitespace-nowrap rounded-full bg-warning/10 px-2 py-0.5 text-xs font-medium text-warning">{tx('To check')}</span>}
               </span>
-              <span className="shrink-0 tabular text-foreground">{p.type === 'REFUND' ? '−' : ''}{count(p.amount, cents)} MAD</span>
+              <span className="shrink-0 tabular text-foreground">{p.type === 'REFUND' ? '−' : ''}{count(p.amount, cents)} {tx('MAD')}</span>
               {p.status === 'PENDING' && (
                 <Can right="payment.verify"><Button variant="outline" size="sm" className="w-full" disabled={busy} onClick={() => confirm(p.ids)}><Check className="h-4 w-4" />{tx('I received this money')}</Button></Can>
               )}

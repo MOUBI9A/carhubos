@@ -31,7 +31,7 @@ export default function PricingSection() {
   if (!prices?.plans?.length) return <section id="pricing" className="scroll-mt-24" />;
 
   return (
-    <section id="pricing" className="relative scroll-mt-24 border-t border-hairline py-24 md:py-32">
+    <section id="pricing" className="relative scroll-mt-24 border-t border-hairline py-16 md:py-24">
       <div className="mx-auto max-w-6xl px-6">
         <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
           <div className="max-w-2xl">
@@ -46,6 +46,7 @@ export default function PricingSection() {
           plans={prices.plans}
           soon={prices.soon}
           months={months}
+          first={3}
           action={(plan) => (
             <Link href="/signup" className="block">
               <Button variant={plan.key === 'PRO' ? 'primary' : 'outline'} className="w-full">{tx('Start free')}</Button>

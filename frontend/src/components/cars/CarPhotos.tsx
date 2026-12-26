@@ -63,7 +63,7 @@ export function CarPhotos({ carId, photos, onChange }: { carId: string; photos: 
   };
   const call = async (what: 'main' | 'remove', url: string) =>
     (what === 'main' ? await api.patch<{ photos: string[] }>(`/cars/${carId}/photos/main`, { url }) : await api.post<{ photos: string[] }>(`/cars/${carId}/photos/remove`, { url })).data.photos;
-  const round = 'absolute grid h-9 w-9 place-items-center rounded-lg bg-white/95 text-[#1a1923] shadow-sm hover:bg-white disabled:opacity-50';
+  const round = 'absolute grid h-11 w-11 place-items-center rounded-lg bg-white/95 text-[#1a1923] shadow-sm hover:bg-white disabled:opacity-50';
   return (
     <div>
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">

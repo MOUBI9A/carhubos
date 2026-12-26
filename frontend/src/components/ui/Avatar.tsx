@@ -57,7 +57,7 @@ export function Avatar({
       ) : (
         <span
           className="w-full h-full flex items-center justify-center font-sans font-semibold select-none text-[var(--avatar-ink,var(--color-cream))]"
-          style={{ background: bg, fontSize: Math.round(size * 0.38) }}
+          style={{ background: bg, fontSize: Math.max(10, Math.round(size * 0.38)) }}
         >
           {initials}
         </span>

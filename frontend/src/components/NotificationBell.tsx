@@ -138,7 +138,7 @@ export function NotificationBell({ className }: { className?: string }) {
         aria-expanded={open}
         aria-label={unread ? `${tx('News')}: ${unread} ${tx('new')}` : tx('News')}
         title={tx('News')}
-        className="relative rounded-lg p-2.5 text-text-muted transition-colors hover:bg-surface-raised hover:text-foreground"
+        className="relative inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2.5 text-text-muted transition-colors hover:bg-surface-raised hover:text-foreground"
       >
         <Bell className="h-5 w-5" />
         {unread > 0 && (
@@ -153,7 +153,7 @@ export function NotificationBell({ className }: { className?: string }) {
           <div className="flex items-center justify-between gap-3 border-b border-hairline px-4 py-3">
             <p className="text-base font-semibold text-foreground">{tx('News')}</p>
             {unread > 0 && (
-              <button type="button" onClick={readAll} className="text-sm font-medium text-primary hover:underline">
+              <button type="button" onClick={readAll} className="inline-flex min-h-10 items-center text-sm font-medium text-primary hover:underline">
                 {tx('Mark all as read')}
               </button>
             )}

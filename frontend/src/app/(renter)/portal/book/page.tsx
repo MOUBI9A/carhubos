@@ -88,7 +88,7 @@ export default function BookCar() {
               <p className="mt-1 text-text-muted">{tx('Try other days, another city or another kind of car.')}</p>
             </div>
           ) : (
-            <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
               {result.items.map((car) => <li key={car.id}><CarCard car={car} stay={result} onChoose={() => setChosen(car)} /></li>)}
             </ul>
           )}
@@ -177,7 +177,7 @@ function Ask({ car, stay, onClose, onSee }: { car: MarketCar; stay: { from: stri
             ) : offer.free ? (
               <>
                 <span className="text-sm text-text-muted">{fill(tx(offer.days === 1 ? 'for 1 day' : 'for {n} days'), { n: offer.days })}{!!offer.off && <>, <span className="font-semibold text-success">{fill(tx('{n}% less'), { n: offer.off })}</span></>}</span>
-                <span className="text-xl font-semibold text-foreground">{format.number(offer.total)} MAD</span>
+                <span className="text-xl font-semibold text-foreground">{format.number(offer.total)} {tx('MAD')}</span>
               </>
             ) : (
               <span className="text-sm font-medium text-danger">{tx('This car is taken on these days. Press other days.')}</span>

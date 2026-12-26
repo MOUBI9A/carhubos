@@ -86,7 +86,7 @@ export function PayOrder({ data, onChange, mayPay }: { data: Billing; onChange: 
           <div key={label} className="flex items-center gap-4 px-4 py-2.5">
             <dt className="w-28 shrink-0 text-sm text-text-muted">{tx(label)}</dt>
             <dd dir="ltr" className="min-w-0 flex-1 text-start font-semibold text-foreground [overflow-wrap:anywhere] rtl:text-right">{value}</dd>
-            <button type="button" onClick={() => copy(value!)} aria-label={`${tx('Copy')} ${tx(label)}`} className="rounded-lg p-2.5 text-text-muted hover:bg-surface-raised hover:text-foreground"><Copy className="h-5 w-5" /></button>
+            <button type="button" onClick={() => copy(value!)} aria-label={`${tx('Copy')} ${tx(label)}`} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2.5 text-text-muted hover:bg-surface-raised hover:text-foreground"><Copy className="h-5 w-5" /></button>
           </div>
         ))}
       </dl>
@@ -98,7 +98,7 @@ export function PayOrder({ data, onChange, mayPay }: { data: Billing; onChange: 
             {file ? (
               <span className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-xl bg-surface-raised ps-4 pe-1 text-sm font-medium text-foreground">
                 <Paperclip className="h-4 w-4 shrink-0" /><span dir="auto" className="truncate">{file.name}</span>
-                <button type="button" onClick={() => setFile(null)} aria-label={tx('Remove')} className="rounded-lg p-2 text-text-muted hover:text-foreground"><X className="h-4 w-4" /></button>
+                <button type="button" onClick={() => setFile(null)} aria-label={tx('Remove')} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2 text-text-muted hover:text-foreground"><X className="h-4 w-4" /></button>
               </span>
             ) : (
               <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-border px-4 text-sm font-semibold hover:border-primary has-focus-visible:ring-2 has-focus-visible:ring-primary">

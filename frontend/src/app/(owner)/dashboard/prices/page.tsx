@@ -58,7 +58,7 @@ function Percent({ label, help, value, sign, onChange }: { label: string; help: 
       </span>
       <span className="flex h-12 w-32 shrink-0 items-center gap-1 rounded-xl border border-hairline bg-surface px-3 text-text-muted focus-within:border-primary" dir="ltr">
         <span aria-hidden>{sign}</span>
-        <input value={value} onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 3))} inputMode="numeric" placeholder="0" className="w-full min-w-0 bg-transparent text-end text-lg font-semibold text-foreground outline-none placeholder:font-normal placeholder:text-text-faint" />
+        <input value={value} onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 3))} inputMode="numeric" placeholder="0" className="min-h-10 w-full min-w-0 bg-transparent text-end text-lg font-semibold text-foreground outline-none placeholder:font-normal placeholder:text-text-faint" />
         <span aria-hidden>%</span>
       </span>
     </label>
@@ -192,7 +192,7 @@ export default function PricesPage() {
                     <label className="w-28 shrink-0 text-sm text-text-muted">
                       {tx('More or less')}
                       <span className="mt-1.5 flex h-12 items-center gap-1 rounded-xl border border-hairline bg-surface px-3 focus-within:border-primary" dir="ltr">
-                        <input value={s.up} onChange={(e) => season(i, { up: e.target.value.replace(/[^\d-]/g, '').slice(0, 4) })} placeholder="20" className="w-full min-w-0 bg-transparent text-end text-lg font-semibold text-foreground outline-none placeholder:font-normal placeholder:text-text-faint" />%
+                        <input value={s.up} onChange={(e) => season(i, { up: e.target.value.replace(/[^\d-]/g, '').slice(0, 4) })} placeholder="20" className="min-h-10 w-full min-w-0 bg-transparent text-end text-lg font-semibold text-foreground outline-none placeholder:font-normal placeholder:text-text-faint" />%
                       </span>
                     </label>
                     <Button type="button" variant="ghost" onClick={() => set({ seasons: form.seasons.filter((_, n) => n !== i) })} aria-label={`${tx('Delete')}: ${s.name || tx('Season')}`}><Trash2 className="h-4 w-4" /></Button>
@@ -230,7 +230,7 @@ export default function PricesPage() {
                   <p className="font-medium text-foreground">{tx(EXTRA_WORD[k])}</p>
                   <div className="flex gap-2">
                     <span className="flex h-12 w-36 items-center gap-1.5 rounded-xl border border-hairline bg-surface px-3 text-sm text-text-muted focus-within:border-primary" dir="ltr">
-                      <input aria-label={`${tx(EXTRA_WORD[k])}, MAD`} value={form.extras[k].price} onChange={(e) => extra(k, { price: e.target.value.replace(',', '.').replace(/[^\d.]/g, '') })} inputMode="decimal" placeholder="0" className="w-full min-w-0 bg-transparent text-end text-lg font-semibold text-foreground outline-none placeholder:font-normal placeholder:text-text-faint" />MAD
+                      <input aria-label={`${tx(EXTRA_WORD[k])}, ${tx('MAD')}`} value={form.extras[k].price} onChange={(e) => extra(k, { price: e.target.value.replace(',', '.').replace(/[^\d.]/g, '') })} inputMode="decimal" placeholder="0" className="min-h-10 w-full min-w-0 bg-transparent text-end text-lg font-semibold text-foreground outline-none placeholder:font-normal placeholder:text-text-faint" />{tx('MAD')}
                     </span>
                     <select aria-label={`${tx(EXTRA_WORD[k])}, ${tx('how it is counted')}`} value={form.extras[k].per} onChange={(e) => extra(k, { per: e.target.value as Per })} className={cn(input, 'w-36 px-3 text-sm')}>
                       <option value="DAY">{tx('per day')}</option>
@@ -250,7 +250,7 @@ export default function PricesPage() {
           ) : (
             <>
               <select aria-label={tx('Car')} value={car.id} onChange={(e) => setCarId(e.target.value)} className={cn(input, 'mt-4')}>
-                {cars.map((c) => <option key={c.id} value={c.id}>{c.brand} {c.model}, {format.number(Number(c.pricePerDay))} MAD</option>)}
+                {cars.map((c) => <option key={c.id} value={c.id}>{c.brand} {c.model}, {format.number(Number(c.pricePerDay))} {tx('MAD')}</option>)}
               </select>
               <dl className="mt-4 divide-y divide-hairline" aria-live="polite">
                 {examples.map(([name, from, n]) => {
@@ -260,7 +260,7 @@ export default function PricesPage() {
                       <dt className="text-sm text-text-muted">{name}</dt>
                       <dd className="text-end">
                         {q.total !== q.base && <span className="me-2 text-sm text-text-muted line-through">{format.number(q.base)}</span>}
-                        <span className="text-lg font-semibold text-foreground">{format.number(q.total)} MAD</span>
+                        <span className="text-lg font-semibold text-foreground">{format.number(q.total)} {tx('MAD')}</span>
                         <span className="block text-xs text-text-muted">{fill(tx('{price} MAD per day'), { price: format.number(Math.round(q.total / n)) })}</span>
                       </dd>
                     </div>

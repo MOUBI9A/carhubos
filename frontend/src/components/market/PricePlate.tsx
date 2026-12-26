@@ -1,3 +1,4 @@
+import { useTx } from '@/i18n/tx';
 import { cn } from '@/lib/utils';
 
 /** The price, written like a Moroccan number plate: number, bar, letters, bar, letters. */
@@ -12,6 +13,7 @@ export function PricePlate({
   size?: 'md' | 'lg';
   className?: string;
 }) {
+  const tx = useTx();
   const big = size === 'lg';
   const cell = cn('flex items-center border-s-2 border-[#16151d] font-semibold', big ? 'px-3 text-sm' : 'px-2 text-xs');
   return (
@@ -23,7 +25,7 @@ export function PricePlate({
       )}
     >
       <span className={cn('font-bold tabular tracking-tight', big ? 'px-3.5 py-2 text-3xl' : 'px-2.5 py-1.5 text-lg')}>{price}</span>
-      <span className={cell}>MAD</span>
+      <span className={cell}>{tx('MAD')}</span>
       <span className={cell}>{unit}</span>
     </span>
   );

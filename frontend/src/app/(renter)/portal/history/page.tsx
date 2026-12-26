@@ -160,7 +160,7 @@ export default function RentalHistory() {
                     <div className="flex flex-wrap items-center gap-x-4 md:mt-1.5 md:justify-end">
                     <ContractLink booking={item} />
                     {item.bills?.[0] && (
-                      <a href={`${api.defaults.baseURL}/public/bills/${item.bills[0].token}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-primary hover:underline"><ReceiptText className="h-4 w-4" />{tx('Invoice')}</a>
+                      <a href={`${api.defaults.baseURL}/public/bills/${item.bills[0].token}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-primary hover:underline"><ReceiptText className="h-4 w-4" />{tx('Invoice')}</a>
                     )}
                     </div>
                   </div>

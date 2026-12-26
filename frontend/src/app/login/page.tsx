@@ -117,7 +117,7 @@ export default function LoginPage() {
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-3">
             <label htmlFor="password" className="text-sm font-medium text-foreground">{t('password')}</label>
-            <Link href="/forgot-password" className="text-sm font-medium text-primary hover:underline">{tx('Forgot your password?')}</Link>
+            <Link href="/forgot-password" className="-my-2 inline-flex min-h-10 items-center text-sm font-medium text-primary hover:underline">{tx('Forgot your password?')}</Link>
           </div>
           <div className="relative">
             <input id="password" required type={visible ? 'text' : 'password'} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={cn(authInput, 'pe-12')} />
@@ -125,7 +125,7 @@ export default function LoginPage() {
               type="button"
               onClick={() => setVisible((v) => !v)}
               aria-label={tx(visible ? 'Hide the password' : 'Show the password')}
-              className="absolute end-1.5 top-1/2 -translate-y-1/2 rounded-lg p-2.5 text-text-muted transition-colors hover:text-foreground"
+              className="absolute end-1.5 top-1/2 -translate-y-1/2 inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg p-2.5 text-text-muted transition-colors hover:text-foreground"
             >
               {visible ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
             </button>

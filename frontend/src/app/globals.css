@@ -102,8 +102,9 @@
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
-   Inside the app there are two looks: Day (light, the default) and Night.
-   Marketing and login pages always use the dark palette above.
+   There are two looks: Day (light, the default) and Night, which a team member
+   can choose inside the app. Pages for visitors (first page, login, marketplace,
+   websites of the agencies) are always in the Day look: one look everywhere.
    ThemeScript sets data-app and data-theme on <html> before the first paint.
    ══════════════════════════════════════════════════════════════════════════ */
 html[data-app="1"] {
@@ -322,7 +323,7 @@ html[data-theme="dark"] { color-scheme: dark; }
   /* The ONE remaining true-glass treatment: chrome floating over photography
      (sticky marketing nav, overlays). Warm graphite tint, not white. */
   .scrim {
-    background-color: hsl(30 9% 7% / 0.94);
+    background-color: color-mix(in srgb, var(--color-surface) 94%, transparent);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
     border: 1px solid var(--color-hairline);

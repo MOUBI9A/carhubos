@@ -28,13 +28,18 @@ function Value({ value }: { value: string | boolean }) {
   return <>{value}</>;
 }
 
-/** All plans side by side on a computer, one under the other on a phone. `action` draws the button of a plan. */
-export function PlanTable({ plans, soon, months, current, action }: { plans: PlanInfo[]; soon: Soon; months: 1 | 12; current?: string; action?: (plan: PlanInfo) => ReactNode }) {
+/**
+ * All plans side by side on a computer, one under the other on a phone. `action` draws the button of a plan.
+ * `first`: show only this many lines, and a button for the rest (the first page of the website).
+ */
+export function PlanTable({ plans, soon, months, current, action, first }: { plans: PlanInfo[]; soon: Soon; months: 1 | 12; current?: string; action?: (plan: PlanInfo) => ReactNode; first?: number }) {
   const tx = useTx();
   const format = useFormatter();
   const locale = useLocale();
   const rows = planRows(tx, (n) => format.number(n), soon, locale);
   const [open, setOpen] = useState<string | null>(current ?? null);
+  const [whole, setWhole] = useState(!first);
+  const shown = whole ? rows : rows.slice(0, first);
 
   const price = (p: PlanInfo) => (
     <span className="flex flex-wrap items-baseline gap-x-1.5 lg:flex-col">
@@ -68,7 +73,7 @@ export function PlanTable({ plans, soon, months, current, action }: { plans: Pla
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
+            {shown.map((r) => (
               <tr key={r.label} className="border-t border-hairline">
                 <th scope="row" className="py-3 pe-4 text-start font-normal leading-snug text-text-muted">{label(r)}</th>
                 {plans.map((p) => <td key={p.key} className={cn('px-4 py-3 text-center font-medium text-foreground tabular-nums', p.key === current && 'bg-primary/8')}><Value value={r.value(p)} /></td>)}
@@ -76,6 +81,11 @@ export function PlanTable({ plans, soon, months, current, action }: { plans: Pla
             ))}
           </tbody>
         </table>
+        {!whole && (
+          <button type="button" onClick={() => setWhole(true)} className="mt-4 flex min-h-11 items-center gap-1.5 border-t border-hairline pt-4 text-sm font-semibold text-primary">
+            {tx('Compare everything in the plans')} <ChevronDown className="h-4 w-4" aria-hidden />
+          </button>
+        )}
       </div>
 
       <ul className="space-y-3 lg:hidden">

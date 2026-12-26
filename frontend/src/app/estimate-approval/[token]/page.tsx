@@ -73,7 +73,7 @@ export default function EstimateApprovalPage() {
     }
   };
 
-  const money = (n: number) => `${format.number(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} MAD`;
+  const money = (n: number) => `${format.number(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${tx('MAD')}`;
 
   if (state === 'loading' || state === 'missing' || !estimate) {
     return (

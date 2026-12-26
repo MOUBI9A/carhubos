@@ -3029,6 +3029,14 @@ const TX: Record<string, [en: string, fr: string, ar: string]> = {
   "Please wait {n} seconds before requesting another email.": ["Please wait {n} seconds before requesting another email.", "Attendez {n} secondes avant de demander un autre e-mail.", "انتظر {n} ثانية قبل طلب بريد آخر."],
   "The plate {name} is already in your cars.": ["The plate {name} is already in your cars.", "La plaque {name} est déjà dans vos voitures.", "اللوحة {name} موجودة من قبل في سياراتك."],
   "This file is bigger than {n} MB.": ["This file is bigger than {n} MB.", "Ce fichier fait plus de {n} Mo.", "هذا الملف أكبر من {n} ميغا."],
+  "Show {n} more screens": ["Show {n} more screens", "Voir {n} autres écrans", "عرض {n} شاشات أخرى"],
+  "Also inside: {n} more things": ["Also inside: {n} more things", "Et aussi : {n} autres choses", "وأيضًا: {n} أشياء أخرى"],
+  "Compare everything in the plans": ["Compare everything in the plans", "Comparer tout ce qu’il y a dans les offres", "قارن كل ما في العروض"],
+  "MAD": ["MAD", "MAD", "درهم"],
+  "More": ["More", "Plus", "المزيد"],
+  "This account opens every agency, and only a password protects it.": ["This account opens every agency, and only a password protects it.", "Ce compte ouvre toutes les agences, et seul un mot de passe le protège.", "هذا الحساب يفتح كل الوكالات، وتحميه كلمة سر فقط."],
+  "Turn on the code at login. It takes two minutes, with your phone.": ["Turn on the code at login. It takes two minutes, with your phone.", "Activez le code à la connexion. Deux minutes suffisent, avec votre téléphone.", "فعّل الرمز عند الدخول. دقيقتان تكفيان، بهاتفك."],
+  "Turn on the code": ["Turn on the code", "Activer le code", "فعّل الرمز"],
 };
 
 export type { Tx } from './store';

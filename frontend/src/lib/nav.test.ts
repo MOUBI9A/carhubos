@@ -7,7 +7,7 @@ const sections = (role: string, capabilities?: string[]) => navFor({ role, capab
 describe('menu', () => {
   it('shows the whole agency to the owner', () => {
     expect(sections('OWNER', ROLE_PRESETS.OWNER)).toEqual([
-      'Home', 'Bookings', 'Cars', 'Clients', 'Tasks', 'Money', 'Workshop', 'Partner agencies', 'My website', 'My agency',
+      'Home', 'Bookings', 'Cars', 'Clients', 'Tasks', 'Money', 'My website', 'My agency', 'More',
     ]);
   });
 
@@ -30,7 +30,7 @@ describe('menu', () => {
 
   it('gives each job its own menu', () => {
     expect(sections('AGENT', STAFF_PRESETS.Accountant)).toEqual(['Today', 'Money']);
-    expect(sections('AGENT', STAFF_PRESETS['Diagnostic technician'])).toEqual(['Today', 'Cars', 'Workshop']);
+    expect(sections('AGENT', STAFF_PRESETS['Diagnostic technician'])).toEqual(['Today', 'Cars', 'More']);
   });
 
   it('finds the page of a path', () => {

@@ -183,12 +183,12 @@ export function AgencyHome({ site, result }: { site: AgencySite; result: MarketR
             <div>
               <p className="flex items-center gap-2 font-semibold"><MapPin className="h-5 w-5 text-primary" />{tx('Address')}</p>
               <p className="mt-2">{site.address || city}</p>
-              <a href={map} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block font-semibold text-primary hover:underline">{tx('Open the map')}</a>
+              <a href={map} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center font-semibold text-primary hover:underline">{tx('Open the map')}</a>
             </div>
             {site.businessPhone && (
               <div>
                 <p className="flex items-center gap-2 font-semibold"><Phone className="h-5 w-5 text-primary" />{tx('Phone')}</p>
-                <a href={telLink(site.businessPhone)} className="mt-2 inline-block text-lg font-semibold hover:underline" dir="ltr">{showPhone(site.businessPhone)}</a>
+                <a href={telLink(site.businessPhone)} className="inline-flex min-h-11 items-center text-lg font-semibold hover:underline" dir="ltr">{showPhone(site.businessPhone)}</a>
               </div>
             )}
             <div>

@@ -1,10 +1,15 @@
 "use client";
 
+import { useState } from 'react';
 import Image from 'next/image';
 import { useLocale } from 'next-intl';
-import { Baby, BellRing, CircleHelp, FileSpreadsheet, FileWarning, Gauge, IdCard, Languages, ReceiptText, Smartphone, Star, Tag, Wrench, type LucideIcon } from 'lucide-react';
+import { ChevronDown, Baby, BellRing, CircleHelp, FileSpreadsheet, FileWarning, Gauge, IdCard, Languages, ReceiptText, Smartphone, Star, Tag, Wrench, type LucideIcon } from 'lucide-react';
 import { useTx } from '@/i18n/tx';
+import { fill } from '@/lib/site';
 import { cn } from '@/lib/utils';
+
+/** How many screens a visitor sees before asking for more. */
+const FIRST = 3;
 
 /** Real screens of the product, taken from the demo agency (sample data). */
 const SCREENS: { src?: string; phones?: string[]; title: string; body: string }[] = [
@@ -61,18 +66,19 @@ export default function ProductTour() {
   const tx = useTx();
   const locale = useLocale();
   const lang = locale === 'fr' || locale === 'ar' ? locale : 'en';
+  const [all, setAll] = useState(false);
   return (
-    <section id="product" className="relative scroll-mt-24 border-t border-hairline py-24 md:py-32">
+    <section id="product" className="relative scroll-mt-24 border-t border-hairline py-16 md:py-24">
       <div className="mx-auto max-w-6xl px-6">
-        <div className="mb-14 max-w-3xl md:mb-20">
+        <div className="mb-12 max-w-3xl md:mb-16">
           <h2 className="display mb-5 text-4xl text-foreground md:text-5xl lg:text-6xl">{tx('This is the product.')}</h2>
           <p className="text-lg leading-relaxed text-text-muted">
             {tx('Real screens from our demo agency. The names and numbers in them are samples.')}
           </p>
         </div>
 
-        <div className="space-y-20 md:space-y-28">
-          {SCREENS.map((s, i) => (
+        <div className="space-y-16 md:space-y-24">
+          {SCREENS.slice(0, all ? SCREENS.length : FIRST).map((s, i) => (
             <div key={s.title} className="grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
               <div className={cn('lg:col-span-4', i % 2 === 1 && 'lg:order-2')}>
                 <h3 className="display mb-3 text-2xl text-foreground md:text-3xl">{tx(s.title)}</h3>
@@ -105,15 +111,28 @@ export default function ProductTour() {
           ))}
         </div>
 
-        <h3 className="display mb-8 mt-24 text-2xl text-foreground md:mt-32 md:text-3xl">{tx('Also inside')}</h3>
-        <ul className="grid gap-x-10 gap-y-6 border-t border-hairline pt-8 sm:grid-cols-2 lg:grid-cols-3">
-          {MORE.map(([Icon, line]) => (
-            <li key={line} className="flex items-start gap-3.5 text-base leading-relaxed text-foreground">
-              <Icon className="mt-1 h-5 w-5 shrink-0 text-primary" strokeWidth={1.5} aria-hidden />
-              {tx(line)}
-            </li>
-          ))}
-        </ul>
+        {!all && (
+          <div className="mt-14 text-center md:mt-20">
+            <button type="button" onClick={() => setAll(true)} className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-border px-6 text-base font-semibold text-foreground transition-colors hover:bg-foreground/5">
+              {fill(tx('Show {n} more screens'), { n: SCREENS.length - FIRST })} <ChevronDown className="h-5 w-5" aria-hidden />
+            </button>
+          </div>
+        )}
+
+        <details className="group mt-14 rounded-2xl border border-hairline bg-surface md:mt-20">
+          <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 px-6 text-lg font-semibold text-foreground [&::-webkit-details-marker]:hidden">
+            {fill(tx('Also inside: {n} more things'), { n: MORE.length })}
+            <ChevronDown className="h-5 w-5 shrink-0 text-text-muted transition-transform group-open:rotate-180" aria-hidden />
+          </summary>
+          <ul className="grid gap-x-10 gap-y-5 border-t border-hairline p-6 sm:grid-cols-2 lg:grid-cols-3">
+            {MORE.map(([Icon, line]) => (
+              <li key={line} className="flex items-start gap-3.5 text-base leading-relaxed text-foreground">
+                <Icon className="mt-1 h-5 w-5 shrink-0 text-primary" strokeWidth={1.5} aria-hidden />
+                {tx(line)}
+              </li>
+            ))}
+          </ul>
+        </details>
       </div>
     </section>
   );

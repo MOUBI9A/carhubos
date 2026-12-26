@@ -800,7 +800,7 @@ export default function OnboardingPage() {
 
                     <div className="text-end whitespace-nowrap ps-3">
                       <span className="text-sm font-semibold text-foreground">
-                        {car.pricePerDay} MAD
+                        {car.pricePerDay} {tx('MAD')}
                       </span>
                       <span className="text-xs text-text-muted block">{tx("per day")}</span>
                     </div>
@@ -861,11 +861,11 @@ export default function OnboardingPage() {
                   <div className="space-y-1.5 text-xs">
                     <div className="flex justify-between">
                       <span className="text-text-muted">{tx("Currency")}</span>
-                      <span className="font-medium text-foreground">MAD</span>
+                      <span className="font-medium text-foreground">{tx('MAD')}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-text-muted">{tx("Usual deposit")}</span>
-                      <span className="font-medium text-foreground">{defaultDeposit} MAD</span>
+                      <span className="font-medium text-foreground">{defaultDeposit} {tx('MAD')}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-text-muted">{tx("VAT")}</span>
@@ -905,7 +905,7 @@ export default function OnboardingPage() {
                         </div>
                         <div className="text-text-muted flex justify-between mt-1">
                           <span dir="ltr" className="font-mono">{c.licensePlate}</span>
-                          <span className="font-semibold text-foreground">{c.pricePerDay} MAD</span>
+                          <span className="font-semibold text-foreground">{c.pricePerDay} {tx('MAD')}</span>
                         </div>
                       </div>
                     ))}

@@ -53,7 +53,7 @@ export function Sidebar({ open = false, onClose }: { open?: boolean; onClose?: (
         <button
           onClick={onClose}
           aria-label={tc('closeMenu')}
-          className="-me-1 rounded-lg p-2 text-text-faint transition-colors hover:bg-surface-raised hover:text-foreground lg:hidden"
+          className="-me-2 -mt-1 flex h-11 w-11 items-center justify-center rounded-lg text-text-faint transition-colors hover:bg-surface-raised hover:text-foreground lg:hidden"
         >
           <X className="h-5 w-5" />
         </button>
@@ -124,7 +124,7 @@ export function Sidebar({ open = false, onClose }: { open?: boolean; onClose?: (
             onClick={logout}
             aria-label={tc('logout')}
             title={tc('logout')}
-            className="rounded-lg p-2.5 text-text-faint transition-colors hover:bg-danger/10 hover:text-danger"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2.5 text-text-faint transition-colors hover:bg-danger/10 hover:text-danger"
           >
             <LogOut className="h-5 w-5 rtl:rotate-180" />
           </button>

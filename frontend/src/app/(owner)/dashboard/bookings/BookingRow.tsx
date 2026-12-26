@@ -50,7 +50,7 @@ export function BookingRow({ booking, onOpen }: { booking: Booking; onOpen: (b: 
         {dates.short(firstDay(booking))} – {dates.short(lastDay(booking))}
       </span>
       <span className="hidden w-28 shrink-0 text-end text-sm font-medium tabular text-foreground md:block">
-        {format.number(booking.totalPrice)} MAD
+        {format.number(booking.totalPrice)} {tx('MAD')}
       </span>
       <span className="flex w-auto flex-col items-end gap-1 sm:w-28">
         <StatusChip status={booking.status} />

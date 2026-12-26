@@ -1,7 +1,7 @@
 import type { ElementType } from 'react';
 import {
   Activity, AlertTriangle, Ban, Building2, CalendarDays, Car, ClipboardCheck, CreditCard, FileText, FolderOpen,
-  FileWarning, Globe, Handshake, History, Home, Inbox, LayoutDashboard, ListChecks, Plug, Plus, ReceiptText, Settings, ShieldCheck, Star, Tag, TrendingUp, UserCog, Users,
+  FileWarning, Globe, Handshake, History, Home, Inbox, LayoutDashboard, LayoutGrid, ListChecks, Plug, Plus, ReceiptText, Settings, ShieldCheck, Star, Tag, TrendingUp, UserCog, Users,
   Wallet, Wrench, Zap,
 } from 'lucide-react';
 
@@ -48,6 +48,7 @@ const TEAM: NavSection[] = [
       page('Condition reports', '/dashboard/guardian', ClipboardCheck, ['booking.view', 'inspection.perform']),
       page('Accidents', '/dashboard/accidents', AlertTriangle, 'fleet.view'),
       page('Fines', '/dashboard/fines', FileWarning, 'booking.view'),
+      page('Repairs', '/dashboard/work-orders', Wrench, 'work_order.manage'),
     ],
   },
   {
@@ -71,15 +72,6 @@ const TEAM: NavSection[] = [
     ],
   },
   {
-    label: 'Workshop',
-    icon: Wrench,
-    pages: [
-      page('Repairs', '/dashboard/work-orders', Wrench, 'work_order.manage'),
-      page('Diagnostics', '/dashboard/diagnostics', Activity, 'diagnostics.view'),
-    ],
-  },
-  single('Partner agencies', '/dashboard/hub', Handshake, 'hub.manage'),
-  {
     label: 'My website',
     icon: Globe,
     pages: [
@@ -98,6 +90,15 @@ const TEAM: NavSection[] = [
       page('Files', '/dashboard/vault-files', FolderOpen, 'settings.manage'),
       page('Plan and billing', '/dashboard/billing', CreditCard, 'billing.manage'),
       page('Other tools', '/dashboard/connect', Plug, 'settings.manage'),
+    ],
+  },
+  // Used by few agencies: one line at the end keeps the menu short.
+  {
+    label: 'More',
+    icon: LayoutGrid,
+    pages: [
+      page('Partner agencies', '/dashboard/hub', Handshake, 'hub.manage'),
+      page('Diagnostics', '/dashboard/diagnostics', Activity, 'diagnostics.view'),
     ],
   },
 ];

@@ -164,16 +164,16 @@ export default function AgentToday() {
               ) : (
                 <ul className="divide-y divide-hairline">
                   {day.tasks.slice(0, 6).map((task) => (
-                    <li key={task.id} className="flex items-start gap-3 py-3">
+                    <li key={task.id} className="flex items-start gap-1 py-3">
                       <button
                         type="button"
                         onClick={() => finish(task)}
                         disabled={!can('booking.manage')}
                         aria-label={`${tx('Done')}: ${task.title}`}
                         title={tx('Done')}
-                        className="group mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-border text-transparent transition-colors hover:border-success hover:bg-success/10 hover:text-success disabled:opacity-50"
+                        className="group -my-1.5 -ms-2 flex h-11 w-11 shrink-0 items-center justify-center disabled:opacity-50"
                       >
-                        <Check className="h-4 w-4" />
+                        <span className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-border text-transparent transition-colors group-hover:border-success group-hover:bg-success/10 group-hover:text-success"><Check className="h-4 w-4" /></span>
                       </button>
                       <span className="min-w-0">
                         <span className="block text-sm font-medium text-foreground">{task.title}</span>

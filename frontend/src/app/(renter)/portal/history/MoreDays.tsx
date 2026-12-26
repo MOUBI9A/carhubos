@@ -99,7 +99,7 @@ export function MoreDays({ booking, onAsked }: { booking: PortalBooking; onAsked
           {price > 0 && (
             <div className="flex justify-between gap-4 py-3">
               <dt className="text-text-muted">{tx('To pay more')}</dt>
-              <dd className="font-semibold text-foreground">{format.number(price)} MAD</dd>
+              <dd className="font-semibold text-foreground">{format.number(price)} {tx('MAD')}</dd>
             </div>
           )}
         </dl>

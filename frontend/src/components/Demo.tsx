@@ -94,13 +94,13 @@ export function Demo() {
           <div className="mt-3 flex flex-col gap-3 border-t border-primary/15 pt-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm text-text-muted">{tx('Look first at')}</span>
-              {FIRST.filter((f) => can(f.right)).map((f) => <Link key={f.href} href={f.href} className="inline-flex min-h-9 items-center rounded-full border border-border bg-surface px-3.5 text-sm font-medium text-foreground hover:border-primary">{tx(f.label)}</Link>)}
+              {FIRST.filter((f) => can(f.right)).map((f) => <Link key={f.href} href={f.href} className="inline-flex min-h-10 items-center rounded-full border border-border bg-surface px-3.5 text-sm font-medium text-foreground hover:border-primary">{tx(f.label)}</Link>)}
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <span className="text-sm text-text-muted">{tx('See it as')}</span>
               <div role="group" aria-label={tx('See it as')} className="inline-flex rounded-xl border border-border bg-surface p-1">
                 {(['OWNER', 'AGENT'] as const).map((as) => (
-                  <button key={as} type="button" aria-pressed={role === as} disabled={!!going} onClick={() => be(as)} className={cn('min-h-9 rounded-lg px-4 text-sm font-semibold transition-colors', role === as ? 'bg-primary text-primary-foreground' : 'text-text-muted hover:text-foreground')}>{tx(as === 'OWNER' ? 'Owner' : 'Agent')}</button>
+                  <button key={as} type="button" aria-pressed={role === as} disabled={!!going} onClick={() => be(as)} className={cn('min-h-10 rounded-lg px-4 text-sm font-semibold transition-colors', role === as ? 'bg-primary text-primary-foreground' : 'text-text-muted hover:text-foreground')}>{tx(as === 'OWNER' ? 'Owner' : 'Agent')}</button>
                 ))}
               </div>
             </div>

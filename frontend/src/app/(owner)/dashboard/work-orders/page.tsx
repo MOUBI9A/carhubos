@@ -149,7 +149,7 @@ export default function RepairsPage() {
                     <p dir="auto" className="mt-2 line-clamp-3 whitespace-pre-line text-foreground">{r.description}</p>
                   </div>
                   <div className="shrink-0 text-end">
-                    <p className="text-lg font-semibold tabular text-foreground">{count(r.totalAmount, { maximumFractionDigits: 0 })} <span className="text-sm font-normal text-text-muted">MAD</span></p>
+                    <p className="text-lg font-semibold tabular text-foreground">{count(r.totalAmount, { maximumFractionDigits: 0 })} <span className="text-sm font-normal text-text-muted">{tx('MAD')}</span></p>
                     <p className="hidden text-sm text-text-muted sm:block">{fill(tx('work {w}, parts {p}'), { w: count(r.laborTotal, { maximumFractionDigits: 0 }), p: count(r.partsTotal, { maximumFractionDigits: 0 }) })}</p>
                   </div>
                 </div>

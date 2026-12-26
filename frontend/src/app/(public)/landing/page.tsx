@@ -5,7 +5,6 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { AgencyImage } from '@/components/ui/AgencyImage';
-import { SealDivider } from '@/components/ui/Seal';
 import {
   Fingerprint,
   Receipt,
@@ -51,23 +50,22 @@ export default function LandingPage() {
   return (
     <div className="flex flex-col overflow-x-hidden">
       {/* Hero Section */}
-      <section className="relative pt-32 pb-24 md:pt-40 md:pb-32 overflow-hidden">
+      <section className="relative pt-14 pb-20 md:pt-24 md:pb-28 overflow-hidden">
         <div className="mx-auto max-w-6xl px-6 grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
           <div className="animate-in fade-in slide-in-from-bottom-6 duration-1000">
             <p className="eyebrow mb-5">{t('eyebrow')}</p>
-            <h1 className="display text-5xl md:text-6xl lg:text-7xl text-foreground mb-6">
-              {t('heroTitle')}{' '}
-              <span className="metal-text font-display italic">{t('heroAccent')}</span>
+            <h1 className="display text-5xl md:text-6xl text-foreground mb-6">
+              {t('heroTitle')} {t('heroAccent')}
             </h1>
             <p className="text-lg md:text-xl text-text-muted leading-relaxed max-w-xl mb-9">
               {t('heroBody')}
             </p>
             <div className="flex flex-col sm:flex-row gap-4">
               <Link href="/signup">
-                <Button variant="premium" size="lg">{t('ctaStart')}</Button>
+                <Button variant="primary" size="lg" className="w-full">{t('ctaStart')}</Button>
               </Link>
               <Link href="/demo" prefetch={false}>
-                <Button variant="outline" size="lg">{t('ctaDemo')}</Button>
+                <Button variant="outline" size="lg" className="w-full">{t('ctaDemo')}</Button>
               </Link>
             </div>
             <p className="mt-4 text-sm text-text-muted">{t('ctaDemoNote')}</p>
@@ -79,6 +77,8 @@ export default function LandingPage() {
               src="/img/hero-handover.webp"
               alt=""
               ratio="4 / 3"
+              eager
+              sizes="(min-width: 1024px) 560px, 100vw"
               rounded="rounded-2xl"
               className="shadow-soft"
             />
@@ -87,7 +87,7 @@ export default function LandingPage() {
       </section>
 
       {/* Features Grid */}
-      <section id="features" className="relative py-24 md:py-32 scroll-mt-24 border-t border-hairline">
+      <section id="features" className="relative py-16 md:py-24 scroll-mt-24 border-t border-hairline">
         <div className="mx-auto max-w-6xl px-6">
           <div className="max-w-3xl mb-14 md:mb-16">
             <p className="eyebrow mb-4">{t('featuresEyebrow')}</p>
@@ -99,15 +99,17 @@ export default function LandingPage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-6 lg:grid-cols-4">
             {features.map((feature, i) => (
-              <Card key={i} padding="lg" className="group h-full">
-                <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-xl bg-surface-raised border border-hairline transition-colors group-hover:border-metal/40">
-                  <feature.icon className="h-6 w-6 text-text-muted" strokeWidth={1.5} />
+              <Card key={i} padding="lg" className="group flex h-full gap-4 max-md:p-5 md:block">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-hairline bg-surface-raised md:mb-6">
+                  <feature.icon className="h-6 w-6 text-primary" strokeWidth={1.5} />
                 </div>
-                <h3 className="text-lg font-semibold text-foreground mb-2">{feature.title}</h3>
-                <p className="text-sm text-text-muted leading-relaxed mb-4">{feature.description}</p>
-                <p className="eyebrow">{feature.tag}</p>
+                <div className="min-w-0">
+                  <h3 className="text-lg font-semibold text-foreground mb-2">{feature.title}</h3>
+                  <p className="text-sm text-text-muted leading-relaxed mb-3">{feature.description}</p>
+                  <p className="eyebrow">{feature.tag}</p>
+                </div>
               </Card>
             ))}
           </div>
@@ -121,28 +123,6 @@ export default function LandingPage() {
       <SolutionsSection />
 
       <PricingSection />
-
-      <section className="relative py-24 md:py-32">
-        <div className="mx-auto max-w-3xl px-6">
-          <SealDivider className="mb-14 md:mb-16" />
-          <Card padding="lg" className="text-center p-10 md:p-16">
-            <h2 className="display text-4xl md:text-5xl lg:text-6xl text-foreground mb-6">
-              {t('ctaTitle')}
-            </h2>
-            <p className="text-lg text-text-muted leading-relaxed max-w-lg mx-auto mb-10">
-              {t('ctaBody')}
-            </p>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <Link href="#contact" className="w-full sm:w-auto">
-                <Button variant="primary" size="lg" className="w-full">{t('ctaRequest')}</Button>
-              </Link>
-              <Link href="/login" className="w-full sm:w-auto">
-                <Button variant="ghost" size="lg" className="w-full">{t('ctaSignIn')}</Button>
-              </Link>
-            </div>
-          </Card>
-        </div>
-      </section>
 
       <ContactSection email="support@carhub.codes" whatsapp="+212616880653" />
     </div>

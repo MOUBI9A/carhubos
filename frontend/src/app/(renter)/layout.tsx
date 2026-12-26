@@ -96,7 +96,7 @@ export default function RenterLayout({ children }: { children: React.ReactNode }
         {TABS.map(({ href, label, icon: Icon }) => {
           const on = pathname === href;
           return (
-            <Link key={href} href={href} aria-current={on ? 'page' : undefined} className={cn('flex min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium tracking-tight', on ? 'text-primary' : 'text-text-muted')}>
+            <Link key={href} href={href} aria-current={on ? 'page' : undefined} className={cn('flex min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[0.75rem] font-medium tracking-tight', on ? 'text-primary' : 'text-text-muted')}>
               <Icon className="h-6 w-6" strokeWidth={on ? 2.2 : 1.8} />
               <span className="max-w-full truncate px-0.5">{tx(label)}</span>
             </Link>

@@ -104,7 +104,7 @@ export function AutomotiveOperationalPulse() {
     <Card className="p-5 sm:p-6">
       <div className="mb-4 flex items-center justify-between gap-3">
         <h2 className="text-lg font-semibold tracking-tight text-foreground">{tx('Workshop')}</h2>
-        <Link href="/dashboard/work-orders" className="text-sm font-semibold text-primary underline-offset-4 hover:underline">
+        <Link href="/dashboard/work-orders" className="inline-flex min-h-10 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline">
           {tx('See repairs')}
         </Link>
       </div>
@@ -130,7 +130,7 @@ export function AutomotiveOperationalPulse() {
           <p className="text-text-muted">
             <span>{tx('Estimated budget')}</span>
             <br />
-            <span className="font-semibold text-foreground">{count(Math.round(predictive.projected30DayCostMad))} MAD</span>
+            <span className="font-semibold text-foreground">{count(Math.round(predictive.projected30DayCostMad))} {tx('MAD')}</span>
           </p>
         </div>
       )}

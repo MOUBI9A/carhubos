@@ -45,7 +45,7 @@ export default function ForgotPasswordPage() {
         {state === 'failed' && <p role="alert" className="text-sm font-medium text-danger">{tx('It did not work. Wait one minute and try again.')}</p>}
         <Button type="submit" size="lg" className="w-full" isLoading={state === 'sending'}>{tx('Send me the link')}</Button>
       </form>
-      <Link href="/login" className="mt-6 inline-block font-semibold text-primary hover:underline">{tx('Back to log in')}</Link>
+      <Link href="/login" className="mt-4 inline-flex min-h-11 items-center font-semibold text-primary hover:underline">{tx('Back to log in')}</Link>
     </AuthShell>
   );
 }

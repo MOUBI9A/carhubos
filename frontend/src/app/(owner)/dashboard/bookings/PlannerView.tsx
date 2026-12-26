@@ -15,6 +15,17 @@ import { firstDay, keepsCar, lastDay, placeBar } from './calendar';
 const MIN_DAY_WIDTH: Record<number, number> = { 7: 104, 14: 62, 30: 40 };
 
 /** One line per car, one column per day. Click a bar to open it, or an empty day to book it. */
+/** Each bar of a car, with the days its name may use: up to the next rental of the car, or the end of the screen. */
+function roomFor(list: Booking[], days: string[]) {
+  const bars = list
+    .flatMap((b) => {
+      const bar = placeBar(b, days[0], days.length);
+      return bar ? [{ b, bar }] : [];
+    })
+    .sort((x, y) => x.bar.start - y.bar.start);
+  return bars.map((x, n) => ({ ...x, room: (bars[n + 1]?.bar.start ?? days.length) - x.bar.start }));
+}
+
 export function PlannerView({
   cars,
   bookings,
@@ -126,11 +137,11 @@ export function PlannerView({
                     <Plus className="h-4 w-4 text-primary opacity-0 group-enabled/cell:group-hover/cell:opacity-100" />
                   </button>
                 ))}
-                {(byCar.get(car.id) ?? []).map((b) => {
-                  const bar = placeBar(b, days[0], days.length);
-                  if (!bar) return null;
+                {roomFor(byCar.get(car.id) ?? [], days).map(({ b, bar, room }) => {
                   const style = BOOKING_STATUS_STYLES[b.status];
                   const name = `${b.customer.firstName} ${b.customer.lastName}`;
+                  // A short bar (a rental that ends today) has no place for a name: the name goes on over the free days after it.
+                  const wide = bar.span * min < 120 && room > bar.span;
                   return (
                     <button
                       key={b.id}
@@ -139,7 +150,8 @@ export function PlannerView({
                       title={`${name} – ${dates.short(firstDay(b))} – ${dates.short(lastDay(b))} – ${tx(style.label)}`}
                       aria-label={`${name}, ${car.brand} ${car.model}, ${dates.long(firstDay(b))} – ${dates.long(lastDay(b))}, ${tx(style.label)}`}
                       className={cn(
-                        'absolute top-2 bottom-2 z-10 flex min-w-0 items-center overflow-hidden border-s-4 px-2 text-start text-foreground transition-shadow hover:shadow-md',
+                        'absolute top-2 bottom-2 z-10 flex min-w-0 items-center border-s-4 px-2 text-start text-foreground transition-shadow hover:shadow-md',
+                        wide ? 'overflow-visible' : 'overflow-hidden',
                         style.block,
                         bar.cutStart ? 'rounded-s-none border-s-0' : 'rounded-s-md',
                         bar.cutEnd ? 'rounded-e-none' : 'rounded-e-md',
@@ -149,9 +161,9 @@ export function PlannerView({
                         width: `calc(${(bar.span / days.length) * 100}% - ${bar.cutEnd ? 2 : 4}px)`,
                       }}
                     >
-                      <span className="block min-w-0">
+                      <span className={cn('block min-w-0', wide && 'pointer-events-none shrink-0')} style={wide ? { width: `calc(${(room / bar.span) * 100}% - 4px)` } : undefined}>
                         <span dir="auto" className="block truncate text-sm font-medium leading-tight">{name}</span>
-                        {bar.span * min >= 110 && <span dir="auto" className="block truncate text-xs text-text-muted">{tx(style.label)}</span>}
+                        {(wide ? room : bar.span) * min >= 110 && <span dir="auto" className="block truncate text-xs text-text-muted">{tx(style.label)}</span>}
                       </span>
                     </button>
                   );

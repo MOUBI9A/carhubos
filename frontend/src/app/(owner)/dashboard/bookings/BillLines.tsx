@@ -30,7 +30,7 @@ export function BillLines({ booking, rules, onChanged }: { booking: Booking; rul
   const [busy, setBusy] = useState(false);
   const extras = booking.extras ?? [];
   const rental = booking.totalPrice - extras.reduce((sum, e) => sum + Number(e.amount), 0);
-  const money = (n: number) => `${format.number(n)} MAD`;
+  const money = (n: number) => `${format.number(n)} ${tx('MAD')}`;
 
   const choose = (k: ExtraKind) => {
     setKind(k);

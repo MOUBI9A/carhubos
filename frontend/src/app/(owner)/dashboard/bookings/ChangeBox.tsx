@@ -187,7 +187,7 @@ export function ChangeBox({ booking, onChanged, onOpen }: { booking: Booking; on
               {tx('Car, with its price for one day')}
               <select value={carId} onChange={(e) => { setCarId(e.target.value); setPrice(null); }} className={field}>
                 {!choices.length && <option value={booking.carId}>{booking.car.brand} {booking.car.model}</option>}
-                {choices.map((c) => <option key={c.id} value={c.id}>{c.brand} {c.model}, {count(Number(c.pricePerDay))} MAD ({c.licensePlate})</option>)}
+                {choices.map((c) => <option key={c.id} value={c.id}>{c.brand} {c.model}, {count(Number(c.pricePerDay))} {tx('MAD')} ({c.licensePlate})</option>)}
               </select>
               <span className="mt-1 block text-xs">{tx('Only the cars that are free on these days are here.')}</span>
             </label>
@@ -202,7 +202,7 @@ export function ChangeBox({ booking, onChanged, onOpen }: { booking: Booking; on
           {datesOk && !problem && total !== null && (
             <p aria-live="polite" className="flex flex-wrap items-baseline justify-between gap-x-4 rounded-xl bg-surface p-3.5 text-sm text-text-muted">
               <span>{look!.days} {tx(look!.days === 1 ? 'day' : 'days')}{Number(look!.before) !== total && <>, {fill(tx('before: {n} MAD'), { n: count(look!.before, cents) })}</>}</span>
-              <strong className="text-lg font-semibold tabular text-foreground">{count(total, cents)} MAD</strong>
+              <strong className="text-lg font-semibold tabular text-foreground">{count(total, cents)} {tx('MAD')}</strong>
             </p>
           )}
           {back > 0 && !tooLow && !problem && datesOk && (

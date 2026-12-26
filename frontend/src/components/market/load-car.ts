@@ -27,7 +27,7 @@ export async function carMetadata(id: string, slug?: string): Promise<Metadata> 
   if (!car || (slug && car.agency.slug !== slug)) return {};
   const locale = await getLocale();
   const name = `${car.brand} ${car.model} ${car.year}`;
-  const title = `${name}, ${car.pricePerDay} MAD`;
+  const title = `${name}, ${car.pricePerDay} ${translate('MAD', locale)}`;
   const description = fill(translate('Rent this car from {agency} in {city}. {price} MAD per day.', locale), { agency: car.agency.name, city: cityName(car.agency.city, locale), price: car.pricePerDay });
   const here = slug ? `${car.agency.url}/${car.id}` : `${await origin()}/cars/${car.id}`;
   return {
