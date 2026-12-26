@@ -82,9 +82,10 @@ export function ClientForm({ isOpen, onClose, client, onSaved }: { isOpen: boole
         {!client && (
           <ReadIdButton
             onNumber={(identityNumber) => setForm((f) => ({ ...f, identityNumber }))}
+            onName={(firstName, lastName) => setForm((f) => ({ ...f, firstName: firstName || f.firstName, lastName: lastName || f.lastName }))}
             onRead={(doc) => {
               setProblem('');
-              setForm((f) => ({ ...f, firstName: doc.firstName || f.firstName, lastName: doc.lastName || f.lastName, identityType: doc.kind, identityNumber: doc.number, nationality: countryCode(doc.nationality) ?? f.nationality }));
+              setForm((f) => ({ ...f, identityType: doc.kind, identityNumber: doc.number, nationality: countryCode(doc.nationality) ?? f.nationality }));
             }}
           />
         )}

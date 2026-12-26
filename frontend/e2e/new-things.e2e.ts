@@ -75,7 +75,11 @@ test('a photo of an identity card fills the form of a new client, on the device 
 
   // A made-up card (e2e/files): the check digits fit, so the name and the number are written.
   await photo.setInputFiles('e2e/files/made-up-card.jpg');
-  await expect(form.getByText(/^Read\. .*check the name and the number against the document\./i)).toBeVisible({ timeout: 60_000 });
+  await expect(form.getByText('The number is written. Check it against the document.')).toBeVisible({ timeout: 60_000 });
+  // The name has no check digit in a document: it is shown, and written only when the person says it is right.
+  await expect(form.getByLabel('Last name')).toHaveValue('');
+  await expect(form.getByText('Salma Zineb El Amrani')).toBeVisible();
+  await form.getByRole('button', { name: 'It is right, write it' }).click();
   await expect(form.getByLabel('First name')).toHaveValue('Salma Zineb');
   await expect(form.getByLabel('Last name')).toHaveValue('El Amrani');
   await expect(form.getByLabel('Its number')).toHaveValue('BE812345');

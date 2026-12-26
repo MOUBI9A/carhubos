@@ -296,8 +296,9 @@ export function NewBookingModal({
               <div className="sm:col-span-2">
                 <ReadIdButton
                   onNumber={(identityNumber) => setPerson((p) => ({ ...p, identityNumber }))}
+                  onName={(firstName, lastName) => setPerson((p) => ({ ...p, firstName: firstName || p.firstName, lastName: lastName || p.lastName }))}
                   onRead={(doc) => {
-                    setPerson((p) => ({ ...p, firstName: doc.firstName || p.firstName, lastName: doc.lastName || p.lastName, identityNumber: doc.number }));
+                    setPerson((p) => ({ ...p, identityNumber: doc.number }));
                     setReadKind(doc.kind);
                     setReadNationality(countryCode(doc.nationality));
                   }}

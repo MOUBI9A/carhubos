@@ -3111,6 +3111,10 @@ const TX: Record<string, [en: string, fr: string, ar: string]> = {
   "This card has two numbers. We wrote {number}.": ["This card has two numbers. We wrote {number}.", "Cette carte a deux numéros. Nous avons écrit {number}.", "هذه البطاقة فيها رقمان. كتبنا {number}."],
   "Write {number} instead": ["Write {number} instead", "Écrire {number} à la place", "اكتب {number} بدله"],
   "Read. A letter of the name may be wrong: check the name and the number against the document.": ["Read. A letter of the name may be wrong: check the name and the number against the document.", "C’est lu. Une lettre du nom peut être fausse : vérifiez le nom et le numéro avec le document.", "تمت القراءة. قد يكون حرف من الاسم خطأ: تحقق من الاسم والرقم مع الوثيقة."],
+  "The number is written. Check it against the document.": ["The number is written. Check it against the document.", "Le numéro est écrit. Vérifiez-le avec le document.", "كُتب الرقم. تحقق منه مع الوثيقة."],
+  "Name read:": ["Name read:", "Nom lu :", "الاسم المقروء:"],
+  "It is right, write it": ["It is right, write it", "C’est juste, l’écrire", "صحيح، اكتبه"],
+  "The camera can read a letter of a name wrong. Look at each letter.": ["The camera can read a letter of a name wrong. Look at each letter.", "L’appareil photo peut lire une lettre d’un nom de travers. Regardez chaque lettre.", "قد تقرأ الكاميرا حرفًا من الاسم خطأ. انظر إلى كل حرف."],
 };
 
 export type { Tx } from './store';

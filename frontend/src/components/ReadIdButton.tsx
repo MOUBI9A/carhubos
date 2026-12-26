@@ -9,15 +9,17 @@ import { fill } from '@/lib/site';
 type State = 'rest' | 'getting-ready' | 'reading' | 'done' | 'failed';
 
 /**
- * A photo of the passport, or of the back of the identity card, fills the name and the number.
- * The reading is done on the phone (lib/read-id.ts): the photo goes nowhere. When the check digits of the
- * document do not fit, nothing is written and the person types as before.
+ * A photo of the passport, or of the back of the identity card, gives the number and the name.
+ * The reading is done on the phone (lib/read-id.ts): the photo goes nowhere.
+ * The number has a check digit in the document, so it is written at once; when the check does not fit, nothing
+ * is written. The name has no check: it is shown, and written only when the person says it is right.
  */
-export function ReadIdButton({ onRead, onNumber }: { onRead: (doc: ReadDocument) => void; onNumber: (number: string) => void }) {
+export function ReadIdButton({ onRead, onNumber, onName }: { onRead: (doc: ReadDocument) => void; onNumber: (number: string) => void; onName: (firstName: string, lastName: string) => void }) {
   const tx = useTx();
   const input = useRef<HTMLInputElement>(null);
   const [state, setState] = useState<State>('rest');
   const [doc, setDoc] = useState<ReadDocument | null>(null);
+  const [named, setNamed] = useState(false);
   const busy = state === 'getting-ready' || state === 'reading';
 
   const read = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -25,6 +27,7 @@ export function ReadIdButton({ onRead, onNumber }: { onRead: (doc: ReadDocument)
     e.target.value = '';
     if (!photo) return;
     setDoc(null);
+    setNamed(false);
     try {
       const { readIdPhoto } = await import('@/lib/read-id');
       const found = await readIdPhoto(photo, setState);
@@ -52,10 +55,10 @@ export function ReadIdButton({ onRead, onNumber }: { onRead: (doc: ReadDocument)
         {state === 'reading' && <p className="pb-2 text-text-muted">{tx('Reading the photo…')}</p>}
         {state === 'failed' && <p className="pb-2 font-medium text-warning">{tx('The camera could not read it. Take the photo again from straight above, in good light, with the lines of letters sharp. Or type the name and the number.')}</p>}
         {state === 'done' && doc && (
-          <p className="pb-2 font-medium text-success">
-            {tx(doc.namesTwice ? 'Read. Check the name and the number against the document.' : 'Read. A letter of the name may be wrong: check the name and the number against the document.')}
+          <div className="space-y-2 pb-2">
+            <p className="font-medium text-success">{tx('The number is written. Check it against the document.')}</p>
             {doc.otherNumber && (
-              <span className="mt-1 block font-normal text-text-muted">
+              <p className="text-text-muted">
                 {fill(tx('This card has two numbers. We wrote {number}.'), { number: `\u2066${doc.number}\u2069` })}{' '}
                 <button
                   type="button"
@@ -67,9 +70,27 @@ export function ReadIdButton({ onRead, onNumber }: { onRead: (doc: ReadDocument)
                 >
                   {fill(tx('Write {number} instead'), { number: `\u2066${doc.otherNumber}\u2069` })}
                 </button>
-              </span>
+              </p>
             )}
-          </p>
+            {!named && (doc.firstName || doc.lastName) && (
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-foreground">
+                <span>
+                  {tx('Name read:')} <strong dir="auto" className="font-semibold">{doc.firstName} {doc.lastName}</strong>
+                </span>
+                <button
+                  type="button"
+                  className="inline-flex min-h-10 items-center rounded-lg border border-border px-3 font-semibold text-foreground hover:bg-surface-raised"
+                  onClick={() => {
+                    onName(doc.firstName, doc.lastName);
+                    setNamed(true);
+                  }}
+                >
+                  {tx('It is right, write it')}
+                </button>
+              </p>
+            )}
+            {!named && <p className="text-text-muted">{tx('The camera can read a letter of a name wrong. Look at each letter.')}</p>}
+          </div>
         )}
       </div>
     </div>

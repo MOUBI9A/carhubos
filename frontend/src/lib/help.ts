@@ -298,7 +298,7 @@ export const HELP: HelpItem[] = [
     steps: [
       ['Press {{Add client}}, then {{Read the passport or the ID card with the camera}}.', 'Appuyez sur {{Add client}}, puis sur {{Read the passport or the ID card with the camera}}.', 'اضغط على {{Add client}} ثم على {{Read the passport or the ID card with the camera}}.'],
       ['Take a photo of the lines of letters: at the bottom of the passport, or on the back of the card. From straight above, in good light.', 'Prenez en photo les lignes de lettres : en bas du passeport, ou au dos de la carte. Bien au-dessus, avec une bonne lumière.', 'صوّر سطور الحروف: أسفل جواز السفر، أو خلف البطاقة. من فوق مباشرة، في ضوء جيد.'],
-      ['The name and the number are written for you. Always check them against the document.', 'Le nom et le numéro sont écrits pour vous. Vérifiez-les toujours avec le document.', 'يُكتب الاسم والرقم لك. تحقق منهما دائما مع الوثيقة.'],
+      ['The number is written for you. The name is shown: press {{It is right, write it}} when each letter is right.', 'Le numéro est écrit pour vous. Le nom est affiché : appuyez sur {{It is right, write it}} quand chaque lettre est juste.', 'يُكتب الرقم لك. يُعرض الاسم: اضغط على {{It is right, write it}} عندما يكون كل حرف صحيحا.'],
       ['The photo stays on your device. A driving licence has no such lines: type its number.', 'La photo reste sur votre appareil. Un permis de conduire n’a pas ces lignes : tapez son numéro.', 'الصورة تبقى على جهازك. رخصة السياقة ليس فيها هذه السطور: اكتب رقمها.'],
     ],
   },
