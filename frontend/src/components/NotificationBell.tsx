@@ -43,6 +43,7 @@ const TITLE: Record<string, string> = {
   PAYMENT_TO_CHECK: 'A payment to check',
   DOMAIN_READY: 'Your own address works',
   NEW_REVIEW: 'A client wrote a review',
+  FEEDBACK: 'An agency wrote to you',
 };
 
 const TEAM = ['OWNER', 'MANAGER', 'AGENT', 'ROOT_ADMIN'];
@@ -112,6 +113,8 @@ export function NotificationBell({ className }: { className?: string }) {
       router.push('/dashboard/waitlist');
     } else if (m.type === 'PAYMENT_TO_CHECK') {
       router.push('/admin/payments');
+    } else if (m.type === 'FEEDBACK') {
+      router.push('/admin/feedback');
     } else if (m.type.startsWith('PLAN_')) {
       router.push('/dashboard/billing');
     } else if (m.type === 'DOMAIN_READY') {

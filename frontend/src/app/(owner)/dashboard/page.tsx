@@ -8,8 +8,7 @@ import { useFormatter } from '@/i18n/format';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle, ArrowDownLeft, ArrowUpRight, BellRing, Car, CheckCircle2, ChevronRight, Clock, FileWarning, Phone, Plus,
-  RefreshCw, UserPlus, Users, Wallet, X,
-  Globe,
+  RefreshCw, UserPlus, Wallet,
 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -27,6 +26,7 @@ import api from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { commandCentreKeys, useCommandCentre, type CommandCentreData } from './useCommandCentre';
 import { Heading, link, TodayCard, TodoTile } from '@/components/today/Today';
+import { FirstWeek, firstStepsKey } from '@/components/FirstWeek';
 import { Can } from '@/components/Can';
 import { WaitingNotice } from '@/components/WaitingNotice';
 import { WebRequestsNotice } from '@/components/WebRequestsNotice';
@@ -132,7 +132,6 @@ export default function HomePage() {
   const { data, isLoading, error, refetch } = useCommandCentre();
   const [booking, setBooking] = useState<{ newClient?: boolean } | null>(null);
   const [paper, setPaper] = useState<Paper | null>(null);
-  const [welcome, setWelcome] = useState(true);
   const [hour, setHour] = useState<number | null>(null);
   useEffect(() => setHour(new Date().getHours()), []);
 
@@ -167,7 +166,6 @@ export default function HomePage() {
   const { agenda } = data;
   const today = data.dailyIntensity[data.dailyIntensity.length - 1]?.date ?? '';
   const owner = role === 'OWNER';
-  const isNew = data.activeRentals === 0 && data.starAsset?.totalRevenue === 0 && agenda.requests === 0;
   const greeting = hour === null ? 'Hello' : hour < 5 ? 'Good evening' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   const plan: ChartPoint[] = data.nextTwoWeeks.map((d) => ({ label: dates.dayNumber(d.date), title: dates.long(d.date), values: [d.carsOut] }));
   const daysLeft = (p: Paper) => (/^\d+ DAYS LEFT$/.test(p.risk) ? `${parseInt(p.risk, 10)} ${tx('days left')}` : tx('expired'));
@@ -216,21 +214,7 @@ export default function HomePage() {
       <WebRequestsNotice />
       <WaitingNotice />
 
-      {welcome && isNew && (
-        <Card className="relative p-5 sm:p-6">
-          <button type="button" aria-label={tx('Close')} onClick={() => setWelcome(false)} className="absolute end-2 top-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2 text-text-faint hover:bg-surface-raised hover:text-foreground">
-            <X className="h-5 w-5" />
-          </button>
-          <h2 className="pe-10 text-lg font-semibold text-foreground">{tx('Your agency is ready. What do you want to do first?')}</h2>
-          <div className="mt-4 flex flex-wrap gap-3">
-            <Button onClick={() => setBooking({})}><Plus className="h-4 w-4" />{tx('Create first booking')}</Button>
-            <Button variant="outline" onClick={() => setBooking({ newClient: true })}><UserPlus className="h-4 w-4" />{tx('Add client')}</Button>
-            <Button variant="outline" onClick={() => router.push('/dashboard/fleet')}><Plus className="h-4 w-4" />{tx('Add car')}</Button>
-            {owner && <Button variant="outline" onClick={() => router.push('/dashboard/website')}><Globe className="h-4 w-4" />{tx('See my website')}</Button>}
-            {owner && <Button variant="outline" onClick={() => router.push('/dashboard/staff')}><Users className="h-4 w-4" />{tx('Invite team')}</Button>}
-          </div>
-        </Card>
-      )}
+      <FirstWeek owner={owner} onBook={() => setBooking({})} />
 
       {/* What needs you now */}
       <section aria-label={tx('To do')}>
@@ -350,6 +334,7 @@ export default function HomePage() {
         onClose={() => setBooking(null)}
         onCreated={(id) => {
           void queryClient.invalidateQueries({ queryKey: commandCentreKeys.all });
+          void queryClient.invalidateQueries({ queryKey: firstStepsKey });
           router.push(`/dashboard/bookings?booking=${id}`);
         }}
       />

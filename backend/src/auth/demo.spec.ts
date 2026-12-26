@@ -8,6 +8,10 @@ describe('What a visitor of the public demo may do', () => {
     for (const url of ['/api/bookings', '/api/customers/1?x=1', '/api/reports/fleet-audit']) expect(demoMay('GET', url)).toBe(true);
     expect(demoMay('HEAD', '/api/bookings')).toBe(true);
     expect(demoMay('POST', '/api/trust/assess')).toBe(true);
+    // A visitor can tell us what is hard; the page of the admin stays closed.
+    expect(demoMay('POST', '/api/feedback')).toBe(true);
+    expect(demoMay('POST', '/api/saas-admin/feedback/1/read')).toBe(false);
+    expect(demoMay('POST', '/api/feedback/other')).toBe(false);
   });
   it('changes nothing, and gets no link that changes something', () => {
     for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) for (const url of ['/api/bookings', '/api/customers/1', '/api/auth/logout-everywhere', '/api/trust/blacklist', '/api/bookings?x=/trust/assess']) expect(demoMay(method, url)).toBe(false);

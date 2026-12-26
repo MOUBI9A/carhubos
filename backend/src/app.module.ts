@@ -61,6 +61,8 @@ import { WorkOrdersModule } from './work-orders/work-orders.module';
 import { PartsModule } from './parts/parts.module';
 import { BillsModule } from './bills/bills.module';
 import { ReviewsModule } from './reviews/reviews.module';
+import { FeedbackModule } from './feedback/feedback.module';
+import { CalendarModule } from './calendar/calendar.module';
 
 const throttleLimit = Number(process.env.THROTTLE_LIMIT ?? 100);
 
@@ -91,6 +93,8 @@ const throttleLimit = Number(process.env.THROTTLE_LIMIT ?? 100);
     FinesModule,
     BillsModule,
     ReviewsModule,
+    FeedbackModule,
+    CalendarModule,
     BookingsModule,
     CustomersModule,
     TasksModule,

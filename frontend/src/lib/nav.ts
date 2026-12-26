@@ -1,7 +1,7 @@
 import type { ElementType } from 'react';
 import {
   Activity, AlertTriangle, Ban, Building2, CalendarDays, Car, ClipboardCheck, CreditCard, FileText, FolderOpen,
-  FileWarning, Globe, Handshake, History, Home, Inbox, LayoutDashboard, LayoutGrid, ListChecks, Plug, Plus, ReceiptText, Settings, ShieldCheck, Star, Tag, TrendingUp, UserCog, Users,
+  FileWarning, Globe, Handshake, History, Home, Inbox, LayoutDashboard, LayoutGrid, MessageSquareText, ListChecks, Plug, Plus, ReceiptText, Settings, ShieldCheck, Star, Tag, TrendingUp, UserCog, Users,
   Wallet, Wrench, Zap,
 } from 'lucide-react';
 
@@ -121,6 +121,7 @@ const NAV: Record<string, NavSection[]> = {
     single('Add an agency', '/admin/provision', Plus),
     single('Payments', '/admin/payments', Wallet),
     single('Client reviews', '/admin/reviews', Star),
+    single('Messages from agencies', '/admin/feedback', MessageSquareText),
     single('Activity history', '/admin/logs', FileText),
     single('Safety', '/admin/safety', ShieldCheck),
   ],

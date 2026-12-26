@@ -67,6 +67,9 @@ model Agency {
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
   deletedAt        DateTime? // Soft-delete tombstone; null = live. Never hard-delete an agency.
+  guideClosedAt    DateTime? // The owner closed the guide of the first week
+  calendarToken    String?   @unique // Secret of the calendar link (.ics); empty = the link is off
+  feedback         Feedback[]
 
   users            User[]
   cars             Car[]
@@ -1421,4 +1424,30 @@ model AgencyDomain {
 
   agencyId String @unique
   agency   Agency @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+}
+
+/// What a team member wrote with "Tell us what is hard". Read by the person who runs CarHub.
+model Feedback {
+  id        String    @id @default(uuid())
+  text      String
+  page      String // Where they were, without any number of a client or a car
+  role      String?
+  demo      Boolean   @default(false) // Written by a visitor of the public demo
+  userId    String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  agencyId String?
+  agency   Agency? @relation(fields: [agencyId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+}
+
+/// How often a kind of page was opened on a day. Only numbers: no person, no agency, no device.
+model PageOpen {
+  day   String // YYYY-MM-DD
+  place String // "/landing", "/dashboard/bookings"
+  opens Int    @default(0)
+
+  @@id([day, place])
 }

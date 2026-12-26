@@ -23,6 +23,7 @@ import {
 import { useFormat } from '@/lib/useFormat';
 import { useTranslations } from 'next-intl';
 import { useTx } from '@/i18n/tx';
+import { UsageNumbers } from './UsageNumbers';
 import { useAdminOverview, useFounderMetrics } from './useAdminOverview';
 import { count } from '@/lib/numbers';
 import { PLAN, word } from '@/lib/words';
@@ -207,6 +208,8 @@ export default function AdminPulse() {
           ]}
         />
       </section>
+
+      <UsageNumbers />
 
       <Card>
         <CardHeader>

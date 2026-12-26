@@ -11,6 +11,7 @@ import { CommandPalette } from "@/components/CommandPalette";
 import { QueryProvider } from "@/lib/QueryProvider";
 import { dirForLocale, type Locale } from "@/i18n/config";
 import { ThemeSync } from "@/components/ThemeSync";
+import { PageCount } from "@/components/PageCount";
 import { THEME_SCRIPT } from "@/lib/theme";
 
 // ── CarHub Lux type system (Phase 12) ──────────────────────────────────────────
@@ -81,6 +82,7 @@ export default async function RootLayout({
         <script src={textsFile(locale)} />
         <NextIntlClientProvider messages={messages}>
           <ThemeSync />
+          <PageCount />
           <QueryProvider>
             <AuthProvider>
               <ToastProvider>

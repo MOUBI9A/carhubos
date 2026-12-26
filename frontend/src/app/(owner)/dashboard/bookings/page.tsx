@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { AlertTriangle, CalendarDays, Car, ChevronLeft, ChevronRight, List, Plus, RefreshCw, Search } from 'lucide-react';
+import { AlertTriangle, CalendarDays, CalendarPlus, Car, ChevronLeft, ChevronRight, List, Plus, RefreshCw, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Card } from '@/components/ui/Card';
 import { PageHead } from '@/components/PageHead';
@@ -22,6 +22,7 @@ import { MonthView } from './MonthView';
 import { ListView } from './ListView';
 import { isTodo, TodoList, type Todo } from './TodoList';
 import { BookingDetails } from './BookingDetails';
+import { CalendarLink } from './CalendarLink';
 import { Can } from '@/components/Can';
 import { useAuth } from '@/lib/contexts/AuthContext';
 
@@ -48,6 +49,7 @@ export default function BookingsPage() {
   const [todo, setTodo] = useState<Todo | null>(null);
   const [round, setRound] = useState(0);
   const [creating, setCreating] = useState<{ carId?: string; startDate?: string } | null>(null);
+  const [phoneCalendar, setPhoneCalendar] = useState(false);
 
   const show = (id: string) => void api.get<Booking>(`/bookings/${id}`).then((r) => setOpen(r.data)).catch(() => {});
 
@@ -151,11 +153,16 @@ export default function BookingsPage() {
   return (
     <div className="space-y-5 pb-10">
       <PageHead title={t('bookingPlanner')} text={tx('Who has which car, day by day')}>
+        <Can right="settings.manage"><Button variant="outline" onClick={() => setPhoneCalendar(true)}>
+          <CalendarPlus className="h-5 w-5" />
+          {tx('In my phone calendar')}
+        </Button></Can>
         <Can right="booking.create"><Button onClick={() => setCreating({})}>
           <Plus className="h-5 w-5" />
           {tx('New booking')}
         </Button></Can>
       </PageHead>
+      <CalendarLink isOpen={phoneCalendar} onClose={() => setPhoneCalendar(false)} />
 
       {noCars ? (
         <Card className="flex flex-col items-center gap-5 py-14 text-center">

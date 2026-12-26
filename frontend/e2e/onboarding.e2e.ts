@@ -55,7 +55,9 @@ test.describe('A new agency', () => {
     await next.click();
 
     await page.waitForURL('**/dashboard**', { timeout: 15_000 });
-    await expect(page.getByRole('heading', { name: /Your agency is ready/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Create first booking' })).toBeVisible();
+    // The first page shows the guide of the first week: the car of the set-up is done, the first booking is next.
+    await expect(page.getByRole('heading', { name: 'Your first week' })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Add your cars/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Make your first booking/ })).toBeVisible();
   });
 });

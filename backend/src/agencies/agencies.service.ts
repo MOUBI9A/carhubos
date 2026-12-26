@@ -1,6 +1,12 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
+/** The secret of the calendar link is given only by its own page (calendar/calendar.controller.ts). */
+function withoutSecrets<T extends { calendarToken?: string | null }>(agency: T): Omit<T, 'calendarToken'> {
+  const { calendarToken: _secret, ...rest } = agency;
+  return rest;
+}
+
 @Injectable()
 export class AgenciesService {
   constructor(private prisma: PrismaService) {}
@@ -23,7 +29,7 @@ export class AgenciesService {
       },
     });
     if (!agency) throw new NotFoundException('Agency not found');
-    return agency;
+    return withoutSecrets(agency);
   }
 
   async updateMyAgency(agencyId: string, data: {
@@ -41,10 +47,47 @@ export class AgenciesService {
     billLine?: string;
     billStart?: number;
   }) {
-    return this.prisma.agency.update({
+    return withoutSecrets(await this.prisma.agency.update({
       where: { id: agencyId },
       data,
-    });
+    }));
+  }
+
+  /**
+   * The guide of the first week: what a new agency has done already. Nothing is ticked by hand:
+   * each line is read from what exists, so the guide is always true.
+   */
+  async firstSteps(agencyId: string) {
+    const [agency, cars, withPhoto, clients, bookings, team] = await Promise.all([
+      this.prisma.agency.findFirst({
+        where: { id: agencyId, deletedAt: null },
+        select: { createdAt: true, guideClosedAt: true, isDemo: true, logoUrl: true, coverUrl: true },
+      }),
+      this.prisma.car.count({ where: { agencyId } }),
+      this.prisma.car.count({ where: { agencyId, imageUrl: { not: null } } }),
+      this.prisma.customer.count({ where: { agencyId } }),
+      this.prisma.booking.count({ where: { agencyId } }),
+      this.prisma.user.count({ where: { agencyId, role: { in: ['OWNER', 'MANAGER', 'AGENT'] } } }),
+    ]);
+    if (!agency) throw new NotFoundException('Agency not found');
+    return {
+      since: agency.createdAt,
+      // An example agency is full already: it has no first week.
+      closed: !!agency.guideClosedAt || agency.isDemo,
+      done: {
+        car: cars > 0,
+        photo: withPhoto > 0,
+        client: clients > 0,
+        booking: bookings > 0,
+        site: !!(agency.logoUrl || agency.coverUrl),
+        team: team > 1,
+      },
+    };
+  }
+
+  async closeGuide(agencyId: string) {
+    await this.prisma.agency.update({ where: { id: agencyId }, data: { guideClosedAt: new Date() } });
+    return { closed: true };
   }
 
   /**

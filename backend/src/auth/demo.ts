@@ -8,8 +8,11 @@ export const DEMO_HOURS = 3;
 /** Openings of the demo are counted next to the visits of websites, one number for each day. */
 export const demoDayKey = (day: string) => `open:${day}`;
 
-/** Asks a question with POST, so that nothing about a client is in an address. It saves nothing. */
-const QUESTIONS = [/\/trust\/assess$/];
+/**
+ * Asks a question with POST, so that nothing about a client is in an address. It saves nothing.
+ * One more door stays open: a visitor can tell us what is hard (feedback/feedback.service.ts keeps it few).
+ */
+const QUESTIONS = [/\/trust\/assess$/, /\/api\/feedback$|^\/feedback$/];
 /** Opens a link that lets the reader change something. */
 const MAKES_A_LINK = [/\/work-orders\/[^/]+\/share-link$/];
 

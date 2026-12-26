@@ -11,6 +11,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import { BrandMark } from '@/components/BrandMark';
 import { LocaleSwitcher } from '@/components/LocaleSwitcher';
 import { NotificationBell } from '@/components/NotificationBell';
+import { TellUs } from '@/components/TellUs';
 import { ThemeSwitch } from '@/components/ThemeSwitch';
 import { openCommandPalette } from '@/components/CommandPalette';
 import { isDemoAccount } from '@/lib/demo';
@@ -96,7 +97,7 @@ export function Sidebar({ open = false, onClose }: { open?: boolean; onClose?: (
         })}
       </nav>
 
-      <div className="space-y-3 border-t border-hairline p-3">
+      <div className="space-y-2 border-t border-hairline p-3">
         {role !== 'ROOT_ADMIN' && (
           <Link
             href="/dashboard/help"
@@ -108,6 +109,7 @@ export function Sidebar({ open = false, onClose }: { open?: boolean; onClose?: (
             {tx('Help')}
           </Link>
         )}
+        {role !== 'ROOT_ADMIN' && <TellUs onOpen={onClose} />}
         <div className="flex items-center justify-between gap-2 px-1">
           <LocaleSwitcher className="min-w-0 text-sm" />
           <ThemeSwitch />

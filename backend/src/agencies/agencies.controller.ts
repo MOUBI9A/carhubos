@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   Get,
   Patch,
+  Post,
   Body,
   UseGuards,
 } from '@nestjs/common';
@@ -113,6 +114,18 @@ export class AgenciesController {
   @RequireCapabilities('settings.manage')
   updateMyAgency(@CurrentUser() user: any, @Body() dto: UpdateAgencyDto) {
     return this.agenciesService.updateMyAgency(user.agencyId, dto);
+  }
+
+  /** The guide of the first week, on the home page of a new agency. */
+  @Get('first-steps')
+  firstSteps(@CurrentUser() user: any) {
+    return this.agenciesService.firstSteps(ofAgency(user));
+  }
+
+  @Post('first-steps/close')
+  @RequireCapabilities('settings.manage')
+  closeGuide(@CurrentUser() user: any) {
+    return this.agenciesService.closeGuide(ofAgency(user));
   }
 
   @Get('me/stats')
