@@ -26,4 +26,19 @@ describe('agendaOf', () => {
     expect(agenda.late.map((v) => v.id)).toEqual(['late']);
     expect(agenda.next.map((v) => v.id)).toEqual(['soon']);
   });
+
+  it('puts the cars with an hour first, earliest first, and keeps the place of giving or of the return', () => {
+    const agenda = agendaOf(
+      [
+        row('no-hour', 'APPROVED', '2026-12-24', '2026-12-27'),
+        { ...row('afternoon', 'APPROVED', '2026-12-24', '2026-12-27'), giveTime: '15:00', givePlace: 'Airport' },
+        { ...row('morning', 'APPROVED', '2026-12-24', '2026-12-27'), giveTime: '09:30' },
+        { ...row('back', 'ACTIVE', '2026-12-20', '2026-12-24'), givePlace: 'Airport', backPlace: 'Hotel Atlas', backTime: '18:00' },
+      ],
+      '2026-12-24',
+    );
+    expect(agenda.pickups.map((v) => v.id)).toEqual(['morning', 'afternoon', 'no-hour']);
+    expect(agenda.pickups[1]).toMatchObject({ time: '15:00', place: 'Airport' });
+    expect(agenda.returns[0]).toMatchObject({ time: '18:00', place: 'Hotel Atlas' });
+  });
 });

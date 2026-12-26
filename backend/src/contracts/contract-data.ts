@@ -87,8 +87,11 @@ export function buildContract(b: ContractBooking, now = new Date()): ContractDat
       {
         title: t.rental,
         rows: [
-          { label: t.from, value: day(b.startDate), strong: true },
-          { label: t.to, value: day(b.endDate), strong: true },
+          { label: t.from, value: [day(b.startDate), b.giveTime].filter(Boolean).join(', '), strong: true },
+          // Written only when the car is not given at the agency.
+          ...(b.givePlace ? [{ label: t.givenAt, value: b.givePlace }] : []),
+          { label: t.to, value: [day(b.endDate), b.backTime].filter(Boolean).join(', '), strong: true },
+          ...(b.backPlace ? [{ label: t.backAt, value: b.backPlace }] : []),
           { label: t.days, value: number(days) },
         ],
       },

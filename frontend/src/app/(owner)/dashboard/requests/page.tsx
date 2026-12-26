@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useFormatter } from '@/i18n/format';
-import { CalendarDays, Check, Globe, Loader2, Mail, MessageCircle, MessageSquareText, Phone, X } from 'lucide-react';
+import { CalendarDays, Check, Globe, Loader2, Mail, MapPin, MessageCircle, MessageSquareText, Phone, X } from 'lucide-react';
 import { Can } from '@/components/Can';
 import { AgencyImage } from '@/components/ui/AgencyImage';
 import { Button } from '@/components/ui/Button';
@@ -33,6 +33,9 @@ interface WebRequest {
   phone: string;
   email: string | null;
   message: string | null;
+  /** Where and at what hour the visitor wants the car. */
+  place?: string | null;
+  time?: string | null;
   /** "CHILD_SEAT:150": what the visitor ticked, with its price. */
   extras: string[];
   locale: string;
@@ -161,6 +164,12 @@ export default function RequestsPage() {
                     </div>
                   </div>
                   {r.extras.length > 0 && <p className="text-sm text-foreground"><span className="text-text-muted">{tx('Extras')}: </span>{r.extras.map((e) => tx(EXTRA_WORD[e.split(':')[0] as ExtraKind] ?? 'Other cost')).join(', ')}</p>}
+                  {(r.time || r.place) && (
+                    <p dir="auto" className="flex items-center gap-2 text-sm font-medium text-foreground">
+                      <MapPin className="h-4 w-4 shrink-0 text-primary" />
+                      {tx('Wants the car')}: {[r.time, r.place].filter(Boolean).join(', ')}
+                    </p>
+                  )}
                   {r.message && <p className="flex gap-2 rounded-xl bg-surface-raised px-4 py-3 text-sm [overflow-wrap:anywhere]"><MessageSquareText className="mt-0.5 h-4 w-4 shrink-0 text-text-muted" />{r.message}</p>}
                   <p className="text-xs text-text-muted">
                     {format.relativeTime(new Date(r.createdAt), new Date())}, {tx(r.source === 'MARKET' ? 'from the CarHub marketplace' : 'from your website')}

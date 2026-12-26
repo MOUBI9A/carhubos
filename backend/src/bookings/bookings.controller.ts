@@ -10,6 +10,7 @@ import { ExtrasService } from './extras.service';
 import { ChangesService } from './changes.service';
 import { ChangeBookingDto } from './dto/change.dto';
 import { AddExtraDto, CreateBookingDto, UpdateBookingStatusDto } from './dto/bookings.dto';
+import { HandoverDto } from './dto/handover.dto';
 import { CaptureDepositDto, UpdateDepositDto } from './dto/deposit.dto';
 import { AuthGuard } from '../auth/auth.guard';
 import { CapabilitiesGuard } from '../common/guards/capabilities.guard';
@@ -133,6 +134,13 @@ export class BookingsController {
     const { signAgain } = await this.changes.change(user.agencyId, id, dto, user.id);
     if (dto.carId) await this.locks.release(user, dto.carId, 'booking');
     return { signAgain, booking: await this.bookingsService.findOne(user.agencyId, id) };
+  }
+
+  /** Where and at what hour the car is given and taken back, and a word for the team. */
+  @Patch(':id/handover')
+  @RequireCapabilities('booking.manage')
+  handover(@CurrentUser() user: any, @Param('id') id: string, @Body() dto: HandoverDto) {
+    return this.bookingsService.handover(user.agencyId, id, dto, user.id);
   }
 
   /** Set deposit amount while still PENDING (contract-time capture). */

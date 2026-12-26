@@ -768,6 +768,10 @@ export class AnalyticsService {
           endDate: true,
           status: true,
           totalPrice: true,
+          givePlace: true,
+          giveTime: true,
+          backPlace: true,
+          backTime: true,
           customer: { select: { firstName: true, lastName: true, phone: true } },
         },
       }),
@@ -802,7 +806,8 @@ export class AnalyticsService {
 
     // ── 5b. What has to happen today ─────────────────────────────────
     const carById = new Map(allCars.map((c) => [c.id, c]));
-    const visit = (b: NonNullable<typeof openRentals>[number]) => {
+    // `leaving`: the car goes out, so the place and the hour of giving count; if not, those of the return.
+    const visit = (leaving: boolean) => (b: NonNullable<typeof openRentals>[number]) => {
       const car = carById.get(b.carId);
       return {
         id: b.id,
@@ -815,20 +820,28 @@ export class AnalyticsService {
         startDate: b.startDate,
         endDate: b.endDate,
         total: b.totalPrice.toNumber(),
+        place: (leaving ? b.givePlace : b.backPlace) ?? null,
+        time: (leaving ? b.giveTime : b.backTime) ?? null,
       };
     };
     const rentals = openRentals ?? [];
+    // By day, and inside a day the ones with an hour first, earliest first.
+    const inOrder = (list: typeof rentals, leaving: boolean) =>
+      [...list].sort((a, b) => {
+        const day = dayKey(leaving ? a.startDate : a.endDate).localeCompare(dayKey(leaving ? b.startDate : b.endDate));
+        return day || ((leaving ? a.giveTime : a.backTime) ?? '99').localeCompare((leaving ? b.giveTime : b.backTime) ?? '99');
+      });
     const isOut = (b: (typeof rentals)[number]) => b.status === 'ACTIVE' || b.status === 'OVERDUE';
     const agenda = {
       // Approved and due out today (or earlier, and still here).
-      pickups: rentals.filter((b) => b.status === 'APPROVED' && dayKey(b.startDate) <= today).map(visit),
-      returns: rentals.filter((b) => isOut(b) && dayKey(b.endDate) === today).map(visit),
-      late: rentals.filter((b) => isOut(b) && dayKey(b.endDate) < today).map(visit),
+      pickups: inOrder(rentals.filter((b) => b.status === 'APPROVED' && dayKey(b.startDate) <= today), true).map(visit(true)),
+      returns: inOrder(rentals.filter((b) => isOut(b) && dayKey(b.endDate) === today), false).map(visit(false)),
+      late: rentals.filter((b) => isOut(b) && dayKey(b.endDate) < today).map(visit(false)),
       // The next cars to prepare, after today.
       next: rentals
         .filter((b) => b.status === 'APPROVED' && dayKey(b.startDate) > today)
         .slice(0, 4)
-        .map(visit),
+        .map(visit(true)),
       requests: requests ?? 0,
       paymentsToCheck: {
         count: pendingAgg?._count?._all ?? 0,

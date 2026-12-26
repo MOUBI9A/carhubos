@@ -52,7 +52,8 @@ export default function LandingPage() {
       {/* Hero Section */}
       <section className="relative pt-14 pb-20 md:pt-24 md:pb-28 overflow-hidden">
         <div className="mx-auto max-w-6xl px-6 grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
-          <div className="animate-in fade-in slide-in-from-bottom-6 duration-1000">
+          {/* The first words and the first picture are there at once: no slow fade before a visitor can read. */}
+          <div>
             <p className="eyebrow mb-5">{t('eyebrow')}</p>
             <h1 className="display text-5xl md:text-6xl text-foreground mb-6">
               {t('heroTitle')} {t('heroAccent')}
@@ -71,7 +72,7 @@ export default function LandingPage() {
             <p className="mt-4 text-sm text-text-muted">{t('ctaDemoNote')}</p>
           </div>
 
-          <div className="relative animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-150">
+          <div className="relative">
             <AgencyImage
               slot="hero"
               src="/img/hero-handover.webp"

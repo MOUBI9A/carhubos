@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { API_URL } from '../playwright.config';
 
 const plus = (day: string, days: number) => new Date(Date.parse(`${day}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 
@@ -96,6 +97,40 @@ test.describe('New booking', () => {
     await booking.getByLabel('Kilometers').fill('30250');
     await booking.getByRole('button', { name: 'The car is back' }).click();
     await expect(page.getByRole('dialog', { name: 'How was this client?' })).toBeVisible();
+  });
+
+  test('the car is given at the airport at an hour, and the team can change it later', async ({ page }) => {
+    const dialog = await open(page);
+    await dialog.getByRole('button', { name: 'Choose a client' }).click();
+    await dialog.getByRole('textbox', { name: 'Search', exact: true }).fill('Test Renter');
+    await dialog.getByRole('option', { name: /Test Renter/ }).click();
+    await days(dialog, 50, 52);
+    const give = dialog.getByRole('group', { name: 'Where and when do you give the car?' });
+    await give.getByRole('button', { name: 'Airport' }).click();
+    await expect(give.getByLabel('Place')).toHaveValue('Airport');
+    await give.getByLabel('Place').fill('Airport Mohammed V, terminal 1');
+    await give.getByLabel('Hour').fill('14:30');
+    await dialog.getByRole('radio').first().click();
+    await dialog.getByRole('button', { name: 'Save the booking' }).click();
+    await expect(dialog).toBeHidden();
+
+    // It is on the booking, and the return can be somewhere else.
+    const booking = page.getByRole('dialog', { name: 'Booking', exact: true });
+    const part = booking.getByRole('region', { name: 'Place and hour' });
+    await expect(part.getByRole('button', { name: /Place and hour/ })).toContainText('14:30, Airport Mohammed V, terminal 1');
+    await part.getByRole('button', { name: /Place and hour/ }).click();
+    await part.getByRole('button', { name: 'Change' }).click();
+    const back = part.getByRole('group', { name: 'The car comes back' });
+    await back.getByRole('button', { name: 'Hotel' }).click();
+    await back.getByLabel('Hour').fill('09:00');
+    await part.getByLabel(/A word for the team/).fill('Flight AT 201');
+    await part.getByRole('button', { name: 'Save' }).click();
+    await expect(part.getByText('09:00, Hotel')).toBeVisible();
+    await expect(part.getByText('Flight AT 201')).toBeVisible();
+    // An hour that is not an hour never reaches the database.
+    const id = new URL(page.url()).searchParams.get('booking');
+    const answer = await page.request.patch(`${API_URL}/bookings/${id}/handover`, { data: { giveTime: '25:00' } });
+    expect(answer.status()).toBe(400);
   });
 
   test('a name that nobody has gives no result', async ({ page }) => {

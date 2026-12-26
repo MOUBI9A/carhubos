@@ -1,7 +1,7 @@
 "use client";
 
 import { IntentLink as Link } from '@/components/ui/IntentLink';
-import { ArrowDownLeft, ArrowUpRight, CheckCircle2, Phone } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, CheckCircle2, MapPin, Phone } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { CarPhoto } from '@/components/ui/AgencyImage';
 import { useDates } from '@/lib/useDates';
@@ -48,12 +48,18 @@ export function TodoTile({ href, icon: Icon, label, count, note, tone }: {
 function VisitRow({ visit, day, tag }: { visit: Visit; day?: string; tag?: React.ReactNode }) {
   const tx = useTx();
   return (
-    <li className="flex items-center gap-3 py-3">
+    <li className="flex min-w-0 items-center gap-3 py-3">
       <Link href={`/dashboard/bookings?booking=${visit.id}`} className="group flex min-w-0 flex-1 items-center gap-3">
         <CarPhoto src={visit.imageUrl} alt="" rounded="rounded-lg" className="w-16 shrink-0" />
-        <span className="min-w-0">
+        <span className="min-w-0 flex-1">
           <span dir="auto" className="block truncate text-sm font-semibold text-foreground group-hover:text-primary">{visit.client}</span>
           <span dir="auto" className="block truncate text-sm text-text-muted">{visit.car}</span>
+          {(visit.time || visit.place) && (
+            <span dir="auto" className="mt-0.5 flex min-w-0 items-center gap-1 text-xs font-medium text-foreground">
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-primary" />
+              <span className="min-w-0 truncate">{[visit.time, visit.place].filter(Boolean).join(', ')}</span>
+            </span>
+          )}
           {(day || tag) && <span className="mt-0.5 flex items-center gap-2 text-xs text-text-faint">{day}{tag}</span>}
         </span>
       </Link>
@@ -94,13 +100,13 @@ export function TodayCard({ agenda }: { agenda: Agenda }) {
       )}
       <div className={cn('grid gap-x-8 gap-y-4', agenda.pickups.length > 0 && agenda.returns.length > 0 && 'md:grid-cols-2', agenda.late.length > 0 && 'mt-4')}>
         {agenda.pickups.length > 0 && (
-          <div>
+          <div className="min-w-0">
             <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground"><ArrowUpRight className="h-4 w-4 text-info" />{tx('Give these cars')}</h3>
             <ul className="divide-y divide-hairline">{agenda.pickups.map((v) => <VisitRow key={v.id} visit={v} />)}</ul>
           </div>
         )}
         {agenda.returns.length > 0 && (
-          <div>
+          <div className="min-w-0">
             <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground"><ArrowDownLeft className="h-4 w-4 text-success" />{tx('Take these cars back')}</h3>
             <ul className="divide-y divide-hairline">{agenda.returns.map((v) => <VisitRow key={v.id} visit={v} />)}</ul>
           </div>

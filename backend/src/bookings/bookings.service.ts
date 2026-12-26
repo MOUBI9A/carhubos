@@ -9,6 +9,7 @@ import {
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateBookingDto, UpdateBookingDto } from './dto/bookings.dto';
+import { HandoverDto, handoverData } from './dto/handover.dto';
 import { UpdateDepositDto, CaptureDepositDto } from './dto/deposit.dto';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { WebhooksService } from '../webhooks/webhooks.service';
@@ -249,6 +250,7 @@ export class BookingsService {
           carId,
           customerId,
           status: confirmed ? 'APPROVED' : 'REQUESTED',
+          ...handoverData(createBookingDto),
         },
       });
 
@@ -315,6 +317,21 @@ export class BookingsService {
    * — a rental that began before `from` but is still running must still appear,
    * not be dropped. The owner scheduler now fetches only its visible window.
    */
+  /** Where and at what hour the car is given and taken back, and the word for the team. */
+  async handover(agencyId: string, id: string, dto: HandoverDto, actorId: string) {
+    const fields = { givePlace: true, giveTime: true, backPlace: true, backTime: true, note: true } as const;
+    const before = await this.prisma.booking.findFirst({ where: { id, agencyId }, select: { status: true, ...fields } });
+    if (!before) throw new NotFoundException('Booking not found');
+    if (before.status === 'CANCELLED') throw new BadRequestException('This booking is cancelled.');
+    const data = handoverData(dto);
+    if (Object.keys(data).length) {
+      const after = await this.prisma.booking.update({ where: { id }, data, select: fields });
+      const { status: _status, ...old } = before;
+      await this.auditLogs.log(agencyId, actorId, 'BOOKING_HANDOVER', 'BOOKING', id, old, after);
+    }
+    return this.findOne(agencyId, id);
+  }
+
   async findAll(
     agencyId: string,
     query?: { status?: string; from?: string; to?: string; page?: number; pageSize?: number },

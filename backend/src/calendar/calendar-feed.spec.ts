@@ -48,6 +48,14 @@ describe('The calendar link of an agency', () => {
     expect(parts.map((p, i) => (i ? p.slice(1) : p)).join('')).toBe(line);
   });
 
+  it('writes where and at what hour the car is given and taken back, when the team wrote it', () => {
+    const file = calendarFeed('A', [rental({ givePlace: 'Mohammed V airport, terminal 1', giveTime: '14:30', backTime: '09:00' })], 'en', now).replace(/\r\n /g, '');
+    expect(file).toContain('LOCATION:Mohammed V airport\\, terminal 1');
+    expect(file).toContain('Car given: 14:30\\, Mohammed V airport\\, terminal 1');
+    expect(file).toContain('Car back: 09:00');
+    expect(calendarFeed('A', [rental()], 'en', now)).not.toContain('LOCATION');
+  });
+
   it('is an empty calendar when there is no rental', () => {
     expect(calendarFeed('A', [], 'ar', now)).not.toContain('VEVENT');
   });

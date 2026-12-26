@@ -27,6 +27,7 @@ import { extraPrice, OFFERED, quote, type ExtraKind } from '@/lib/price';
 import { fill } from '@/lib/site';
 import { usePrices } from '@/lib/usePrices';
 import { addDays, bookingDays, isCarFree, todayIso } from './availability';
+import { PlaceAndHour } from './PlaceAndHour';
 import { bookingErrorText } from './booking-errors';
 
 const field =
@@ -83,6 +84,10 @@ export function NewBookingModal({
   const [depositMethod, setDepositMethod] = useState('CASH');
   const [reason, setReason] = useState('');
   const [extras, setExtras] = useState<ExtraKind[]>([]);
+  // Where and at what hour the car is given. Empty = at the agency, no fixed hour.
+  const [givePlace, setGivePlace] = useState('');
+  const [giveTime, setGiveTime] = useState('');
+  const [quickExtra, setQuickExtra] = useState<ExtraKind | null>(null);
   /** null = the normal price; text = a price agreed with the client. */
   const [special, setSpecial] = useState<string | null>(null);
   const { can } = useAuth();
@@ -111,6 +116,9 @@ export function NewBookingModal({
     setDepositMethod('CASH');
     setReason('');
     setExtras([]);
+    setGivePlace('');
+    setGiveTime('');
+    setQuickExtra(null);
     setSpecial(null);
     setAdding(!!initial?.newClient);
     setPerson({ firstName: '', lastName: '', phone: '', identityNumber: '' });
@@ -248,6 +256,8 @@ export function NewBookingModal({
         ...(blocked ? { overrideReason: reason.trim() } : {}),
         ...(agreed !== null ? { price: agreed } : {}),
         ...(extras.length ? { extras } : {}),
+        ...(givePlace.trim() ? { givePlace: givePlace.trim() } : {}),
+        ...(giveTime ? { giveTime } : {}),
       });
       showToast('success', tx('Booking saved'), tx('The next step is on the screen.'));
       onCreated(data.id);
@@ -376,6 +386,27 @@ export function NewBookingModal({
                 {n} {tx(n === 1 ? 'day' : 'days')}
               </button>
             ))}
+          </div>
+          <div className="mt-5 border-t border-hairline pt-4">
+            <PlaceAndHour
+              what="Where and when do you give the car?"
+              hint="You can leave it empty: the client then comes to the agency."
+              place={givePlace}
+              time={giveTime}
+              onPlace={setGivePlace}
+              onTime={setGiveTime}
+              onQuick={(kind) => {
+                // The agency has a price for this: it goes on the bill, and the person sees it.
+                if (!rules.extras[kind] || extras.includes(kind)) return;
+                setExtras((list) => [...list, kind]);
+                setQuickExtra(kind);
+              }}
+            />
+            {quickExtra && extras.includes(quickExtra) && rules.extras[quickExtra] && (
+              <p role="status" className="mt-2 text-sm text-text-muted">
+                {tx(EXTRA_WORD[quickExtra])}: {format.number(rules.extras[quickExtra]!.price)} {tx('MAD')} {tx('added to the price. You can take it off in step 4.')}
+              </p>
+            )}
           </div>
         </Step>
 

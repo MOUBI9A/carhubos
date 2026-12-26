@@ -56,6 +56,13 @@ export interface Booking {
   extras?: BookingExtra[];
   secondDriver?: string | null;
   secondLicence?: string | null;
+  /** Where and at what hour ("14:30") the car is given and taken back. An empty place = at the agency. */
+  givePlace?: string | null;
+  giveTime?: string | null;
+  backPlace?: string | null;
+  backTime?: string | null;
+  /** A word for the team about this rental. */
+  note?: string | null;
   /** What the car showed when it left and when it came back. Fuel: 8 = full. */
   kmOut?: number | null;
   kmIn?: number | null;

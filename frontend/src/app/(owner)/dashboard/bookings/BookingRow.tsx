@@ -1,7 +1,8 @@
 "use client";
 
 import { useFormatter } from '@/i18n/format';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, MapPin } from 'lucide-react';
+import { whereAndWhen } from '@/components/booking/PlaceAndHour';
 import { CarPhoto } from '@/components/ui/AgencyImage';
 import { useDates } from '@/lib/useDates';
 import { useTx } from '@/i18n/tx';
@@ -28,6 +29,9 @@ export function BookingRow({ booking, onOpen }: { booking: Booking; onOpen: (b: 
   const dates = useDates();
   const format = useFormatter();
   const tx = useTx();
+  // Before the car leaves: where and when it is given. While it is out: where and when it comes back.
+  const leaving = booking.status === 'REQUESTED' || booking.status === 'APPROVED';
+  const where = booking.status === 'COMPLETED' || booking.status === 'CANCELLED' ? '' : whereAndWhen(leaving ? booking.giveTime : booking.backTime, leaving ? booking.givePlace : booking.backPlace);
   return (
     <button
       type="button"
@@ -45,6 +49,12 @@ export function BookingRow({ booking, onOpen }: { booking: Booking; onOpen: (b: 
         <span className="mt-0.5 block text-xs text-text-faint sm:hidden">
           {dates.short(firstDay(booking))} – {dates.short(lastDay(booking))}
         </span>
+        {where && (
+          <span dir="auto" className="mt-0.5 flex min-w-0 items-center gap-1 text-xs font-medium text-foreground">
+            <MapPin className="h-3.5 w-3.5 shrink-0 text-primary" />
+            <span className="min-w-0 truncate">{where}</span>
+          </span>
+        )}
       </span>
       <span className="hidden w-44 shrink-0 text-sm text-text-muted sm:block">
         {dates.short(firstDay(booking))} – {dates.short(lastDay(booking))}

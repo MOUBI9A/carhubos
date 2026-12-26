@@ -113,6 +113,8 @@ export class RequestsService {
         phone,
         email: dto.email || null,
         message: clean(dto.message, 500) || null,
+        place: clean(dto.place, 120) || null,
+        time: dto.time || null,
         extras: lines.map((l) => `${l.kind}:${l.amount}`),
         locale: dto.locale ?? 'fr',
         source: dto.source ?? 'SITE',
@@ -210,6 +212,9 @@ export class RequestsService {
           startDate: request.startDate.toISOString(),
           endDate: request.endDate.toISOString(),
           price: extras.reduce((sum, e) => sum - e.amount, request.price.toNumber()),
+          // What the visitor asked for becomes the place and the hour of giving.
+          givePlace: request.place ?? undefined,
+          giveTime: request.time ?? undefined,
         },
         actorId,
         extras,

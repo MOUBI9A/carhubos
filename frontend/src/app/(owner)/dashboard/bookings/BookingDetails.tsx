@@ -28,6 +28,7 @@ import { BillBox } from './BillBox';
 import { ChangeBox } from './ChangeBox';
 import { MoneyBox } from './MoneyBox';
 import { ContractBox } from './ContractBox';
+import { HandoverBox } from './HandoverBox';
 import { ReviewAsk } from './ReviewAsk';
 import { DepositBox } from './DepositBox';
 import { hasPhotos, PhotosBox } from './PhotosBox';
@@ -191,10 +192,11 @@ export function BookingDetails({
       ]
     : [];
   /** A part of the window changed something: show it now, then ask the server for the rest. */
-  const changed = (some: Partial<Booking>) => {
+  const changed = (some: Partial<Booking>, stay = false) => {
     if (!b) return;
     setCurrent({ ...b, ...some });
-    setPart(undefined);
+    // Most parts are a step of the rental: the window goes on to the next one. `stay` keeps this part open.
+    if (!stay) setPart(undefined);
     onChanged();
     void refresh(b.id);
   };
@@ -311,6 +313,7 @@ export function BookingDetails({
 
             <OpenPart.Provider value={parts}>
               <div className="divide-y divide-hairline overflow-hidden rounded-2xl border border-hairline">
+                <HandoverBox booking={b} onChanged={(some) => changed(some, true)} />
                 {b.status !== 'CANCELLED' && <ContractBox booking={b} onChanged={changed} onSigned={(contracts) => changed({ contracts })} />}
                 <MoneyBox booking={b} onLeft={setLeft} onChanged={() => changed({})} />
                 <DepositBox booking={b} onChanged={changed} />

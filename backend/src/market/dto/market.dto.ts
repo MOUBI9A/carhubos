@@ -45,6 +45,9 @@ export class AskForCarDto {
   @IsString() @Matches(/^\+?[\d\s().-]{8,24}$/, { message: 'Write a phone number the agency can call.' }) phone!: string;
   @Given('email') @IsEmail() @MaxLength(160) email?: string;
   @IsOptional() @IsString() @MaxLength(500) message?: string;
+  /** Where and at what hour the visitor wants the car: "Mohammed V airport", "10:30". */
+  @IsOptional() @IsString() @MaxLength(120) place?: string;
+  @IsOptional() @IsString() @Matches(/^$|^([01]\d|2[0-3]):[0-5]\d$/, { message: 'Write the hour like 14:30.' }) time?: string;
 
   /** Child seat, second driver… from the price list of the agency. */
   @IsOptional() @IsArray() @ArrayMaxSize(OFFERED.length) @IsIn(OFFERED, { each: true }) extras?: ExtraKind[];

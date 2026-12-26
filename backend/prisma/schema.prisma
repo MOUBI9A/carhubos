@@ -120,6 +120,9 @@ model WebRequest {
   email       String?
   extras      String[]  @default([]) // The extras the visitor ticked (CHILD_SEAT…)
   message     String?
+  // Where and at what hour the visitor wants the car (airport, hotel…)
+  place       String?
+  time        String?
   locale      String    @default("fr")
   source      String    @default("SITE") // SITE (the agency's website), MARKET (the marketplace)
   status      String    @default("NEW") // NEW, ACCEPTED, DECLINED
@@ -478,6 +481,13 @@ model Booking {
   // Written on the contract when somebody else may drive too
   secondDriver  String?
   secondLicence String?
+  // Where and at what hour the car is given and taken back. Empty place = at the agency.
+  givePlace     String?
+  giveTime      String? // "14:30"
+  backPlace     String?
+  backTime      String?
+  // A word for the team about this rental
+  note          String?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 

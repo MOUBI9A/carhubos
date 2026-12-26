@@ -13,10 +13,12 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
   Max,
   MaxLength,
   Min,
 } from 'class-validator';
+import { HOUR } from './handover.dto';
 import { PartialType } from '@nestjs/mapped-types';
 
 export const BOOKING_STATUSES = [
@@ -131,6 +133,13 @@ export class CreateBookingDto {
   @ArrayMaxSize(OFFERED.length)
   @IsIn(OFFERED, { each: true })
   extras?: ExtraKind[];
+
+  /** Where and at what hour the car is given and taken back (see handover.dto.ts). Empty place = at the agency. */
+  @IsOptional() @IsString() @MaxLength(120) givePlace?: string;
+  @IsOptional() @IsString() @Matches(HOUR, { message: 'Write the hour like 14:30.' }) giveTime?: string;
+  @IsOptional() @IsString() @MaxLength(120) backPlace?: string;
+  @IsOptional() @IsString() @Matches(HOUR, { message: 'Write the hour like 14:30.' }) backTime?: string;
+  @IsOptional() @IsString() @MaxLength(300) note?: string;
 }
 
 export class UpdateBookingDto extends PartialType(CreateBookingDto) {

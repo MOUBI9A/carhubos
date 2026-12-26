@@ -36,7 +36,7 @@ export function MarketHome({ result }: { result: MarketResult }) {
   return (
     <MarketFrame>
       <section className="relative isolate bg-[#1b1420]">
-        <img src="/img/car-street.webp" alt="" className="absolute inset-0 -z-10 h-full w-full object-cover object-[50%_62%] rtl:-scale-x-100" />
+        <img src="/img/car-street.webp" alt="" fetchPriority="high" decoding="async" className="absolute inset-0 -z-10 h-full w-full object-cover object-[50%_62%] rtl:-scale-x-100" />
         <div className="absolute inset-0 -z-10 bg-linear-to-r from-[#1b1420]/90 via-[#1b1420]/60 to-[#1b1420]/20 rtl:bg-linear-to-l" />
         <div className={cn(wrap, 'pb-10 pt-16 sm:pb-14 sm:pt-28')}>
           <h1 className="max-w-3xl font-display text-[2.6rem] font-medium leading-[1.05] tracking-tight text-white sm:text-6xl">{tx('Rent a car anywhere in Morocco')}</h1>

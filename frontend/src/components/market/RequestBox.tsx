@@ -27,7 +27,7 @@ export function RequestBox({ car, own }: { car: CarPageData; own: boolean }) {
   const name = `${car.brand} ${car.model}`;
   const [stay, setStay] = useState({ from: car.from, to: car.to });
   const [busy, setBusy] = useState(car.busy);
-  const [form, setForm] = useState({ name: '', phone: '', email: '', message: '', website: '' });
+  const [form, setForm] = useState({ name: '', phone: '', email: '', message: '', website: '', place: '', time: '' });
   const [wrong, setWrong] = useState<'name' | 'phone' | 'email' | null>(null);
   const [error, setError] = useState('');
   const [extras, setExtras] = useState<ExtraKind[]>([]);
@@ -58,6 +58,8 @@ export function RequestBox({ car, own }: { car: CarPageData; own: boolean }) {
     return e ? [{ kind, ...e, total: extraPrice(e, days) }] : [];
   });
   const total = offered.filter((e) => extras.includes(e.kind)).reduce((sum, e) => sum + e.total, price.total);
+  /** The visitor wants the car somewhere else than at the agency. */
+  const away = extras.includes('AIRPORT') || extras.includes('DELIVERY');
   const taken = isBusy(busy, stay.from, stay.to);
   const message = fill(tx('Hello, I would like to rent the {car} from {from} to {to}.'), { car: name, from: dates.medium(stay.from), to: dates.medium(stay.to) });
   const chat = whatsappLink(agency.businessPhone, message);
@@ -94,6 +96,9 @@ export function RequestBox({ car, own }: { car: CarPageData; own: boolean }) {
         phone: form.phone.trim(),
         email: form.email.trim() || undefined,
         message: form.message.trim() || undefined,
+        // Asked only when the visitor wants the car at the airport or at the door.
+        place: (away && form.place.trim()) || undefined,
+        time: (away && form.time) || undefined,
         website: form.website || undefined,
         extras: extras.length ? extras : undefined,
         locale,
@@ -133,6 +138,7 @@ export function RequestBox({ car, own }: { car: CarPageData; own: boolean }) {
             [tx('The car leaves'), dates.long(stay.from)],
             [tx('The car comes back'), dates.long(stay.to)],
             ...(extras.length ? [[tx('Extras'), offered.filter((e) => extras.includes(e.kind)).map((e) => tx(EXTRA_WORD[e.kind])).join(', ')]] : []),
+            ...(away && (form.place.trim() || form.time) ? [[tx('Where and when'), [form.time, form.place.trim()].filter(Boolean).join(', ')]] : []),
             [tx('Price'), `${format.number(total)} ${tx('MAD')}`],
           ].map(([k, v]) => (
             <div key={k} className="flex justify-between gap-4 py-2.5"><dt className="text-text-muted">{k}</dt><dd className="text-end font-semibold">{v}</dd></div>
@@ -181,6 +187,18 @@ export function RequestBox({ car, own }: { car: CarPageData; own: boolean }) {
               </label>
             ))}
           </div>
+          {away && (
+            <div className="mt-3 grid grid-cols-[7.5rem_1fr] gap-3">
+              <label className="grid gap-1.5 text-sm font-medium">
+                {tx('At what hour?')}
+                <input value={form.time} onChange={set('time')} type="time" className={field} />
+              </label>
+              <label className="grid min-w-0 gap-1.5 text-sm font-medium">
+                {tx('Where exactly?')}
+                <input value={form.place} onChange={set('place')} dir="auto" maxLength={120} autoComplete="off" placeholder={tx(extras.includes('AIRPORT') ? 'For example: Mohammed V airport, terminal 1' : 'For example: the name of the hotel, or the address')} className={field} />
+              </label>
+            </div>
+          )}
         </fieldset>
       )}
 

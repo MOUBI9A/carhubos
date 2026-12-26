@@ -312,6 +312,15 @@ export const HELP: HelpItem[] = [
     ],
   },
   {
+    id: 'where-car', topic: 'Bookings', href: '/dashboard/bookings', needs: 'booking.manage',
+    q: ['How do I write that I give the car at the airport, and at what hour?', 'Comment écrire que je remets la voiture à l’aéroport, et à quelle heure ?', 'كيف أكتب أنني أسلّم السيارة في المطار، وفي أي ساعة؟'],
+    steps: [
+      ['In a new booking, under the days, write the hour and the place. Empty means: at the agency.', 'Dans une nouvelle réservation, sous les jours, écrivez l’heure et le lieu. Vide veut dire : à l’agence.', 'في حجز جديد، تحت الأيام، اكتب الساعة والمكان. فارغ يعني: في الوكالة.'],
+      ['Later: open the booking, press {{Place and hour}}, and write where the car is given and where it comes back.', 'Plus tard : ouvrez la réservation, appuyez sur {{Place and hour}}, et écrivez où la voiture est remise et où elle rentre.', 'لاحقا: افتح الحجز، اضغط على {{Place and hour}}، واكتب أين تُسلَّم السيارة وأين تعود.'],
+      ['The team sees it on the first page the day the car leaves, in the phone calendar and on the contract.', 'L’équipe le voit sur la première page le jour du départ, dans le calendrier du téléphone et sur le contrat.', 'يراه الفريق في الصفحة الأولى يوم خروج السيارة، وفي تقويم الهاتف وعلى العقد.'],
+    ],
+  },
+  {
     id: 'tell-us', topic: 'Start', href: '/dashboard',
     q: ['Something is hard or missing. How do I tell you?', 'Quelque chose est difficile ou manque. Comment vous le dire ?', 'شيء صعب أو ناقص. كيف أخبركم؟'],
     steps: [

@@ -11,6 +11,11 @@ export interface FeedRental {
   updatedAt?: Date | null;
   car: { brand: string; model: string; licensePlate: string };
   customer: { firstName: string; lastName: string };
+  /** Where and at what hour the car is given and taken back, when the team wrote it. */
+  givePlace?: string | null;
+  giveTime?: string | null;
+  backPlace?: string | null;
+  backTime?: string | null;
 }
 
 type Language = 'fr' | 'ar' | 'en';
@@ -21,6 +26,14 @@ const STATUS: Record<string, Record<Language, string>> = {
   ACTIVE: { fr: 'En location', ar: 'مكراة', en: 'With the client' },
   OVERDUE: { fr: 'En retard', ar: 'متأخر', en: 'Late' },
   COMPLETED: { fr: 'Terminée', ar: 'انتهى', en: 'Finished' },
+};
+
+// French puts a space before the two points.
+const GIVE: Record<Language, string> = { fr: 'Remise\u00a0', ar: 'التسليم', en: 'Car given' };
+const BACK: Record<Language, string> = { fr: 'Retour\u00a0', ar: 'الإرجاع', en: 'Car back' };
+const line = (word: string, time?: string | null, place?: string | null) => {
+  const what = [time, place].filter(Boolean).join(', ');
+  return what ? `\n${word}: ${what}` : '';
 };
 
 /** In a calendar file a comma, a semicolon and a new line have a meaning of their own. */
@@ -76,7 +89,8 @@ export function calendarFeed(agencyName: string, rentals: FeedRental[], language
       // The last day is the day the car comes back: it is part of the event.
       `DTEND;VALUE=DATE:${day(nextDay(r.endDate))}`,
       `SUMMARY:${text(`${r.car.brand} ${r.car.model}, ${shortName(r.customer)}`)}`,
-      `DESCRIPTION:${text(`${r.car.licensePlate}\n${STATUS[r.status]?.[lang] ?? r.status}`)}`,
+      `DESCRIPTION:${text(`${r.car.licensePlate}\n${STATUS[r.status]?.[lang] ?? r.status}${line(GIVE[lang], r.giveTime, r.givePlace)}${line(BACK[lang], r.backTime, r.backPlace)}`)}`,
+      ...(r.givePlace ? [`LOCATION:${text(r.givePlace)}`] : []),
       'TRANSP:TRANSPARENT',
       'END:VEVENT',
     );
