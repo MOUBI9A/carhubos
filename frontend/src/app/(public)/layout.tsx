@@ -38,7 +38,7 @@ export default function PublicLayout({
               </p>
             </div>
             <div>
-              <h4 className="eyebrow mb-3">{t('product')}</h4>
+              <p className="eyebrow mb-3">{t('product')}</p>
               <ul className="space-y-0.5">
                 <li><Link href="/landing#features" className="inline-flex min-h-10 items-center text-sm font-medium text-text-muted hover:text-foreground transition-colors">{t('features')}</Link></li>
                 <li><Link href="/landing#product" className="inline-flex min-h-10 items-center text-sm font-medium text-text-muted hover:text-foreground transition-colors">{t('solutions')}</Link></li>
@@ -46,7 +46,7 @@ export default function PublicLayout({
               </ul>
             </div>
             <div>
-              <h4 className="eyebrow mb-3">{t('legalTitle')}</h4>
+              <p className="eyebrow mb-3">{t('legalTitle')}</p>
               <ul className="space-y-0.5">
                 <li><Link href="/privacy" className="inline-flex min-h-10 items-center text-sm font-medium text-text-muted hover:text-foreground transition-colors">{t('privacy')}</Link></li>
                 <li><Link href="/terms" className="inline-flex min-h-10 items-center text-sm font-medium text-text-muted hover:text-foreground transition-colors">{t('terms')}</Link></li>
@@ -55,7 +55,7 @@ export default function PublicLayout({
               </ul>
             </div>
             <div>
-              <h4 className="eyebrow mb-3">{t('getStartedSection')}</h4>
+              <p className="eyebrow mb-3">{t('getStartedSection')}</p>
               <ul className="space-y-0.5">
                 <li><Link href="/signup" className="inline-flex min-h-10 items-center text-sm font-medium text-text-muted hover:text-foreground transition-colors">{tl('ctaStart')}</Link></li>
                 <li><Link href="/demo" prefetch={false} className="inline-flex min-h-10 items-center text-sm font-medium text-text-muted hover:text-foreground transition-colors">{tl('ctaDemo')}</Link></li>

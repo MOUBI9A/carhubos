@@ -246,7 +246,6 @@ export default function TrustConsole() {
                 setAutoplay(false);
                 setPersonaIndex(i);
               }}
-              aria-label={`Check ${p.name}`}
               aria-pressed={active}
               className={cn(
                 'flex items-center gap-2 rounded-xl border px-2.5 py-2 text-start transition-all',

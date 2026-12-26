@@ -28,7 +28,8 @@ export class FeedbackService {
   ) {}
 
   async write(writer: Writer, text: string, page: string) {
-    const words = text.replace(/\u0000/g, '').trim();
+    // The database refuses the empty letter (U+0000).
+    const words = text.split('\u0000').join('').trim();
     if (words.length < 3) throw new BadRequestException('Write a few words.');
     if (writer.demo) {
       const since = new Date(Date.now() - 86_400_000);

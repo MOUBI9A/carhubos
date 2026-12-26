@@ -130,7 +130,7 @@ export default function ContactSection({
                 className="mb-8 shadow-soft"
               />
 
-              <h4 className="eyebrow mb-6">{tx('The fastest way')}</h4>
+              <h3 className="eyebrow mb-6">{tx('The fastest way')}</h3>
 
               <div className="space-y-3">
                 {hasWhatsapp ? (
@@ -140,7 +140,7 @@ export default function ContactSection({
                     rel="noopener noreferrer"
                     className={cn(
                       PILL_CLASSES,
-                      "bg-[#25D366] text-background shadow-sm hover:bg-[#20bd5c]",
+                      "bg-[#25D366] text-[#0b2b16] shadow-sm hover:bg-[#20bd5c]",
                     )}
                   >
                     <MessageCircle className="w-5 h-5" aria-hidden="true" />
@@ -208,7 +208,7 @@ export default function ContactSection({
 
             {/* Path 2: short form */}
             <div className="p-8 md:p-12">
-              <h4 className="eyebrow mb-6">{tx('Or write to us here')}</h4>
+              <h3 className="eyebrow mb-6">{tx('Or write to us here')}</h3>
 
               <form onSubmit={handleSubmit} className="space-y-5" noValidate={false}>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
