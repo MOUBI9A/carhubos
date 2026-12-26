@@ -12,6 +12,7 @@ import { addDays, todayIso } from '@/components/booking/availability';
 import { agendaOf, type Agenda } from '@/components/today/agenda';
 import { Heading, link, TodayCard, TodoTile } from '@/components/today/Today';
 import type { Booking } from '@/app/(owner)/dashboard/bookings/types';
+import { WaitingNotice } from '@/components/WaitingNotice';
 import { WebRequestsNotice } from '@/components/WebRequestsNotice';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { useToast } from '@/lib/contexts/ToastContext';
@@ -115,6 +116,7 @@ export default function AgentToday() {
       </header>
 
       <WebRequestsNotice />
+      <WaitingNotice />
 
       {/* People without the booking pages (accounts, workshop) get their own pages as big buttons. */}
       {!seesBookings && (

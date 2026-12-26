@@ -107,8 +107,8 @@ export const HELP: HelpItem[] = [
     id: 'no-car-free', topic: 'Bookings', href: '/dashboard/waitlist', needs: 'customer.view',
     q: ['No car is free for a client. What do I do?', 'Aucune voiture n’est libre pour un client. Que faire ?', 'لا توجد سيارة متاحة لزبون. ماذا أفعل؟'],
     steps: [
-      ['In a new booking, press {{Put the client on the waiting list}}. Or press {{Add a client}} in the waiting list.', 'Dans une nouvelle réservation, appuyez sur {{Put the client on the waiting list}}. Ou sur {{Add a client}} dans la liste d’attente.', 'في حجز جديد، اضغط على {{Put the client on the waiting list}}. أو على {{Add a client}} في لائحة الانتظار.'],
-      ['Visitors of your website can put themselves on this list when no car is free.', 'Les visiteurs de votre site peuvent s’y inscrire quand aucune voiture n’est libre.', 'يمكن لزوار موقعك التسجيل في هذه اللائحة عندما لا تتوفر أي سيارة.'],
+      ['In a new booking, press {{Put the client on the waiting list}}. Or press {{Add a client}} in the waiting list.', 'Dans une nouvelle réservation, appuyez sur {{Put the client on the waiting list}}. Ou sur {{Add a client}} dans la liste d’attente.', 'في حجز جديد، اضغط على {{Put the client on the waiting list}}. أو على {{Add a client}} في قائمة الانتظار.'],
+      ['Visitors of your website can put themselves on this list when no car is free.', 'Les visiteurs de votre site peuvent s’y inscrire quand aucune voiture n’est libre.', 'يمكن لزوار موقعك التسجيل في هذه القائمة عندما لا تتوفر أي سيارة.'],
       ['When a car is free on these days, the line is green. The morning alert says it too.', 'Quand une voiture est libre ces jours-là, la ligne est verte. L’alerte du matin le dit aussi.', 'عندما تتوفر سيارة في هذه الأيام يصبح السطر أخضر. وينبهك أيضا إشعار الصباح.'],
       ['Call the client, then press {{New booking}}. The client and the days are already there.', 'Appelez le client, puis appuyez sur {{New booking}}. Le client et les jours sont déjà là.', 'اتصل بالزبون ثم اضغط على {{New booking}}. الزبون والأيام مكتوبة مسبقا.'],
     ],

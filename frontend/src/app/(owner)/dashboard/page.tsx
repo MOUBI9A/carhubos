@@ -28,6 +28,7 @@ import { cn } from '@/lib/utils';
 import { commandCentreKeys, useCommandCentre, type CommandCentreData } from './useCommandCentre';
 import { Heading, link, TodayCard, TodoTile } from '@/components/today/Today';
 import { Can } from '@/components/Can';
+import { WaitingNotice } from '@/components/WaitingNotice';
 import { WebRequestsNotice } from '@/components/WebRequestsNotice';
 import { AutomotiveOperationalPulse } from './components/AutomotiveOperationalPulse';
 
@@ -213,6 +214,7 @@ export default function HomePage() {
       </header>
 
       <WebRequestsNotice />
+      <WaitingNotice />
 
       {welcome && isNew && (
         <Card className="relative p-5 sm:p-6">

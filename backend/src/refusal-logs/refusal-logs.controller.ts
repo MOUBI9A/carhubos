@@ -42,6 +42,13 @@ export class RefusalLogsController {
     return this.refusalLogsService.findAll(user.agencyId);
   }
 
+  /** For the first page: how many waiting clients can have a car now. */
+  @Get('ready')
+  @RequireCapabilities('customer.view')
+  async ready(@CurrentUser() user: any) {
+    return { count: await this.refusalLogsService.canBeCalled(user.agencyId) };
+  }
+
   /** Legacy route — kept for backward compatibility */
   @Patch(':id/recovered')
   @RequireCapabilities('customer.manage')
