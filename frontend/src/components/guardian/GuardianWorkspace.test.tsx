@@ -54,9 +54,12 @@ describe("the client looks at the photos of the car", () => {
 
   it("says no only with a reason", async () => {
     render(<GuardianWorkspace customer />);
-    fireEvent.click(await screen.findByRole("button", { name: "No, something is wrong" }));
+    const no = await screen.findByRole("button", { name: "No, something is wrong" });
+    // The button waits while the page is still busy: a press before that does nothing.
+    await waitFor(() => expect(no).toBeEnabled());
+    fireEvent.click(no);
     expect(api.post).not.toHaveBeenCalled();
-    fireEvent.change(screen.getByLabelText("What is wrong?"), { target: { value: "The left door has a scratch" } });
+    fireEvent.change(await screen.findByLabelText("What is wrong?"), { target: { value: "The left door has a scratch" } });
     fireEvent.click(screen.getByRole("button", { name: "Send to the agency" }));
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith("/guardian/customer/reports/report-1/dispute", {
