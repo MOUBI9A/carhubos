@@ -23,12 +23,14 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Modal } from "@/components/ui/Modal";
 import { CarPhoto } from "@/components/ui/AgencyImage";
+import { addDays, todayIso } from "@/components/booking/availability";
 import { useDates } from "@/lib/useDates";
 import { cn } from "@/lib/utils";
 import { useTx } from "@/i18n/tx";
 import { Can } from "@/components/Can";
 import { Compare } from "./Compare";
 import { ReportActions } from "./ReportActions";
+import { toFilm, TodayChecks } from "./TodayChecks";
 import { CaptureTile, IMAGE_TYPES, KIND_LABEL, Media, sizeProblem } from "./media";
 import { CAR_ZONES, guardianError, niceLabel, type EvidenceKind, type GuardianFinding, type GuardianReport } from "./types";
 
@@ -199,18 +201,25 @@ export function GuardianWorkspace({ customer = false }: { customer?: boolean }) 
   useEffect(() => {
     if (customer) return;
     let live = true;
-    api
-      .get<BookingOption[] | { items: BookingOption[] }>("/bookings?page=1&pageSize=200")
-      .then(({ data }) => {
+    const params = new URLSearchParams(window.location.search);
+    const linked = params.get("booking");
+    const phase = params.get("phase");
+    const load = async () => {
+      // The rentals around today. An older one still opens from its link.
+      const { data } = await api.get<BookingOption[] | { items: BookingOption[] }>("/bookings", { params: { from: `${addDays(todayIso(), -30)}T00:00:00.000Z`, to: `${addDays(todayIso(), 14)}T23:59:59.999Z` } });
+      const near = Array.isArray(data) ? data : (data.items ?? []);
+      if (!linked || near.some((b) => b.id === linked)) return near;
+      const one = await api.get<BookingOption>(`/bookings/${encodeURIComponent(linked)}`).then((x) => [x.data], () => []);
+      return [...near, ...one];
+    };
+    load()
+      .then((found) => {
         if (!live) return;
         const near = (b: BookingOption) => Math.min(...[b.startDate, b.endDate].map((d) => Math.abs(Date.parse(d) - Date.now())));
-        const list = (Array.isArray(data) ? data : (data.items ?? []))
+        const list = found
           .filter((b) => !["REQUESTED", "CANCELLED"].includes(b.status))
           .sort((a, b) => near(a) - near(b));
         setBookings(list);
-        const params = new URLSearchParams(window.location.search);
-        const linked = params.get("booking");
-        const phase = params.get("phase");
         if (linked && list.some((b) => b.id === linked)) chooseBooking(linked, phase === "OUT" || phase === "IN" ? phase : undefined);
       })
       .catch(() => live && setBookings([]));
@@ -353,6 +362,8 @@ export function GuardianWorkspace({ customer = false }: { customer?: boolean }) 
           )}
         </Card>
       )}
+
+      {!customer && !bookingId && bookings && <TodayChecks items={toFilm(bookings, recent)} onChoose={chooseBooking} />}
 
       {!customer && !bookingId && lastRentals.length > 0 && (
         <section aria-labelledby="last-checks">

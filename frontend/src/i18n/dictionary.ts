@@ -2791,6 +2791,7 @@ const TX: Record<string, [en: string, fr: string, ar: string]> = {
   "Remove from the list": ["Remove from the list", "Retirer de la liste", "إزالة من اللائحة"],
   "Hello {name}, this is {agency}. A car is free from {from} to {to}. Do you still want it?": ["Hello {name}, this is {agency}. A car is free from {from} to {to}. Do you still want it?", "Bonjour {name}, c’est {agency}. Une voiture est libre du {from} au {to}. La voulez-vous toujours ?", "مرحبا {name}، معك {agency}. توجد سيارة متاحة من {from} إلى {to}. هل ما زلت تريدها؟"],
   "Hello {name}, this is {agency}. Do you still need a car from {from} to {to}?": ["Hello {name}, this is {agency}. Do you still need a car from {from} to {to}?", "Bonjour {name}, c’est {agency}. Avez-vous toujours besoin d’une voiture du {from} au {to} ?", "مرحبا {name}، معك {agency}. هل ما زلت تحتاج سيارة من {from} إلى {to}؟"],
+  "To film today": ["To film today", "À filmer aujourd’hui", "للتصوير اليوم"],
 };
 
 export type Tx = (text: string) => string;

@@ -98,7 +98,7 @@ export default function AgentToday() {
         <div className="page-actions max-sm:w-full">
           {can('inspection.perform') && (
             <Link
-              href="/agent/inspections"
+              href="/dashboard/guardian"
               className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border px-5 text-sm font-semibold text-foreground transition-colors hover:bg-surface-raised"
             >
               <ShieldCheck className="h-4 w-4" />

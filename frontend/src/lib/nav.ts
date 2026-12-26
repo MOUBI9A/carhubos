@@ -1,6 +1,6 @@
 import type { ElementType } from 'react';
 import {
-  Activity, AlertTriangle, Ban, Building2, CalendarDays, Car, ClipboardCheck, ClipboardList, CreditCard, FileText, FolderOpen,
+  Activity, AlertTriangle, Ban, Building2, CalendarDays, Car, ClipboardCheck, CreditCard, FileText, FolderOpen,
   FileWarning, Globe, Handshake, History, Home, Inbox, LayoutDashboard, ListChecks, Plug, Plus, ReceiptText, Settings, ShieldCheck, Star, Tag, TrendingUp, UserCog, Users,
   Wallet, Wrench, Zap,
 } from 'lucide-react';
@@ -103,17 +103,10 @@ const TEAM: NavSection[] = [
 
 const HOME = single('Home', '/dashboard', Home);
 
-/** The quick check with photos belongs to the people who hand over the cars. */
-const AGENT_TEAM = TEAM.map((s) =>
-  s.label === 'Cars'
-    ? { ...s, pages: [s.pages[0], page('Check a car', '/agent/inspections', ClipboardList, 'inspection.perform'), ...s.pages.slice(1)] }
-    : s,
-);
-
 const NAV: Record<string, NavSection[]> = {
   OWNER: [HOME, ...TEAM],
   MANAGER: [HOME, ...TEAM],
-  AGENT: [single('Today', '/agent', Home), ...AGENT_TEAM],
+  AGENT: [single('Today', '/agent', Home), ...TEAM],
   RENTER: [
     single('My documents', '/portal', ShieldCheck),
     single('Book a car', '/portal/book', Car),

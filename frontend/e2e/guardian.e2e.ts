@@ -52,10 +52,9 @@ test("The check of a car: it starts, and it asks for the photos first", async ({
   // The team made it at the desk: nobody has to accept it again.
   expect(created.status).toBe("APPROVED");
 
-  await page.goto("/dashboard/guardian");
+  // Like the button in the booking window: this rental, and the check before it.
+  await page.goto(`/dashboard/guardian?booking=${created.id}&phase=OUT`);
   await expect(page.getByRole("heading", { name: "Photos and videos of the car" })).toBeVisible();
-  await page.getByLabel("Which rental?").selectOption(created.id);
-  await page.getByRole("button", { name: /^Before the rental/ }).click();
   await page.getByLabel("How many kilometers?").fill("27500");
   await page.getByRole("button", { name: "Start the check" }).click();
 
@@ -198,8 +197,7 @@ test("The check of a car: the client says no, the agency corrects it, both agree
       await answer.getByRole("button", { name: "Send to the agency" }).click();
       await expect(answer.getByText("The agency is looking at it")).toBeVisible();
 
-      await page.goto("/dashboard/guardian");
-      await page.getByLabel("Which rental?").selectOption(booking.id);
+      await page.goto(`/dashboard/guardian?booking=${booking.id}`);
       await page.getByRole("button", { name: /^Before the rental/ }).click();
       const agency = page.getByRole("region", { name: "Next step" });
       await expect(agency.getByText("The client does not agree")).toBeVisible();
