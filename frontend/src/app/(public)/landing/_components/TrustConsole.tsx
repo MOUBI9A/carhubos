@@ -134,7 +134,7 @@ const AGENCIES = ['Casablanca', 'Rabat', 'Marrakech', 'Tanger'];
 
 const BAND_STYLE: Record<Band, { pill: string; ring: string; stroke: string; Icon: React.ElementType; label: string }> = {
   TRUSTED: { pill: 'text-success bg-success/10 border-success/30', ring: 'ring-success/40', stroke: 'hsl(142 70% 45%)', Icon: ShieldCheck, label: 'Trusted' },
-  CAUTION: { pill: 'text-warning bg-warning/10 border-warning/30', ring: 'ring-warning/40', stroke: 'hsl(38 72% 55%)', Icon: ShieldAlert, label: 'Caution' },
+  CAUTION: { pill: 'text-warning bg-warning/10 border-warning/30', ring: 'ring-warning/40', stroke: 'hsl(38 72% 55%)', Icon: ShieldAlert, label: 'Be careful' },
   BLACKLISTED: { pill: 'text-danger bg-danger/10 border-danger/30', ring: 'ring-danger/40', stroke: 'hsl(0 72% 51%)', Icon: ShieldX, label: 'Blacklisted' },
   NEW: { pill: 'text-text-muted bg-surface-raised border-hairline', ring: 'ring-hairline', stroke: 'hsl(0 0% 60%)', Icon: ShieldQuestion, label: 'New' },
 };

@@ -1,30 +1,24 @@
 "use client";
 
 import { useLocale, useTranslations } from 'next-intl';
-import React, { useEffect, useMemo, useState } from 'react';
-import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
+import React, { useMemo, useRef, useState } from 'react';
+import { Card } from '@/components/ui/Card';
 import { PageHead } from '@/components/PageHead';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { Badge } from '@/components/ui/badge';
-import { AgencyImage } from '@/components/ui/AgencyImage';
 import { Combobox } from '@/components/ui/Combobox';
 import { Skeleton, SkeletonCard } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import {
   AlertOctagon,
   Car,
-  FileText,
   ChevronRight,
-  CheckCircle2,
   Search,
   Plus,
   ShieldAlert,
-  Hammer,
-  CreditCard,
   RefreshCw,
   SearchX,
-  Wrench,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/lib/contexts/ToastContext';
@@ -32,7 +26,6 @@ import { formatDate } from '@/lib/format';
 import { useFleet } from '../fleet/useFleet';
 import {
   ACCIDENT_SEVERITIES,
-  ACCIDENT_STATUSES,
   useAccidents,
   useCreateAccident,
   useUpdateAccident,
@@ -40,22 +33,9 @@ import {
   type AccidentSeverity,
   type AccidentStatus,
 } from './useAccidents';
+import { AccidentCard, STAGES } from './AccidentCard';
 import { useTx } from '@/i18n/tx';
 import { Can } from '@/components/Can';
-
-/** Progress steps mirror backend `ACCIDENT_STATUSES` order (not invented). */
-const STATUS_STEPS: {
-  key: AccidentStatus;
-  label: string;
-  icon: React.ComponentType<{ className?: string }>;
-}[] = [
-  { key: 'REPORTED', label: 'Reported', icon: FileText },
-  { key: 'INVESTIGATING', label: 'Being checked', icon: ShieldAlert },
-  { key: 'REPAIR_QUOTE', label: 'Repair quote', icon: Hammer },
-  { key: 'IN_REPAIR', label: 'In repair', icon: Wrench },
-  { key: 'CLAIM_FILED', label: 'Sent to insurance', icon: CreditCard },
-  { key: 'RESOLVED', label: 'Closed', icon: CheckCircle2 },
-];
 
 const SEVERITY_LABEL: Record<AccidentSeverity, string> = {
   MINOR: 'Small',
@@ -63,20 +43,6 @@ const SEVERITY_LABEL: Record<AccidentSeverity, string> = {
   SEVERE: 'Severe',
   TOTAL: 'Total loss',
 };
-
-const STATUS_LABEL: Record<AccidentStatus, string> = {
-  REPORTED: 'Reported',
-  INVESTIGATING: 'Being checked',
-  REPAIR_QUOTE: 'Repair quote',
-  IN_REPAIR: 'In repair',
-  CLAIM_FILED: 'Sent to insurance',
-  RESOLVED: 'Closed',
-};
-
-function statusIndex(status: string): number {
-  const idx = ACCIDENT_STATUSES.indexOf(status as AccidentStatus);
-  return idx >= 0 ? idx : 0;
-}
 
 function getSeverityColor(severity: string) {
   switch (severity) {
@@ -113,12 +79,7 @@ function formatSeverity(severity: string) {
   return severity.charAt(0) + severity.slice(1).toLowerCase();
 }
 
-function formatStatus(status: string) {
-  if (status in STATUS_LABEL) {
-    return STATUS_LABEL[status as AccidentStatus];
-  }
-  return status;
-}
+const formatStatus = (status: string) => STAGES.find((s) => s.key === status)?.label ?? status;
 
 function apiErrorMessage(err: unknown, fallback: string): string {
   const msg =
@@ -182,17 +143,15 @@ export default function AccidentsPage() {
   }, [accidents, query]);
 
   const selectedAccident: Accident | null = useMemo(() => {
-    if (!accidents || !selectedId) return null;
-    return accidents.find((a) => a.id === selectedId) ?? null;
-  }, [accidents, selectedId]);
+    // The newest one is open already. On a phone it is under the list, and a press goes there.
+    return filtered.find((a) => a.id === selectedId) ?? filtered[0] ?? null;
+  }, [filtered, selectedId]);
 
-  // Keep selection if the row still exists after refetch; drop if deleted/gone.
-  useEffect(() => {
-    if (!selectedId || !accidents) return;
-    if (!accidents.some((a) => a.id === selectedId)) {
-      setSelectedId(null);
-    }
-  }, [accidents, selectedId]);
+  const panel = useRef<HTMLDivElement>(null);
+  const choose = (id: string) => {
+    setSelectedId(id);
+    if (window.innerWidth < 1024) setTimeout(() => panel.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+  };
 
   const resetReportForm = () => {
     setCarId('');
@@ -290,13 +249,8 @@ export default function AccidentsPage() {
     );
   };
 
-  const handleMarkResolved = () => {
-    if (!selectedAccident || selectedAccident.status === 'RESOLVED') return;
-    handleStatusChange('RESOLVED');
-  };
-
   return (
-    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20">
+    <div className="space-y-8 pb-20">
       <PageHead title={t('accidents')} text={tx("Damage and accidents of your cars, from the first call to the end of the repair")}>
         <Can right="fleet.manage"><Button onClick={() => setIsReportModalOpen(true)}>
           <Plus className="w-4 h-4 me-2" />
@@ -367,11 +321,11 @@ export default function AccidentsPage() {
                 padding="none"
                 className={cn(
                   'group cursor-pointer transition-all overflow-hidden',
-                  selectedId === accident.id
+                  selectedAccident?.id === accident.id
                     ? 'ring-1 ring-primary/40'
                     : 'hover:bg-surface-raised',
                 )}
-                onClick={() => setSelectedId(accident.id)}
+                onClick={() => choose(accident.id)}
               >
                 <div className="flex items-center gap-4 p-4 sm:gap-5 sm:p-5">
                   <div
@@ -412,162 +366,8 @@ export default function AccidentsPage() {
           )}
         </div>
 
-        {/* Dossier detail panel */}
-        <div className={cn('lg:col-span-5', !selectedAccident && 'hidden lg:block')}>
-          {selectedAccident ? (
-            <Card className="sticky top-24 animate-in fade-in slide-in-from-right-4 duration-500">
-              <CardHeader className="items-start">
-                <div>
-                  <CardTitle className="text-lg">
-                    {selectedAccident.car.brand} {selectedAccident.car.model}
-                  </CardTitle>
-                  <CardDescription><bdi>{selectedAccident.car.licensePlate}</bdi></CardDescription>
-                </div>
-              </CardHeader>
-
-              <p className="text-sm text-text-muted leading-relaxed mb-6 border-s-2 border-primary/30 ps-4 py-1">
-                &ldquo;{selectedAccident.description}&rdquo;
-              </p>
-
-              <div className="grid grid-cols-2 gap-3 mb-8 text-xs">
-                <div className="rounded-2xl border border-hairline bg-surface-raised/40 p-3">
-                  <p className="eyebrow mb-1">{tx("Date")}</p>
-                  <p className="font-medium text-foreground">
-                    {formatDate(selectedAccident.occurredAt, locale)}
-                  </p>
-                </div>
-                <div className="rounded-2xl border border-hairline bg-surface-raised/40 p-3">
-                  <p className="eyebrow mb-1">{tx("How bad")}</p>
-                  <p className="font-medium text-foreground">
-                    {tx(formatSeverity(selectedAccident.severity))}
-                  </p>
-                </div>
-                {selectedAccident.location ? (
-                  <div className="rounded-2xl border border-hairline bg-surface-raised/40 p-3 col-span-2">
-                    <p className="eyebrow mb-1">{tx("Place")}</p>
-                    <p className="font-medium text-foreground">{selectedAccident.location}</p>
-                  </div>
-                ) : null}
-                {selectedAccident.estimatedCost != null ? (
-                  <div className="rounded-2xl border border-hairline bg-surface-raised/40 p-3 col-span-2">
-                    <p className="eyebrow mb-1">{tx("Estimated cost")}</p>
-                    <p className="font-mono tabular font-medium text-foreground">
-                      {Number(selectedAccident.estimatedCost).toFixed(2)} MAD
-                    </p>
-                  </div>
-                ) : null}
-                {selectedAccident.thirdParty ? (
-                  <div className="rounded-2xl border border-warning/20 bg-warning/10 p-3 col-span-2">
-                    <p className="text-xs font-medium text-warning">{tx("Other people involved")}</p>
-                  </div>
-                ) : null}
-              </div>
-
-              <div className="space-y-6">
-                <p className="eyebrow">{tx("Progress")}</p>
-
-                <div className="relative">
-                  <div className="absolute start-[19px] top-0 bottom-0 w-px bg-hairline" />
-                  <div
-                    className="absolute start-[19px] top-0 w-px bg-primary transition-all duration-1000"
-                    style={{
-                      height: `${(statusIndex(selectedAccident.status) / (STATUS_STEPS.length - 1)) * 100}%`,
-                    }}
-                  />
-
-                  <div className="space-y-8 relative">
-                    {STATUS_STEPS.map((step, idx) => {
-                      const current = statusIndex(selectedAccident.status);
-                      const isActive = idx <= current;
-                      const isCurrent = idx === current;
-                      const StepIcon = step.icon;
-
-                      return (
-                        <div key={step.key} className="flex items-center gap-5">
-                          <div
-                            className={cn(
-                              'w-10 h-10 rounded-full flex items-center justify-center border transition-all duration-500 z-10 shrink-0',
-                              isActive
-                                ? 'bg-primary border-primary text-primary-foreground'
-                                : 'bg-surface border-hairline text-text-faint',
-                            )}
-                          >
-                            {isActive && !isCurrent ? (
-                              <CheckCircle2 className="w-5 h-5" />
-                            ) : (
-                              <StepIcon className="w-5 h-5" />
-                            )}
-                          </div>
-                          <div className="flex-1">
-                            <p
-                              className={cn(
-                                'text-sm font-medium',
-                                isActive ? 'text-foreground' : 'text-text-faint',
-                              )}
-                            >
-                              {tx(step.label)}
-                            </p>
-                            {isCurrent && selectedAccident.status !== 'RESOLVED' && (
-                              <p className="text-xs text-primary mt-0.5">{tx("Now")}</p>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-10 space-y-3">
-                <div className="space-y-1.5">
-                  <label htmlFor="accidents-page-f1" className="eyebrow block px-1">{tx("Change the stage")}</label>
-                  <select id="accidents-page-f1"
-                    className="w-full bg-surface border border-hairline rounded-2xl px-4 py-3 text-sm text-foreground outline-none focus:border-primary transition-all"
-                    value={selectedAccident.status}
-                    disabled={updateMutation.isPending}
-                    onChange={(e) =>
-                      handleStatusChange(e.target.value as AccidentStatus)
-                    }
-                  >
-                    {ACCIDENT_STATUSES.map((s) => (
-                      <option key={s} value={s}>
-                        {tx(formatStatus(s))}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <Can right="fleet.manage"><Button
-                  variant="ghost"
-                  className="w-full"
-                  disabled={
-                    updateMutation.isPending ||
-                    selectedAccident.status === 'RESOLVED'
-                  }
-                  isLoading={updateMutation.isPending}
-                  onClick={handleMarkResolved}
-                >
-                  {tx("Close this case")}
-                </Button></Can>
-              </div>
-            </Card>
-          ) : (
-            <Card
-              padding="none"
-              className="h-full min-h-[400px] flex flex-col items-center justify-center text-center p-8"
-            >
-              <AgencyImage
-                slot="empty"
-                alt=""
-                ratio="1 / 1"
-                rounded="rounded-2xl"
-                className="w-20 mb-6"
-              />
-              <h3 className="font-medium text-foreground">{tx("Choose an accident")}</h3>
-              <p className="text-sm text-text-muted mt-1.5 max-w-xs">
-                {tx("The details will show here.")}
-              </p>
-            </Card>
-          )}
+        <div ref={panel} className="scroll-mt-20 lg:col-span-5">
+          {selectedAccident && <AccidentCard accident={selectedAccident} level={formatSeverity(selectedAccident.severity)} busy={updateMutation.isPending} onStage={handleStatusChange} />}
         </div>
       </div>
 
@@ -580,7 +380,7 @@ export default function AccidentsPage() {
       >
         <form className="space-y-6" onSubmit={handleReportIncident}>
           <div className="space-y-1.5">
-            <p className="eyebrow px-1">{tx("Car")}</p>
+            <p className="text-sm font-medium text-foreground">{tx("Car")}</p>
             <Combobox
               options={carOptions}
               value={carId}
@@ -597,7 +397,7 @@ export default function AccidentsPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <label htmlFor="accidents-page-f2" className="eyebrow block px-1">{tx("Date")}</label>
+              <label htmlFor="accidents-page-f2" className="block text-sm font-medium text-foreground">{tx("Date")}</label>
               <input id="accidents-page-f2"
                 type="datetime-local"
                 required
@@ -607,7 +407,7 @@ export default function AccidentsPage() {
               />
             </div>
             <div className="space-y-1.5">
-              <label htmlFor="accidents-page-f3" className="eyebrow block px-1">{tx("How bad")}</label>
+              <label htmlFor="accidents-page-f3" className="block text-sm font-medium text-foreground">{tx("How bad")}</label>
               <select id="accidents-page-f3"
                 required
                 value={severity}
@@ -624,7 +424,7 @@ export default function AccidentsPage() {
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="accidents-page-f4" className="eyebrow block px-1">{tx("What happened")}</label>
+            <label htmlFor="accidents-page-f4" className="block text-sm font-medium text-foreground">{tx("What happened")}</label>
             <textarea id="accidents-page-f4"
               required
               value={description}
@@ -636,7 +436,7 @@ export default function AccidentsPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <label htmlFor="accidents-page-f5" className="eyebrow block px-1">{tx("Place (optional)")}</label>
+              <label htmlFor="accidents-page-f5" className="block text-sm font-medium text-foreground">{tx("Place (optional)")}</label>
               <input id="accidents-page-f5"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
@@ -645,7 +445,7 @@ export default function AccidentsPage() {
               />
             </div>
             <div className="space-y-1.5">
-              <label htmlFor="accidents-page-f6" className="eyebrow block px-1">{tx("Estimated cost in MAD (optional)")}</label>
+              <label htmlFor="accidents-page-f6" className="block text-sm font-medium text-foreground">{tx("Estimated cost in MAD (optional)")}</label>
               <input id="accidents-page-f6"
                 type="number"
                 min={0}

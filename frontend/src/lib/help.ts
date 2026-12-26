@@ -70,8 +70,8 @@ export const HELP: HelpItem[] = [
     q: ['The client is here to take the car. What do I do?', 'Le client vient chercher la voiture. Que faire ?', 'الزبون هنا ليأخذ السيارة. ماذا أفعل؟'],
     steps: [
       ['Open the booking and press {{Contract}}, then {{Sign on this screen}} or {{Send to sign}}.', 'Ouvrez la réservation et appuyez sur {{Contract}}, puis sur {{Sign on this screen}} ou {{Send to sign}}.', 'افتح الحجز واضغط على {{Contract}}، ثم {{Sign on this screen}} أو {{Send to sign}}.'],
+      ['Press {{Photos of the car}} and film it. Then you can compare when it comes back.', 'Appuyez sur {{Photos of the car}} et filmez-la. Vous pourrez comparer au retour.', 'اضغط على {{Photos of the car}} وصورها. هكذا تقارن عند عودتها.'],
       ['Press {{Give the car to the client}}. Write the kilometers and the fuel.', 'Appuyez sur {{Give the car to the client}}. Écrivez les kilomètres et le carburant.', 'اضغط على {{Give the car to the client}}. اكتب الكيلومترات والوقود.'],
-      ['Take photos of the car, so you can compare when it comes back.', 'Prenez des photos de la voiture, pour comparer au retour.', 'التقط صورا للسيارة لتقارن عند عودتها.'],
     ],
   },
   {
@@ -181,7 +181,25 @@ export const HELP: HelpItem[] = [
     steps: [
       ['Open the car and press {{Change status}}.', 'Ouvrez la voiture et appuyez sur {{Change status}}.', 'افتح السيارة واضغط على {{Change status}}.'],
       ['Nobody can book it until you make it free again.', 'Personne ne peut la réserver tant que vous ne la remettez pas libre.', 'لا يمكن لأحد حجزها حتى تجعلها متاحة من جديد.'],
-      ['Press {{Add repair}} to write what it cost.', 'Appuyez sur {{Add repair}} pour écrire le prix de la réparation.', 'اضغط على {{Add repair}} لكتابة ثمن الإصلاح.'],
+      ['Press {{New repair}} to write what it cost.', 'Appuyez sur {{New repair}} pour écrire le prix de la réparation.', 'اضغط على {{New repair}} لكتابة ثمن الإصلاح.'],
+    ],
+  },
+  {
+    id: 'car-photos', topic: 'Cars', href: '/dashboard/guardian', needs: 'inspection.perform',
+    q: ['There is a new scratch. How do I show who did it?', 'Il y a une nouvelle rayure. Comment montrer qui l’a faite ?', 'هناك خدش جديد. كيف أثبت من فعله؟'],
+    steps: [
+      ['Before each rental, open the booking, press {{Photos of the car}}, then {{Film the car before the rental}}.', 'Avant chaque location, ouvrez la réservation, appuyez sur {{Photos of the car}}, puis sur {{Film the car before the rental}}.', 'قبل كل كراء، افتح الحجز واضغط على {{Photos of the car}} ثم {{Film the car before the rental}}.'],
+      ['When the car is back, press {{Film the car after the rental}}.', 'Au retour, appuyez sur {{Film the car after the rental}}.', 'عند العودة، اضغط على {{Film the car after the rental}}.'],
+      ['Press {{Compare before and after}}. The client sees the same photos on the phone.', 'Appuyez sur {{Compare before and after}}. Le client voit les mêmes photos sur son téléphone.', 'اضغط على {{Compare before and after}}. يرى الزبون نفس الصور على هاتفه.'],
+    ],
+  },
+  {
+    id: 'accident', topic: 'Cars', href: '/dashboard/accidents', needs: 'fleet.manage',
+    q: ['A car had an accident. What do I do?', 'Une voiture a eu un accident. Que faire ?', 'وقع حادث لسيارة. ماذا أفعل؟'],
+    steps: [
+      ['Press {{Add an accident}}. Write the car, the day, and what happened.', 'Appuyez sur {{Add an accident}}. Écrivez la voiture, le jour et ce qui s’est passé.', 'اضغط على {{Add an accident}}. اكتب السيارة واليوم وما وقع.'],
+      ['CarHub shows the client who had the car.', 'CarHub montre le client qui avait la voiture.', 'يعرض CarHub الزبون الذي كانت معه السيارة.'],
+      ['Press {{New repair}} for the garage. Then press each stage, until {{Closed}}.', 'Appuyez sur {{New repair}} pour le garage. Puis appuyez sur chaque étape, jusqu’à {{Closed}}.', 'اضغط على {{New repair}} من أجل الورشة. ثم اضغط على كل مرحلة حتى {{Closed}}.'],
     ],
   },
   {

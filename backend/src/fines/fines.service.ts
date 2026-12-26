@@ -53,6 +53,11 @@ export class FinesService {
   async who(agencyId: string, carId: string, local: string): Promise<Driver[]> {
     const at = fromMorocco(local);
     if (Number.isNaN(at.getTime())) throw new BadRequestException('Write the day and the hour of the fine.');
+    return this.whoAt(agencyId, carId, at);
+  }
+
+  /** The same question for an exact moment. Accidents ask it too. */
+  async whoAt(agencyId: string, carId: string, at: Date): Promise<Driver[]> {
     const near = await this.prisma.booking.findMany({
       where: {
         agencyId,

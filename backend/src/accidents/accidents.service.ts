@@ -1,7 +1,14 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { FinesService } from '../fines/fines.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateAccidentDto, UpdateAccidentDto } from './dto/accidents.dto';
+
+/** The car, and the client who had it. */
+const WITH = {
+  car: { select: { id: true, brand: true, model: true, licensePlate: true } },
+  booking: { select: { id: true, startDate: true, endDate: true, customer: { select: { id: true, firstName: true, lastName: true, phone: true } } } },
+} satisfies Prisma.AccidentInclude;
 
 /**
  * Fleet accident/incident dossiers. Every query is scoped by the caller's
@@ -13,7 +20,10 @@ import { CreateAccidentDto, UpdateAccidentDto } from './dto/accidents.dto';
  */
 @Injectable()
 export class AccidentsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly fines: FinesService,
+  ) {}
 
   /** Verify a car belongs to the caller's agency before linking an accident to it. */
   private async assertCarOwnership(agencyId: string, carId: string) {
@@ -53,12 +63,16 @@ export class AccidentsService {
       await this.assertBookingOwnership(agencyId, dto.bookingId);
     }
 
+    const occurredAt = new Date(dto.occurredAt);
+    // Nobody has to look for the rental: one client had the car at that moment, so it is that one.
+    const drivers = dto.bookingId ? [] : await this.fines.whoAt(agencyId, dto.carId, occurredAt);
+
     return this.prisma.accident.create({
       data: {
         agencyId,
         carId: dto.carId,
-        bookingId: dto.bookingId ?? null,
-        occurredAt: new Date(dto.occurredAt),
+        bookingId: dto.bookingId ?? (drivers.length === 1 ? drivers[0].id : null),
+        occurredAt,
         severity: dto.severity,
         // schema default is REPORTED; honour an explicit status if provided
         ...(dto.status ? { status: dto.status } : {}),
@@ -73,7 +87,7 @@ export class AccidentsService {
   async findAll(agencyId: string) {
     return this.prisma.accident.findMany({
       where: { agencyId },
-      include: { car: { select: { id: true, brand: true, model: true, licensePlate: true } } },
+      include: WITH,
       orderBy: { occurredAt: 'desc' },
     });
   }
@@ -85,7 +99,7 @@ export class AccidentsService {
   async findOne(agencyId: string, id: string) {
     const accident = await this.prisma.accident.findFirst({
       where: { id, agencyId },
-      include: { car: { select: { id: true, brand: true, model: true, licensePlate: true } } },
+      include: WITH,
     });
     if (!accident) {
       throw new NotFoundException('Accident not found');

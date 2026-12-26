@@ -469,7 +469,6 @@ const TX: Record<string, [en: string, fr: string, ar: string]> = {
   "OK": ["OK", "OK", "جيد"],
   "Booking": ["Booking", "Réservation", "الحجز"],
   "Trusted": ["Trusted", "Fiable", "موثوق"],
-  "Caution": ["Caution", "Prudence", "احذر"],
   "Hiding the ID number…": ["Hiding the ID number…", "Masquage du numéro…", "جارٍ إخفاء الرقم…"],
   "Asking the other agencies…": ["Asking the other agencies…", "Consultation des autres agences…", "جارٍ سؤال الوكالات الأخرى…"],
   "Without CarHub, all clients look the same. You would give the keys to all four.": ["Without CarHub, all clients look the same. You would give the keys to all four.", "Sans CarHub, tous les clients se ressemblent. Vous donneriez les clés aux quatre.", "بدون CarHub يبدو كل الزبائن متشابهين. ستعطي المفاتيح للأربعة."],
@@ -2782,6 +2781,7 @@ const TX: Record<string, [en: string, fr: string, ar: string]> = {
   "Film the car after the rental": ["Film the car after the rental", "Filmer la voiture après la location", "تصوير السيارة بعد الكراء"],
   "See the photos from before": ["See the photos from before", "Voir les photos d’avant", "عرض الصور السابقة"],
   "There are no photos of the car": ["There are no photos of the car", "Il n’y a pas de photos de la voiture", "لا توجد صور للسيارة"],
+  "Press the stage where you are now.": ["Press the stage where you are now.", "Appuyez sur l’étape où vous en êtes.", "اضغط على المرحلة التي أنت فيها."],
 };
 
 export type Tx = (text: string) => string;
@@ -2792,6 +2792,9 @@ export function translate(text: string, locale: string): string {
   if (!entry) return text;
   return locale === 'fr' ? entry[1] : locale === 'ar' ? entry[2] : entry[0];
 }
+
+/** Every short text, for the tests. */
+export const allTexts = () => Object.keys(TX);
 
 let outputs: Set<string> | null = null;
 /** True when `text` is one of our own sentences, in any language (not a raw server message). */
