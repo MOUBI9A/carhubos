@@ -19,6 +19,8 @@ export interface PlatformAgency {
 
 export interface AdminOverview {
   stats: { totalAgencies: number; liveBookings: number; platformGMV: number };
+  /** Real agencies only, and only numbers: no name ever comes here. */
+  history: { clients: number; rentals: number; oldRentals: number };
   agencies: PlatformAgency[];
 }
 

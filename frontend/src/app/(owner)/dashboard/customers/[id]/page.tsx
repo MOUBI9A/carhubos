@@ -49,11 +49,13 @@ import { useTx } from '@/i18n/tx';
 import { useDates } from '@/lib/useDates';
 import { Can } from '@/components/Can';
 import { NewBookingModal } from '@/components/booking/NewBookingModal';
-import { telLink, whatsappLink } from '@/lib/site';
+import { fill, telLink, whatsappLink } from '@/lib/site';
 import { countryName } from '@/lib/countries';
 import { count } from '@/lib/numbers';
 import { ClientForm } from '../ClientForm';
 import { ClientPapers } from '../ClientPapers';
+import { OldRentalForm } from '../OldRentalForm';
+import { OldRentalRow } from '../OldRentalRow';
 
 const action = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border px-5 text-sm font-semibold text-foreground hover:bg-foreground/5';
 
@@ -61,7 +63,7 @@ const inputCls =
   'w-full bg-surface border border-hairline rounded-2xl px-4 py-3.5 text-sm text-foreground outline-none focus:border-primary transition-all placeholder:text-text-faint';
 
 /** Accidents and damage on earlier rentals. The desk reads this before giving the next car. */
-function PastProblems({ bookings }: { bookings: CustomerDetail['bookings'] }) {
+function PastProblems({ bookings, before }: { bookings: CustomerDetail['bookings']; before: number }) {
   const tx = useTx();
   const dates = useDates();
   const problems = bookings.flatMap((b) => (b.accidents ?? []).map((a) => ({ ...a, car: b.car })));
@@ -69,7 +71,7 @@ function PastProblems({ bookings }: { bookings: CustomerDetail['bookings'] }) {
     return (
       <p className="flex items-center gap-2.5 rounded-2xl bg-success/10 p-4 text-sm text-foreground">
         <ShieldCheck className="h-5 w-5 shrink-0 text-success" />
-        {tx(bookings.length ? 'No accident on past rentals.' : 'First rental: nothing to report yet.')}
+        {bookings.length ? tx('No accident on past rentals.') : before ? fill(tx(before === 1 ? 'Old client: 1 rental before CarHub.' : 'Old client: {n} rentals before CarHub.'), { n: before }) : tx('First rental: nothing to report yet.')}
       </p>
     );
   }
@@ -112,6 +114,8 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
   const [isMutating, setIsMutating] = useState(false);
 
   const [booking, setBooking] = useState(false);
+  const [addingOld, setAddingOld] = useState(false);
+  const [allOld, setAllOld] = useState(false);
   // "Photos of the licence" in a booking opens this page at the right place.
   const ready = !!customer;
   useEffect(() => {
@@ -226,7 +230,7 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
           <span className="eyebrow">{t('clientDirectory')}</span>
         </Link>
         <div className="page-actions max-sm:w-full">
-          <a href={telLink(customer.phone)} className={action}><Phone className="h-4 w-4" />{tx('Call')}</a>
+          {customer.phone && <a href={telLink(customer.phone)} className={action}><Phone className="h-4 w-4" />{tx('Call')}</a>}
           {whatsapp && <a href={whatsapp} target="_blank" rel="noopener noreferrer" className={action}><MessageCircle className="h-4 w-4" />WhatsApp</a>}
           <Can right="customer.manage"><Button variant="outline" onClick={() => setIsEditModalOpen(true)}><Pencil className="h-4 w-4" />{tx('Change')}</Button></Can>
           {!isBlacklisted && <Can right="booking.create"><Button onClick={() => setBooking(true)}><Plus className="h-4 w-4" />{tx('New booking')}</Button></Can>}
@@ -257,7 +261,7 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
             </div>
             <div className="flex items-center gap-5 flex-wrap">
               <span className="text-xs text-text-muted flex items-center gap-1.5">
-                <Phone className="w-3.5 h-3.5" /> <bdi dir="ltr">{customer.phone}</bdi>
+                <Phone className="w-3.5 h-3.5" /> {customer.phone ? <bdi dir="ltr">{customer.phone}</bdi> : <span className="font-semibold text-warning">{tx('No phone')}</span>}
               </span>
               {customer.email && (
                 <span className="text-xs text-text-muted flex items-center gap-1.5">
@@ -291,7 +295,7 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
             </div>
             <div>
               <p className="eyebrow mb-1 md:text-end">{t('rentalCount')}</p>
-              <p className="text-2xl font-semibold tracking-tight text-foreground md:text-end font-mono tabular">{customer.bookings.length}</p>
+              <p className="text-2xl font-semibold tracking-tight text-foreground md:text-end font-mono tabular">{customer.bookings.length + customer.oldRentals.length}</p>
             </div>
           </div>
         </div>
@@ -301,8 +305,8 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Rental history */}
         <div className="lg:col-span-2 space-y-6">
-          <PastProblems bookings={customer.bookings} />
-          <CardHeader className="px-0">
+          <PastProblems bookings={customer.bookings} before={customer.oldRentals.length} />
+          <CardHeader className={cn('px-0', !customer.bookings.length && customer.oldRentals.length > 0 && 'hidden')}>
             <div>
               <CardTitle>{t('rentalHistory')}</CardTitle>
               <CardDescription className="mt-1">
@@ -310,7 +314,7 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
               </CardDescription>
             </div>
           </CardHeader>
-          {customer.bookings.length === 0 ? (
+          {customer.bookings.length === 0 && customer.oldRentals.length > 0 ? null : customer.bookings.length === 0 ? (
             <Card className="flex flex-col items-center gap-5 py-14 text-center">
               <AgencyImage slot="empty" alt="" ratio="1 / 1" rounded="rounded-2xl" className="w-20" />
               <div>
@@ -354,6 +358,23 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
               )}
             </div>
           )}
+
+          {/* The years before CarHub: from Excel or from an old paper contract. */}
+          <section>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-semibold text-foreground">{tx('Before CarHub')}</h2>
+                <p className="mt-0.5 text-sm text-text-muted">{customer.oldRentals.length ? fill(tx(customer.oldRentals.length === 1 ? '1 old rental' : '{n} old rentals'), { n: customer.oldRentals.length }) : tx('Did this client rent from you in the past?')}</p>
+              </div>
+              <Can right="customer.manage"><Button variant="outline" onClick={() => setAddingOld(true)}><Plus className="h-4 w-4" />{tx('Add an old rental')}</Button></Can>
+            </div>
+            {customer.oldRentals.length > 0 && (
+              <Card className="mt-4 overflow-hidden p-0">
+                <ul className="divide-y divide-hairline">{(allOld ? customer.oldRentals : customer.oldRentals.slice(0, 5)).map((r) => <OldRentalRow key={r.id} rental={r} onChanged={refetch} />)}</ul>
+                {!allOld && customer.oldRentals.length > 5 && <div className="border-t border-hairline p-3 text-center"><Button variant="ghost" onClick={() => setAllOld(true)}>{tx('Show more')} ({customer.oldRentals.length - 5})</Button></div>}
+              </Card>
+            )}
+          </section>
         </div>
 
         {/* Sidebar */}
@@ -383,7 +404,7 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
               {[
                 { icon: History, label: t('registered'), value: formatDate(customer.createdAt) },
                 { icon: Wallet, label: t('verifiedSpend'), value: `${count(customer.lifetimeSpend)} MAD` },
-                { icon: CalendarDays, label: t('totalRentals'), value: String(customer.bookings.length) },
+                { icon: CalendarDays, label: t('totalRentals'), value: String(customer.bookings.length + customer.oldRentals.length) },
               ].map((row) => (
                 <div key={row.label} className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
@@ -410,6 +431,8 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
       </Can>
 
       <NewBookingModal isOpen={booking} initial={forThisClient} onClose={() => setBooking(false)} onCreated={(id) => router.push(`/dashboard/bookings?booking=${id}`)} />
+
+      <OldRentalForm isOpen={addingOld} client={customer} onClose={() => setAddingOld(false)} onSaved={() => refetch()} />
 
       <ClientForm isOpen={isEditModalOpen} onClose={() => setIsEditModalOpen(false)} client={customer} onSaved={() => refetch()} />
 

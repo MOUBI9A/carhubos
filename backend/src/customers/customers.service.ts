@@ -17,6 +17,7 @@ import {
 import { randomUUID } from 'crypto';
 import { ClientPapersService } from './client-papers.service';
 import { NO_ID_YET } from './id-number';
+import { showOldRental } from './old-rentals.service';
 import { phoneKey } from '../common/phone';
 import { TrustService } from '../trust/trust.service';
 
@@ -98,7 +99,7 @@ export class CustomersService {
     const listArgs = {
       where,
       include: {
-        _count: { select: { bookings: true } },
+        _count: { select: { bookings: true, oldRentals: true } },
       },
       orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
     } satisfies Prisma.CustomerFindManyArgs;
@@ -150,6 +151,8 @@ export class CustomersService {
         },
         // Never the place of the file: a look goes through ClientPapersService.
         documents: { orderBy: { createdAt: 'desc' }, select: { id: true, type: true, expiryDate: true, createdAt: true } },
+        // Before CarHub. Only this agency sees them.
+        oldRentals: { orderBy: { startDate: 'desc' }, take: 300, select: { id: true, car: true, startDate: true, endDate: true, price: true, contractNumber: true, note: true, paper: true } },
       },
     });
     if (!customer) {
@@ -168,6 +171,7 @@ export class CustomersService {
 
     return {
       ...customer,
+      oldRentals: customer.oldRentals.map(showOldRental),
       lifetimeSpend: spendAgg._sum.amount ?? 0,
     };
   }

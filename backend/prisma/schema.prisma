@@ -71,6 +71,7 @@ model Agency {
   users            User[]
   cars             Car[]
   customers        Customer[]
+  oldRentals OldRental[]
   bookings         Booking[]
   invoices         Invoice[]
   expenses         Expense[]
@@ -706,8 +707,9 @@ model Customer {
   agencyId String
   agency   Agency @relation(fields: [agencyId], references: [id], onDelete: Cascade)
 
-  bookings  Booking[]
-  documents CustomerDocument[]
+  bookings   Booking[]
+  oldRentals OldRental[]
+  documents  CustomerDocument[]
 
   // 🌐 PILLAR 6 link: the global, cross-tenant identity this customer resolves to.
   renterIdentityId String?
@@ -721,6 +723,28 @@ model Customer {
   @@index([agencyId])
   @@index([renterIdentityId])
   @@index([userId])
+}
+
+/// A rental from the years before CarHub, copied from an old contract or an Excel file.
+/// It belongs to one agency: no other agency ever sees it.
+model OldRental {
+  id             String    @id @default(uuid())
+  car            String // As it was written: the car itself is often sold
+  startDate      DateTime
+  endDate        DateTime?
+  price          Decimal?  @db.Decimal(12, 2)
+  contractNumber String?
+  note           String?
+  paper          String? // The private place of the photo or PDF of the old contract
+  createdAt      DateTime  @default(now())
+
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  agencyId   String
+  agency     Agency   @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+
+  @@index([agencyId, startDate])
+  @@index([customerId, startDate])
 }
 
 model CustomerDocument {

@@ -70,8 +70,8 @@ export default function CustomersPage() {
       return;
     }
     downloadExcel(`${tx('Client list')} ${new Date().toISOString().slice(0, 10)}`, [
-      [tx('First name'), tx('Last name'), tx('Phone'), 'Email', tx('Paper'), tx('ID number'), tx('Status'), tx('Bookings'), tx('Client since')],
-      ...list.map((c) => [c.firstName, c.lastName, c.phone, c.email, hasIdNumber(c) ? tx(word(PAPER, c.identityType)) : '', hasIdNumber(c) ? c.identityNumber : '', t(c.status === 'BLACKLISTED' ? 'blacklisted' : 'active'), c._count?.bookings ?? 0, new Date(c.createdAt)]),
+      [tx('First name'), tx('Last name'), tx('Phone'), 'Email', tx('Paper'), tx('ID number'), tx('Status'), tx('Bookings'), tx('Old rentals'), tx('Client since')],
+      ...list.map((c) => [c.firstName, c.lastName, c.phone, c.email, hasIdNumber(c) ? tx(word(PAPER, c.identityType)) : '', hasIdNumber(c) ? c.identityNumber : '', t(c.status === 'BLACKLISTED' ? 'blacklisted' : 'active'), c._count?.bookings ?? 0, c._count?.oldRentals ?? 0, new Date(c.createdAt)]),
     ], { sheet: tx('Client list'), rtl: locale === 'ar' });
     showToast('success', 'Directory Exported', `${list.length} ${tx(list.length === 1 ? 'client' : 'clients')}`);
   };
@@ -192,7 +192,7 @@ export default function CustomersPage() {
                         </p>
                         <div className="mt-0.5 flex items-center gap-3 flex-wrap text-xs text-text-muted">
                           <span className="flex items-center gap-1">
-                            <Phone className="w-3 h-3" /> <bdi dir="ltr">{customer.phone}</bdi>
+                            <Phone className="w-3 h-3" /> {customer.phone ? <bdi dir="ltr">{customer.phone}</bdi> : tx('No phone')}
                           </span>
                           {customer.email && (
                             <span className="hidden sm:flex items-center gap-1">
@@ -206,7 +206,7 @@ export default function CustomersPage() {
                       </div>
                     </div>
                     <div className="hidden sm:block w-16 text-end shrink-0">
-                      <p className="text-sm font-mono tabular text-foreground">{customer._count?.bookings ?? 0}</p>
+                      <p className="text-sm font-mono tabular text-foreground">{(customer._count?.bookings ?? 0) + (customer._count?.oldRentals ?? 0)}</p>
                     </div>
                     <span className="flex sm:w-24 justify-end shrink-0">
                       <Badge variant={customer.status === 'BLACKLISTED' ? 'destructive' : 'outline'}>

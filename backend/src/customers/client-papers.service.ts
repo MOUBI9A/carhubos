@@ -73,7 +73,11 @@ export class ClientPapersService {
 
   /** The files of a client who is deleted. Read before, thrown away after. */
   async filesOf(customerId: string) {
-    return (await this.prisma.customerDocument.findMany({ where: { customerId }, select: { fileUrl: true } })).map((d) => d.fileUrl);
+    const [papers, old] = await Promise.all([
+      this.prisma.customerDocument.findMany({ where: { customerId }, select: { fileUrl: true } }),
+      this.prisma.oldRental.findMany({ where: { customerId, paper: { not: null } }, select: { paper: true } }),
+    ]);
+    return [...papers.map((d) => d.fileUrl), ...old.map((o) => KEPT + o.paper)];
   }
 
   async drop(fileUrls: string[]) {

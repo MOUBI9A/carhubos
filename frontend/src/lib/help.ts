@@ -48,6 +48,15 @@ export const HELP: HelpItem[] = [
     ],
   },
   {
+    id: 'old-rentals', topic: 'Clients', href: '/dashboard/old-rentals', needs: 'customer.manage',
+    q: ['How do I add my contracts from before CarHub?', 'Comment ajouter mes contrats d’avant CarHub ?', 'كيف أضيف عقودي من قبل CarHub؟'],
+    steps: [
+      ['Open {{Old rentals}}. With an Excel file, press {{From Excel}}: one line for each contract.', 'Ouvrez {{Old rentals}}. Avec un fichier Excel, appuyez sur {{From Excel}} : une ligne par contrat.', 'افتح {{Old rentals}}. إذا كان لديك ملف Excel فاضغط على {{From Excel}}: سطر لكل عقد.'],
+      ['With paper contracts, press {{From paper}}. Write the client, the car and the days. You can add a photo.', 'Avec des contrats papier, appuyez sur {{From paper}}. Écrivez le client, la voiture et les jours. Vous pouvez ajouter une photo.', 'إذا كانت العقود ورقية فاضغط على {{From paper}}. اكتب الزبون والسيارة والأيام. يمكنك إضافة صورة.'],
+      ['The page of each client then shows {{Before CarHub}}. Only your agency can see it.', 'La page de chaque client montre ensuite {{Before CarHub}}. Seule votre agence peut le voir.', 'بعد ذلك تعرض صفحة كل زبون {{Before CarHub}}. وكالتك وحدها تراه.'],
+    ],
+  },
+  {
     id: 'phone-app', topic: 'Start', href: '/dashboard/settings',
     q: ['How do I put CarHub on my phone?', 'Comment mettre CarHub sur mon téléphone ?', 'كيف أضع CarHub على هاتفي؟'],
     steps: [

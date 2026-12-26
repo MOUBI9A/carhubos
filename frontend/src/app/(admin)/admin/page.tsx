@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
-import { PageHead } from '@/components/PageHead';
+import { Figures, PageHead } from '@/components/PageHead';
 import { Button } from '@/components/ui/Button';
 import { Skeleton, SkeletonCard } from '@/components/ui/Skeleton';
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
@@ -24,6 +24,7 @@ import { useFormat } from '@/lib/useFormat';
 import { useTranslations } from 'next-intl';
 import { useTx } from '@/i18n/tx';
 import { useAdminOverview, useFounderMetrics } from './useAdminOverview';
+import { count } from '@/lib/numbers';
 import { PLAN, word } from '@/lib/words';
 
 /* Data viz stays violet — a single sequential ramp, no rainbow. */
@@ -191,6 +192,21 @@ export default function AdminPulse() {
       </div>
 
       <FounderMetricsBand />
+
+      <section className="space-y-3">
+        <div>
+          <h2 className="text-lg font-semibold text-foreground">{tx('What the agencies keep in CarHub')}</h2>
+          <p className="mt-0.5 text-sm text-text-muted">{tx('Only numbers, never names. Example agencies are not counted.')}</p>
+        </div>
+        <Figures
+          label={tx('What the agencies keep in CarHub')}
+          items={[
+            { label: tx('Clients'), value: count(data.history.clients) },
+            { label: tx('Rentals in CarHub'), value: count(data.history.rentals) },
+            { label: tx('Rentals from before'), value: count(data.history.oldRentals) },
+          ]}
+        />
+      </section>
 
       <Card>
         <CardHeader>

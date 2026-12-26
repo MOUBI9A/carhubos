@@ -117,7 +117,9 @@ export class SaasAdminService {
 
   /** Platform roster: every live tenant with its real subscription + counts. */
   async getPlatformOverview() {
-    const [agenciesCount, activeBookings, totalRevenue] = await Promise.all([
+    // How big the history of the real agencies is. Only numbers: the people belong to their agencies.
+    const real = { agency: { deletedAt: null, isDemo: false } };
+    const [agenciesCount, activeBookings, totalRevenue, clients, rentals, oldRentals] = await Promise.all([
       // Soft-deleted agencies are excluded from the platform roster.
       this.prisma.agency.count({ where: { deletedAt: null } }),
       this.prisma.booking.count({ where: { status: 'ACTIVE' } }),
@@ -125,6 +127,9 @@ export class SaasAdminService {
         _sum: { amount: true },
         where: { status: 'PAID' },
       }),
+      this.prisma.customer.count({ where: real }),
+      this.prisma.booking.count({ where: { ...real, status: { not: 'CANCELLED' } } }),
+      this.prisma.oldRental.count({ where: real }),
     ]);
 
     const agencies = await this.prisma.agency.findMany({
@@ -145,6 +150,7 @@ export class SaasAdminService {
         liveBookings: activeBookings,
         platformGMV: totalRevenue._sum.amount || 0, // rental GMV (not MRR)
       },
+      history: { clients, rentals, oldRentals },
       agencies: agencies.map((a) => ({
         id: a.id,
         name: a.name,

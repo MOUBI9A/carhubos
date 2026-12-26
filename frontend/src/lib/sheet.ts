@@ -5,9 +5,14 @@
 export class SheetError extends Error {}
 
 const MAX_BYTES = 10 * 1024 * 1024;
-const MAX_ROWS = 5000;
+/** Years of old contracts fit; a file with more lines is cut in two by the person, never by us in silence. */
+const MAX_ROWS = 20_000;
 
-const tidy = (rows: string[][]) => rows.map((r) => r.map((c) => c.replace(/\s+/g, ' ').trim())).filter((r) => r.some(Boolean)).slice(0, MAX_ROWS);
+function tidy(rows: string[][]): string[][] {
+  const full = rows.map((r) => r.map((c) => c.replace(/\s+/g, ' ').trim())).filter((r) => r.some(Boolean));
+  if (full.length > MAX_ROWS) throw new SheetError('too many lines');
+  return full;
+}
 
 /** "a;b" , "a,b" or tabs: the sign that is used most in the first line wins. */
 export function readCsv(text: string): string[][] {
@@ -77,7 +82,7 @@ export async function readXlsx(bytes: Uint8Array): Promise<string[][]> {
   if (!sheet) throw new SheetError('no sheet');
   const shared = all(parse(files.get('xl/sharedStrings.xml') ?? '<sst/>'), 'si').map((si) => all(si, 't').filter((t) => t.parentElement?.localName !== 'rPh').map((t) => t.textContent ?? '').join(''));
   return tidy(
-    all(parse(sheet), 'row').slice(0, MAX_ROWS + 50).map((row) => {
+    all(parse(sheet), 'row').map((row) => {
       const cells: string[] = [];
       for (const c of all(row, 'c')) {
         const type = c.getAttribute('t');

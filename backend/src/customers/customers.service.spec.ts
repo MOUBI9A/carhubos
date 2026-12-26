@@ -230,7 +230,7 @@ describe('CustomersService.findOne — tenant scope + lifetimeSpend', () => {
 
   it('scopes the lookup by { id, agencyId } and defaults lifetimeSpend to 0 when no verified income', async () => {
     const prisma = prismaWith(
-      { id: 'c1', agencyId: AGENCY, bookings: [], documents: [] },
+      { id: 'c1', agencyId: AGENCY, bookings: [], documents: [], oldRentals: [] },
       null,
     );
     const svc = new CustomersService(prisma as any, makeAudit() as any);
@@ -246,7 +246,7 @@ describe('CustomersService.findOne — tenant scope + lifetimeSpend', () => {
 
   it('returns the summed verified income as lifetimeSpend when present', async () => {
     const prisma = prismaWith(
-      { id: 'c1', agencyId: AGENCY, bookings: [], documents: [] },
+      { id: 'c1', agencyId: AGENCY, bookings: [], documents: [], oldRentals: [] },
       4200,
     );
     const svc = new CustomersService(prisma as any, makeAudit() as any);

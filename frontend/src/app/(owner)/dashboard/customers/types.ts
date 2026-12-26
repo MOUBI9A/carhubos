@@ -17,7 +17,7 @@ export interface Customer {
   status: CustomerStatus;
   createdAt: string;
   updatedAt: string;
-  _count?: { bookings: number };
+  _count?: { bookings: number; oldRentals?: number };
 }
 
 export interface CustomerDocument {
@@ -45,8 +45,23 @@ export interface CustomerBooking {
   }[];
 }
 
+/** A rental from the years before CarHub. */
+export interface OldRental {
+  id: string;
+  car: string;
+  startDate: string;
+  endDate: string | null;
+  price: number | string | null;
+  contractNumber: string | null;
+  note: string | null;
+  hasPaper: boolean;
+  /** Only in the list of the agency; on the page of a client everybody knows who it is. */
+  customer?: { id: string; firstName: string; lastName: string; phone: string };
+}
+
 export interface CustomerDetail extends Omit<Customer, '_count'> {
   bookings: CustomerBooking[];
+  oldRentals: OldRental[];
   documents: CustomerDocument[];
   lifetimeSpend: number;
 }

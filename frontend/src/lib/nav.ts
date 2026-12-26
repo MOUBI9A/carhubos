@@ -55,6 +55,7 @@ const TEAM: NavSection[] = [
     icon: Users,
     pages: [
       page('All clients', '/dashboard/customers', Users, 'customer.view'),
+      page('Old rentals', '/dashboard/old-rentals', History, 'customer.view'),
       page('Blacklist', '/dashboard/blacklist', Ban, 'customer.view'),
     ],
   },
