@@ -115,8 +115,8 @@ export class ConsentService {
 
     await tell(this.prisma, this.push, [renter.id], {
       type: 'CONSENT_REQUESTED',
-      title: `${agency?.name ?? 'An agency'} requests access to your documents`,
-      body: `Requested document access: ${scope.join(', ')}.`,
+      title: 'An agency asks for your documents',
+      body: agency?.name ?? null,
       relatedType: 'ConsentGrant',
       relatedId: grant.id,
     });

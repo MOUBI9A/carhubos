@@ -114,39 +114,6 @@ export interface PortalBooking {
 
 // ── Style maps ──────────────────────────────────────────────────────────────
 
-export const CONSENT_STATUS_STYLES: Record<
-  ConsentStatus,
-  { chip: string; dot: string }
-> = {
-  PENDING: {
-    chip: 'text-warning bg-warning/10 border-warning/20',
-    dot: 'bg-warning animate-pulse',
-  },
-  APPROVED: {
-    chip: 'text-success bg-success/10 border-success/20',
-    dot: 'bg-success',
-  },
-  REVOKED: {
-    chip: 'text-danger bg-danger/10 border-danger/20',
-    dot: 'bg-danger',
-  },
-  EXPIRED: {
-    chip: 'text-text-faint bg-surface border-hairline',
-    dot: 'bg-text-faint/70',
-  },
-};
-
-/** renterPortal message keys for each ConsentStatus — pass to t(). */
-export const CONSENT_STATUS_KEYS: Record<
-  ConsentStatus,
-  'consentStatusPending' | 'consentStatusApproved' | 'consentStatusRevoked' | 'consentStatusExpired'
-> = {
-  PENDING: 'consentStatusPending',
-  APPROVED: 'consentStatusApproved',
-  REVOKED: 'consentStatusRevoked',
-  EXPIRED: 'consentStatusExpired',
-};
-
 export const RISK_LEVEL_STYLES: Record<RiskLevel, { chip: string }> = {
   UNKNOWN: { chip: 'text-text-faint bg-surface border-hairline' },
   TRUSTED: { chip: 'text-success bg-success/10 border-success/20' },
@@ -197,16 +164,3 @@ export {
   formatMoney,
   formatNumber,
 } from '@/lib/format';
-
-/** "3 days left" / "Expired" / "Today" — pass translated labels when available. */
-export function formatRelativeToNow(
-  iso: string | null | undefined,
-  labels?: { expired: string; expiresToday: string; daysLeft: (days: number) => string },
-): string {
-  if (!iso) return '—';
-  const diffMs = new Date(iso).getTime() - Date.now();
-  if (diffMs <= 0) return labels?.expired ?? 'Expired';
-  const days = Math.ceil(diffMs / (24 * 60 * 60 * 1000));
-  if (days <= 1) return labels?.expiresToday ?? 'Expires today';
-  return labels?.daysLeft?.(days) ?? `${days} days left`;
-}

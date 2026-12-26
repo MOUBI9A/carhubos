@@ -2802,6 +2802,20 @@ const TX: Record<string, [en: string, fr: string, ar: string]> = {
   "Call me when a car is free": ["Call me when a car is free", "Être rappelé", "اتصلوا بي عندما تتوفر سيارة"],
   "1 waiting client can have a car now": ["1 waiting client can have a car now", "1 client en attente peut avoir une voiture", "زبون واحد في الانتظار يمكنه أخذ سيارة الآن"],
   "{n} waiting clients can have a car now": ["{n} waiting clients can have a car now", "{n} clients en attente peuvent avoir une voiture", "{n} زبائن في الانتظار يمكنهم أخذ سيارة الآن"],
+  "An agency": ["An agency", "Une agence", "وكالة"],
+  "An agency asks for your documents": ["An agency asks for your documents", "Une agence demande vos documents", "وكالة تطلب وثائقك"],
+  "You can keep the car longer": ["You can keep the car longer", "Vous pouvez garder la voiture plus longtemps", "يمكنك الاحتفاظ بالسيارة مدة أطول"],
+  "The agency cannot give you more days": ["The agency cannot give you more days", "L’agence ne peut pas donner plus de jours", "لا يمكن للوكالة منحك أياما إضافية"],
+  "The agency changed your booking": ["The agency changed your booking", "L’agence a modifié votre réservation", "غيرت الوكالة حجزك"],
+  "{agency} wants to see your documents": ["{agency} wants to see your documents", "{agency} veut voir vos documents", "{agency} تريد رؤية وثائقك"],
+  "For 7 days. You can stop it at any time.": ["For 7 days. You can stop it at any time.", "Pendant 7 jours. Vous pouvez arrêter à tout moment.", "لمدة 7 أيام. يمكنك إيقاف ذلك في أي وقت."],
+  "Say yes": ["Say yes", "Dire oui", "أوافق"],
+  "Say no": ["Say no", "Dire non", "أرفض"],
+  "Who sees my documents": ["Who sees my documents", "Qui voit mes documents", "من يرى وثائقي"],
+  "Nobody. An agency asks you first, and you say yes or no.": ["Nobody. An agency asks you first, and you say yes or no.", "Personne. Une agence vous demande d’abord, et vous dites oui ou non.", "لا أحد. الوكالة تطلب منك أولا، وأنت تقول نعم أو لا."],
+  "Until {day}": ["Until {day}", "Jusqu’au {day}", "حتى {day}"],
+  "You said no, or you stopped it": ["You said no, or you stopped it", "Vous avez dit non, ou vous avez arrêté", "قلت لا، أو أوقفت ذلك"],
+  "Stop sharing": ["Stop sharing", "Arrêter le partage", "إيقاف المشاركة"],
 };
 
 export type Tx = (text: string) => string;
