@@ -6,6 +6,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   UploadedFile,
   UseGuards,
   UseInterceptors,
@@ -20,6 +21,9 @@ import { RequestsService } from '../market/requests.service';
 import { ExtensionsService } from '../bookings/extensions.service';
 import { AskExtensionDto } from '../bookings/dto/extension.dto';
 import { RequestBookingDto } from './dto/request-booking.dto';
+import { ClientProfileDto } from './dto/client-profile.dto';
+import { SpaceKeyDto } from '../client-accounts/client-accounts.controller';
+import { ClientAccountsService } from '../client-accounts/client-accounts.service';
 import { ConsentService } from '../consent/consent.service';
 import { UsersService } from '../users/users.service';
 import { CreateRenterDocumentDto } from './dto/create-renter-document.dto';
@@ -44,6 +48,7 @@ export class PortalController {
     private readonly portalBookings: PortalBookingsService,
     private readonly requests: RequestsService,
     private readonly extensions: ExtensionsService,
+    private readonly accounts: ClientAccountsService,
   ) {}
 
   @Get('me')
@@ -99,6 +104,23 @@ export class PortalController {
   @Get('documents/:id/download-url')
   getDocumentDownloadUrl(@CurrentUser() user: any, @Param('id') id: string) {
     return this.portalService.getDocumentDownloadUrl(user.id, id);
+  }
+
+  /** Phone and paper numbers, written one time for all rentals. */
+  @Get('profile')
+  profile(@CurrentUser() user: any) {
+    return this.accounts.profile(user.id);
+  }
+
+  @Put('profile')
+  saveProfile(@CurrentUser() user: any, @Body() dto: ClientProfileDto) {
+    return this.accounts.saveProfile(user.id, dto);
+  }
+
+  /** The link of one more agency, opened by somebody who has an account already. */
+  @Post('join')
+  join(@CurrentUser() user: any, @Body() dto: SpaceKeyDto) {
+    return this.accounts.join(user.id, dto.key);
   }
 
   @Get('bookings')

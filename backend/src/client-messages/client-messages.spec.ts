@@ -43,7 +43,7 @@ describe('the list of an agency', () => {
   const row = (over: object = {}) => ({ id: 'b1', ...rental('APPROVED', '2026-12-29', '2027-01-02'), givePlace: null, giveTime: null, backPlace: null, backTime: null, car: { brand: 'Dacia', model: 'Logan', licensePlate: '1-A-6' }, customer: { firstName: 'Salma', lastName: 'I', phone: '0612345678', status: 'ACTIVE' }, clientMessages: [], ...over });
   const setup = (rows: object[], own = true) => {
     const prisma = { agency: { findUnique: jest.fn().mockResolvedValue({ name: 'Atlas', emailLanguage: 'fr' }) }, booking: { findMany: jest.fn().mockResolvedValue(rows), findFirst: jest.fn().mockResolvedValue(own ? { id: 'b1' } : null) }, clientMessage: { upsert: jest.fn().mockResolvedValue({ sentAt: now }), deleteMany: jest.fn() } };
-    return { prisma, service: new ClientMessagesService(prisma as never) };
+    return { prisma, service: new ClientMessagesService(prisma as never, { linkFor: () => 'https://x.ma/my/key' } as never) };
   };
   it('keeps to the agency, and leaves out numbers that are no numbers and people on the blacklist', async () => {
     const { prisma, service } = setup([row(), row({ id: 'b2', customer: { firstName: 'X', lastName: 'Y', phone: '12', status: 'ACTIVE' } }), row({ id: 'b3', customer: { firstName: 'X', lastName: 'Y', phone: '0612345679', status: 'BLACKLISTED' } })]);
@@ -51,6 +51,15 @@ describe('the list of an agency', () => {
     expect(list.map((m) => m.bookingId)).toEqual(['b1']);
     expect(list[0].phone).toBe('212612345678');
     expect(prisma.booking.findMany.mock.calls[0][0].where.agencyId).toBe('a1');
+  });
+  it('brings the page of the client in the first message, until they have an account', async () => {
+    const fresh = { ...rental('APPROVED', '2027-01-20', '2027-01-25'), createdAt: now };
+    const known = { firstName: 'Ali', lastName: 'B', phone: '0612345670', status: 'ACTIVE', user: { isVerified: true } };
+    const { service } = setup([row(fresh), row({ ...fresh, id: 'b2', customer: known })]);
+    const list = await service.today('a1', now);
+    expect(list.map((m) => m.kind)).toEqual(['CONFIRM', 'CONFIRM']);
+    expect(Object.values(list[0].texts).every((t) => t.includes('https://x.ma/my/key'))).toBe(true);
+    expect(Object.values(list[1].texts).some((t) => t.includes('/my/'))).toBe(false);
   });
   it('never marks a rental of another agency', async () => {
     const { prisma, service } = setup([], false);

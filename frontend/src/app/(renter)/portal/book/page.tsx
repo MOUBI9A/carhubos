@@ -136,7 +136,8 @@ function Ask({ car, stay, onClose, onSee }: { car: MarketCar; stay: { from: stri
     setBusy(true);
     setProblem('');
     try {
-      const { data } = await api.post<{ asked?: boolean }>('/portal/bookings', { carId: car.id, startDate: `${days.from}T10:00:00.000Z`, endDate: `${days.to}T10:00:00.000Z`, locale, ...(phone !== null && { phone: phone.trim() }) });
+      const { data } = await api.post<{ asked?: boolean; phone?: string }>('/portal/bookings', { carId: car.id, startDate: `${days.from}T10:00:00.000Z`, endDate: `${days.to}T10:00:00.000Z`, locale, ...(phone !== null && { phone: phone.trim() }) });
+      if (data.phone) setPhone(data.phone);
       setSent(data.asked ? 'asked' : 'booked');
     } catch (err) {
       const answer = (err as { response?: { status?: number; data?: { code?: string; phone?: string; message?: string } } }).response;

@@ -1,3 +1,4 @@
+import { accountOf } from '../client-accounts/join';
 import {
   Injectable,
   Optional,
@@ -164,6 +165,9 @@ export class BookingsService {
       );
     }
 
+    // The rental also appears in the page of the client, when they have one.
+    const renterId = await accountOf(this.prisma, customer);
+
     // 4. Validate dates
     if (start >= end) {
       throw new BadRequestException('End date must be after start date');
@@ -249,6 +253,7 @@ export class BookingsService {
           agencyId,
           carId,
           customerId,
+          renterId,
           status: confirmed ? 'APPROVED' : 'REQUESTED',
           ...handoverData(createBookingDto),
         },

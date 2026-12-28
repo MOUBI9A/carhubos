@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { dayKey } from '../analytics/day';
 import { whatsappNumber } from '../market/requests.service';
+import { ClientAccountsService } from '../client-accounts/client-accounts.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { KINDS, localeFor, messageText, type MessageKind, type MessageLocale } from './texts';
 
@@ -38,7 +39,10 @@ export function kindFor(b: Rental, now: Date): MessageKind | null {
 /** The WhatsApp messages of the day. CarHub writes them; a person of the agency presses "send" in their own WhatsApp. */
 @Injectable()
 export class ClientMessagesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly accounts: ClientAccountsService,
+  ) {}
 
   async today(agencyId: string, now = new Date()) {
     const from = (days: number) => new Date(now.getTime() - days * DAY);
@@ -57,7 +61,7 @@ export class ClientMessagesService {
         select: {
           id: true, status: true, startDate: true, endDate: true, createdAt: true, givePlace: true, giveTime: true, backPlace: true, backTime: true,
           car: { select: { brand: true, model: true, licensePlate: true } },
-          customer: { select: { firstName: true, lastName: true, phone: true, status: true } },
+          customer: { select: { id: true, firstName: true, lastName: true, phone: true, status: true, user: { select: { isVerified: true } } } },
           clientMessages: { select: { kind: true, sentAt: true } },
         },
         orderBy: [{ startDate: 'asc' }, { id: 'asc' }],
@@ -81,6 +85,8 @@ export class ClientMessagesService {
           today: (leaving ? b.startDate : b.endDate).toISOString().slice(0, 10) === today,
           time: leaving ? b.giveTime : b.backTime,
           place: leaving ? b.givePlace : b.backPlace,
+          // The first message brings the page of the client: their rental, the contract, more days.
+          page: kind === 'CONFIRM' && !b.customer.user?.isVerified ? this.accounts.linkFor(b.customer) : null,
         };
         const texts = Object.fromEntries((['fr', 'ar', 'en'] as const).map((l) => [l, messageText(kind, l, facts)])) as Record<MessageLocale, string>;
         return [{

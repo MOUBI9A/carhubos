@@ -43,6 +43,17 @@ export class RegisterDto {
   @IsOptional()
   @IsString()
   agencyName?: string;
+
+  /** Only for a client: the number an agency calls to confirm a rental. */
+  @IsOptional()
+  @Matches(/^\+?[\d\s().-]{8,24}$/, { message: 'Write a phone number the agency can call.' })
+  phone?: string;
+
+  /** Only for a client: the key of the link "/my/<key>" that an agency sent. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(140)
+  space?: string;
 }
 
 export class VerifyEmailDto {

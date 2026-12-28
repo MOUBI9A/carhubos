@@ -80,11 +80,11 @@ export function Demo() {
     setTimeout(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })), 0);
   };
   const first = Object.values<string>(HOME).includes(pathname);
-  // A client does not open an agency: the way out of the example is the list of cars to rent.
+  // A client does not open an agency, but an account of their own.
   const client = role === 'RENTER';
-  const out = () => go('signup', () => leave(client ? '/cars' : '/signup'));
+  const out = () => go('signup', () => leave(client ? '/signup/client' : '/signup'));
   const said = client
-    ? { title: 'Nothing is saved in the demo', text: 'This is an example of the page of a client. You can look at everything, but nothing is saved or sent.', button: 'See the cars to rent' }
+    ? { title: 'Nothing is saved in the demo', text: 'This is an example of the page of a client. You can look at everything, but nothing is saved or sent.', button: 'Create my account' }
     : why === 'call'
       ? { title: 'These people are invented', text: 'In your own agency this button calls or writes to your client.', button: 'Create my agency for free' }
       : { title: 'This works in your own agency', text: 'You are in the demo, so nothing is saved. Your own agency is free, and it is ready in a few minutes.', button: 'Create my agency for free' };
@@ -98,7 +98,7 @@ export function Demo() {
             <span><b className="font-semibold">{tx('This is the demo')}</b><span className={first ? '' : 'max-sm:hidden'}>. {tx('Open everything. Nothing is saved.')}</span></span>
           </p>
           <div className={cn('flex items-center gap-2', first && 'max-sm:w-full')}>
-            <Button className={cn(first ? 'max-sm:flex-1' : 'max-sm:h-10 max-sm:px-4')} isLoading={going === 'signup'} onClick={out}>{client ? tx('See the cars to rent') : first ? tx('Create my agency for free') : <><span className="sm:hidden">{tx('Create my agency')}</span><span className="max-sm:hidden">{tx('Create my agency for free')}</span></>}</Button>
+            <Button className={cn(first ? 'max-sm:flex-1' : 'max-sm:h-10 max-sm:px-4')} isLoading={going === 'signup'} onClick={out}>{client ? tx('Create my account') : first ? tx('Create my agency for free') : <><span className="sm:hidden">{tx('Create my agency')}</span><span className="max-sm:hidden">{tx('Create my agency for free')}</span></>}</Button>
             <button type="button" onClick={() => go('leave', () => leave('/landing'))} aria-label={tx('Leave the demo')} title={tx('Leave the demo')} className={cn(!first && 'max-sm:hidden', 'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-text-muted hover:text-foreground')}>
               <LogOut className="h-5 w-5 rtl:-scale-x-100" />
             </button>

@@ -14,7 +14,7 @@ type State = 'rest' | 'getting-ready' | 'reading' | 'done' | 'failed';
  * The number has a check digit in the document, so it is written at once; when the check does not fit, nothing
  * is written. The name has no check: it is shown, and written only when the person says it is right.
  */
-export function ReadIdButton({ onRead, onNumber, onName }: { onRead: (doc: ReadDocument) => void; onNumber: (number: string) => void; onName: (firstName: string, lastName: string) => void }) {
+export function ReadIdButton({ onRead, onNumber, onName }: { onRead: (doc: ReadDocument) => void; onNumber: (number: string) => void; onName?: (firstName: string, lastName: string) => void }) {
   const tx = useTx();
   const input = useRef<HTMLInputElement>(null);
   const [state, setState] = useState<State>('rest');
@@ -72,7 +72,7 @@ export function ReadIdButton({ onRead, onNumber, onName }: { onRead: (doc: ReadD
                 </button>
               </p>
             )}
-            {!named && (doc.firstName || doc.lastName) && (
+            {onName && !named && (doc.firstName || doc.lastName) && (
               <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-foreground">
                 <span>
                   {tx('Name read:')} <strong dir="auto" className="font-semibold">{doc.firstName} {doc.lastName}</strong>
@@ -89,7 +89,7 @@ export function ReadIdButton({ onRead, onNumber, onName }: { onRead: (doc: ReadD
                 </button>
               </p>
             )}
-            {!named && <p className="text-text-muted">{tx('The camera can read a letter of a name wrong. Look at each letter.')}</p>}
+            {onName && !named && <p className="text-text-muted">{tx('The camera can read a letter of a name wrong. Look at each letter.')}</p>}
           </div>
         )}
       </div>

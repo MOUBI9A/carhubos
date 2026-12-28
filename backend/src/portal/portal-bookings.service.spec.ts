@@ -3,10 +3,11 @@ import { PortalBookingsService } from './portal-bookings.service';
 
 const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
 
-function setup(over: Partial<{ car: any; customer: any; open: number; create: jest.Mock }> = {}) {
+function setup(over: Partial<{ car: any; customer: any; open: number; phone: string; create: jest.Mock }> = {}) {
   const prisma = {
     car: { findFirst: jest.fn().mockResolvedValue('car' in over ? over.car : { id: 'car1', agencyId: 'ag1' }) },
     customer: { findFirst: jest.fn().mockImplementation((a: any) => Promise.resolve(a.where.agencyId ? ('customer' in over ? over.customer : { id: 'cus1' }) : { phone: '0612345678' })) },
+    clientProfile: { findUnique: jest.fn().mockResolvedValue(over.phone ? { phone: over.phone } : null) },
     webRequest: { count: jest.fn().mockResolvedValue(0) },
     user: { findUnique: jest.fn().mockResolvedValue({ name: 'Sami El Fassi', email: 's@x.ma', isVerified: true }) },
     booking: {
@@ -34,9 +35,14 @@ describe('PortalBookingsService.request', () => {
     const { svc, bookings, requests } = setup({ customer: null });
     await expect(svc.request('u1', dto)).rejects.toMatchObject({ response: { code: 'FIRST_RENTAL_PHONE', phone: '0612345678' } });
     expect(requests.ask).not.toHaveBeenCalled();
-    await expect(svc.request('u1', { ...dto, phone: '0612345678' })).resolves.toEqual({ asked: true });
+    await expect(svc.request('u1', { ...dto, phone: '0612345678' })).resolves.toEqual({ asked: true, phone: '0612345678' });
     expect(requests.ask.mock.calls[0]).toEqual([expect.objectContaining({ name: 'Sami El Fassi', phone: '0612345678', email: 's@x.ma', from: dto.startDate.slice(0, 10) }), 'u1']);
     expect(bookings.create).not.toHaveBeenCalled();
+  });
+  it('asks nothing more when the phone is in the account already', async () => {
+    const { svc, requests } = setup({ customer: null, phone: '0655555555' });
+    await expect(svc.request('u1', dto)).resolves.toEqual({ asked: true, phone: '0655555555' });
+    expect(requests.ask.mock.calls[0][0]).toMatchObject({ phone: '0655555555' });
   });
   it('points to the agency when it takes no requests online', async () => {
     const { svc, requests } = setup({ customer: null, car: { id: 'car1', agencyId: 'ag1', agency: { siteOn: false } } });

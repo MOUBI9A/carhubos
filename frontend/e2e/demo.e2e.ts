@@ -84,7 +84,7 @@ test.describe('The public demo', () => {
     await form.locator('input[type=file]').setInputFiles({ name: 'paper.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n%%EOF') });
     await form.getByRole('button', { name: /^(Add|Upload)$/ }).click();
     const window = page.getByRole('dialog', { name: 'Nothing is saved in the demo' });
-    await expect(window.getByRole('button', { name: 'See the cars to rent' })).toBeVisible();
+    await expect(window.getByRole('button', { name: 'Create my account' })).toBeVisible();
     await expect(page.getByText('The file was not saved. Try again.')).toHaveCount(0);
     await page.screenshot({ path: '/tmp/demo_client.png' });
     await window.getByRole('button', { name: 'Keep looking' }).click();

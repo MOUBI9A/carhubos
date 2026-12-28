@@ -259,6 +259,7 @@ model User {
 
   // 🪪 Renter portal & consent subsystem back-relations
   webRequests        WebRequest[]
+  clientProfile      ClientProfile? // phone and paper numbers of a client, written one time
   customerRecords    Customer[] // agency Customer rows that link to this portal account
   consentGrants      ConsentGrant[] // document-access grants this renter has issued
   notifications      Notification[]
@@ -272,6 +273,16 @@ model User {
 }
 
 // ✉️ EMAIL VERIFICATION TOKEN (Secure hashed single-use token)
+model ClientProfile {
+  userId         String   @id
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  phone          String
+  identityType   String   @default("CIN") // CIN, PASSPORT
+  identityNumber String?
+  licenceNumber  String?
+  updatedAt      DateTime @default(now()) @updatedAt
+}
+
 model EmailVerificationToken {
   id        String    @id @default(uuid())
   tokenHash String    @unique

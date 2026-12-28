@@ -321,6 +321,16 @@ export const HELP: HelpItem[] = [
     ],
   },
   {
+    id: 'client-page', topic: 'Clients', href: '/dashboard/bookings', needs: 'customer.view',
+    q: ['How does my client get an account?', 'Comment mon client obtient-il un compte ?', 'كيف يحصل زبوني على حساب؟'],
+    steps: [
+      ['It is ready when you write a booking. Open the booking and press {{Page of the client}}.', 'Il est prêt dès que vous créez une réservation. Ouvrez-la et appuyez sur {{Page of the client}}.', 'يكون جاهزا عندما تكتب حجزا. افتح الحجز واضغط على {{Page of the client}}.'],
+      ['Press {{Send on WhatsApp}}. The client opens the link and chooses a password.', 'Appuyez sur {{Send on WhatsApp}}. Le client ouvre le lien et choisit un mot de passe.', 'اضغط على {{Send on WhatsApp}}. يفتح الزبون الرابط ويختار كلمة سر.'],
+      ['A client with an email also gets the link by email, one time.', 'Un client avec un e-mail reçoit aussi le lien par e-mail, une seule fois.', 'الزبون الذي له بريد إلكتروني يتوصل بالرابط أيضا في بريده، مرة واحدة.'],
+      ['The client sees only their own rentals, contracts and invoices.', 'Le client voit seulement ses propres locations, contrats et factures.', 'يرى الزبون كراءاته وعقوده وفواتيره فقط.'],
+    ],
+  },
+  {
     id: 'where-car', topic: 'Bookings', href: '/dashboard/bookings', needs: 'booking.manage',
     q: ['How do I write that I give the car at the airport, and at what hour?', 'Comment écrire que je remets la voiture à l’aéroport, et à quelle heure ?', 'كيف أكتب أنني أسلّم السيارة في المطار، وفي أي ساعة؟'],
     steps: [
@@ -359,8 +369,17 @@ export const HELP: HelpItem[] = [
     q: ['How do I rent a car?', 'Comment louer une voiture ?', 'كيف أكتري سيارة؟'],
     steps: [
       ['Choose your days, then a car.', 'Choisissez vos jours, puis une voiture.', 'اختر أيامك ثم السيارة.'],
-      ['Press {{Send request}}. The first time, you also write your phone, and the agency calls you.', 'Appuyez sur {{Send request}}. La première fois, écrivez aussi votre téléphone : l’agence vous appelle.', 'اضغط على {{Send request}}. في المرة الأولى اكتب أيضا هاتفك وستتصل بك الوكالة.'],
+      ['Press {{Send request}}. The first time with an agency, it calls you to confirm.', 'Appuyez sur {{Send request}}. La première fois avec une agence, elle vous appelle pour confirmer.', 'اضغط على {{Send request}}. في المرة الأولى مع وكالة ستتصل بك للتأكيد.'],
       ['You pay at the agency, when you take the car.', 'Vous payez à l’agence, quand vous prenez la voiture.', 'تدفع في الوكالة عندما تأخذ السيارة.'],
+    ],
+  },
+  {
+    id: 'r-info', topic: 'My rentals', href: '/portal', renter: true,
+    q: ['How do I stop writing my information every time?', 'Comment ne plus écrire mes informations à chaque fois ?', 'كيف أتوقف عن كتابة معلوماتي كل مرة؟'],
+    steps: [
+      ['On the first page, press {{Write my information}}.', 'Sur la première page, appuyez sur {{Write my information}}.', 'في الصفحة الأولى اضغط على {{Write my information}}.'],
+      ['Write your phone, your ID number and your driving licence number, then {{Save}}.', 'Écrivez votre téléphone, le numéro de votre pièce d’identité et de votre permis, puis {{Save}}.', 'اكتب هاتفك ورقم بطاقتك ورقم رخصتك، ثم {{Save}}.'],
+      ['An agency gets it only when it says yes to your request.', 'Une agence les reçoit seulement quand elle accepte votre demande.', 'لا تتوصل بها الوكالة إلا عندما تقبل طلبك.'],
     ],
   },
   {

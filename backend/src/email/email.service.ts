@@ -49,6 +49,7 @@ export class EmailService {
     name: string,
     token: string,
     locale: EmailLocale = 'fr',
+    forClient = false,
   ): Promise<EmailSendResult> {
     const publicAppUrl =
       this.configService.get<string>('PUBLIC_APP_URL') ||
@@ -63,6 +64,7 @@ export class EmailService {
       name,
       verificationUrl,
       locale,
+      forClient,
     );
 
     return this.provider.sendEmail({
