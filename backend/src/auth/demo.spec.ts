@@ -35,7 +35,7 @@ describe('The door', () => {
 
 describe('Opening the demo', () => {
   const setup = (session: object | null, user: object | null = { id: 'd1', email: 'owner@demo.carhub.codes', name: 'Nadia', role: 'OWNER', agencyId: 'demo', tokenVersion: 0, agency: { onboardingStatus: 'COMPLETED' } }) => {
-    const prisma = { user: { findUnique: jest.fn().mockResolvedValue({ tokenVersion: 0, closedAt: null }), findFirst: jest.fn().mockResolvedValue(user) }, siteVisit: { upsert: jest.fn().mockResolvedValue({}) } };
+    const prisma = { user: { findUnique: jest.fn().mockResolvedValue({ tokenVersion: 0, closedAt: null }), findFirst: jest.fn().mockResolvedValue(user) }, agency: { findFirst: jest.fn().mockResolvedValue(user && { id: 'demo' }) }, siteVisit: { upsert: jest.fn().mockResolvedValue({}) } };
     const jwt = { verifyAsync: jest.fn(() => (session ? Promise.resolve(session) : Promise.reject(new Error('no')))), signAsync: jest.fn().mockResolvedValue('t') };
     return { prisma, jwt, service: new AuthService({} as never, jwt as never, prisma as never) };
   };
@@ -44,6 +44,12 @@ describe('Opening the demo', () => {
     await service.openDemo('OWNER', 'old');
     expect(prisma.user.findFirst.mock.calls[0][0].where).toEqual({ role: 'OWNER', closedAt: null, agency: { subdomain: 'demo', isDemo: true, deletedAt: null } });
     expect(jwt.signAsync).toHaveBeenCalledWith(expect.objectContaining({ demo: true, agencyId: 'demo' }), { expiresIn: '3h' });
+  });
+  it('opens the client by the one address of the demo client, never another client', async () => {
+    const { service, jwt, prisma } = setup(null, { id: 'c1', email: 'client@demo.carhub.codes', name: 'Mehdi', role: 'RENTER', agencyId: null, tokenVersion: 0, agency: null });
+    await service.openDemo('RENTER');
+    expect(prisma.user.findFirst.mock.calls[0][0].where).toEqual({ role: 'RENTER', closedAt: null, email: 'client@demo.carhub.codes', agencyId: null });
+    expect(jwt.signAsync).toHaveBeenCalledWith(expect.objectContaining({ demo: true, role: 'RENTER', agencyId: null }), { expiresIn: '3h' });
   });
   it('never throws out a person who is logged in for real, and lets a demo visitor change place', async () => {
     await expect(setup({ sub: 'u1', tv: 0 }).service.openDemo('OWNER', 'c')).rejects.toThrow(ConflictException);

@@ -90,8 +90,8 @@ export class DeleteAccountDto {
 /** After the password: the proof of the first step, and the code of the phone or an emergency code. */
 export class DemoDto {
   @IsOptional()
-  @IsIn(['OWNER', 'AGENT'])
-  as?: 'OWNER' | 'AGENT';
+  @IsIn(['OWNER', 'AGENT', 'RENTER'])
+  as?: 'OWNER' | 'AGENT' | 'RENTER';
 }
 
 export class LoginCodeDto {

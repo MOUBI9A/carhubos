@@ -18,7 +18,7 @@ import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import * as bcrypt from 'bcryptjs';
 import { today } from '../market/days';
 import { forgetSession } from './auth.guard';
-import { DEMO_HOURS, DEMO_MAIL, DEMO_SLUG, demoDayKey } from './demo';
+import { DEMO_CLIENT, DEMO_HOURS, DEMO_MAIL, DEMO_SLUG, demoDayKey } from './demo';
 import { makeTicket } from './two-step';
 import { WrongPasswords } from './wrong-passwords';
 import * as crypto from 'crypto';
@@ -482,20 +482,22 @@ export class AuthService {
    * The public demo. A person who is logged in for real keeps that login: pressing "Try the demo" by
    * accident must not throw an agency out of its own work.
    */
-  async openDemo(role: 'OWNER' | 'AGENT', cookie?: string) {
+  async openDemo(role: 'OWNER' | 'AGENT' | 'RENTER', cookie?: string) {
     if (cookie) {
       const now = await this.jwtService.verifyAsync(cookie).catch(() => null);
       const real = now && !now.demo && (await this.prisma.user.findUnique({ where: { id: now.sub }, select: { tokenVersion: true, closedAt: true } }));
       if (real && !real.closedAt && real.tokenVersion === (now.tv ?? 0)) throw new ConflictException({ code: 'ALREADY_IN', message: 'You are logged in. Log out first to see the demo.' });
     }
-    const user = await this.prisma.user.findFirst({
-      where: { role, closedAt: null, agency: { subdomain: DEMO_SLUG, isDemo: true, deletedAt: null } },
+    const example = { subdomain: DEMO_SLUG, isDemo: true, deletedAt: null };
+    const agency = await this.prisma.agency.findFirst({ where: example, select: { id: true } });
+    const user = agency && (await this.prisma.user.findFirst({
+      where: { role, closedAt: null, ...(role === 'RENTER' ? { email: DEMO_CLIENT, agencyId: null } : { agency: example }) },
       include: { agency: { select: { onboardingStatus: true } } },
-    });
-    if (!user?.agencyId) throw new NotFoundException({ code: 'NO_DEMO', message: 'The demo is not open.' });
+    }));
+    if (!agency || !user) throw new NotFoundException({ code: 'NO_DEMO', message: 'The demo is not open.' });
     const day = demoDayKey(today());
     await this.prisma.siteVisit
-      .upsert({ where: { agencyId_day: { agencyId: user.agencyId, day } }, create: { agencyId: user.agencyId, day, views: 1 }, update: { views: { increment: 1 } } })
+      .upsert({ where: { agencyId_day: { agencyId: agency.id, day } }, create: { agencyId: agency.id, day, views: 1 }, update: { views: { increment: 1 } } })
       .catch(() => undefined); // The number is nice to have; the visitor comes first.
     return {
       access_token: await this.jwtService.signAsync(

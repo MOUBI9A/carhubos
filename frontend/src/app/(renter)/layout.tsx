@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Camera, Car, CircleHelp, Home, KeyRound, LogOut } from 'lucide-react';
+import { Demo } from '@/components/Demo';
 import { AccountModal } from '@/components/AccountWindow';
 import { LocaleSwitcher } from '@/components/LocaleSwitcher';
 import { Badge } from '@/components/ui/badge';
@@ -89,6 +90,7 @@ export default function RenterLayout({ children }: { children: React.ReactNode }
       </header>
       
       <main className="mx-auto w-full max-w-7xl flex-1 p-4 pb-28 md:p-8">
+        <Demo />
         {children}
       </main>
       {/* Phones: the pages where the thumb is, like in the app of the agencies. */}

@@ -4,6 +4,8 @@ import { ForbiddenException } from '@nestjs/common';
 export const DEMO_SLUG = 'demo';
 /** The people of the demo have no mailbox and no password: nobody writes to them, nobody logs in as them. */
 export const DEMO_MAIL = '@demo.carhub.codes';
+/** The client of the demo (prisma/demo/public-demo-client.sql). Clients belong to no agency, so they are found by address. */
+export const DEMO_CLIENT = `client${DEMO_MAIL}`;
 export const DEMO_HOURS = 3;
 /** Openings of the demo are counted next to the visits of websites, one number for each day. */
 export const demoDayKey = (day: string) => `open:${day}`;

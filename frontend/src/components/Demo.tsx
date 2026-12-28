@@ -9,10 +9,8 @@ import { Modal } from '@/components/ui/Modal';
 import { useTx } from '@/i18n/tx';
 import api from '@/lib/api';
 import { useAuth } from '@/lib/contexts/AuthContext';
-import { DEMO_STOP, demoStop, type DemoStop } from '@/lib/demo';
+import { DEMO_HOME as HOME, DEMO_STOP, demoStop, type DemoRole, type DemoStop } from '@/lib/demo';
 import { cn } from '@/lib/utils';
-
-const HOME = { OWNER: '/dashboard', AGENT: '/agent' } as const;
 
 /** What a visitor should not miss. Only the pages this person may open are shown. */
 const FIRST: { label: string; href: string; right: string }[] = [
@@ -23,6 +21,14 @@ const FIRST: { label: string; href: string; right: string }[] = [
   { label: 'Old rentals', href: '/dashboard/old-rentals', right: 'customer.view' },
   { label: 'My website', href: '/dashboard/website', right: 'settings.manage' },
 ];
+
+/** The same for the client, who has other pages and no rights of an agency. */
+const FIRST_CLIENT = [
+  { label: 'My rentals', href: '/portal/history' },
+  { label: 'Book', href: '/portal/book' },
+];
+
+const WORD: Record<DemoRole, string> = { OWNER: 'Owner', AGENT: 'Agent', RENTER: 'Client' };
 
 /** The demo ends, and the page starts clean: nothing of the example stays in the memory of the browser. */
 async function leave(to: string) {
@@ -64,7 +70,7 @@ export function Demo() {
     setGoing(name);
     void work().catch(() => setGoing(''));
   };
-  const be = (as: keyof typeof HOME) => as !== role && go(as, async () => {
+  const be = (as: DemoRole) => as !== role && go(as, async () => {
     await api.post('/auth/demo', { as });
     window.location.assign(HOME[as]);
   });
@@ -73,7 +79,7 @@ export function Demo() {
     // The form behind it could not be saved: it closes too, or it would show an error.
     setTimeout(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })), 0);
   };
-  const first = pathname === HOME.OWNER || pathname === HOME.AGENT;
+  const first = Object.values<string>(HOME).includes(pathname);
 
   return (
     <>
@@ -95,13 +101,13 @@ export function Demo() {
             {/* Phones: one line to slide, so the first page of the example starts higher. */}
             <div className="flex items-center gap-2 max-sm:-mx-1 max-sm:overflow-x-auto max-sm:px-1 max-sm:[scrollbar-width:none] sm:flex-wrap max-sm:[&::-webkit-scrollbar]:hidden">
               <span className="shrink-0 text-sm text-text-muted">{tx('Look first at')}</span>
-              {FIRST.filter((f) => can(f.right)).map((f) => <Link key={f.href} href={f.href} className="inline-flex min-h-10 shrink-0 items-center whitespace-nowrap rounded-full border border-border bg-surface px-3.5 text-sm font-medium text-foreground hover:border-primary">{tx(f.label)}</Link>)}
+              {(role === 'RENTER' ? FIRST_CLIENT : FIRST.filter((f) => can(f.right))).map((f) => <Link key={f.href} href={f.href} className="inline-flex min-h-10 shrink-0 items-center whitespace-nowrap rounded-full border border-border bg-surface px-3.5 text-sm font-medium text-foreground hover:border-primary">{tx(f.label)}</Link>)}
             </div>
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
               <span className="text-sm text-text-muted">{tx('See it as')}</span>
               <div role="group" aria-label={tx('See it as')} className="inline-flex rounded-xl border border-border bg-surface p-1">
-                {(['OWNER', 'AGENT'] as const).map((as) => (
-                  <button key={as} type="button" aria-pressed={role === as} disabled={!!going} onClick={() => be(as)} className={cn('min-h-10 rounded-lg px-4 text-sm font-semibold transition-colors', role === as ? 'bg-primary text-primary-foreground' : 'text-text-muted hover:text-foreground')}>{tx(as === 'OWNER' ? 'Owner' : 'Agent')}</button>
+                {(Object.keys(HOME) as DemoRole[]).map((as) => (
+                  <button key={as} type="button" aria-pressed={role === as} disabled={!!going} onClick={() => be(as)} className={cn('min-h-10 rounded-lg px-3 text-sm sm:px-4 font-semibold transition-colors', role === as ? 'bg-primary text-primary-foreground' : 'text-text-muted hover:text-foreground')}>{tx(WORD[as])}</button>
                 ))}
               </div>
             </div>

@@ -1,6 +1,10 @@
 /** Accounts of the built-in demo company. Their numbers are samples, so we say so. */
 export const isDemoAccount = (email?: string | null) => /@(carhub\.os|demo\.carhub\.codes)$/i.test(email ?? '');
 
+/** The accounts a visitor can choose, and the first page of each. */
+export const DEMO_HOME = { OWNER: '/dashboard', AGENT: '/agent', RENTER: '/portal' } as const;
+export type DemoRole = keyof typeof DEMO_HOME;
+
 /**
  * The public demo ("Try the demo"): anybody can look at everything, and the server saves nothing.
  * When a button wants to save, one window explains it (components/Demo) instead of an error.

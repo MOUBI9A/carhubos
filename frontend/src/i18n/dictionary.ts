@@ -3134,6 +3134,11 @@ const TX: Record<string, [en: string, fr: string, ar: string]> = {
   "Place or hour of a rental changed": ["Place or hour of a rental changed", "Lieu ou heure d’une location modifié", "تغيّر مكان أو ساعة كراء"],
   "Where and when do you give the car?": ["Where and when do you give the car?", "Où et quand remettez-vous la voiture ?", "أين ومتى تسلّم السيارة؟"],
   "You can leave it empty: the client then comes to the agency.": ["You can leave it empty: the client then comes to the agency.", "Vous pouvez laisser vide : le client vient alors à l’agence.", "يمكنك تركه فارغا: الزبون يأتي إذن إلى الوكالة."],
+  "Who do you want to be in the demo?": ["Who do you want to be in the demo?", "Qui voulez-vous être dans la démo ?", "من تريد أن تكون في النسخة التجريبية؟"],
+  "No account, no password.": ["No account, no password.", "Sans compte, sans mot de passe.", "بدون حساب وبدون كلمة سر."],
+  "The person who runs the agency: cars, bookings, money and team.": ["The person who runs the agency: cars, bookings, money and team.", "La personne qui dirige l’agence : voitures, réservations, argent et équipe.", "الشخص الذي يدير الوكالة: السيارات والحجوزات والمال والفريق."],
+  "The person at the desk: gives the cars and takes them back.": ["The person at the desk: gives the cars and takes them back.", "La personne à l’accueil : elle remet les voitures et les reprend.", "الشخص في مكتب الاستقبال: يسلّم السيارات ويسترجعها."],
+  "The person who rents: their cars, papers and invoices.": ["The person who rents: their cars, papers and invoices.", "La personne qui loue : ses voitures, ses papiers et ses factures.", "الشخص الذي يكتري: سياراته ووثائقه وفواتيره."],
 };
 
 export type { Tx } from './store';
