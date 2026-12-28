@@ -7,6 +7,12 @@
 
 **Snapshot baseline:** last updated at commit `ff8021b`; at that time the tree was reported clean, backend tsc/Jest (16 suites/108 tests)/ESLint and frontend tsc/Vitest (9/9)/ESLint were green. These counts are historical, not current evidence.
 
+## Current local candidate — 2026-11-12
+
+`feat/guardian-resumable-video-upload` starts from production `f950d92`. Implemented private signed direct TUS Guardian videos, progress/pause/resume/retry/cancel, persisted actor/report/revision/phase/booking intents, bounded streaming SHA-256/MIME/size/magic verification, atomic single attachment/revision/event and original-result replay. Existing photo and renter damage permissions preserved. Migration generated offline through Prisma diff; tested on a new isolated local PostgreSQL database only. See [exact QA, deployment instructions and remaining gates](docs/GUARDIAN_RESUMABLE_UPLOAD_QA.md). This is a local committed release candidate, not a production migration/deployment. Existing unrelated `screenshots/` remains untracked. The older progress snapshot below is historical.
+
+> The older progress snapshot below is historical.
+
 ## ⚠️ Important: another AI may also work this repo
 
 `.codex/agents/*.toml` + root `AGENTS.md` + `GEMINI.md` show a **Codex CLI worker fleet** (mirroring this project's own supervisor→worker→verifier model) can be run against this same repo, likely by the user in a separate terminal. It was actively live-editing `backend/src/bookings/*` and `backend/src/payments/*` in a prior session (deposit lifecycle + refund reconciliation — reviewed and committed). It was quiet for the whole of this session.

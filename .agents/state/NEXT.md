@@ -1,27 +1,25 @@
 # Next Engineering Priorities
 
-The canonical queue is `docs/progress/EXECUTION_BOARD.md`. This file intentionally contains only the next one to three actions.
+The task order is `docs/progress/EXECUTION_BOARD.md`; this is a near-term handoff only.
 
-## 1. Finish production topology evidence (`P0-05`)
+## 1. Phase 1 claim order
 
-**Status:** `REVIEW` in draft PR #39.
+- P1-01 live remainder: formal column-drift diff (live schema vs `backend/prisma/schema.prisma`) and invalid-data aggregate checks. Metadata audit already merged (#45): 41 tables, RLS 8-on/33-off live-verified, zero anon/authenticated grants, 21/21 migrations. Read-only; no row export.
+- P1-02 staging: Azure PG `fider-staging-pg-dk-20261122` exists (PG17, Ready, public access disabled, 7-day backups). Founder access-architecture decision gates app connectivity; Supabase staging slot needs a quota decision. No paid provisioning without verified allowance.
+- P1-03 restore/migration rehearsal on staging once P1-02 lands.
+- Implemented ahead of formal claims (board rows unchanged until acceptance evidence completes): P1-04 Slice 1 token-version (#63), P1-05 gates (#46/#47/#50/#66), P1-06 Slice 0 redaction (#64) + Slice 1 structured logging (#65), P1-07 stage validation (#54, rollout pending: `DEPLOY_STAGE` already set on Vercel production/preview 2026-12-08).
 
-- Independent review returned `NO BLOCKER`; wait for exact-head CI plus Vercel Preview evidence.
-- Resolve any material review finding without weakening the recorded production restrictions.
-- Do not merge without the founder/release-owner gate: P0-05 proves that every `main` merge triggers production automatically.
+## 2. Founder decisions (see docs/operations/PENDING_FOUNDER_INPUTS.md)
 
-## 2. Define environment/provider/data rules (`P0-06`)
+- Azure budget alert amount (optional); staging network design (B-003).
+- Real PR #22: wiki keep/drop decision + counsel-approved legal text/revision; then push dry-run merge 906578f as the real branch (migration rehearsal already passed locally, 23/23).
+- Rate-tier pricing model for PR #9 (classes, seasonal/duration rules).
+- Legal/operator inputs (B-004), provider contracts + keys (B-005), pilot agency + support owner (B-006). Secrets go in a local file outside the repo, never in chat.
+- MFA factor choices (PR #60 section 7) before P1-04 Slice 2; error-tracker choice (Sentry free vs GlitchTip) before P1-06 Slice 2.
 
-**Status:** `NOT_STARTED`; depends on P0-05.
+## 3. Deferred by board
 
-- Define allowed data, credentials, providers, flags, seeding, retention and approvals for development, test, Preview, staging, pilot and production.
-- Record explicitly that Vercel Preview is not production-shaped staging and currently has no project-level Preview variables.
-
-## 3. Publish the legacy/open-PR disposition matrix (`P0-07`)
-
-**Status:** `NOT_STARTED`; dependency P0-04 is complete.
-
-- Record exact base/head, owner, dependencies, schema risk and port/close/rebase disposition for PRs #5–#13, #20 and #22–#27.
-- Do not merge or enable the AI stack while completing the inventory.
-
-Do not skip ahead to provider activation, production schema changes, telemetry, AI or pilot onboarding while their gates remain incomplete.
+- PR #59 Guardian uploads: hosted staging acceptance (nonprod Supabase project, real TUS/CORS/playback) + antivirus/codec scanning decision before merge; original PR #20 closes when #59 lands.
+- PR #27 retargets onto main after real #22 merges (dry-run already proved delta clean).
+- AI PRs #23–#26 stay unmerged until Phase 4. AI, live payments, telematics vehicle control and real agency import stay deferred until their independently accepted gates.
+- Issue #17 (Vercel container exits) stays open: capture logs within retention on next recurrence per PR #61 runbook RB-4.
