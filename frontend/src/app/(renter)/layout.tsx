@@ -64,22 +64,20 @@ export default function RenterLayout({ children }: { children: React.ReactNode }
             <span className="text-xl font-semibold tracking-tight text-foreground">
               {tc('brand')}
             </span>
-            <Badge variant="outline" className="hidden sm:inline-flex text-xs">{tc('portal')}</Badge>
-            {isDemoAccount(user?.email) && <Badge variant="outline" className="hidden text-xs sm:inline-flex text-warning border-warning/30">{tn('demoData')}</Badge>}
+            <Badge variant="outline" className="hidden text-xs xl:inline-flex">{tc('portal')}</Badge>
+            {isDemoAccount(user?.email) && <Badge variant="outline" className="hidden whitespace-nowrap text-xs sm:inline-flex text-warning border-warning/30">{tn('demoData')}</Badge>}
           </Link>
 
-          <nav className="hidden md:flex items-center gap-8">
-            <Link href="/portal" className="text-sm font-medium text-text-muted hover:text-foreground transition-colors">{t('vault')}</Link>
-            <Link href="/portal/book" className="text-sm font-medium text-text-muted hover:text-foreground transition-colors">{t('book')}</Link>
-            <Link href="/portal/history" className="text-sm font-medium text-text-muted hover:text-foreground transition-colors">{t('history')}</Link>
-            <Link href="/portal/inspections" className="text-sm font-medium text-text-muted hover:text-foreground transition-colors">{tn('conditionReports')}</Link>
-            <Link href="/portal/help" className="text-sm font-medium text-text-muted hover:text-foreground transition-colors">{tx('Help')}</Link>
+          <nav className="hidden items-center gap-6 lg:flex">
+            {TABS.map(({ href, label }) => (
+              <Link key={href} href={href} aria-current={pathname === href ? 'page' : undefined} className={cn('whitespace-nowrap text-sm font-medium transition-colors hover:text-foreground', pathname === href ? 'text-primary' : 'text-text-muted')}>{tx(label)}</Link>
+            ))}
           </nav>
 
           <div className="flex items-center gap-2 sm:gap-4">
             <button type="button" onClick={() => setAccount(true)} aria-label={tx('My account')} title={tx('My account')} className="flex items-center gap-2 rounded-full p-1.5 transition-colors hover:bg-surface-raised sm:px-3 sm:glass-card">
                <Avatar name={user?.name} size={24} />
-               <span className="hidden sm:inline text-xs font-medium text-foreground">{user?.name}</span>
+               <span className="hidden whitespace-nowrap text-xs font-medium text-foreground sm:inline lg:hidden xl:inline">{user?.name}</span>
             </button>
             <button onClick={logout} aria-label={tc('logout')} title={tc('logout')} className="p-2 text-text-faint hover:text-danger transition-colors">
               <LogOut className="w-5 h-5" />
@@ -89,12 +87,12 @@ export default function RenterLayout({ children }: { children: React.ReactNode }
         </div>
       </header>
       
-      <main className="mx-auto w-full max-w-7xl flex-1 p-4 pb-28 md:p-8">
+      <main className="mx-auto w-full max-w-7xl flex-1 p-4 pb-28 md:px-8 md:pt-8 lg:pb-8">
         <Demo />
         {children}
       </main>
       {/* Phones: the pages where the thumb is, like in the app of the agencies. */}
-      <nav aria-label={tx('Portal navigation')} className="fixed inset-x-0 bottom-0 z-40 flex h-16 border-t border-hairline bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav aria-label={tx('Portal navigation')} className="fixed inset-x-0 bottom-0 z-40 flex h-16 border-t border-hairline bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
         {TABS.map(({ href, label, icon: Icon }) => {
           const on = pathname === href;
           return (
