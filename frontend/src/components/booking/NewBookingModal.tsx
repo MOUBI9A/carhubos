@@ -23,6 +23,7 @@ import api from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { EXTRA_WORD } from '@/lib/extras';
+import { lessOff, WHY, type Benefit } from '@/lib/care';
 import { extraPrice, OFFERED, quote, type ExtraKind } from '@/lib/price';
 import { fill } from '@/lib/site';
 import { usePrices } from '@/lib/usePrices';
@@ -92,6 +93,16 @@ export function NewBookingModal({
   const [special, setSpecial] = useState<string | null>(null);
   const { can } = useAuth();
   const rules = usePrices(isOpen);
+  const [benefit, setBenefit] = useState<Benefit | null>(null);
+  useEffect(() => {
+    setBenefit(null);
+    if (!isOpen || !customerId) return;
+    let here = true;
+    api.get<Benefit>(`/care/benefits/${customerId}`).then((r) => here && setBenefit(r.data), () => {});
+    return () => {
+      here = false;
+    };
+  }, [isOpen, customerId]);
   const [adding, setAdding] = useState(false);
   const [person, setPerson] = useState({ firstName: '', lastName: '', phone: '', identityNumber: '' });
   // What the camera read from a passport or an identity card (components/ReadIdButton).
@@ -190,12 +201,14 @@ export function NewBookingModal({
 
   const car = cars?.find((c) => c.id === carId);
   const price = car && datesOk ? quote(Number(car.pricePerDay), start, end, rules) : null;
+  /** What this client pays: a loyal client or a gift costs less. */
+  const mine = price ? lessOff(price.total, benefit?.percent ?? 0) : 0;
   const offered = OFFERED.flatMap((kind) => {
     const e = rules.extras[kind];
     return e ? [{ kind, ...e, total: extraPrice(e, Math.max(days, 1)) }] : [];
   });
   const agreed = special !== null && Number(special) > 0 ? Number(special) : null;
-  const total = (agreed ?? price?.total ?? 0) + offered.filter((e) => extras.includes(e.kind)).reduce((sum, e) => sum + e.total, 0);
+  const total = (agreed ?? mine) + offered.filter((e) => extras.includes(e.kind)).reduce((sum, e) => sum + e.total, 0);
   const blocked = !!risk.data?.blocked;
   const ready = !!customerId && datesOk && !!car && !lock.by && (!blocked || !!reason.trim());
 
@@ -524,11 +537,11 @@ export function NewBookingModal({
                 <p className="text-sm text-text-muted">
                   {agreed !== null
                     ? tx('Price agreed with the client')
-                    : <>{days} {tx(days === 1 ? 'day' : 'days')} × {format.number(car.pricePerDay)} {tx('MAD')}{price?.off ? <span className="font-medium text-success">, {fill(tx('{n}% less'), { n: price.off })}</span> : null}{price && price.busy > 0 ? `, ${tx('busy days')}` : ''}</>}, {tx('VAT included')}
+                    : <>{days} {tx(days === 1 ? 'day' : 'days')} × {format.number(car.pricePerDay)} {tx('MAD')}{price?.off ? <span className="font-medium text-success">, {fill(tx('{n}% less'), { n: price.off })}</span> : null}{benefit?.percent ? <span className="font-medium text-success">, {fill(tx('{n}% less'), { n: benefit.percent })} ({tx(WHY[benefit.why ?? ''] ?? 'gift')})</span> : null}{price && price.busy > 0 ? `, ${tx('busy days')}` : ''}</>}, {tx('VAT included')}
                 </p>
                 {can('payment.verify') &&
                   (special === null ? (
-                    <button type="button" onClick={() => setSpecial(String(price?.total ?? ''))} className="h-10 text-sm font-semibold text-primary hover:underline">{tx('Change the price')}</button>
+                    <button type="button" onClick={() => setSpecial(String(mine || ''))} className="h-10 text-sm font-semibold text-primary hover:underline">{tx('Change the price')}</button>
                   ) : (
                     <span className="mt-1.5 flex items-center gap-2 text-sm">
                       <input autoFocus aria-label={tx('Price of the rental (MAD)')} value={special} onChange={(e) => setSpecial(e.target.value)} type="number" min={1} inputMode="decimal" className="h-10 w-32 rounded-lg border border-border bg-surface px-3 text-foreground outline-none focus:border-primary" />

@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import type { Contract, Prisma } from '@prisma/client';
 import { randomBytes } from 'crypto';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
+import { CareService } from '../care/care.service';
 import { toEmailLocale } from '../email/verification-email';
 import { PdfEngineService } from '../pdf-engine/pdf-engine.service';
 import { PushService } from '../push/push.service';
@@ -27,6 +28,7 @@ export class ContractsService {
     private readonly auditLogs: AuditLogsService,
     private readonly config: ConfigService,
     @Optional() private readonly push?: PushService,
+    @Optional() private readonly care?: CareService,
   ) {}
 
   private link(token: string) {
@@ -119,10 +121,14 @@ export class ContractsService {
     return { ...this.view(contract, hideSecrets(await this.dataOf(contract))), color: agency?.siteColor ?? 'violet' };
   }
 
-  async signByLink(token: string, signatureData: string, name: string) {
+  async signByLink(token: string, signatureData: string, name: string, offers?: boolean) {
     const contract = await this.find(token);
     if (!name.trim()) throw new BadRequestException('Write your name.');
     await this.save(contract, signatureData, name, 'LINK');
+    if (offers) {
+      const b = await this.prisma.booking.findUnique({ where: { id: contract.bookingId }, select: { customerId: true } });
+      if (b) await this.care?.answer(b.customerId, true, 'CLIENT').catch((err: Error) => this.logger.error(`Yes to offers not saved: ${err.message}`));
+    }
     await this.tellTheTeam(contract);
     return this.byLink(token);
   }

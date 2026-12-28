@@ -12,6 +12,7 @@ import { tell } from '../push/tell';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { quote } from '../prices/price-rules';
+import { lessOff } from '../care/rules';
 import { PricesService } from '../prices/prices.service';
 import { sameDaysWhere } from './overlap';
 
@@ -61,7 +62,7 @@ export class ExtensionsService {
 
     // The long price minus the old one, so ten days cost the same asked at once or in two times.
     const rules = await this.prices.rules(booking.agencyId);
-    const until = (end: Date) => quote(Number(booking.car.pricePerDay), day(booking.startDate), day(end), rules).total;
+    const until = (end: Date) => lessOff(quote(Number(booking.car.pricePerDay), day(booking.startDate), day(end), rules).total, booking.offPercent);
 
     const request = await this.prisma.extensionRequest.create({
       data: {

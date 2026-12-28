@@ -45,7 +45,7 @@ const rental = (days: number, over: any = {}) => ({
 describe('reminders', () => {
   it('writes to the owner before a paper ends, with a button to the official website', async () => {
     const { service, send } = setup({ papers: [paper(10)] });
-    await expect(service.run()).resolves.toEqual({ papers: 1, returns: 0, services: 0 });
+    await expect(service.run()).resolves.toEqual({ papers: 1, returns: 0, services: 0, pages: 0 });
     const [to, mail] = send.mock.calls[0];
     expect(to).toBe('nadia@atlas-cars.ma');
     expect(mail.subject).toContain('technical inspection');
@@ -76,7 +76,7 @@ describe('reminders', () => {
 
   it('reminds the client two days before, not three, and not when the car leaves today', async () => {
     const two = setup({ rentals: [rental(2)] });
-    await expect(two.service.run()).resolves.toEqual({ papers: 0, returns: 1, services: 0 });
+    await expect(two.service.run()).resolves.toEqual({ papers: 0, returns: 1, services: 0, pages: 0 });
     expect(two.send.mock.calls[0][1].html).toContain('https://wa.me/212600000100');
     expect(two.send.mock.calls[0][1].html).toContain('/portal/history');
     const three = setup({ rentals: [rental(3)] });
@@ -85,6 +85,21 @@ describe('reminders', () => {
     const today = setup({ rentals: [rental(1, { booking: { startDate: at(0) } })] });
     await today.service.run();
     expect(today.send).not.toHaveBeenCalled();
+  });
+
+  it('sends the link to their own page once to a client the agency wrote down', async () => {
+    const s = setup();
+    const row = rental(5, { customer: { id: 'c9', phone: '0612345678', userId: null } });
+    s.prisma.booking.findMany.mockImplementation((q: any) => Promise.resolve('webRequest' in q.where ? [row, { ...row, id: 'b2' }] : []));
+    const accounts = { linkFor: () => 'https://www.carhub.codes/my/key' };
+    const service = new RemindersService(s.prisma, { send: s.send } as any, { get: () => 'https://www.carhub.codes' } as any, undefined, undefined, accounts as any);
+    await expect(service.run()).resolves.toEqual({ papers: 0, returns: 0, services: 0, pages: 1 });
+    await service.run();
+    expect(s.send).toHaveBeenCalledTimes(1);
+    expect(s.send.mock.calls[0][0]).toBe('sami@mail.ma');
+    expect(s.send.mock.calls[0][1].html).toContain('href="https://www.carhub.codes/my/key"');
+    const { where } = s.prisma.booking.findMany.mock.calls.find((c: any) => 'webRequest' in c[0].where)[0];
+    expect(where.agency).toMatchObject({ isDemo: false, remindClients: true });
   });
 
   it('never writes to demo or example addresses', async () => {
@@ -100,7 +115,7 @@ describe('reminders', () => {
 
   it('tries again later when the mail server fails', async () => {
     const s = setup({ papers: [paper(5)], success: false });
-    await expect(s.service.run()).resolves.toEqual({ papers: 0, returns: 0, services: 0 });
+    await expect(s.service.run()).resolves.toEqual({ papers: 0, returns: 0, services: 0, pages: 0 });
     expect(s.keys.size).toBe(0);
   });
 

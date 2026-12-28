@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Header, Param, Patch, Post, Res, UseGuards } from '@nestjs/common';
-import { IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsBoolean, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 import type { Response } from 'express';
 import { AuthGuard } from '../auth/auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
@@ -26,6 +26,11 @@ class SignByLinkDto extends SignContractDto {
   @MinLength(1)
   @MaxLength(80)
   declare name: string;
+
+  /** The box "I want wishes and offers from this agency". It is empty at first. */
+  @IsOptional()
+  @IsBoolean()
+  offers?: boolean;
 }
 
 export function sendPdf(res: Response, pdf: Buffer, name: string) {
@@ -84,7 +89,7 @@ export class PublicContractsController {
 
   @Post(':token/sign')
   sign(@Param('token') token: string, @Body() dto: SignByLinkDto) {
-    return this.contracts.signByLink(token, dto.signatureData, dto.name);
+    return this.contracts.signByLink(token, dto.signatureData, dto.name, dto.offers);
   }
 
   @Get(':token/pdf')

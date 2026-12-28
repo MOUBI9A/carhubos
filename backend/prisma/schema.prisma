@@ -95,6 +95,10 @@ model Agency {
   platformInvoices PlatformInvoice[]
   clientBills      ClientBill[]
   clientReviews    ClientReview[]
+  care             Json? // Client care: which messages go by themselves, and the loyalty levels (src/care/rules.ts)
+  campaigns        Campaign[]
+  clientGifts      ClientGift[]
+  clientContacts   ClientContact[]
   accidents        Accident[]
   checkoutSessions CheckoutSession[]
   vaultFiles       VaultFile[]
@@ -259,6 +263,7 @@ model User {
 
   // 🪪 Renter portal & consent subsystem back-relations
   webRequests        WebRequest[]
+  clientProfile      ClientProfile? // phone and paper numbers of a client, written one time
   customerRecords    Customer[] // agency Customer rows that link to this portal account
   consentGrants      ConsentGrant[] // document-access grants this renter has issued
   notifications      Notification[]
@@ -272,6 +277,90 @@ model User {
 }
 
 // ✉️ EMAIL VERIFICATION TOKEN (Secure hashed single-use token)
+model ClientProfile {
+  userId         String   @id
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  phone          String
+  identityType   String   @default("CIN") // CIN, PASSPORT
+  identityNumber String?
+  licenceNumber  String?
+  birthDate      DateTime? @db.Date
+  updatedAt      DateTime @default(now()) @updatedAt
+}
+
+/// An offer the agency writes itself, for a group of clients who said yes to offers.
+model Campaign {
+  id          String    @id @default(uuid())
+  text        String
+  percent     Int       @default(0)
+  until       DateTime? @db.Date
+  group       String    @default("ALL") // ALL, REGULAR, AWAY, NEW
+  stoppedAt   DateTime?
+  createdById String?
+  createdAt   DateTime  @default(now())
+
+  agencyId String
+  agency   Agency          @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  contacts ClientContact[]
+  gifts    ClientGift[]
+
+  @@index([agencyId, createdAt])
+}
+
+/// A discount for one client, for one rental. It is used when bookingId is a rental that is not cancelled.
+model ClientGift {
+  id          String   @id @default(uuid())
+  percent     Int
+  why         String // BIRTHDAY, COME_BACK, OFFER, HAND
+  until       DateTime @db.Date
+  key         String?  @unique // The same reason never gives two gifts
+  createdById String?
+  createdAt   DateTime @default(now())
+
+  agencyId   String
+  agency     Agency          @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  customerId String
+  customer   Customer        @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  bookingId  String?
+  booking    Booking?        @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  campaignId String?
+  campaign   Campaign?       @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  contacts   ClientContact[]
+
+  @@index([customerId, until])
+  @@index([agencyId])
+  @@index([bookingId])
+}
+
+/// Every message, call and note about a client. A message waits here until it is sent.
+model ClientContact {
+  id        String    @id @default(uuid())
+  kind      String // CHECK_IN, BIRTHDAY, SPECIAL_DAY, COME_BACK, LEVEL, OFFER, CALL, NOTE
+  channel   String // EMAIL, WHATSAPP, CALL, NOTE
+  state     String    @default("DONE") // WAITING, SENDING, DONE, SKIPPED
+  key       String?   @unique // The same reason never writes twice
+  text      String? // A note, or which special day
+  bookingId String?
+  byId      String?
+  ends      DateTime? // After this moment the message makes no sense any more
+  doneAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  agencyId   String
+  agency     Agency      @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  customerId String
+  customer   Customer    @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  giftId     String?
+  gift       ClientGift? @relation(fields: [giftId], references: [id], onDelete: SetNull)
+  campaignId String?
+  campaign   Campaign?   @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+
+  @@index([agencyId, state, channel])
+  @@index([customerId, createdAt])
+  @@index([campaignId])
+  @@index([channel, doneAt])
+}
+
 model EmailVerificationToken {
   id        String    @id @default(uuid())
   tokenHash String    @unique
@@ -517,6 +606,9 @@ model Booking {
   clientReview     ClientReview?
 
   clientMessages ClientMessage[]
+  offPercent     Int             @default(0) // The discount of a loyal client or of a gift, inside totalPrice
+  offWhy         String? // LEVEL, BIRTHDAY, COME_BACK, OFFER, HAND
+  gifts          ClientGift[]
   @@index([carId])
   @@index([customerId])
   @@index([agencyId])
@@ -715,6 +807,12 @@ model Customer {
   licenceNumber  String?
   address        String?
   status         String   @default("ACTIVE") // ACTIVE, BLACKLISTED
+  birthDate      DateTime? @db.Date
+  offersOk       Boolean? // Wishes and offers: yes, no, or nobody asked yet
+  offersAt       DateTime?
+  offersBy       String? // CLIENT (said it on a page of CarHub), DESK (said it to the team)
+  gifts          ClientGift[]
+  contacts       ClientContact[]
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 

@@ -139,6 +139,9 @@ export default function LoginPage() {
         <Link href="/signup" className="font-semibold text-primary hover:underline">{tx('Create your agency for free')}</Link>
         <span aria-hidden> · </span>
         <Link href="/demo" prefetch={false} className="font-semibold text-primary hover:underline">{tx('Try the demo')}</Link>
+        <br />
+        {tx('Do you rent cars for yourself?')}{' '}
+        <Link href="/signup/client" className="font-semibold text-primary hover:underline">{tx('Create a client account')}</Link>
       </p>
     </AuthShell>
   );

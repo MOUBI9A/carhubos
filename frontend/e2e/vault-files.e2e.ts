@@ -139,7 +139,7 @@ test.describe('Vault file manager', () => {
     await expect(page.getByText('No files yet')).toBeVisible();
 
     const oversized = Buffer.alloc(9 * 1024 * 1024, 1);
-    await page.locator('input[type="file"]').setInputFiles({
+    await page.getByRole('main').locator('input[type="file"]').setInputFiles({
       name: 'big-scan.pdf',
       mimeType: 'application/pdf',
       buffer: oversized,
@@ -170,7 +170,7 @@ test.describe('Vault file manager', () => {
       await route.fallback();
     });
 
-    await page.locator('input[type="file"]').setInputFiles({
+    await page.getByRole('main').locator('input[type="file"]').setInputFiles({
       name: 'insurance-policy.pdf',
       mimeType: 'application/pdf',
       buffer: Buffer.from('%PDF-1.4 fake pdf content'),
@@ -201,7 +201,7 @@ test.describe('Vault file manager', () => {
       await route.fallback();
     });
 
-    await page.locator('input[type="file"]').setInputFiles({
+    await page.getByRole('main').locator('input[type="file"]').setInputFiles({
       name: 'doc.pdf',
       mimeType: 'application/pdf',
       buffer: Buffer.from('%PDF-1.4 fake pdf content'),

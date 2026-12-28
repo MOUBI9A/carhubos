@@ -4,6 +4,7 @@ import { AnalyticsService } from '../analytics/analytics.service';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { ContractsService } from '../contracts/contracts.service';
 import { daysOf, extraPrice, quote, type ExtraKind } from '../prices/price-rules';
+import { lessOff } from '../care/rules';
 import { PricesService } from '../prices/prices.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { PushService } from '../push/push.service';
@@ -134,7 +135,7 @@ export class ChangesService {
     }
 
     const rules = await this.prices.rules(agencyId);
-    const price = (c: { pricePerDay: Prisma.Decimal }, to: string) => new Prisma.Decimal(quote(Number(c.pricePerDay), start, to, rules).total);
+    const price = (c: { pricePerDay: Prisma.Decimal }, to: string) => new Prisma.Decimal(lessOff(quote(Number(c.pricePerDay), start, to, rules).total, booking.offPercent));
     const extrasNow = booking.extras.reduce((n, e) => n.plus(e.amount), zero);
     const rentalNow = booking.totalPrice.minus(extrasNow);
     const oldDays = daysOf(old.start, old.end);

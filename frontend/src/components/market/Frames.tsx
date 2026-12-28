@@ -3,10 +3,11 @@
 import { photoUrl } from '@/lib/photo-size';
 import { type CSSProperties, type ReactNode } from 'react';
 import Link from 'next/link';
-import { MessageCircle, Phone } from 'lucide-react';
+import { CircleUserRound, MessageCircle, Phone } from 'lucide-react';
 import { BrandMark } from '@/components/BrandMark';
 import { LocaleSwitcher } from '@/components/LocaleSwitcher';
 import { useTx } from '@/i18n/tx';
+import { useAuth } from '@/lib/contexts/AuthContext';
 import { mainSite } from '@/lib/hosts';
 import { siteColor, telLink, whatsappLink, type AgencySite } from '@/lib/site';
 import { useSiteBase } from '@/lib/site-base';
@@ -17,6 +18,7 @@ export const wrap = 'mx-auto w-full max-w-6xl px-4 sm:px-6';
 /** The marketplace of CarHub: every agency together. */
 export function MarketFrame({ children }: { children: ReactNode }) {
   const tx = useTx();
+  const { role } = useAuth();
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <header className="border-b border-hairline bg-surface">
@@ -27,7 +29,7 @@ export function MarketFrame({ children }: { children: ReactNode }) {
           </Link>
           <div className="flex items-center gap-3 sm:gap-5">
             <Link href="/landing" className="hidden min-h-11 items-center text-sm font-semibold text-primary hover:underline sm:inline-flex">{tx('For agencies')}</Link>
-            <Link href="/login" className="hidden min-h-11 items-center text-sm font-medium text-text-muted hover:text-foreground sm:inline-flex">{tx('Log in')}</Link>
+            <Link href={role === 'RENTER' ? '/portal' : '/login'} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-text-muted hover:text-foreground"><CircleUserRound className="h-5 w-5" aria-hidden /><span className="max-sm:sr-only">{tx(role === 'RENTER' ? 'My page' : 'Log in')}</span></Link>
             <LocaleSwitcher className="text-sm" />
           </div>
         </div>

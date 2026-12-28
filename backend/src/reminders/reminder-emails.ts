@@ -177,6 +177,52 @@ export function buildReturnEmail(r: ReturnReminder, locale: EmailLocale) {
   });
 }
 
+/** To a client an agency just wrote down: the link that opens their own page. */
+export function buildPageEmail(r: { clientName: string; agencyName: string; car: string; from: Date; to: Date; link: string }, locale: EmailLocale) {
+  const agency = plainName(r.agencyName);
+  const name = safeFirstName(r.clientName);
+  const c = {
+    en: {
+      subject: `Your rental with ${agency}`,
+      title: 'Your rental has its own page',
+      lines: [name ? `Hello ${name},` : 'Hello,', 'See your dates and your contract, or ask for more days. You only choose a password.'],
+      facts: ['Car', 'From', 'To', 'Agency'],
+      button: 'Open my page',
+      footer: `You get this message because ${agency} wrote a rental with your email. If this is not you, do nothing.`,
+    },
+    fr: {
+      subject: `Votre location chez ${agency}`,
+      title: 'Votre location a sa propre page',
+      lines: [name ? `Bonjour ${name},` : 'Bonjour,', 'Voyez vos dates et votre contrat, ou demandez plus de jours. Il suffit de choisir un mot de passe.'],
+      facts: ['Voiture', 'Du', 'Au', 'Agence'],
+      button: 'Ouvrir ma page',
+      footer: `Vous recevez ce message car ${agency} a enregistré une location avec votre e-mail. Si ce n’est pas vous, ne faites rien.`,
+    },
+    ar: {
+      subject: `كراؤك لدى ${agency}`,
+      title: 'كراؤك له صفحته الخاصة',
+      lines: [name ? `مرحبا ${name}،` : 'مرحبا،', 'شاهد التواريخ والعقد، أو اطلب أياما إضافية. يكفي أن تختار كلمة سر.'],
+      facts: ['السيارة', 'من', 'إلى', 'الوكالة'],
+      button: 'فتح صفحتي',
+      footer: `وصلتك هذه الرسالة لأن ${agency} سجلت كراء ببريدك الإلكتروني. إذا لم تكن أنت، فلا تفعل شيئا.`,
+    },
+  }[locale];
+  return renderEmail(locale, {
+    subject: c.subject,
+    title: c.title,
+    lines: c.lines,
+    facts: [
+      [c.facts[0], plainName(r.car)],
+      [c.facts[1], longDay(r.from, locale)],
+      [c.facts[2], longDay(r.to, locale)],
+      [c.facts[3], agency],
+    ],
+    button: c.button,
+    link: r.link,
+    footer: c.footer,
+  });
+}
+
 /** To the owner, when a car reaches the kilometers of its next service. */
 export function buildServiceEmail(s: { ownerName: string; car: string; plate: string; km: number; at: number; link: string }, locale: EmailLocale) {
   const car = `${plainName(s.car)} (${plainName(s.plate, 20)})`;

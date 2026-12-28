@@ -12,9 +12,10 @@ import { hasIdNumber } from '@/lib/id-number';
 import { countryCode } from '@/lib/mrz';
 import { ReadIdButton } from '@/components/ReadIdButton';
 import { fill } from '@/lib/site';
+import { todayIso } from '@/components/booking/availability';
 import type { Customer } from './types';
 
-const EMPTY = { firstName: '', lastName: '', phone: '', email: '', identityType: 'CIN', identityNumber: '', nationality: 'MA', licenceNumber: '', address: '' };
+const EMPTY = { firstName: '', lastName: '', phone: '', email: '', identityType: 'CIN', identityNumber: '', nationality: 'MA', licenceNumber: '', address: '', birthDate: '' };
 type Form = typeof EMPTY;
 const field = 'mt-1 h-12 w-full rounded-xl border border-border bg-surface px-4 text-base text-foreground outline-none placeholder:text-text-faint focus:border-primary sm:text-sm';
 
@@ -26,14 +27,16 @@ export function ClientForm({ isOpen, onClose, client, onSaved }: { isOpen: boole
   const [form, setForm] = useState<Form>(EMPTY);
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
+  const [yes, setYes] = useState(false);
   const places = useMemo(() => (isOpen ? countries(locale) : []), [isOpen, locale]);
 
   useEffect(() => {
     if (!isOpen) return;
     setProblem('');
+    setYes(client?.offersOk === true);
     setForm(
       client
-        ? { ...EMPTY, firstName: client.firstName, lastName: client.lastName, phone: client.phone, email: client.email ?? '', identityType: client.identityType, identityNumber: hasIdNumber(client) ? client.identityNumber : '', nationality: client.nationality || 'MA', licenceNumber: client.licenceNumber ?? '', address: client.address ?? '' }
+        ? { ...EMPTY, firstName: client.firstName, lastName: client.lastName, phone: client.phone, email: client.email ?? '', identityType: client.identityType, identityNumber: hasIdNumber(client) ? client.identityNumber : '', nationality: client.nationality || 'MA', licenceNumber: client.licenceNumber ?? '', address: client.address ?? '', birthDate: client.birthDate?.slice(0, 10) ?? '' }
         : EMPTY,
     );
   }, [isOpen, client]);
@@ -54,9 +57,11 @@ export function ClientForm({ isOpen, onClose, client, onSaved }: { isOpen: boole
     setBusy(true);
     setProblem('');
     try {
-      const { identityType, identityNumber, email, licenceNumber, address, ...rest } = v;
-      const data = { ...rest, email: email || null, licenceNumber: licenceNumber || null, address: address || null, ...(identityNumber ? { identityType, identityNumber: identityNumber.toUpperCase() } : {}) };
+      const { identityType, identityNumber, email, licenceNumber, address, birthDate, ...rest } = v;
+      const data = { ...rest, email: email || null, licenceNumber: licenceNumber || null, address: address || null, birthDate: birthDate || null, ...(identityNumber ? { identityType, identityNumber: identityNumber.toUpperCase() } : {}) };
       const saved = client ? await api.patch<Customer>(`/customers/${client.id}`, data) : await api.post<Customer>('/customers', data);
+      // Wishes and offers: only when the team asked and the client said yes.
+      if (yes && saved.data.offersOk !== true) await api.put(`/care/clients/${saved.data.id}/offers`, { ok: true }).catch(() => undefined);
       showToast('success', client ? 'The client is changed' : 'Client saved', `${v.firstName} ${v.lastName}`);
       onSaved(saved.data);
       onClose();
@@ -85,7 +90,7 @@ export function ClientForm({ isOpen, onClose, client, onSaved }: { isOpen: boole
             onName={(firstName, lastName) => setForm((f) => ({ ...f, firstName: firstName || f.firstName, lastName: lastName || f.lastName }))}
             onRead={(doc) => {
               setProblem('');
-              setForm((f) => ({ ...f, identityType: doc.kind, identityNumber: doc.number, nationality: countryCode(doc.nationality) ?? f.nationality }));
+              setForm((f) => ({ ...f, identityType: doc.kind, identityNumber: doc.number, nationality: countryCode(doc.nationality) ?? f.nationality, birthDate: doc.birth ?? f.birthDate }));
             }}
           />
         )}
@@ -115,7 +120,12 @@ export function ClientForm({ isOpen, onClose, client, onSaved }: { isOpen: boole
           </label>
           {text('address', 'Address of the client', { maxLength: 200 })}
           {text('email', 'Email', { type: 'email', dir: 'ltr', maxLength: 160 })}
+          {text('birthDate', 'Date of birth', { type: 'date', min: '1920-01-01', max: todayIso() })}
         </div>
+        <label className={`flex items-start gap-3 rounded-xl border border-border px-4 py-3 ${client?.offersOk === true ? 'opacity-60' : 'cursor-pointer'}`}>
+          <input type="checkbox" checked={yes} disabled={client?.offersOk === true} onChange={(e) => setYes(e.target.checked)} className="mt-0.5 h-5 w-5 accent-primary" />
+          <span><span className="block font-medium text-foreground">{tx('The client said yes to wishes and offers')}</span><span className="block text-sm text-text-muted">{tx('Ask first. The client can stop at any time.')}</span></span>
+        </label>
         {problem && <p role="alert" className="text-sm font-medium text-danger">{problem}</p>}
         <div className="grid grid-cols-2 gap-3">
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>{tx('Cancel')}</Button>

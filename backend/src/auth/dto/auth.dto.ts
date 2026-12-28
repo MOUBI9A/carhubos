@@ -6,6 +6,7 @@ import {
   MinLength,
   IsString,
   IsIn,
+  IsBoolean,
   Matches,
 } from 'class-validator';
 import { Transform } from 'class-transformer';
@@ -43,6 +44,22 @@ export class RegisterDto {
   @IsOptional()
   @IsString()
   agencyName?: string;
+
+  /** Only for a client: the number an agency calls to confirm a rental. */
+  @IsOptional()
+  @Matches(/^\+?[\d\s().-]{8,24}$/, { message: 'Write a phone number the agency can call.' })
+  phone?: string;
+
+  /** Only for a client: the key of the link "/my/<key>" that an agency sent. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(140)
+  space?: string;
+
+  /** With the link of an agency: yes to its wishes and offers. */
+  @IsOptional()
+  @IsBoolean()
+  offers?: boolean;
 }
 
 export class VerifyEmailDto {

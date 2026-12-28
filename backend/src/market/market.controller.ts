@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Header, HttpCode, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, Param, Post, Query, Req } from '@nestjs/common';
+import type { Request } from 'express';
 import { Throttle } from '@nestjs/throttler';
 import { AskForCarDto, MarketQueryDto, StayQueryDto, WaitForCarDto } from './dto/market.dto';
 import { MarketService } from './market.service';
@@ -59,7 +60,9 @@ export class MarketController {
 
   @Post('requests')
   @Throttle({ default: { limit: Number(process.env.AUTH_THROTTLE_LIMIT ?? 8), ttl: 60000 } })
-  ask(@Body() dto: AskForCarDto) {
-    return this.requests.ask(dto);
+  async ask(@Body() dto: AskForCarDto, @Req() req: Request) {
+    // Logged in as a client: the request appears in their page, and the answer goes to their email.
+    const client = await this.requests.whoAsks(req.cookies?.infinity_token);
+    return client ? this.requests.ask({ ...dto, email: client.email }, client.id) : this.requests.ask(dto);
   }
 }

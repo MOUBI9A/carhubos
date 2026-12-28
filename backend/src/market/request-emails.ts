@@ -72,6 +72,8 @@ export interface AcceptedMail {
   price: string;
   whatsapp: string | null;
   site: string;
+  /** Where the client follows the rental: their page, or the link that opens it. */
+  page?: string | null;
 }
 
 /** To the visitor, only after the agency said yes. */
@@ -86,6 +88,7 @@ export function buildAcceptedEmail(r: AcceptedMail, locale: EmailLocale) {
       lines: [name ? `Hello ${name},` : 'Hello,', `${agency} keeps this car for you. Bring your ID and your driving licence.`],
       facts: ['Car', 'From', 'To', 'Price', 'Agency'],
       button: r.whatsapp ? 'Write to the agency' : 'Open the agency’s website',
+      after: 'See your rental, sign the contract or ask for more days:',
       footer: `You asked for this car on the website of ${agency}.`,
     },
     fr: {
@@ -94,6 +97,7 @@ export function buildAcceptedEmail(r: AcceptedMail, locale: EmailLocale) {
       lines: [name ? `Bonjour ${name},` : 'Bonjour,', `${agency} garde cette voiture pour vous. Apportez votre pièce d’identité et votre permis.`],
       facts: ['Voiture', 'Du', 'Au', 'Prix', 'Agence'],
       button: r.whatsapp ? 'Écrire à l’agence' : 'Ouvrir le site de l’agence',
+      after: 'Voir votre location, signer le contrat ou demander plus de jours :',
       footer: `Vous avez demandé cette voiture sur le site de ${agency}.`,
     },
     ar: {
@@ -102,6 +106,7 @@ export function buildAcceptedEmail(r: AcceptedMail, locale: EmailLocale) {
       lines: [name ? `مرحبا ${name}،` : 'مرحبا،', `${agency} تحجز لك هذه السيارة. أحضر بطاقة هويتك ورخصة السياقة.`],
       facts: ['السيارة', 'من', 'إلى', 'الثمن', 'الوكالة'],
       button: r.whatsapp ? 'مراسلة الوكالة' : 'فتح موقع الوكالة',
+      after: 'شاهد كراءك، وقّع العقد أو اطلب أياما إضافية:',
       footer: `لقد طلبت هذه السيارة على موقع ${agency}.`,
     },
   }[locale];
@@ -118,6 +123,7 @@ export function buildAcceptedEmail(r: AcceptedMail, locale: EmailLocale) {
     ],
     button: c.button,
     link: r.whatsapp ?? r.site,
+    after: r.page ? { label: c.after, text: r.page, link: r.page } : undefined,
     footer: c.footer,
   });
 }
