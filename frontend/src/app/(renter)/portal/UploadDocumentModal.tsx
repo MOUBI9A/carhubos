@@ -5,6 +5,7 @@ import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { UploadCloud, FileText, AlertTriangle, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { justExplained } from '@/lib/demo';
 import api from '@/lib/api';
 import { VAULT_ALLOWED_MIME_TYPES, VAULT_MAX_FILE_SIZE_BYTES, validateVaultFile } from '@/lib/vault';
 import { RENTER_DOCUMENT_TYPES } from './types';
@@ -92,7 +93,7 @@ export function UploadDocumentModal({ isOpen, onClose, onUploaded }: UploadDocum
       if (err?.response?.status === 503) {
         setStorageUnavailable(true);
         setError('Files cannot be saved right now. Try again in a moment.');
-      } else {
+      } else if (!justExplained()) {
         setError('The file was not saved. Try again.');
       }
     } finally {

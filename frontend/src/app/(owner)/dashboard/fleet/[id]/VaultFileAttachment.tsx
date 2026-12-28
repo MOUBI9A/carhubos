@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useRef, useState } from 'react';
+import { justExplained } from '@/lib/demo';
 import { UploadCloud, FileText, X, AlertTriangle, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
@@ -62,7 +63,7 @@ export function VaultFileAttachment({
       if (err?.response?.status === 503) {
         setStorageUnavailable(true);
         setError('Files cannot be saved right now. Try again in a moment.');
-      } else {
+      } else if (!justExplained()) {
         setError('The file was not saved. Try again.');
       }
     } finally {

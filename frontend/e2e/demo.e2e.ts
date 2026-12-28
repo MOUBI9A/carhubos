@@ -77,6 +77,17 @@ test.describe('The public demo', () => {
     // The door of an agency stays shut, and nothing is written.
     expect([401, 403]).toContain((await page.request.get(`${API_URL}/customers`)).status());
     expect((await page.request.post(`${API_URL}/portal/trust-qr`)).status()).toBe(403);
+    // A client is never asked to open an agency, and no red error waits behind the window.
+    await expect(page.getByRole('button', { name: /Create my agency/ })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Upload' }).first().click();
+    const form = page.getByRole('dialog').first();
+    await form.locator('input[type=file]').setInputFiles({ name: 'paper.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n%%EOF') });
+    await form.getByRole('button', { name: /^(Add|Upload)$/ }).click();
+    const window = page.getByRole('dialog', { name: 'Nothing is saved in the demo' });
+    await expect(window.getByRole('button', { name: 'See the cars to rent' })).toBeVisible();
+    await expect(page.getByText('The file was not saved. Try again.')).toHaveCount(0);
+    await page.screenshot({ path: '/tmp/demo_client.png' });
+    await window.getByRole('button', { name: 'Keep looking' }).click();
     await box.getByRole('button', { name: 'Owner' }).click();
     await page.waitForURL('**/dashboard');
   });

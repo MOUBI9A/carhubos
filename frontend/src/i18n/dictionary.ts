@@ -3154,6 +3154,9 @@ const TX: Record<string, [en: string, fr: string, ar: string]> = {
   "New messages come here when a car is given, comes back or is late.": ["New messages come here when a car is given, comes back or is late.", "De nouveaux messages arrivent ici quand une voiture est remise, revient ou est en retard.", "تأتي رسائل جديدة هنا عندما تُسلَّم سيارة أو تعود أو تتأخر."],
   "1 WhatsApp message is ready for a client": ["1 WhatsApp message is ready for a client", "1 message WhatsApp est prêt pour un client", "رسالة واتساب واحدة جاهزة لزبون"],
   "{n} WhatsApp messages are ready for clients": ["{n} WhatsApp messages are ready for clients", "{n} messages WhatsApp sont prêts pour des clients", "{n} رسائل واتساب جاهزة للزبناء"],
+  "See the cars to rent": ["See the cars to rent", "Voir les voitures à louer", "عرض السيارات المتاحة للكراء"],
+  "Nothing is saved in the demo": ["Nothing is saved in the demo", "Rien n’est enregistré dans la démo", "لا يُحفظ أي شيء في النسخة التجريبية"],
+  "This is an example of the page of a client. You can look at everything, but nothing is saved or sent.": ["This is an example of the page of a client. You can look at everything, but nothing is saved or sent.", "Ceci est un exemple de la page d’un client. Vous pouvez tout regarder, mais rien n’est enregistré ni envoyé.", "هذا مثال لصفحة الزبون. يمكنك رؤية كل شيء، لكن لا شيء يُحفظ أو يُرسل."],
 };
 
 export type { Tx } from './store';
