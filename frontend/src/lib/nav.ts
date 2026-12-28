@@ -1,7 +1,7 @@
 import type { ElementType } from 'react';
 import {
   Activity, AlertTriangle, Ban, Building2, CalendarDays, Car, ClipboardCheck, CreditCard, FileText, FolderOpen,
-  FileWarning, Globe, Handshake, History, Home, Inbox, LayoutDashboard, LayoutGrid, MessageSquareText, ListChecks, Plug, Plus, ReceiptText, Settings, ShieldCheck, Star, Tag, TrendingUp, UserCog, Users,
+  FileWarning, Globe, Handshake, History, Home, Inbox, LayoutDashboard, LayoutGrid, MessageCircle, MessageSquareText, ListChecks, Plug, Plus, ReceiptText, Settings, ShieldCheck, Star, Tag, TrendingUp, UserCog, Users,
   Wallet, Wrench, Zap,
 } from 'lucide-react';
 
@@ -36,6 +36,7 @@ const TEAM: NavSection[] = [
     pages: [
       page('Calendar', '/dashboard/bookings', CalendarDays, 'booking.view'),
       page('Website requests', '/dashboard/requests', Inbox, 'booking.view'),
+      page('Messages for clients', '/dashboard/messages', MessageCircle, 'booking.manage'),
       page('Waiting list', '/dashboard/waitlist', History, 'customer.view'),
     ],
   },

@@ -8,14 +8,14 @@ import { useAuth } from '@/lib/contexts/AuthContext';
 import { fill } from '@/lib/site';
 import { useTx } from '@/i18n/tx';
 
-/** On the first page: somebody asked for a car on the website and waits for an answer. */
-export function WebRequestsNotice() {
+/** On the first page: somebody asked for a car on the website and waits for an answer. `first`: the number that came with the page, so nothing is asked again. */
+export function WebRequestsNotice({ first = null }: { first?: number | null }) {
   const { can } = useAuth();
   const tx = useTx();
-  const [waiting, setWaiting] = useState(0);
+  const [waiting, setWaiting] = useState(first ?? 0);
   const allowed = can('booking.view');
   useEffect(() => {
-    if (!allowed) return;
+    if (!allowed || first !== null) return;
     let live = true;
     api
       .get<{ waiting: number }>('/web-requests/count')
@@ -24,7 +24,7 @@ export function WebRequestsNotice() {
     return () => {
       live = false;
     };
-  }, [allowed]);
+  }, [allowed, first]);
   if (!waiting) return null;
   return (
     <Link href="/dashboard/requests" className="flex items-center gap-3 rounded-2xl bg-primary px-4 py-3 text-sm text-primary-foreground transition-colors hover:bg-primary/90 sm:gap-4 sm:px-5 sm:py-4 sm:text-base">

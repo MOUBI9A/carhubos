@@ -10,7 +10,7 @@ import { APP_PATH, earlyOr, keepPerson as keep, keptPerson } from '@/lib/early';
 
 type UserRole = 'ROOT_ADMIN' | 'OWNER' | 'MANAGER' | 'AGENT' | 'RENTER' | null;
 
-interface User {
+export interface User {
   id: string;
   name: string;
   email: string;
@@ -179,6 +179,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       {children}
     </AuthContext.Provider>
   );
+}
+
+/**
+ * The server knew who this is when it wrote the page (components/SeedPerson.tsx), so the page can be drawn
+ * before its code is there. As soon as the browser has its own answer, that one counts.
+ */
+export function SeededPerson({ user, children }: { user: User | null; children: React.ReactNode }) {
+  const own = useAuth();
+  useState(() => {
+    if (user && typeof window !== 'undefined') setInDemo(!!user.demo);
+  });
+  const viewer = useMemo<Viewer>(() => ({ role: user?.role ?? null, capabilities: user?.capabilities }), [user]);
+  const can = useCallback((right?: string) => mayDo(viewer, right), [viewer]);
+  const value = !user || own.isChecked || own.role ? own : { ...own, user, role: user.role, viewer, can, isLoading: false };
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {

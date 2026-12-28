@@ -516,6 +516,7 @@ model Booking {
   bills            ClientBill[]
   clientReview     ClientReview?
 
+  clientMessages ClientMessage[]
   @@index([carId])
   @@index([customerId])
   @@index([agencyId])
@@ -1460,4 +1461,17 @@ model PageOpen {
   opens Int    @default(0)
 
   @@id([day, place])
+}
+
+/// "Messages for clients": which message about which rental was already sent. The text is not kept.
+model ClientMessage {
+  bookingId String
+  kind      String // CONFIRM, PICKUP, RETURN, LATE, THANKS
+  agencyId  String
+  sentById  String?
+  sentAt    DateTime @default(now())
+  booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@id([bookingId, kind])
+  @@index([agencyId, sentAt])
 }

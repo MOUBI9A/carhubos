@@ -14,6 +14,7 @@ import { ThemeSync } from "@/components/ThemeSync";
 import { PageCount } from "@/components/PageCount";
 import { THEME_SCRIPT } from "@/lib/theme";
 import { earlyScript } from "@/lib/early";
+import { TextsReady } from "@/i18n/TextsReady";
 
 // The same address as lib/api.ts.
 const API_URL = process.env.NEXT_PUBLIC_API_URL || (process.env.NODE_ENV === 'production' ? '/api' : 'http://localhost:5406/api');
@@ -83,10 +84,10 @@ export default async function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         {/* App pages ask "who is it?" now, while the code is still coming (lib/early.ts). */}
         <script dangerouslySetInnerHTML={{ __html: earlyScript(API_URL) }} />
-        {/* The short texts of this language. It must be here, before the page starts to work. */}
-        {/* eslint-disable-next-line @next/next/no-sync-scripts */}
-        <script src={textsFile(locale)} />
+        {/* The short texts of this language. They come beside the page, so the page is seen before them (i18n/TextsReady.tsx). */}
+        <script dangerouslySetInnerHTML={{ __html: `window.__CARHUB_TEXTS_COMING=new Promise(function(r){var s=document.createElement('script');s.src=${JSON.stringify(textsFile(locale))};s.onload=s.onerror=function(){r()};document.head.appendChild(s)})` }} />
         <NextIntlClientProvider messages={messages}>
+          <TextsReady>
           <ThemeSync />
           <PageCount />
           <QueryProvider>
@@ -97,6 +98,7 @@ export default async function RootLayout({
               </ToastProvider>
             </AuthProvider>
           </QueryProvider>
+          </TextsReady>
         </NextIntlClientProvider>
       </body>
     </html>
