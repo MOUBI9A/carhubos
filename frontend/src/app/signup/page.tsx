@@ -8,6 +8,7 @@ import { useToast } from '@/lib/contexts/ToastContext';
 import { Button } from '@/components/ui/Button';
 import { AgencyImage } from '@/components/ui/AgencyImage';
 import { LocaleSwitcher } from '@/components/LocaleSwitcher';
+import { useTx } from '@/i18n/tx';
 import api from '@/lib/api';
 import { Building2, User, Mail, Lock, ArrowRight, ShieldCheck } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -18,6 +19,7 @@ const INPUT_CLASS =
 export default function SignupPage() {
   const { login } = useAuth();
   const { showToast } = useToast();
+  const tx = useTx();
   const t = useTranslations('auth');
   const [agencyName, setAgencyName] = useState('');
   const [name, setName] = useState('');
@@ -33,13 +35,16 @@ export default function SignupPage() {
     }
     setIsLoading(true);
     try {
-      await api.post('/auth/register', { agencyName, name, email, password });
+      const { data } = await api.post('/auth/register', { agencyName, name, email, password });
       await login(email, password);
       showToast(
         'success',
         t('agencyCreatedTitle'),
         t('agencyCreatedBody', { name: name.split(' ')[0] || 'there' }),
       );
+      if (data?.emailSent === false) {
+        showToast('danger', tx("The email was not sent"), tx("Click “Send the email again” in a minute."));
+      }
     } catch (error: any) {
       const status = error?.response?.status;
       const raw =
@@ -75,7 +80,7 @@ export default function SignupPage() {
         </div>
       </div>
 
-      <div className="relative flex items-center justify-center p-6">
+      <div className="relative flex items-center justify-center p-6 pt-24 lg:pt-20">
         <div className="absolute top-6 end-6">
           <LocaleSwitcher variant="pills" />
         </div>
@@ -114,14 +119,14 @@ export default function SignupPage() {
             {!isLoading && <ArrowRight className="w-4 h-4 group-hover:translate-x-1 rtl:group-hover:-translate-x-1 rtl:rotate-180 transition-transform" />}
           </Button>
 
-          <p className="flex items-center justify-center gap-2 text-[11px] text-text-faint pt-1 text-center">
+          <p className="flex items-center justify-center gap-2 text-xs text-text-faint pt-1 text-center">
             <ShieldCheck className="w-3 h-3 shrink-0" />
             {t('ownerNote')}
           </p>
         </form>
 
         <p className="text-center mt-8 text-text-faint text-xs">
-          {t('alreadyOnFider')}{' '}
+          {t('alreadyOnBrand')}{' '}
           <Link href="/login" className="text-primary font-semibold hover:underline">{t('signIn')}</Link>
         </p>
         </motion.div>
@@ -145,7 +150,7 @@ function Field({
     <div className="space-y-1.5">
       <div className="flex items-center justify-between px-1">
         <p className="eyebrow">{label}</p>
-        {hint && <p className="text-[10px] font-medium text-text-faint">{hint}</p>}
+        {hint && <p className="text-xs font-medium text-text-faint">{hint}</p>}
       </div>
       <div className="relative group">
         <Icon className="absolute start-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-faint group-focus-within:text-primary transition-colors z-10" />

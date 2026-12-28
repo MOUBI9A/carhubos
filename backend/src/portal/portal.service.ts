@@ -1,10 +1,11 @@
+import { LINK_DAYS } from '../bills/bills.service';
 import {
   BadRequestException,
-  ConflictException,
   Injectable,
   Logger,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { VaultStorageService } from '../vault/vault-storage.service';
@@ -13,8 +14,6 @@ import {
   VAULT_MAX_FILE_SIZE_BYTES,
 } from '../vault/dto/vault-file.dto';
 import { CreateRenterDocumentDto } from './dto/create-renter-document.dto';
-import { redactStoragePath, redactText } from '../common/redaction';
-import { hashCustomerInviteToken } from '../common/customer-invite-token';
 
 /** Strips anything unsafe in a storage-object key/path segment. */
 function sanitizeFilename(name: string): string {
@@ -152,7 +151,7 @@ export class PortalService {
       });
     } catch (err) {
       this.logger.error(
-        `Metadata insert failed after a successful upload for ${redactStoragePath(storagePath)}; cleaning up. ${redactText((err as Error).message)}`,
+        `Metadata insert failed after a successful upload for ${storagePath}; cleaning up. ${(err as Error).message}`,
       );
       await this.vaultStorage.remove(storagePath);
       throw err;
@@ -174,7 +173,7 @@ export class PortalService {
 
   /** The renter's bookings, newest first, with car + status + dates + price. */
   async bookings(userId: string) {
-    return this.prisma.booking.findMany({
+    const bookings = await this.prisma.booking.findMany({
       where: { renterId: userId },
       orderBy: { createdAt: 'desc' },
       select: {
@@ -184,16 +183,34 @@ export class PortalService {
         endDate: true,
         totalPrice: true,
         createdAt: true,
+        // The invoice of the agency, as long as its private link works.
+        bills: { where: { kind: 'INVOICE', credit: null, issuedAt: { gte: new Date(Date.now() - LINK_DAYS * 86_400_000) } }, orderBy: { issuedAt: 'desc' }, take: 1, select: { number: true, token: true } },
+        extensions: {
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+          select: { id: true, status: true, newEndDate: true, extraPrice: true },
+        },
+        invoices: { where: { status: { not: 'CANCELLED' } }, select: { amount: true, payments: { where: { status: { in: ['VERIFIED', 'PENDING'] } }, select: { amount: true, type: true } } } },
+        // To sign before the rental, and to read again after.
+        contracts: { where: { status: { in: ['SENT', 'SIGNED'] }, tokenEnds: { gt: new Date() } }, orderBy: { createdAt: 'desc' }, take: 1, select: { status: true, token: true } },
         car: {
           select: {
+            pricePerDay: true,
+            agency: { select: { prices: true, name: true, businessPhone: true } },
             id: true,
             brand: true,
             model: true,
             year: true,
             licensePlate: true,
+            imageUrl: true,
           },
         },
       },
+    });
+    return bookings.map(({ invoices, contracts, ...b }) => {
+      const paid = (list: { amount: Prisma.Decimal; type: string }[]) => list.reduce((n, p) => (p.type === 'REFUND' ? n.minus(p.amount) : n.plus(p.amount)), new Prisma.Decimal(0));
+      const left = invoices.reduce((n, i) => n.plus(Prisma.Decimal.max(0, i.amount.minus(paid(i.payments)))), new Prisma.Decimal(0));
+      return { ...b, left: b.status === 'CANCELLED' ? new Prisma.Decimal(0) : left, contract: b.status === 'CANCELLED' ? null : (contracts[0] ?? null) };
     });
   }
 
@@ -219,89 +236,5 @@ export class PortalService {
       throw new NotFoundException('Notification not found.');
     }
     return { id: notificationId, read: true };
-  }
-
-  /**
-   * Consume a staff-issued invite, linking the target Customer row to the
-   * caller's own account. The token IS the authorization for *which*
-   * customer row — it's random, single-use and expiring (minted only by
-   * CustomersService.createInvite, tenant-scoped there) — this endpoint
-   * never accepts a customerId, only the opaque token, so it cannot be
-   * used to link an arbitrary Customer row. Only the token's SHA-256 hash
-   * is looked up; the plaintext never reaches the DB layer.
-   *
-   * On success sets Customer.userId to the caller, and — where the caller
-   * already has a verified renterIdentity and the customer doesn't yet —
-   * Customer.renterIdentityId too, so the row joins the cross-agency
-   * trust network without a separate resolution step. The invite moves
-   * PENDING -> CONSUMED in the same transaction.
-   */
-  async claimInvite(userId: string, token: string) {
-    const invite = await this.prisma.customerInvite.findUnique({
-      where: { tokenHash: hashCustomerInviteToken(token) },
-      include: {
-        customer: {
-          select: {
-            id: true,
-            userId: true,
-            renterIdentityId: true,
-            agencyId: true,
-            agency: { select: { name: true } },
-          },
-        },
-      },
-    });
-    if (
-      !invite ||
-      invite.status !== 'PENDING' ||
-      invite.consumedAt ||
-      // Defense in depth: the invite's agency must match its customer's.
-      invite.agencyId !== invite.customer.agencyId
-    ) {
-      throw new NotFoundException('Invite not found or expired.');
-    }
-    if (invite.expiresAt < new Date()) {
-      await this.prisma.customerInvite.update({
-        where: { id: invite.id },
-        data: { status: 'EXPIRED' },
-      });
-      throw new NotFoundException('Invite not found or expired.');
-    }
-    if (invite.customer.userId && invite.customer.userId !== userId) {
-      throw new ConflictException(
-        'This client record is already linked to a different account.',
-      );
-    }
-
-    const caller = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { renterIdentityId: true },
-    });
-    const customerData: { userId: string; renterIdentityId?: string } = {
-      userId,
-    };
-    if (!invite.customer.renterIdentityId && caller?.renterIdentityId) {
-      customerData.renterIdentityId = caller.renterIdentityId;
-    }
-
-    await this.prisma.$transaction([
-      this.prisma.customer.update({
-        where: { id: invite.customerId },
-        data: customerData,
-      }),
-      this.prisma.customerInvite.update({
-        where: { id: invite.id },
-        data: {
-          status: 'CONSUMED',
-          consumedAt: new Date(),
-          consumedByUserId: userId,
-        },
-      }),
-    ]);
-
-    return {
-      agencyId: invite.customer.agencyId,
-      agencyName: invite.customer.agency.name,
-    };
   }
 }

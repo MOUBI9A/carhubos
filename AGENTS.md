@@ -1,5 +1,8 @@
 # AGENTS.md — Fider (CarHub OS)
 
+> **Name (decided by the owner, 24 Dec 2026): the public name is CarHub.** It replaces "Fider" on the site, in emails, PDFs and the phone app.
+> Older notes may still say Fider: do not bring that name back.
+
 Agent onboarding for this monorepo. The canonical execution hierarchy is:
 
 1. `AGENTS.md` — invariants and mandatory operating rules.

@@ -5,33 +5,45 @@ import {
   BadRequestException,
   NotFoundException,
   ForbiddenException,
+  ServiceUnavailableException,
   Optional,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { VaultStorageService } from '../vault/vault-storage.service';
 import { UsersService } from '../users/users.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
+import type { EmailLocale } from '../email/verification-email';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import * as bcrypt from 'bcryptjs';
+import { today } from '../market/days';
+import { forgetSession } from './auth.guard';
+import { DEMO_CLIENT, DEMO_HOURS, DEMO_MAIL, DEMO_SLUG, demoDayKey } from './demo';
+import { makeTicket } from './two-step';
+import { WrongPasswords } from './wrong-passwords';
 import * as crypto from 'crypto';
 import { LoginDto, RegisterDto, ResendVerificationDto, DeleteAccountDto } from './dto/auth.dto';
 import { ROLE_PRESETS } from '../common/capabilities';
-import { DEFAULT_PLAN_KEY, TRIAL_DAYS } from '../common/plans';
-import {
-  PRIVILEGED_MFA_ROLES,
-  computeMfaRequiredFrom,
-  isMfaEnrollmentRequired,
-  isTotpEnabled,
-} from './mfa/totp.util';
+import { startSubscription } from '../billing/start';
+import { DEFAULT_PLAN_KEY } from '../common/plans';
+import { slugForAgency } from '../market/slug';
+
+/** How long a "new password" link works. */
+const RESET_LINK_MS = 60 * 60 * 1000;
+/** The hash of a password nobody has. */
+const NOBODY = bcrypt.hashSync(crypto.randomBytes(24).toString('hex'), 10);
 
 @Injectable()
 export class AuthService {
+  private readonly wrongPasswords = new WrongPasswords();
+
   constructor(
     private usersService: UsersService,
     private jwtService: JwtService,
     private prisma: PrismaService,
     @Optional() private emailService?: EmailService,
     @Optional() private auditLogs?: AuditLogsService,
+    @Optional() private files?: VaultStorageService,
   ) {}
 
   /**
@@ -42,7 +54,7 @@ export class AuthService {
     return crypto.createHash('sha256').update(rawToken).digest('hex');
   }
 
-  async register(registerDto: RegisterDto) {
+  async register(registerDto: RegisterDto, locale: EmailLocale = 'fr') {
     const existingUser = await this.usersService.findOneByEmail(
       registerDto.email,
     );
@@ -67,33 +79,19 @@ export class AuthService {
         const agency = await tx.agency.create({
           data: {
             name: registerDto.agencyName,
+            // The agency has its own website from the first minute: /agency/<this name>.
+            subdomain: await slugForAgency(tx, registerDto.agencyName),
             contactEmail: registerDto.email,
             subscriptionTier: DEFAULT_PLAN_KEY,
             onboardingStatus: 'NOT_STARTED',
             onboardingCurrentStep: 1,
+            // Automatic emails use the language the owner signed up in.
+            emailLanguage: locale,
           },
         });
         agencyId = agency.id;
 
-        // SaaS lifecycle: put every new agency on the beta plan immediately
-        const betaPlan = await tx.plan.findUnique({
-          where: { key: DEFAULT_PLAN_KEY },
-        });
-        if (betaPlan) {
-          const now = new Date();
-          await tx.subscription.create({
-            data: {
-              agencyId,
-              planId: betaPlan.id,
-              status: 'ACTIVE',
-              trialEndsAt: new Date(
-                now.getTime() + TRIAL_DAYS * 24 * 60 * 60 * 1000,
-              ),
-              currentPeriodStart: now,
-              note: 'Auto-provisioned on signup (Fider beta).',
-            },
-          });
-        }
+        await startSubscription(tx, agencyId, 'Signed up on the website.');
       }
 
       const user = await tx.user.create({
@@ -134,13 +132,12 @@ export class AuthService {
 
       const payload = {
         sub: user.id,
+        tv: user.tokenVersion,
         email: user.email,
         role: user.role,
         agencyId: user.agencyId,
         isVerified: false,
         onboardingStatus: agencyId ? 'NOT_STARTED' : undefined,
-        // P1-04 Slice 1: token-version claim (design PR #60 §5.3).
-        tv: user.tokenVersion ?? 0,
       };
 
       return {
@@ -161,13 +158,16 @@ export class AuthService {
     });
 
     // Send transactional verification email (non-blocking outside transaction)
+    let emailSent = false;
     if (this.emailService) {
       try {
-        await this.emailService.sendVerificationEmail(
+        const sent = await this.emailService.sendVerificationEmail(
           registerDto.email,
           registerDto.name,
           rawVerificationToken,
+          locale,
         );
+        emailSent = sent?.success !== false;
       } catch (err: any) {
         // Log without leaking token
         // In dev or test this is handled; in prod error is logged
@@ -176,9 +176,71 @@ export class AuthService {
 
     return {
       ...result,
+      emailSent,
       requiresVerification: true,
       message: 'Account created. Please verify your email to continue setup.',
     };
+  }
+
+  /**
+   * "I forgot my password". Always gives the same answer, so nobody can use it
+   * to find out who has an account.
+   */
+  async requestPasswordReset(email: string, locale: EmailLocale = 'fr') {
+    const answer = { message: 'If this email has an account, a link is on its way.' };
+    const user = await this.usersService.findOneByEmail(email);
+    // The people of the demo company have no mailbox.
+    if (!user || user.email.endsWith('@carhub.os') || user.email.endsWith(DEMO_MAIL)) return answer;
+    const expires = Date.now() + RESET_LINK_MS;
+    const token = `${user.id}.${expires}.${this.resetSignature(user.id, expires, user.password)}`;
+    try {
+      await this.emailService?.sendPasswordResetEmail(user.email, user.name, token, locale);
+    } catch {
+      // Same answer as for an unknown email; the person can simply ask again.
+    }
+    return answer;
+  }
+
+  /**
+   * Sets the new password. The link is signed with the current password hash, so it
+   * stops working by itself once the password has changed: no table of used links.
+   */
+  async resetPassword(token: string, newPassword: string) {
+    const refused = () =>
+      new BadRequestException({
+        code: 'RESET_LINK_INVALID',
+        message: 'This link is too old or was already used. Ask for a new one.',
+      });
+    const [userId, expiresText, signature] = token.trim().split('.');
+    const expires = Number(expiresText);
+    if (!userId || !signature || !Number.isFinite(expires) || expires < Date.now()) throw refused();
+
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw refused();
+    const expected = Buffer.from(this.resetSignature(user.id, expires, user.password));
+    const given = Buffer.from(signature);
+    if (expected.length !== given.length || !crypto.timingSafeEqual(expected, given)) throw refused();
+
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: {
+        password: await bcrypt.hash(newPassword, 10),
+        // Whoever knew the old password is out, on every phone and computer.
+        tokenVersion: { increment: 1 },
+        // Opening the link proves that the mailbox is theirs.
+        ...(user.isVerified ? {} : { isVerified: true, emailVerifiedAt: new Date() }),
+      },
+    });
+    forgetSession(user.id);
+    this.wrongPasswords.clear(user.email);
+    return { message: 'Your password was changed.' };
+  }
+
+  private resetSignature(userId: string, expires: number, passwordHash: string): string {
+    return crypto
+      .createHmac('sha256', process.env.JWT_SECRET as string)
+      .update(`password-reset:${userId}:${expires}:${passwordHash}`)
+      .digest('hex');
   }
 
   /**
@@ -209,12 +271,12 @@ export class AuthService {
 
     // Check if already used
     if (tokenRecord.usedAt) {
+      // A used link only says "already confirmed". It must never sign anyone in
+      // again, or an old email would stay a key to the account.
       if (tokenRecord.user.isVerified) {
-        const session = await this.issueSessionForUser(tokenRecord.user.id);
         return {
           message: 'Email is already verified.',
           alreadyVerified: true,
-          ...session,
         };
       }
       throw new BadRequestException({
@@ -249,7 +311,8 @@ export class AuthService {
     });
 
     // Mint updated session carrying isVerified: true
-    const session = await this.issueSessionForUser(tokenRecord.userId);
+    // With the second step on, a link in an email is not enough to sign in.
+    const session = tokenRecord.user.twoStepOn ? {} : await this.issueSessionForUser(tokenRecord.userId);
     const agencyOnboardingIncomplete =
       tokenRecord.user.role === 'OWNER' &&
       tokenRecord.user.agency?.onboardingStatus !== 'COMPLETED';
@@ -265,7 +328,11 @@ export class AuthService {
   /**
    * Resend verification email with abuse protection and rate-limiting cooldown.
    */
-  async resendVerification(dto: ResendVerificationDto, currentUserId?: string) {
+  async resendVerification(
+    dto: ResendVerificationDto,
+    currentUserId?: string,
+    locale: EmailLocale = 'fr',
+  ) {
     let user: any = null;
 
     if (currentUserId) {
@@ -332,11 +399,19 @@ export class AuthService {
     });
 
     if (this.emailService) {
-      await this.emailService.sendVerificationEmail(
+      const sent = await this.emailService.sendVerificationEmail(
         user.email,
         user.name,
         rawVerificationToken,
+        locale,
       );
+      // Never tell someone to look for an email that did not leave.
+      if (sent?.success === false) {
+        throw new ServiceUnavailableException({
+          code: 'EMAIL_NOT_SENT',
+          message: 'The email could not be sent. Please try again in a few minutes.',
+        });
+      }
     }
 
     return {
@@ -381,19 +456,12 @@ export class AuthService {
     }
     const payload = {
       sub: user.id,
+      tv: user.tokenVersion,
       email: user.email,
       role: user.role,
       agencyId: user.agencyId,
       isVerified: user.isVerified,
       onboardingStatus: user.agency?.onboardingStatus,
-      // P1-04 Slice 1: token-version claim (design PR #60 §5.3).
-      tv: user.tokenVersion ?? 0,
-      // P1-04 Slice 2: this path (verify-email / exit-impersonation) is
-      // password-only, so it must never claim a satisfied second factor.
-      // For a TOTP-enrolled user AuthGuard will reject this token on
-      // business routes until a password login + MFA verify mints a
-      // satisfied one — fail closed by construction.
-      mfaSatisfied: false,
     };
     return {
       access_token: await this.jwtService.signAsync(payload),
@@ -410,19 +478,53 @@ export class AuthService {
     };
   }
 
-  async login(loginDto: LoginDto) {
-    const user = await this.usersService.findOneByEmail(loginDto.email);
-    if (!user) {
-      throw new UnauthorizedException('Invalid credentials');
+  /**
+   * The public demo. A person who is logged in for real keeps that login: pressing "Try the demo" by
+   * accident must not throw an agency out of its own work.
+   */
+  async openDemo(role: 'OWNER' | 'AGENT' | 'RENTER', cookie?: string) {
+    if (cookie) {
+      const now = await this.jwtService.verifyAsync(cookie).catch(() => null);
+      const real = now && !now.demo && (await this.prisma.user.findUnique({ where: { id: now.sub }, select: { tokenVersion: true, closedAt: true } }));
+      if (real && !real.closedAt && real.tokenVersion === (now.tv ?? 0)) throw new ConflictException({ code: 'ALREADY_IN', message: 'You are logged in. Log out first to see the demo.' });
     }
+    const example = { subdomain: DEMO_SLUG, isDemo: true, deletedAt: null };
+    const agency = await this.prisma.agency.findFirst({ where: example, select: { id: true } });
+    const user = agency && (await this.prisma.user.findFirst({
+      where: { role, closedAt: null, ...(role === 'RENTER' ? { email: DEMO_CLIENT, agencyId: null } : { agency: example }) },
+      include: { agency: { select: { onboardingStatus: true } } },
+    }));
+    if (!agency || !user) throw new NotFoundException({ code: 'NO_DEMO', message: 'The demo is not open.' });
+    const day = demoDayKey(today());
+    await this.prisma.siteVisit
+      .upsert({ where: { agencyId_day: { agencyId: agency.id, day } }, create: { agencyId: agency.id, day, views: 1 }, update: { views: { increment: 1 } } })
+      .catch(() => undefined); // The number is nice to have; the visitor comes first.
+    return {
+      access_token: await this.jwtService.signAsync(
+        { sub: user.id, tv: user.tokenVersion, email: user.email, role: user.role, agencyId: user.agencyId, isVerified: true, onboardingStatus: user.agency?.onboardingStatus, demo: true },
+        { expiresIn: `${DEMO_HOURS}h` },
+      ),
+      user: { id: user.id, email: user.email, name: user.name, role: user.role, agencyId: user.agencyId, isVerified: true, onboardingStatus: user.agency?.onboardingStatus },
+    };
+  }
 
-    const isPasswordValid = await bcrypt.compare(
-      loginDto.password,
-      user.password,
-    );
-    if (!isPasswordValid) {
+  /** "Log out everywhere": every phone and computer of this person, also a stolen one. */
+  async endAllSessions(userId: string) {
+    await this.prisma.user.update({ where: { id: userId }, data: { tokenVersion: { increment: 1 } } });
+    forgetSession(userId);
+  }
+
+  async login(loginDto: LoginDto, ip = '') {
+    const email = loginDto.email.trim().toLowerCase();
+    this.wrongPasswords.check(email, ip);
+    const user = await this.usersService.findOneByEmail(loginDto.email);
+    // The same work for an unknown address, so the answer time does not tell who has an account.
+    const isPasswordValid = await bcrypt.compare(loginDto.password, user?.password ?? NOBODY);
+    if (!user || !isPasswordValid || user.closedAt) {
+      this.wrongPasswords.add(email, ip);
       throw new UnauthorizedException('Invalid credentials');
     }
+    this.wrongPasswords.clear(email, ip);
 
     // A soft-deleted agency's users can no longer operate.
     let agency: any = null;
@@ -436,122 +538,16 @@ export class AuthService {
       }
     }
 
-    // ── P1-04 Slice 2 MFA second step (design PR #60 §5.2 step 1) ───────
-    // Privileged (ROOT_ADMIN/OWNER) users who are TOTP-enrolled, and
-    // privileged users whose enrolment is now required (ROOT_ADMIN
-    // always; OWNER once the persisted grace anchor has passed), do NOT
-    // get a full session from the password alone: they get a short-lived
-    // challenge token (`mfaPending`, 10 min — design §4 Phase 1) that
-    // AuthGuard rejects on every route except MFA enrol/verify, /auth/me
-    // and logout. Completing POST /auth/mfa/verify (or enrol+confirm)
-    // exchanges it for the full session.
-    //
-    // OWNER grace (founder decision 2026-12-08): the first post-deploy
-    // login of an unenrolled OWNER arms `mfaRequiredFrom` =
-    // now + MFA_ENROLLMENT_GRACE_DAYS (default 30) and, while that date
-    // is still in the future, issues a normal full session (flagged via
-    // the response fields below so the frontend can prompt enrolment).
-    const responseUser = {
-      id: user.id,
-      email: user.email,
-      name: user.name,
-      role: user.role,
-      agencyId: user.agencyId,
-      isVerified: user.isVerified,
-      onboardingStatus: agency?.onboardingStatus,
-      onboardingCurrentStep: agency?.onboardingCurrentStep,
-    };
-    const isPrivileged = (PRIVILEGED_MFA_ROLES as readonly string[]).includes(
-      user.role,
-    );
-    if (isPrivileged) {
-      const now = new Date();
-      let mfaRequiredFrom: Date | null = (user as any).mfaRequiredFrom
-        ? new Date((user as any).mfaRequiredFrom)
-        : null;
-      if (
-        user.role === 'OWNER' &&
-        !isTotpEnabled(user) &&
-        !mfaRequiredFrom
-      ) {
-        mfaRequiredFrom = computeMfaRequiredFrom(now);
-        // Best-effort anchor persistence: in production Prisma always
-        // has user.update; unit harnesses with partial mocks skip it and
-        // simply re-arm on the next login.
-        if (typeof this.prisma?.user?.update === 'function') {
-          await this.prisma.user.update({
-            where: { id: user.id },
-            data: { mfaRequiredFrom },
-          });
-        }
-      }
-      const enrolled = isTotpEnabled(user);
-      const required = enrolled || isMfaEnrollmentRequired(
-        { ...(user as any), mfaRequiredFrom },
-        now,
-      );
-      if (required) {
-        const challengePayload = {
-          sub: user.id,
-          email: user.email,
-          role: user.role,
-          agencyId: user.agencyId,
-          isVerified: user.isVerified,
-          onboardingStatus: agency?.onboardingStatus,
-          tv: (user as any).tokenVersion ?? 0,
-          mfaPending: true,
-          mfaRequired: true,
-        };
-        const mfaChallengeToken = await this.jwtService.signAsync(
-          challengePayload,
-          { expiresIn: '10m' },
-        );
-        return {
-          access_token: mfaChallengeToken,
-          mfaChallengeToken,
-          mfaRequired: true,
-          mfaEnrolled: enrolled,
-          ...(mfaRequiredFrom
-            ? { mfaRequiredFrom: mfaRequiredFrom.toISOString() }
-            : {}),
-          user: responseUser,
-        };
-      }
-      // In-grace OWNER (or, defensively, any privileged user not yet
-      // required): full session, with the deadline surfaced for the
-      // frontend enrolment prompt. `mfaSatisfied: false` is explicit so
-      // the guard's claim check is unambiguous once the user enrols.
-      const payload = {
-        sub: user.id,
-        email: user.email,
-        role: user.role,
-        agencyId: user.agencyId,
-        isVerified: user.isVerified,
-        onboardingStatus: agency?.onboardingStatus,
-        tv: (user as any).tokenVersion ?? 0,
-        mfaSatisfied: false,
-      };
-      return {
-        access_token: await this.jwtService.signAsync(payload),
-        ...(mfaRequiredFrom
-          ? {
-              mfaRequiredFrom: mfaRequiredFrom.toISOString(),
-              mfaGraceEndsAt: mfaRequiredFrom.toISOString(),
-            }
-          : {}),
-        user: responseUser,
-      };
-    }
+    if (user.twoStepOn) return { needsCode: true as const, ticket: makeTicket(user.id) };
 
     const payload = {
       sub: user.id,
+      tv: user.tokenVersion,
       email: user.email,
       role: user.role,
       agencyId: user.agencyId,
       isVerified: user.isVerified,
       onboardingStatus: agency?.onboardingStatus,
-      // P1-04 Slice 1: token-version claim (design PR #60 §5.3).
-      tv: user.tokenVersion ?? 0,
     };
     return {
       access_token: await this.jwtService.signAsync(payload),
@@ -568,43 +564,6 @@ export class AuthService {
     };
   }
 
-  /**
-   * P1-04 Slice 1 (design PR #60 §5.3 option A): logout revokes ALL sessions
-   * for the user by bumping `User.tokenVersion`. Every outstanding JWT
-   * (cookie or copied Bearer) carries the old `tv` claim and is rejected
-   * by AuthGuard from this point on; the user must log in again to get a
-   * token with the new `tv`. This is deliberately per-user revoke-all —
-   * there is no per-device session store until Slice 2.
-   *
-   * Audit follows the existing pattern (deleteAccount): only written when
-   * the user belongs to an agency, since AuditLog.agencyId is a required
-   * FK — agency-less users (e.g. ROOT_ADMIN) skip the audit row rather
-   * than failing the logout on a bogus agency id.
-   */
-  async logout(userId: string) {
-    const updated = await this.prisma.user.update({
-      where: { id: userId },
-      data: { tokenVersion: { increment: 1 } },
-    });
-
-    if (this.auditLogs && updated.agencyId) {
-      await this.auditLogs.log(
-        updated.agencyId,
-        userId,
-        'USER_LOGGED_OUT',
-        'USER',
-        userId,
-        { tokenVersion: updated.tokenVersion - 1 },
-        {
-          tokenVersion: updated.tokenVersion,
-          revokedAllSessions: true,
-        },
-      );
-    }
-
-    return { success: true };
-  }
-
   async getFreshProfile(userId: string, fallbackUser?: any) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
@@ -617,6 +576,8 @@ export class AuthService {
             onboardingCurrentStep: true,
           },
         },
+        // What this person may do: the site shows only the pages and buttons that work for them.
+        memberships: { select: { agencyId: true, capabilities: true } },
       },
     });
     if (!user) {
@@ -635,7 +596,10 @@ export class AuthService {
         user.agency?.onboardingStatus ??
         (user.role === 'OWNER' ? 'NOT_STARTED' : 'COMPLETED'),
       onboardingCurrentStep: user.agency?.onboardingCurrentStep ?? 1,
+      capabilities:
+        user.memberships?.find((m) => m.agencyId === user.agencyId)?.capabilities ?? [],
       isImpersonated: fallbackUser?.isImpersonated,
+      demo: fallbackUser?.demo,
       impersonatorId: fallbackUser?.impersonatorId,
     };
   }
@@ -678,7 +642,7 @@ export class AuthService {
       const activeBookingsCount = await this.prisma.booking.count({
         where: {
           agencyId: user.agencyId,
-          status: { in: ['ACTIVE', 'CONFIRMED'] },
+          status: { in: ['APPROVED', 'ACTIVE', 'OVERDUE'] },
         },
       });
 
@@ -694,7 +658,7 @@ export class AuthService {
       const activeRentalCount = await this.prisma.booking.count({
         where: {
           renterId: user.id,
-          status: 'ACTIVE',
+          status: { in: ['ACTIVE', 'OVERDUE'] },
         },
       });
 
@@ -705,20 +669,18 @@ export class AuthService {
       }
     }
 
+    // The photos of the papers are files: the rows below do not take them away.
+    const papers = await this.prisma.renterDocument.findMany({
+      where: { ownerUserId: user.id },
+      select: { storagePath: true },
+    });
+
     // Execute atomic deletion & data scrubbing
     await this.prisma.$transaction(async (tx) => {
       // 1. Remove ephemeral email tokens
       await tx.emailVerificationToken.deleteMany({
         where: { userId: user.id },
       });
-
-      // 1b. P1-04 Slice 2: an anonymized account must not retain a live
-      // second factor — drop recovery codes and clear the TOTP material.
-      if ((tx as any).mfaRecoveryCode?.deleteMany) {
-        await tx.mfaRecoveryCode.deleteMany({
-          where: { userId: user.id },
-        });
-      }
 
       // 2. Revoke all active consent grants
       await tx.consentGrant.updateMany({
@@ -757,7 +719,7 @@ export class AuthService {
 
       // 6. Scrub personal PII from User record while preserving relational integrity
       // for forensic/accounting records
-      const scrubbedEmail = `deleted_${user.id}_${Date.now()}@anonymized.fider`;
+      const scrubbedEmail = `deleted_${user.id}_${Date.now()}@anonymized.carhub`;
       const randomizedPassword = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10);
 
       await tx.user.update({
@@ -769,20 +731,17 @@ export class AuthService {
           qrHash: null,
           isVerified: false,
           emailVerifiedAt: null,
-          // P1-04 Slice 2: clear all TOTP material on scrub.
-          totpSecretEncrypted: null,
-          totpEnabledAt: null,
-          totpLastUsedStep: null,
-          totpLastUsedAt: null,
-          totpFailedAttempts: 0,
-          totpLockedUntil: null,
-          mfaRequiredFrom: null,
-          // P1-04 Slice 1 §5.3: revoking sessions on account scrub — the
-          // randomized password above plus this bump kill outstanding JWTs.
           tokenVersion: { increment: 1 },
+          closedAt: new Date(),
         },
       });
     });
+    forgetSession(user.id);
+    for (const { storagePath } of papers) {
+      if (!storagePath) continue;
+      // The storage writes its own errors in the log; the account is closed in any case.
+      await this.files?.remove(storagePath).catch(() => undefined);
+    }
 
     return {
       success: true,

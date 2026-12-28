@@ -6,6 +6,8 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
+import { randomBytes } from 'crypto';
+import { forgetSession } from '../auth/auth.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { ROLE_PRESETS, STAFF_PRESETS } from '../common/capabilities';
 import { EntitlementsService } from '../entitlements/entitlements.service';
@@ -26,6 +28,23 @@ export class AgencyStaffService {
     private readonly prisma: PrismaService,
     private readonly entitlements: EntitlementsService,
   ) {}
+
+  /**
+   * Somebody whose name stands under car checks stays in the history, but the door closes: no
+   * membership, no password, no phone alerts, and the email address is free to be used again.
+   */
+  private async close(agencyId: string, userId: string) {
+    const nobody = await bcrypt.hash(randomBytes(32).toString('hex'), 10);
+    await this.prisma.$transaction([
+      this.prisma.agencyMembership.delete({ where: { userId_agencyId: { userId, agencyId } } }),
+      this.prisma.pushDevice.deleteMany({ where: { userId } }),
+      this.prisma.task.updateMany({ where: { assigneeId: userId, status: { not: 'COMPLETED' } }, data: { assigneeId: null } }),
+      this.prisma.user.update({
+        where: { id: userId },
+        data: { closedAt: new Date(), agencyId: null, email: `closed-${userId}@carhub.invalid`, password: nobody, isVerified: false, twoStepOn: false, twoStepSecret: null, twoStepCodes: [], tokenVersion: { increment: 1 } },
+      }),
+    ]);
+  }
 
   /** Resolve a preset name → its capability set (role presets ∪ staff presets). */
   private capsForPreset(preset: string): string[] | undefined {
@@ -59,8 +78,9 @@ export class AgencyStaffService {
   }
 
   /**
-   * Create a staff User (role AGENT, scoped to the caller's agency) + its
-   * AgencyMembership seeded from the chosen preset, atomically.
+   * Create a staff User + its AgencyMembership seeded from the chosen preset,
+   * atomically. The Owner and Manager presets get that role, so the person sees
+   * the same pages as any other owner or manager; every other preset is an AGENT.
    *
    * Anti-escalation: the preset's capability set is held to the SAME invariant
    * as updateCapabilities() — a non-ROOT_ADMIN caller may only seed
@@ -114,8 +134,11 @@ export class AgencyStaffService {
             email: dto.email,
             password: hashedPassword,
             name: dto.name,
-            role: 'AGENT',
+            role: ['OWNER', 'MANAGER'].includes(dto.preset) ? dto.preset : 'AGENT',
             agencyId,
+            // The agency made this account and hands over the password itself, so
+            // the person can start at once instead of being stopped at "confirm your email".
+            isVerified: true,
           },
         });
         return tx.agencyMembership.create({
@@ -247,12 +270,10 @@ export class AgencyStaffService {
         e instanceof Prisma.PrismaClientKnownRequestError &&
         e.code === 'P2003'
       ) {
-        throw new ConflictException(
-          'Staff member has operational history (inspections); reassign or deactivate instead',
-        );
-      }
-      throw e;
+        await this.close(agencyId, targetUserId);
+      } else throw e;
     }
+    forgetSession(targetUserId);
     return { deleted: true, userId: targetUserId };
   }
 }

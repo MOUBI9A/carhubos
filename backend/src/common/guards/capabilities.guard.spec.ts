@@ -42,13 +42,17 @@ describe('CapabilitiesGuard', () => {
     );
   });
 
-  it('bypasses capability checks entirely for ROOT_ADMIN', async () => {
-    const prisma = { agencyMembership: { findUnique: jest.fn() } };
-    const guard = new CapabilitiesGuard(makeReflector(['fleet.manage']), prisma as any);
+  it('refuses ROOT_ADMIN outside an agency: there is no agency whose data could be shown', async () => {
+    const guard = new CapabilitiesGuard(makeReflector(['fleet.manage']), {} as any);
+    await expect(guard.canActivate(makeContext({ id: 'root', agencyId: null, role: 'ROOT_ADMIN' }))).rejects.toMatchObject({ status: 404 });
+  });
 
-    await expect(
-      guard.canActivate(makeContext({ id: 'root', agencyId: null, role: 'ROOT_ADMIN' })),
-    ).resolves.toBe(true);
+  it('lets ROOT_ADMIN pass inside an agency and for platform rights, without a membership', async () => {
+    const prisma = { agencyMembership: { findUnique: jest.fn() } };
+    const inside = new CapabilitiesGuard(makeReflector(['fleet.manage']), prisma as any);
+    await expect(inside.canActivate(makeContext({ id: 'root', agencyId: 'a', role: 'ROOT_ADMIN' }))).resolves.toBe(true);
+    const platform = new CapabilitiesGuard(makeReflector(['tenant.manage']), prisma as any);
+    await expect(platform.canActivate(makeContext({ id: 'root', agencyId: null, role: 'ROOT_ADMIN' }))).resolves.toBe(true);
     // Bypass must be unconditional — it never even queries for a membership.
     expect(prisma.agencyMembership.findUnique).not.toHaveBeenCalled();
   });

@@ -30,6 +30,8 @@ export interface RiskAssessment {
   globalScore: number;
   reviewCount: number;
   agencyCount: number;
+  /** Rentals of this client with this agency, also from before CarHub. */
+  own: { rentals: number; last: string | null };
   activeFlagCount: number;
   depositMultiplier: number | null;
   recommendation: string;

@@ -1,12 +1,18 @@
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
   IsEmail,
   IsIn,
   IsInt,
   IsNotEmpty,
   IsOptional,
   IsString,
+  Matches,
   Max,
+  MaxLength,
   Min,
+  ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { PartialType } from '@nestjs/mapped-types';
@@ -46,6 +52,16 @@ export class CreateCustomerDto {
   @IsString()
   @IsOptional()
   nationality?: string;
+
+  @IsString()
+  @MaxLength(40)
+  @IsOptional()
+  licenceNumber?: string | null;
+
+  @IsString()
+  @MaxLength(200)
+  @IsOptional()
+  address?: string | null;
 }
 
 export class UpdateCustomerDto extends PartialType(CreateCustomerDto) {
@@ -71,16 +87,37 @@ export class ListCustomersQueryDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(100)
+  @Max(500)
   @IsOptional()
   limit?: number;
 
   @IsString()
+  @MaxLength(100)
   @IsOptional()
   search?: string;
 
-  @IsString()
+  @IsIn([...CUSTOMER_STATUSES])
   @IsOptional()
-  @IsIn([...CUSTOMER_STATUSES], { message: `status must be one of ${CUSTOMER_STATUSES.join(', ')}` })
   status?: string;
+}
+
+/** One line of an Excel file. The ID number can come later, when the client takes a car. */
+export class ImportCustomerRow {
+  @IsString() @IsNotEmpty() @MaxLength(80) firstName: string;
+  @IsString() @IsNotEmpty() @MaxLength(80) lastName: string;
+  @Matches(/^\+?[\d\s().-]{8,30}$/) phone: string;
+  @IsOptional() @IsEmail() @MaxLength(160) email?: string;
+  @IsOptional() @IsIn([...IDENTITY_TYPES]) identityType?: string;
+  @IsOptional() @IsString() @MaxLength(40) identityNumber?: string;
+  @IsOptional() @IsString() @MaxLength(40) licenceNumber?: string;
+  @IsOptional() @IsString() @MaxLength(200) address?: string;
+}
+
+export class ImportCustomersDto {
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(200)
+  @ValidateNested({ each: true })
+  @Type(() => ImportCustomerRow)
+  rows: ImportCustomerRow[];
 }

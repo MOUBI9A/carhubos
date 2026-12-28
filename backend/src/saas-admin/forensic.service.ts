@@ -70,13 +70,9 @@ export class ForensicService {
       email: string;
       role: string;
       agencyId: string | null;
-      tokenVersion?: number;
+      tokenVersion: number;
     },
   ) {
-    // P1-04: audit under the TARGET's agency when it has one; for an
-    // agency-less target (e.g. a renter) audit under null — AuditLog.agencyId
-    // is nullable, so this satisfies the FK. Never a placeholder like 'ROOT',
-    // which has no Agency row and would violate the FK (P2003).
     await this.auditLogs.log(
       target.agencyId,
       rootAdminId,
@@ -90,15 +86,12 @@ export class ForensicService {
     const access_token = await this.jwtService.signAsync(
       {
         sub: target.id,
+        tv: target.tokenVersion,
         email: target.email,
         role: target.role,
         agencyId: target.agencyId,
         isImpersonated: true,
         impersonatorId: rootAdminId,
-        // P1-04 Slice 1: impersonation token carries the target's current
-        // tokenVersion so AuthGuard's `tv` check passes (and a later bump
-        // for the target revokes the impersonation token too).
-        tv: target.tokenVersion ?? 0,
       },
       { expiresIn: IMPERSONATION_TTL },
     );

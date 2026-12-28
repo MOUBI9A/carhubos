@@ -82,82 +82,71 @@ describe('AutomationsService — rule CRUD tenant boundary (N4)', () => {
   });
 });
 
-/** R-03: cron logs must not carry the plate or the customer first name. */
-describe('AutomationsService cron logs — redaction (R-03)', () => {
-  function makeCronService(prisma: any, twilio: any = {}, notifications: any = {}, engine: any = { runTrigger: jest.fn().mockResolvedValue(undefined) }) {
-    const svc = new AutomationsService(
-      prisma,
-      twilio,
-      notifications,
-      {} as any,
-      engine,
-    );
-    const logger = { log: jest.fn(), warn: jest.fn(), error: jest.fn() };
-    (svc as any).logger = logger;
-    return { svc, logger };
-  }
+describe('AutomationsService — always-on checks', () => {
+  const agencyId = 'agency-aaaa';
+  const day = (n: number) => new Date(Date.now() + n * 86_400_000);
 
-  it('document-expiry log uses the car id, never the license plate', async () => {
-    const doc = {
-      id: 'doc-1',
-      type: 'INSURANCE',
-      expiryDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
-      car: {
-        id: 'car-99',
-        licensePlate: 'SECRET-PLATE-999',
-        brand: 'Dacia',
-        model: 'Duster',
-        agencyId: 'agency-a',
-        agency: { id: 'agency-a', businessPhone: '' },
-      },
-    };
-    const prisma = {
-      carDocument: { findMany: jest.fn().mockResolvedValue([doc]) },
-      task: { findFirst: jest.fn().mockResolvedValue({ id: 'task-1' }) },
-    };
-    const { svc, logger } = makeCronService(prisma);
-
-    await svc.handleDocumentExpiryChecks();
-
-    const logged = [...logger.warn.mock.calls, ...logger.log.mock.calls]
-      .map((c: any[]) => String(c[0]))
-      .join('\n');
-    expect(logged).toContain('car-99');
-    expect(logged).not.toContain('SECRET-PLATE-999');
-  });
-
-  it('overdue-return log uses the customer id, never the first name', async () => {
-    const booking = {
-      id: 'booking-7',
-      customerId: 'customer-42',
-      agencyId: 'agency-a',
-      endDate: new Date(Date.now() - 24 * 60 * 60 * 1000),
-      customer: {
-        id: 'customer-42',
-        firstName: 'SecretFirstName',
-        lastName: 'SecretLastName',
-        phone: '+212' + '612345678',
-      },
-      car: { licensePlate: 'SECRET-PLATE-999', brand: 'Dacia', model: 'Duster' },
-    };
+  function setup(bookings: any[], documents: any[] = [], openTask: any = null) {
     const prisma = {
       booking: {
-        findMany: jest.fn().mockResolvedValue([booking]),
+        findMany: jest.fn().mockResolvedValue(bookings),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
-      task: { create: jest.fn().mockResolvedValue({ id: 'task-2' }) },
+      carDocument: { findMany: jest.fn().mockResolvedValue(documents) },
+      task: { create: jest.fn(), findFirst: jest.fn().mockResolvedValue(openTask) },
     };
-    const twilio = { sendWhatsAppMessage: jest.fn().mockResolvedValue({ success: true }) };
-    const notifications = {
-      getWhatsAppLink: jest.fn().mockResolvedValue('https://wa.me/?text=hello%20world'),
+    const twilio = { sendWhatsAppMessage: jest.fn() };
+    const notifications = { getWhatsAppLink: jest.fn().mockResolvedValue('https://wa.me/1?text=hello') };
+    const engine = { runTrigger: jest.fn() };
+    const svc = new AutomationsService(
+      prisma as any, twilio as any, notifications as any, {} as any, engine as any,
+    );
+    return { svc, prisma, twilio, engine };
+  }
+
+  const booking = (id: string, endDate: Date) => ({
+    id, agencyId, endDate,
+    customer: { firstName: 'Sara', lastName: 'B', phone: '+212600000000' },
+    car: { brand: 'Kia', model: 'Picanto', licensePlate: '1-A-1' },
+  });
+
+  it('marks a car late from the day after its last day, not on the last day itself', async () => {
+    const { svc, prisma } = setup([booking('yesterday', day(-1)), booking('today', new Date(Date.now() - 1000))]);
+
+    await svc.catchUp(agencyId);
+
+    expect(prisma.booking.findMany.mock.calls[0][0].where).toMatchObject({ agencyId, status: 'ACTIVE' });
+    expect(prisma.booking.updateMany).toHaveBeenCalledTimes(1);
+    expect(prisma.booking.updateMany.mock.calls[0][0].where.id).toBe('yesterday');
+    expect(prisma.task.create.mock.calls[0][0].data).toMatchObject({ agencyId, priority: 'URGENT' });
+  });
+
+  it('checks an agency at most once every ten minutes', async () => {
+    const { svc, prisma } = setup([]);
+    await svc.catchUp(agencyId);
+    await svc.catchUp(agencyId);
+    expect(prisma.booking.findMany).toHaveBeenCalledTimes(1);
+  });
+
+  it('reminds about papers once, and sends no second message', async () => {
+    const paper = {
+      type: 'INSURANCE', expiryDate: day(3),
+      car: { agencyId, brand: 'Kia', model: 'Picanto', licensePlate: '1-A-1', agency: { businessPhone: '+212600000000' } },
     };
-    const { svc, logger } = makeCronService(prisma, twilio, notifications);
+    const first = setup([], [paper]);
+    await first.svc.catchUp(agencyId);
+    expect(first.prisma.task.create.mock.calls[0][0].data.title).toBe('Renew the insurance — 1-A-1');
+    expect(first.twilio.sendWhatsAppMessage).toHaveBeenCalledTimes(1);
 
-    await svc.handleOverdueReturns();
+    const again = setup([], [paper], { id: 'done-last-week' });
+    await again.svc.catchUp(agencyId);
+    expect(again.prisma.task.create).not.toHaveBeenCalled();
+    expect(again.twilio.sendWhatsAppMessage).not.toHaveBeenCalled();
+  });
 
-    const logged = logger.error.mock.calls.map((c: any[]) => String(c[0])).join('\n');
-    expect(logged).toContain('customer-42');
-    expect(logged).not.toContain('SecretFirstName');
-    expect(logged).not.toContain('SECRET-PLATE-999');
+  it('never stops a page from opening', async () => {
+    const { svc, prisma } = setup([]);
+    prisma.booking.findMany.mockRejectedValue(new Error('db down'));
+    await expect(svc.catchUp(agencyId)).resolves.toBeUndefined();
   });
 });

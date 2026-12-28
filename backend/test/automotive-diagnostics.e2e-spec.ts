@@ -295,7 +295,7 @@ describe('Automotive Diagnostics & Repair Lifecycle (e2e)', () => {
       .send({ status: 'COMPLETED' })
       .expect(400);
 
-    expect(res.body.message).toContain('post-repair diagnostic verification');
+    expect(res.body.message).toContain('final check');
   });
 
   it('Step 7: Verification — technician certifies DTC clearance and completes work order', async () => {

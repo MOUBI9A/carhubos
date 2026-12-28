@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
+import { Figures, PageHead } from '@/components/PageHead';
 import { Button } from '@/components/ui/Button';
 import { Skeleton, SkeletonCard } from '@/components/ui/Skeleton';
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
@@ -15,14 +16,17 @@ import {
   Activity,
   AlertTriangle,
   RefreshCw,
-  Plus,
   Wallet,
   Rocket,
   Percent,
 } from 'lucide-react';
 import { useFormat } from '@/lib/useFormat';
 import { useTranslations } from 'next-intl';
-import { useAdminOverview, useFounderMetrics, type FounderMetrics } from './useAdminOverview';
+import { useTx } from '@/i18n/tx';
+import { UsageNumbers } from './UsageNumbers';
+import { useAdminOverview, useFounderMetrics } from './useAdminOverview';
+import { count } from '@/lib/numbers';
+import { PLAN, word } from '@/lib/words';
 
 /* Data viz stays violet — a single sequential ramp, no rainbow. */
 const PLAN_COLORS: Record<string, string> = {
@@ -33,6 +37,7 @@ const PLAN_COLORS: Record<string, string> = {
 };
 
 function FounderMetricsBand() {
+  const tx = useTx();
   const t = useTranslations('adminPages');
   const { data: m } = useFounderMetrics();
   const { money } = useFormat();
@@ -80,15 +85,15 @@ function FounderMetricsBand() {
                 key={key}
                 className={PLAN_COLORS[key] ?? 'bg-primary/15'}
                 style={{ width: `${(count / m.totalTenants) * 100}%` }}
-                title={`${key}: ${count}`}
+                title={`${tx(word(PLAN, key))}: ${count}`}
               />
             ))}
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-1 mt-3">
             {planEntries.map(([key, count]) => (
-              <span key={key} className="flex items-center gap-1.5 text-[11px] font-medium text-text-muted">
+              <span key={key} className="flex items-center gap-1.5 text-xs font-medium text-text-muted">
                 <span className={`w-2 h-2 rounded-full ${PLAN_COLORS[key] ?? 'bg-primary/15'}`} />
-                {key} · <span className="font-mono tabular">{count}</span>
+                {tx(word(PLAN, key))} · <span className="font-mono tabular">{count}</span>
               </span>
             ))}
           </div>
@@ -101,6 +106,7 @@ function FounderMetricsBand() {
 export default function AdminPulse() {
   const t = useTranslations('adminPages');
   const router = useRouter();
+  const tx = useTx();
   const { data, isLoading, error, refetch } = useAdminOverview();
 
   if (isLoading) {
@@ -138,16 +144,11 @@ export default function AdminPulse() {
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
-      <header className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight text-foreground">{t('globalPulse')}</h1>
-          <p className="text-sm text-text-muted mt-1">{t('platformHealth')}</p>
-        </div>
+      <PageHead title={t('globalPulse')} text={t('platformHealth')}>
         <Button onClick={() => router.push('/admin/agencies')}>
-          <Plus className="w-4 h-4 me-2" />
           {t('manageAgencies')}
         </Button>
-      </header>
+      </PageHead>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <Card>
@@ -166,7 +167,7 @@ export default function AdminPulse() {
               <TrendingUp className="w-5 h-5 text-success" />
             </div>
           </div>
-          <CardTitle className="text-2xl"><AnimatedNumber value={data.stats.platformGMV} className="font-mono tabular" /> <span className="text-xs text-text-faint">MAD</span></CardTitle>
+          <CardTitle className="text-2xl"><AnimatedNumber value={data.stats.platformGMV} className="font-mono tabular" /> <span className="text-xs text-text-faint">{tx('MAD')}</span></CardTitle>
           <CardDescription>{t('platformGmv')}</CardDescription>
         </Card>
 
@@ -193,6 +194,23 @@ export default function AdminPulse() {
 
       <FounderMetricsBand />
 
+      <section className="space-y-3">
+        <div>
+          <h2 className="text-lg font-semibold text-foreground">{tx('What the agencies keep in CarHub')}</h2>
+          <p className="mt-0.5 text-sm text-text-muted">{tx('Only numbers, never names. Example agencies are not counted.')}</p>
+        </div>
+        <Figures
+          label={tx('What the agencies keep in CarHub')}
+          items={[
+            { label: tx('Clients'), value: count(data.history.clients) },
+            { label: tx('Rentals in CarHub'), value: count(data.history.rentals) },
+            { label: tx('Rentals from before'), value: count(data.history.oldRentals) },
+          ]}
+        />
+      </section>
+
+      <UsageNumbers />
+
       <Card>
         <CardHeader>
           <CardTitle>{t('topAgencies')}</CardTitle>
@@ -214,12 +232,12 @@ export default function AdminPulse() {
                 <Avatar name={agency.name || 'A'} size={40} />
                 <div>
                   <h4 className="font-semibold text-sm text-foreground group-hover:text-primary transition-colors">{agency.name}</h4>
-                  <p className="eyebrow mt-0.5">{agency.tier} • <span className="font-mono tabular">{agency.fleetSize}</span> cars</p>
+                  <p className="eyebrow mt-0.5">{tx(word(PLAN, agency.tier))} · <span className="font-mono tabular">{agency.fleetSize}</span> {tx('cars')}</p>
                 </div>
               </div>
               <div className="text-end">
-                <p className="text-xs font-semibold text-foreground"><span className="font-mono tabular">{agency.totalBookings}</span> bookings</p>
-                <p className={`text-[11px] font-medium ${agency.status === 'ACTIVE' ? 'text-success' : 'text-danger'}`}>{agency.status}</p>
+                <p className="text-xs font-semibold text-foreground"><span className="font-mono tabular">{agency.totalBookings}</span> {tx('bookings')}</p>
+                <p className={`text-xs font-medium ${agency.status === 'ACTIVE' ? 'text-success' : 'text-danger'}`}>{tx(agency.status === 'ACTIVE' ? 'Live' : 'Paused')}</p>
               </div>
             </div>
           ))}

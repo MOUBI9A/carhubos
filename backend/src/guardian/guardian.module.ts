@@ -5,7 +5,6 @@ import { TwilioModule } from '../integrations/twilio/twilio.module';
 import { GuardianPdfService } from './guardian-pdf.service';
 import { GuardianCustomerPdfController, GuardianStaffPdfController } from './guardian-pdf.controller';
 import { GuardianNotificationsService } from './guardian-notifications.service';
-import { GuardianVideoScanService } from './guardian-video-scan.service';
 import { GuardianNotificationsController } from './guardian-notifications.controller';
 import {
   GuardianCustomerController,
@@ -14,18 +13,7 @@ import {
 
 @Module({
   imports: [VaultModule, TwilioModule],
-  providers: [
-    GuardianService,
-    GuardianPdfService,
-    GuardianNotificationsService,
-    // Factory keeps the scanner's env-driven options out of DI resolution;
-    // GuardianService also falls back to a default instance when manually
-    // constructed (unit fixtures).
-    {
-      provide: GuardianVideoScanService,
-      useFactory: () => new GuardianVideoScanService(),
-    },
-  ],
+  providers: [GuardianService, GuardianPdfService, GuardianNotificationsService],
   controllers: [GuardianStaffController, GuardianCustomerController,
     GuardianStaffPdfController, GuardianCustomerPdfController, GuardianNotificationsController],
 })

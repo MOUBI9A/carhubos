@@ -9,7 +9,7 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
-import { SUBSCRIPTION_STATUSES } from '../../common/plans';
+import { PLAN_KEYS, SUBSCRIPTION_STATUSES } from '../../common/plans';
 
 /**
  * Founder changes an agency's subscription: swap plan, force a lifecycle status,
@@ -18,7 +18,7 @@ import { SUBSCRIPTION_STATUSES } from '../../common/plans';
 export class UpdateSubscriptionDto {
   @IsOptional()
   @IsString()
-  @IsIn(['BETA', 'STARTER', 'PRO', 'BUSINESS'])
+  @IsIn(PLAN_KEYS)
   planKey?: string;
 
   @IsOptional()
@@ -46,7 +46,7 @@ export class UpdateSubscriptionDto {
  */
 export class UpdateTierDto {
   @IsString()
-  @IsIn(['BETA', 'STARTER', 'PRO', 'BUSINESS'])
+  @IsIn(PLAN_KEYS)
   tier!: string;
 }
 

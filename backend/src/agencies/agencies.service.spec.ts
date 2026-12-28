@@ -113,11 +113,17 @@ describe('AgenciesService.getMyAgency — tombstone filter', () => {
     const findFirst = jest.fn().mockResolvedValue(LIVE);
     const svc = new AgenciesService({ agency: { findFirst } } as any);
 
-    await expect(svc.getMyAgency('a1')).resolves.toBe(LIVE);
+    await expect(svc.getMyAgency('a1')).resolves.toEqual(LIVE);
     expect(findFirst.mock.calls[0][0].where).toEqual({
       id: 'a1',
       deletedAt: null,
     });
+  });
+
+  it('never gives the secret of the calendar link', async () => {
+    const findFirst = jest.fn().mockResolvedValue({ ...LIVE, calendarToken: 'secret' });
+    const svc = new AgenciesService({ agency: { findFirst } } as any);
+    await expect(svc.getMyAgency('a1')).resolves.toEqual(LIVE);
   });
 
   it('404s a soft-deleted (or missing) agency', async () => {
@@ -160,5 +166,36 @@ describe('AgenciesService.updateMyAgency', () => {
         website: 'https://example.com',
       },
     });
+  });
+});
+
+describe('The guide of the first week', () => {
+  const prisma = (agency: object | null, counts: number[]) => {
+    return {
+      agency: { findFirst: jest.fn().mockResolvedValue(agency), update: jest.fn().mockResolvedValue({}) },
+      car: { count: jest.fn().mockResolvedValueOnce(counts[0]).mockResolvedValueOnce(counts[1]) },
+      customer: { count: jest.fn().mockResolvedValue(counts[2]) },
+      booking: { count: jest.fn().mockResolvedValue(counts[3]) },
+      user: { count: jest.fn().mockResolvedValue(counts[4]) },
+    };
+  };
+  const NEW = { createdAt: new Date('2027-01-01'), guideClosedAt: null, isDemo: false, logoUrl: null, coverUrl: null };
+
+  it('reads each step from what the agency has', async () => {
+    const svc = new AgenciesService(prisma(NEW, [2, 0, 1, 0, 1]) as any);
+    await expect(svc.firstSteps('a1')).resolves.toEqual({
+      since: NEW.createdAt,
+      closed: false,
+      done: { car: true, photo: false, client: true, booking: false, site: false, team: false },
+    });
+  });
+
+  it('is closed for an example agency, and after the owner closed it', async () => {
+    await expect(new AgenciesService(prisma({ ...NEW, isDemo: true }, [1, 1, 1, 1, 3]) as any).firstSteps('a1')).resolves.toMatchObject({ closed: true });
+    const db = prisma({ ...NEW, guideClosedAt: new Date() }, [1, 1, 1, 1, 3]);
+    const svc = new AgenciesService(db as any);
+    await expect(svc.firstSteps('a1')).resolves.toMatchObject({ closed: true, done: { team: true } });
+    await svc.closeGuide('a1');
+    expect(db.agency.update).toHaveBeenCalledWith({ where: { id: 'a1' }, data: { guideClosedAt: expect.any(Date) } });
   });
 });

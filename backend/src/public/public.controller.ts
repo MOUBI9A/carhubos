@@ -1,8 +1,7 @@
-import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { CarsService } from '../cars/cars.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { BotIdGuard } from '../common/guards/bot-id.guard';
 import { PublicService } from './public.service';
 
 /**
@@ -124,7 +123,8 @@ export class PublicController {
     // indistinguishable from one that never existed, and this endpoint is
     // public (it was leaking a churned tenant's contactEmail).
     return this.prisma.agency.findFirst({
-      where: { subdomain, deletedAt: null },
+      // An agency without a short web name still has a page, under its id.
+      where: { OR: [{ subdomain }, { id: subdomain }], deletedAt: null },
       select: {
         id: true,
         name: true,
@@ -140,7 +140,6 @@ export class PublicController {
     return this.publicService.getPublicEstimate(token);
   }
 
-  @UseGuards(BotIdGuard)
   @Post('estimates/:token/approve')
   async approvePublicEstimate(
     @Param('token') token: string,

@@ -25,6 +25,8 @@ function makePrisma() {
     },
     renterReview: { findMany: jest.fn() },
     blacklistEntry: { findMany: jest.fn() },
+    booking: { aggregate: jest.fn().mockResolvedValue({ _count: 1, _max: { endDate: new Date('2026-02-01') } }) },
+    oldRental: { aggregate: jest.fn().mockResolvedValue({ _count: 2, _max: { startDate: new Date('2023-05-01') } }) },
     $transaction: jest.fn(),
   };
 }
@@ -72,6 +74,9 @@ describe('TrustService.assess', () => {
     expect(result.reviewCount).toBe(3);
     expect(result.riskLevel).toBe('TRUSTED');
     expect(result.status).toBe('TRUSTED');
+    // What this agency knows itself: rentals in CarHub and from before, and never those of another agency.
+    expect(result.own).toEqual({ rentals: 3, last: new Date('2026-02-01') });
+    expect(prisma.oldRental.aggregate.mock.calls[0][0].where).toEqual({ agencyId: 'agency-1', customerId: 'cust-1' });
   });
 
   it('still throws NotFoundException for a cross-tenant / missing customer', async () => {

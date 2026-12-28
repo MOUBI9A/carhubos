@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import { PageHead } from '@/components/PageHead';
 import { useTranslations } from 'next-intl';
-import { Activity, Car, Plus, RefreshCw, ShieldCheck } from 'lucide-react';
+import { Activity, Car, Plus, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { useFormat } from '@/lib/useFormat';
@@ -52,11 +53,8 @@ export function DiagnosticsWorkspace() {
   };
 
   return (
-    <div className="space-y-6 pb-12 max-w-7xl mx-auto">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div><p className="eyebrow text-metal">{t('eyebrow')}</p><h1 className="mt-1 text-2xl md:text-3xl font-semibold tracking-tight">{t('title')}</h1><p className="mt-2 text-sm text-text-muted max-w-2xl">{t('description')}</p></div>
-        <Button variant="outline" onClick={() => { void diagnostics.retry(); }} disabled={access.isFetching}><RefreshCw aria-hidden="true" className="h-4 w-4" />{t('refresh')}</Button>
-      </header>
+    <div className="space-y-6 pb-12">
+      <PageHead title={t('title')} text={t('description')} />
       <div className="rounded-2xl border border-metal/25 bg-metal/5 p-4 flex gap-3 text-sm">
         <ShieldCheck aria-hidden="true" className="h-5 w-5 text-metal shrink-0" />
         <div><p className="font-medium">{t('honestTitle')}</p><p className="mt-1 text-text-muted leading-relaxed">{t('honestDescription')}</p></div>

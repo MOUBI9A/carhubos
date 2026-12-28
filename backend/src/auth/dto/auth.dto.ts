@@ -2,11 +2,13 @@ import {
   IsEmail,
   IsNotEmpty,
   IsOptional,
+  MaxLength,
   MinLength,
   IsString,
   IsIn,
-  Length,
+  Matches,
 } from 'class-validator';
+import { Transform } from 'class-transformer';
 import { NormalizeEmail } from '../../common/decorators/normalize-email.decorator';
 
 export class LoginDto {
@@ -56,6 +58,25 @@ export class ResendVerificationDto {
   email?: string;
 }
 
+export class ForgotPasswordDto {
+  @NormalizeEmail()
+  @IsEmail()
+  @IsNotEmpty()
+  email: string;
+}
+
+export class ResetPasswordDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(300)
+  token: string;
+
+  @IsString()
+  @MinLength(8)
+  @MaxLength(200)
+  password: string;
+}
+
 export class DeleteAccountDto {
   @IsNotEmpty()
   @IsString()
@@ -66,17 +87,31 @@ export class DeleteAccountDto {
   reason?: string;
 }
 
-/**
- * P1-04 Slice 2: second-factor code submitted to
- * `POST /auth/mfa/verify` / `POST /auth/mfa/enrol/confirm`. Accepts a
- * 6-digit TOTP code or a recovery code (XXXX-XXXX, dash optional) — the
- * service distinguishes by shape after normalization. Length is only a
- * coarse sanity bound here; correctness is decided server-side.
- */
-export class VerifyMfaDto {
+/** After the password: the proof of the first step, and the code of the phone or an emergency code. */
+export class DemoDto {
+  @IsOptional()
+  @IsIn(['OWNER', 'AGENT', 'RENTER'])
+  as?: 'OWNER' | 'AGENT' | 'RENTER';
+}
+
+export class LoginCodeDto {
   @IsString()
-  @IsNotEmpty()
-  @Length(6, 64)
+  @MaxLength(300)
+  ticket: string;
+
+  @IsString()
+  @MaxLength(20)
   code: string;
 }
 
+export class PasswordDto {
+  @IsString()
+  @MaxLength(200)
+  password: string;
+}
+
+export class CodeDto {
+  @Transform(({ value }) => (typeof value === 'string' ? value.replace(/\s/g, '') : value))
+  @Matches(/^\d{6}$/)
+  code: string;
+}

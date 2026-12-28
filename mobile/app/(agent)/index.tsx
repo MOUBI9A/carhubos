@@ -151,7 +151,7 @@ export default function AgentHomeScreen() {
     <SafeAreaView style={styles.safeArea}>
       <Header
         title="Passations & Comptoir"
-        subtitle={`Agent : ${user?.name || 'Comptoir'} · ${user?.agencyName || 'Fider Agency'}`}
+        subtitle={`Agent : ${user?.name || 'Comptoir'} · ${user?.agencyName || 'CarHub Agency'}`}
       />
 
       <ScrollView

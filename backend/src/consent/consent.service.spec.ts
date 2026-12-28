@@ -24,7 +24,7 @@ function makePrisma() {
     renterDocument: { findMany: jest.fn(), findFirst: jest.fn() },
     user: { findUnique: jest.fn() },
     agency: { findUnique: jest.fn() },
-    notification: { create: jest.fn() },
+    notification: { createMany: jest.fn() },
   };
 }
 
@@ -139,7 +139,7 @@ describe('ConsentService', () => {
           (24 * 3600 * 1000),
       );
       expect(days).toBe(7);
-      expect(prisma.notification.create).toHaveBeenCalledTimes(1);
+      expect(prisma.notification.createMany).toHaveBeenCalledTimes(1);
     });
 
     it('revoke works from APPROVED and stamps revokedAt', async () => {
@@ -211,7 +211,7 @@ describe('ConsentService', () => {
         status: 'PENDING',
       });
       expect(grant.id).toBe('g-new');
-      const notif = prisma.notification.create.mock.calls[0][0].data;
+      const notif = prisma.notification.createMany.mock.calls[0][0].data[0];
       expect(notif).toMatchObject({ userId: 'r1', type: 'CONSENT_REQUESTED' });
     });
   });

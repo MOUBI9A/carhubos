@@ -2,20 +2,15 @@
 
 import { useTranslations } from 'next-intl';
 import React, { useState, useEffect, useCallback } from 'react';
-import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
+import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
+import { PageHead } from '@/components/PageHead';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { Badge } from '@/components/ui/badge';
-import { AgencyImage } from '@/components/ui/AgencyImage';
 import {
   Zap,
   Plus,
-  ChevronRight,
-  Clock,
-  ShieldCheck,
-  Activity,
   Loader2,
-  RefreshCw,
   History,
   Bell,
   Wrench,
@@ -25,6 +20,9 @@ import {
 import { cn } from '@/lib/utils';
 import { useToast } from '@/lib/contexts/ToastContext';
 import api from '@/lib/api';
+import { EmailSettings } from './EmailSettings';
+import { useTx } from '@/i18n/tx';
+import { RULE_THEN, RULE_WHEN, word } from '@/lib/words';
 
 interface Automation {
   id: string;
@@ -44,54 +42,51 @@ const TYPE_ICON: Record<string, React.ElementType> = {
   FINANCE: DollarSign,
 };
 
-const TRIGGERS = [
-  'BOOKING_CREATED',
-  'BOOKING_COMPLETED',
-  'DOCUMENT_EXPIRING_7D',
-  'DOCUMENT_EXPIRING_30D',
-  'VEHICLE_RETURNED',
-  'RETURN_OVERDUE_2H',
-  'MILEAGE_THRESHOLD',
-  'HIGH_DEMAND_DETECTED',
-];
-
-const ACTIONS = [
-  'SEND_WHATSAPP_NUDGE',
-  'CREATE_MAINTENANCE_TASK',
-  'GENERATE_INVOICE',
-  'NOTIFY_OWNER',
-  'HARD_LOCK_ASSET',
-  'SEND_EMAIL',
-];
+// Only what the server really runs is offered here.
+const TRIGGERS = ['BOOKING_CREATED', 'BOOKING_COMPLETED', 'DOCUMENT_EXPIRING_7D', 'RETURN_OVERDUE_2H'];
+const ACTIONS = ['CREATE_MAINTENANCE_TASK', 'NOTIFY_OWNER'];
 
 // ── Built-in system rules (always-on cron jobs in the backend) ──────────────
 const SYSTEM_RULES: Automation[] = [
   {
     id: 'sys-1',
-    name: 'Compliance Auto-Lock',
+    name: 'Block cars with expired papers',
     trigger: 'DOCUMENT_EXPIRED',
     action: 'HARD_LOCK_ASSET',
     isActive: true,
     type: 'SYSTEM',
-    executionCount: 2481,
   },
   {
     id: 'sys-2',
-    name: 'Overdue Return Alert',
+    name: 'Late return alert',
     trigger: 'RETURN_OVERDUE_1H',
-    action: 'SEND_WHATSAPP_NUDGE + CREATE_URGENT_TASK',
+    action: 'CREATE_URGENT_TASK',
     isActive: true,
     type: 'CRM',
-    executionCount: 138,
   },
   {
     id: 'sys-3',
-    name: 'Guardian 7-Day Warning',
+    name: 'Papers expire in 7 days',
     trigger: 'DOCUMENT_EXPIRING_7D',
-    action: 'CREATE_STAFF_TASK + NOTIFY_OWNER',
+    action: 'CREATE_MAINTENANCE_TASK',
     isActive: true,
     type: 'SYSTEM',
-    executionCount: 897,
+  },
+  {
+    id: 'sys-4',
+    name: 'Email before a paper ends',
+    trigger: 'DOCUMENT_EXPIRING_14D',
+    action: 'EMAIL_OWNER',
+    isActive: true,
+    type: 'SYSTEM',
+  },
+  {
+    id: 'sys-5',
+    name: 'Email before the car comes back',
+    trigger: 'RETURN_IN_2D',
+    action: 'EMAIL_CLIENT',
+    isActive: true,
+    type: 'CRM',
   },
 ];
 
@@ -104,6 +99,7 @@ function apiErrorMessage(err: unknown, fallback: string): string {
 }
 
 export default function AutomationHub() {
+  const tx = useTx();
   const t = useTranslations('ownerPages');
   const { showToast } = useToast();
   const [isAddRuleModalOpen, setIsAddRuleModalOpen] = useState(false);
@@ -146,7 +142,7 @@ export default function AutomationHub() {
       const res = await api.post('/automations', { name, trigger, action, isActive: true });
       setCustomRules(prev => [{ ...res.data, type: 'CRM' }, ...prev]);
       setIsAddRuleModalOpen(false);
-      showToast('success', 'Rule Deployed', 'New automation rule is now active.');
+      showToast('success', 'Rule added', 'It is active now.');
     } catch (err) {
       showToast('danger', 'Could Not Create Rule', apiErrorMessage(err, 'The backend rejected this rule.'));
     }
@@ -158,52 +154,33 @@ export default function AutomationHub() {
     try {
       await api.patch(`/automations/${rule.id}`, { isActive: newStatus });
       setCustomRules(prev => prev.map(r => r.id === rule.id ? { ...r, isActive: newStatus } : r));
-      showToast('info', 'Status Updated', `Rule "${rule.name}" ${newStatus ? 'activated' : 'paused'}.`);
+      showToast('info', 'Status Updated', `${rule.name}: ${tx(newStatus ? 'on' : 'off')}`);
     } catch (err) {
-      showToast('danger', 'Update Failed', apiErrorMessage(err, `Could not update "${rule.name}".`));
+      showToast('danger', 'Update Failed', apiErrorMessage(err, 'Please try again.'));
     } finally {
       setTogglingId(null);
     }
   };
 
   const allRules = [...SYSTEM_RULES, ...customRules];
-  const activeCount = allRules.filter(r => r.isActive).length;
-  const totalExecutions = allRules.reduce((sum, r) => sum + (r.executionCount || 0), 0);
 
   return (
-    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20">
-      <header className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-foreground">
-            {t('automationHub')}
-          </h1>
-          <p className="mt-1.5 text-sm text-text-muted">
-            {t('noCodeRules')}
-          </p>
-        </div>
-        <div className="flex gap-3">
-          <Button variant="outline" onClick={fetchAutomations}>
-            <RefreshCw className="w-4 h-4 me-2" />
-            {t('refresh')}
-          </Button>
+    <div className="space-y-8 pb-20">
+      <PageHead title={t('automationHub')} text={t('noCodeRules')}>
           <Button onClick={() => setIsAddRuleModalOpen(true)}>
             <Plus className="w-4 h-4 me-2" />
             {t('newAutomationRule')}
           </Button>
-        </div>
-      </header>
+      </PageHead>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Main Canvas */}
         <div className="lg:col-span-2 space-y-6">
           {/* System rules header */}
-          <CardHeader className="px-0">
-            <div className="flex items-center gap-3">
-              <CardTitle>{t('coreSystemRules')}</CardTitle>
-              <Badge variant="outline">{t('protected')}</Badge>
-            </div>
-            <CardDescription>{t('alwaysOnCannotDisable')}</CardDescription>
-          </CardHeader>
+          <div>
+            <h2 className="text-lg font-semibold tracking-tight text-foreground">{t('coreSystemRules')}</h2>
+            <p className="mt-0.5 text-sm text-text-muted">{t('alwaysOnCannotDisable')}</p>
+          </div>
 
           <div className="space-y-4">
             {SYSTEM_RULES.map((rule) => {
@@ -217,22 +194,16 @@ export default function AutomationHub() {
                       </div>
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
-                          <h4 className="text-sm font-semibold text-foreground">{rule.name}</h4>
+                          <h4 className="text-sm font-semibold text-foreground">{tx(rule.name)}</h4>
                           <Badge variant="outline" className="gap-1.5">
                             <span className="w-1.5 h-1.5 rounded-full bg-success" aria-hidden />
                             {t('alwaysOn')}
                           </Badge>
                         </div>
-                        <div className="mt-1 flex items-center gap-1.5 text-xs text-text-muted flex-wrap">
-                          <span>If {rule.trigger.replace(/_/g, ' ').toLowerCase()}</span>
-                          <ChevronRight className="w-3 h-3 text-text-faint shrink-0" />
-                          <span className="font-medium text-foreground">{rule.action.replace(/_/g, ' ').toLowerCase()}</span>
-                        </div>
+                        <p className="mt-1 text-sm text-text-muted">
+                          {tx("When…")} {tx(word(RULE_WHEN, rule.trigger))}: <span className="font-medium text-foreground">{tx(word(RULE_THEN, rule.action))}</span>
+                        </p>
                       </div>
-                    </div>
-                    <div className="text-end shrink-0 border-t border-hairline pt-4 md:border-t-0 md:border-s md:pt-0 md:ps-6">
-                      <p className="eyebrow">{t('executions')}</p>
-                      <p className="text-sm font-semibold font-mono tabular text-foreground">{rule.executionCount?.toLocaleString() ?? '—'}</p>
                     </div>
                   </div>
                 </Card>
@@ -251,7 +222,6 @@ export default function AutomationHub() {
             </div>
           ) : customRules.length === 0 ? (
             <Card className="flex flex-col items-center gap-5 py-14 text-center">
-              <AgencyImage slot="empty" alt="" ratio="1 / 1" rounded="rounded-2xl" className="w-20" />
               <div>
                 <p className="font-medium text-foreground">{t('noCustomRulesYet')}</p>
                 <p className="mx-auto mt-1 max-w-xs text-sm text-text-muted">
@@ -284,23 +254,21 @@ export default function AutomationHub() {
                               {rule.isActive ? t('active') : t('paused')}
                             </Badge>
                           </div>
-                          <div className="mt-1 flex items-center gap-1.5 text-xs text-text-muted flex-wrap">
-                            <span>If {rule.trigger.replace(/_/g, ' ').toLowerCase()}</span>
-                            <ChevronRight className="w-3 h-3 text-text-faint shrink-0" />
-                            <span className={cn('font-medium', rule.isActive ? 'text-foreground' : 'text-text-muted')}>{rule.action.replace(/_/g, ' ').toLowerCase()}</span>
-                          </div>
+                          <p className="mt-1 text-sm text-text-muted">
+                            {tx("When…")} {tx(word(RULE_WHEN, rule.trigger))}: <span className={cn('font-medium', rule.isActive && 'text-foreground')}>{tx(word(RULE_THEN, rule.action))}</span>
+                          </p>
                         </div>
                       </div>
                       <div className="flex items-center gap-5 shrink-0 border-t border-hairline pt-4 md:border-t-0 md:border-s md:pt-0 md:ps-6">
-                        <div className="text-end">
-                          <p className="eyebrow">{t('type')}</p>
-                          <p className="text-xs font-medium text-text-muted">{rule.type}</p>
-                        </div>
                         <button
                           onClick={() => toggleRule(rule)}
                           disabled={togglingId === rule.id}
+                          type="button"
+                          role="switch"
+                          aria-checked={rule.isActive}
+                          aria-label={rule.name}
                           className={cn(
-                            'w-10 h-5 rounded-full relative border transition-all disabled:opacity-50',
+                            'w-10 h-5 rounded-full relative border transition-all disabled:opacity-50 before:absolute before:-inset-3',
                             rule.isActive ? 'bg-primary/20 border-primary' : 'bg-surface border-hairline'
                           )}
                         >
@@ -320,35 +288,7 @@ export default function AutomationHub() {
 
         {/* Sidebar */}
         <div className="lg:col-span-1 space-y-8 pt-10">
-          <Card>
-            <CardHeader>
-              <CardTitle>{t('executionMetrics')}</CardTitle>
-            </CardHeader>
-            <div className="space-y-6">
-              {[
-                { label: t('activeRules'), value: String(activeCount), icon: Activity },
-                { label: t('totalExecutions'), value: totalExecutions.toLocaleString(), icon: Clock },
-                { label: t('systemHealth'), value: '99.9%', icon: ShieldCheck },
-              ].map((stat, i) => (
-                <div key={i} className="flex items-center gap-4">
-                  <div className="w-9 h-9 rounded-lg bg-surface-raised flex items-center justify-center border border-hairline">
-                    <stat.icon className="w-4 h-4 text-text-muted" />
-                  </div>
-                  <div>
-                    <p className="eyebrow">{stat.label}</p>
-                    <p className="mt-0.5 text-lg font-semibold font-mono tabular text-foreground">{stat.value}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </Card>
-
-          <Card>
-            <p className="eyebrow mb-3">{t('whyAutomate')}</p>
-            <p className="text-xs text-text-muted leading-relaxed">
-              Automated workflows prevent an estimated 85% of compliance errors and lift agent throughput by 24%.
-            </p>
-          </Card>
+          <EmailSettings />
         </div>
       </div>
 
@@ -361,8 +301,8 @@ export default function AutomationHub() {
       >
         <form className="space-y-6" onSubmit={handleCreateRule}>
           <div className="space-y-1.5">
-            <p className="eyebrow px-1">{t('ruleName')}</p>
-            <input
+            <label htmlFor="automations-page-f1" className="block text-sm font-medium text-foreground">{t('ruleName')}</label>
+            <input id="automations-page-f1"
               name="name"
               required
               className="w-full bg-surface border border-hairline rounded-2xl px-4 py-3.5 text-sm text-foreground outline-none focus:border-primary transition-all placeholder:text-text-faint"
@@ -371,15 +311,15 @@ export default function AutomationHub() {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-1.5 p-5 rounded-2xl border border-hairline bg-surface">
-              <p className="eyebrow">{t('ifTrigger')}</p>
-              <select name="trigger" className="w-full bg-background border border-hairline rounded-xl px-4 py-3 text-sm text-foreground outline-none appearance-none focus:border-primary transition-all">
-                {TRIGGERS.map(t => <option key={t} value={t}>{t.replace(/_/g, ' ').toLowerCase()}</option>)}
+              <label htmlFor="rule-when" className="block text-sm font-medium text-foreground">{t('ifTrigger')}</label>
+              <select id="rule-when" name="trigger" className="w-full bg-background border border-hairline rounded-xl px-4 py-3 text-sm text-foreground outline-none appearance-none focus:border-primary transition-all">
+                {TRIGGERS.map((code) => <option key={code} value={code}>{tx(word(RULE_WHEN, code))}</option>)}
               </select>
             </div>
             <div className="space-y-1.5 p-5 rounded-2xl border border-hairline bg-surface">
-              <p className="eyebrow">{t('thenAction')}</p>
-              <select name="action" className="w-full bg-background border border-hairline rounded-xl px-4 py-3 text-sm text-foreground outline-none appearance-none focus:border-primary transition-all">
-                {ACTIONS.map(a => <option key={a} value={a}>{a.replace(/_/g, ' ').toLowerCase()}</option>)}
+              <label htmlFor="rule-then" className="block text-sm font-medium text-foreground">{t('thenAction')}</label>
+              <select id="rule-then" name="action" className="w-full bg-background border border-hairline rounded-xl px-4 py-3 text-sm text-foreground outline-none appearance-none focus:border-primary transition-all">
+                {ACTIONS.map((code) => <option key={code} value={code}>{tx(word(RULE_THEN, code))}</option>)}
               </select>
             </div>
           </div>

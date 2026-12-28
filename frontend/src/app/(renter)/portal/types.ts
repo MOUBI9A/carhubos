@@ -86,8 +86,12 @@ export interface PortalBookingCar {
   id: string;
   brand: string;
   model: string;
+  imageUrl?: string | null;
   year: number;
   licensePlate: string;
+  pricePerDay?: number;
+  /** The price rules of the agency, to show what more days cost. */
+  agency?: { prices?: unknown; name?: string; businessPhone?: string | null };
 }
 
 /** GET /portal/bookings item. */
@@ -97,44 +101,18 @@ export interface PortalBooking {
   startDate: string;
   endDate: string;
   totalPrice: number;
+  /** What the client still has to pay. */
+  left?: number;
+  /** The private page of the contract: to sign it, or to read it again. */
+  contract?: { status: 'SENT' | 'SIGNED'; token: string } | null;
   createdAt: string;
   car: PortalBookingCar;
+  bills?: { number: string; token: string }[];
+  /** The latest "more days" request of this rental. */
+  extensions?: { id: string; status: 'PENDING' | 'ACCEPTED' | 'REFUSED'; newEndDate: string; extraPrice: number }[];
 }
 
 // ── Style maps ──────────────────────────────────────────────────────────────
-
-export const CONSENT_STATUS_STYLES: Record<
-  ConsentStatus,
-  { chip: string; dot: string }
-> = {
-  PENDING: {
-    chip: 'text-warning bg-warning/10 border-warning/20',
-    dot: 'bg-warning animate-pulse',
-  },
-  APPROVED: {
-    chip: 'text-success bg-success/10 border-success/20',
-    dot: 'bg-success',
-  },
-  REVOKED: {
-    chip: 'text-danger bg-danger/10 border-danger/20',
-    dot: 'bg-danger',
-  },
-  EXPIRED: {
-    chip: 'text-text-faint bg-surface border-hairline',
-    dot: 'bg-text-faint/70',
-  },
-};
-
-/** renterPortal message keys for each ConsentStatus — pass to t(). */
-export const CONSENT_STATUS_KEYS: Record<
-  ConsentStatus,
-  'consentStatusPending' | 'consentStatusApproved' | 'consentStatusRevoked' | 'consentStatusExpired'
-> = {
-  PENDING: 'consentStatusPending',
-  APPROVED: 'consentStatusApproved',
-  REVOKED: 'consentStatusRevoked',
-  EXPIRED: 'consentStatusExpired',
-};
 
 export const RISK_LEVEL_STYLES: Record<RiskLevel, { chip: string }> = {
   UNKNOWN: { chip: 'text-text-faint bg-surface border-hairline' },
@@ -178,19 +156,6 @@ export const BOOKING_STATUS_KEYS: Record<
   CANCELLED: 'statusCancelled',
 };
 
-/** Matches backend CONSENT_DOC_TYPES (consent/dto/consent.dto.ts). */
-export const SCOPE_LABELS: Record<string, string> = {
-  CIN: 'National ID (CIN)',
-  CIN_FRONT: 'National ID — Front',
-  CIN_BACK: 'National ID — Back',
-  DRIVING_LICENSE: 'Driving License',
-  PASSPORT: 'Passport',
-};
-
-export function scopeLabel(type: string): string {
-  return SCOPE_LABELS[type] ?? type;
-}
-
 // ── Formatters (locale-aware via lib/format; default FR / fr-MA) ───────────
 
 export {
@@ -199,16 +164,3 @@ export {
   formatMoney,
   formatNumber,
 } from '@/lib/format';
-
-/** "3 days left" / "Expired" / "Today" — pass translated labels when available. */
-export function formatRelativeToNow(
-  iso: string | null | undefined,
-  labels?: { expired: string; expiresToday: string; daysLeft: (days: number) => string },
-): string {
-  if (!iso) return '—';
-  const diffMs = new Date(iso).getTime() - Date.now();
-  if (diffMs <= 0) return labels?.expired ?? 'Expired';
-  const days = Math.ceil(diffMs / (24 * 60 * 60 * 1000));
-  if (days <= 1) return labels?.expiresToday ?? 'Expires today';
-  return labels?.daysLeft?.(days) ?? `${days} days left`;
-}

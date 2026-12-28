@@ -1,20 +1,23 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { FileText, Lock, RefreshCw, ShieldCheck, Link2Off, Download, Loader2, AlertTriangle, Copy, Check } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { FileText, Lock, RefreshCw, ShieldCheck, Link2Off, Download, Loader2, AlertTriangle } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { SkeletonRows } from '@/components/ui/Skeleton';
+import { cn } from '@/lib/utils';
 import { useToast } from '@/lib/contexts/ToastContext';
 import api from '@/lib/api';
+import { useTx, type Tx } from '@/i18n/tx';
+import { fill } from '@/lib/site';
+import { PAPER, word } from '@/lib/words';
 
 const CONSENT_SCOPE_OPTIONS = [
-  { value: 'CIN_FRONT', label: 'National ID — Front' },
-  { value: 'CIN_BACK', label: 'National ID — Back' },
-  { value: 'DRIVING_LICENSE', label: 'Driving License' },
-  { value: 'PASSPORT', label: 'Passport' },
+  { value: 'CIN_FRONT' },
+  { value: 'CIN_BACK' },
+  { value: 'DRIVING_LICENSE' },
+  { value: 'PASSPORT' },
 ] as const;
 
 interface ConsentedDocument {
@@ -39,67 +42,68 @@ type AccessState =
   | { kind: 'granted'; data: AccessGranted }
   | { kind: 'error'; message: string };
 
-function formatExpiry(iso: string): string {
-  const diffMs = new Date(iso).getTime() - Date.now();
-  if (diffMs <= 0) return 'Expired';
-  const days = Math.ceil(diffMs / (24 * 60 * 60 * 1000));
-  return days <= 1 ? 'Expires today' : `Expires in ${days} days`;
-}
-
-function scopeLabel(type: string): string {
-  return CONSENT_SCOPE_OPTIONS.find((o) => o.value === type)?.label ?? type;
+/** "For 3 more days": how long the client still lets the agency look. */
+function timeLeft(iso: string, tx: Tx): string {
+  const days = Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000);
+  if (days <= 0) return tx('Permission ended');
+  return days === 1 ? tx('Until today') : fill(tx('For {n} more days'), { n: days });
 }
 
 function storageKey(customerId: string): string {
-  return `fider:vault-consent-renter:${customerId}`;
+  return `carhub:vault-consent-renter:${customerId}`;
 }
 
 /**
- * Consent-gated Vault viewer, embedded in the customer detail page.
+ * Consent-gated Vault viewer, embedded in the customer detail page. There is
+ * no schema link between the agency's own `Customer` record and a portal
+ * `User` (RenterDocument/ConsentGrant are keyed on `User.id`, resolved via
+ * `qrHash` or `renterUserId` — see backend/src/consent/dto/consent.dto.ts) —
+ * this is a real gap the founder's "Customer" framing didn't anticipate
+ * (same shape as R42's cars/customers correction). Bridging it with a real
+ * `Customer.linkedRenterUserId` column is a schema/product decision, not
+ * mine to make unasked, so this panel bridges it client-side instead: staff
+ * enter the renter's Trust Vault code once, the resolved renterUserId is
+ * cached in localStorage per customerId, and every read/write below still
+ * goes through the real consent-gated endpoints (never bypasses the grant).
  *
- * Linking (replaces the old localStorage/QR bridge): staff mint a real
- * invite via `POST /customers/:id/invite` (backend PR #52, stacked) and
- * share the one-time link themselves; the renter claims it from their
- * portal (`POST /portal/claim-invite`), which sets `Customer.userId`
- * server-side. The customer detail page passes that linked user id in as
- * `linkedRenterUserId`, and the consent viewing below keys off it.
- *
- * Legacy read only: a renterUserId cached in localStorage by the old QR
- * bridge is still honoured so previously bridged consent viewing keeps
- * working until the server link supersedes it — but staff can no longer
- * create that bridge here (no QR entry, no localStorage write on the
- * invite path), and an invite token is never persisted client-side (only
- * its hash exists server-side; the plaintext link is shown once).
+ * That bridge has no identity cross-check: nothing stops staff from pasting
+ * the wrong renter's code onto this customer's page (easy at a busy desk),
+ * which would silently show a DIFFERENT person's private documents here —
+ * not a server-side authz bypass (the grant itself is real), but a real
+ * PII-misattribution risk (flagged by audit 2026-07-26, finding #1). There
+ * is no safe way to auto-verify this without a schema link or a new
+ * cross-agency "look up any user" endpoint (itself a PII-leak risk this
+ * codebase's 404-not-403 convention exists to avoid) — both are product/
+ * schema calls, not mine to make unasked. The mitigation available at this
+ * layer: always show the Customer's own identity next to the panel so staff
+ * manually confirm the match before trusting anything below it.
  */
 export function VaultAccessPanel({
   customerId,
   customerName,
   customerIdentity,
-  linkedRenterUserId,
 }: {
   customerId: string;
   customerName: string;
   customerIdentity: string;
-  linkedRenterUserId?: string | null;
 }) {
-  const t = useTranslations('ownerPages');
+  const tx = useTx();
   const { showToast } = useToast();
   const [renterUserId, setRenterUserId] = useState<string | null>(null);
-  const [createdInvite, setCreatedInvite] = useState<{ token: string; expiresAt?: string } | null>(null);
-  const [isCreatingInvite, setIsCreatingInvite] = useState(false);
-  const [inviteError, setInviteError] = useState<string | null>(null);
-  const [inviteCopied, setInviteCopied] = useState(false);
+  /** The form opens only when somebody wants it: most clients have no account. */
+  const [asking, setAsking] = useState(false);
+  const [qrInput, setQrInput] = useState('');
+  const [scope, setScope] = useState<string[]>([]);
+  const [isRequesting, setIsRequesting] = useState(false);
+  const [requestError, setRequestError] = useState<string | null>(null);
+  const [showRequestForm, setShowRequestForm] = useState(false);
   const [access, setAccess] = useState<AccessState>({ kind: 'idle' });
   const [viewingDocId, setViewingDocId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (linkedRenterUserId) {
-      setRenterUserId(linkedRenterUserId);
-      return;
-    }
     const stored = typeof window !== 'undefined' ? window.localStorage.getItem(storageKey(customerId)) : null;
     setRenterUserId(stored);
-  }, [customerId, linkedRenterUserId]);
+  }, [customerId]);
 
   const checkAccess = useCallback(async (uid: string) => {
     setAccess({ kind: 'loading' });
@@ -112,7 +116,7 @@ export function VaultAccessPanel({
       } else {
         setAccess({
           kind: 'error',
-          message: err?.response?.data?.message || 'Could not check document access.',
+          message: 'The papers cannot be opened now. Try again.',
         });
       }
     }
@@ -122,62 +126,55 @@ export function VaultAccessPanel({
     if (renterUserId) checkAccess(renterUserId);
   }, [renterUserId, checkAccess]);
 
-  const inviteLink = createdInvite
-    ? `${typeof window !== 'undefined' ? window.location.origin : ''}/portal?inviteToken=${encodeURIComponent(createdInvite.token)}`
-    : '';
-
-  const handleCreateInvite = async () => {
-    setIsCreatingInvite(true);
-    setInviteError(null);
-    try {
-      const res = await api.post<{ token: string; expiresAt?: string }>(
-        `/customers/${customerId}/invite`,
-      );
-      setCreatedInvite({ token: res.data.token, expiresAt: res.data.expiresAt });
-      setInviteCopied(false);
-      showToast('success', t('customerInviteCreatedTitle'), t('customerInviteCreatedDesc'));
-    } catch (err: any) {
-      const status = err?.response?.status;
-      const serverMessage = err?.response?.data?.message;
-      const fallbackMessage = Array.isArray(serverMessage)
-        ? serverMessage.join(' ')
-        : serverMessage
-          ? String(serverMessage)
-          : null;
-      const message =
-        status === 409
-          ? t('customerInviteAlreadyLinked')
-          : status === 404
-            ? t('customerInviteNotFound')
-            : fallbackMessage || t('customerInviteFailed');
-      setInviteError(message);
-      // Never leave a previously shown link on screen after a failed
-      // (re-)issue — it may have been superseded by the failed attempt's
-      // server state, so staff must not share a stale token.
-      setCreatedInvite(null);
-      setInviteCopied(false);
-    } finally {
-      setIsCreatingInvite(false);
-    }
+  const toggleScope = (value: string) => {
+    setScope((prev) => (prev.includes(value) ? prev.filter((v) => v !== value) : [...prev, value]));
   };
 
-  const handleCopyInviteLink = async () => {
+  const handleRequestAccess = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!qrInput.trim()) {
+      setRequestError('Write the code of the client first.');
+      return;
+    }
+    if (scope.length === 0) {
+      setRequestError('Choose at least one paper.');
+      return;
+    }
+    setIsRequesting(true);
+    setRequestError(null);
     try {
-      await navigator.clipboard.writeText(inviteLink);
-      setInviteCopied(true);
-      setTimeout(() => setInviteCopied(false), 2000);
-    } catch {
-      setInviteError(t('customerInviteCopyFailed'));
+      const res = await api.post<{ grantorUserId: string }>('/agency/consent/request', {
+        qrHash: qrInput.trim(),
+        scope,
+      });
+      const uid = res.data.grantorUserId;
+      window.localStorage.setItem(storageKey(customerId), uid);
+      setRenterUserId(uid);
+      setShowRequestForm(false);
+      setQrInput('');
+      setScope([]);
+      showToast('success', 'Request Sent', "Waiting for the renter's approval in their portal.");
+      await checkAccess(uid);
+    } catch (err: any) {
+      const status = err?.response?.status;
+      const msg =
+        status === 404
+          ? 'No client has this code. Check it and try again.'
+          : status === 409
+            ? 'You already asked this client. Wait for the answer.'
+            : 'It was not sent. Try again.';
+      setRequestError(msg);
+    } finally {
+      setIsRequesting(false);
     }
   };
 
   const handleUnlink = () => {
     window.localStorage.removeItem(storageKey(customerId));
     setRenterUserId(null);
+    setAsking(true);
     setAccess({ kind: 'idle' });
-    setCreatedInvite(null);
-    setInviteError(null);
-    setInviteCopied(false);
+    setShowRequestForm(false);
   };
 
   const handleViewDocument = async (doc: ConsentedDocument) => {
@@ -192,143 +189,128 @@ export function VaultAccessPanel({
       showToast(
         'danger',
         'View Failed',
-        err?.response?.data?.message || 'Could not generate a download link.',
+        'The papers cannot be opened now. Try again.',
       );
     } finally {
       setViewingDocId(null);
     }
   };
 
-  const inviteSection = (
-    <div className="space-y-4">
-      <div>
-        <p className="text-sm font-semibold text-foreground">{t('customerInviteTitle')}</p>
-        <p className="text-xs text-text-muted mt-1 leading-relaxed">{t('customerInviteDesc')}</p>
+  const requestForm = (
+    <form onSubmit={handleRequestAccess} className="space-y-4">
+      <div className="space-y-1.5">
+        <label htmlFor="id-vaultaccesspanel-f1" className="eyebrow block px-1">{tx("Renter's Trust Vault code")}</label>
+        <input id="id-vaultaccesspanel-f1"
+          value={qrInput}
+          onChange={(e) => setQrInput(e.target.value)}
+          disabled={isRequesting}
+          placeholder={tx("Scan or paste the code")}
+          className="w-full bg-surface border border-hairline rounded-xl px-3.5 py-2.5 text-sm text-foreground outline-none focus:border-primary transition-all placeholder:text-text-faint"
+        />
       </div>
-
-      {createdInvite && (
-        <div className="space-y-3">
-          <div className="space-y-1.5">
-            <p className="eyebrow px-1">{t('customerInviteLinkLabel')}</p>
-            <div className="flex items-stretch gap-2">
+      <div className="space-y-1.5">
+        <p className="eyebrow px-1">{tx("Documents to request")}</p>
+        <div className="grid grid-cols-2 gap-2">
+          {CONSENT_SCOPE_OPTIONS.map((opt) => (
+            <label
+              key={opt.value}
+              className={cn(
+                'flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium cursor-pointer transition-colors',
+                scope.includes(opt.value)
+                  ? 'border-primary bg-primary/5 text-foreground'
+                  : 'border-hairline text-text-muted hover:bg-surface-raised',
+              )}
+            >
               <input
-                readOnly
-                value={inviteLink}
-                onFocus={(e) => e.currentTarget.select()}
-                className="min-w-0 flex-1 bg-surface border border-hairline rounded-xl px-3.5 py-2.5 text-xs font-mono text-foreground outline-none placeholder:text-text-faint"
+                type="checkbox"
+                checked={scope.includes(opt.value)}
+                onChange={() => toggleScope(opt.value)}
+                disabled={isRequesting}
+                className="accent-primary"
               />
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="shrink-0"
-                onClick={handleCopyInviteLink}
-              >
-                {inviteCopied ? <Check className="w-3.5 h-3.5 me-1.5" /> : <Copy className="w-3.5 h-3.5 me-1.5" />}
-                {inviteCopied ? t('customerInviteCopied') : t('customerInviteCopyLink')}
-              </Button>
-            </div>
-          </div>
-          <p className="text-[11px] text-warning leading-relaxed px-1">
-            {t('customerInviteOnceNote')}
-            {createdInvite.expiresAt && (
-              <>
-                {' '}
-                {t('customerInviteExpiresOn', {
-                  date: new Date(createdInvite.expiresAt).toLocaleDateString(),
-                })}
-                .
-              </>
-            )}
-          </p>
+              {tx(word(PAPER, opt.value))}
+            </label>
+          ))}
         </div>
-      )}
-
-      {inviteError && (
+      </div>
+      {requestError && (
         <div className="flex items-start gap-2 px-1">
           <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0 text-danger" />
-          <p className="text-xs text-danger">{inviteError}</p>
+          <p className="text-xs text-danger">{tx(requestError)}</p>
         </div>
       )}
-
-      <Button
-        type="button"
-        size="sm"
-        className="w-full"
-        isLoading={isCreatingInvite}
-        disabled={isCreatingInvite}
-        onClick={handleCreateInvite}
-      >
-        {isCreatingInvite
-          ? t('customerInviteCreating')
-          : createdInvite
-            ? t('customerInviteReissue')
-            : t('customerInviteCreate')}
+      <Button type="submit" size="sm" className="w-full" isLoading={isRequesting}>
+        {isRequesting ? tx("Sending...") : tx("Request access")}
       </Button>
-      <p className="text-[11px] text-text-faint leading-relaxed px-1">
-        {t('customerInviteSupersedeNote')}
-      </p>
-    </div>
+    </form>
   );
 
   return (
     <Card>
       <CardHeader className="p-0 mb-5 items-start">
         <div>
-          <CardTitle>Digital vault access</CardTitle>
-          <CardDescription className="mt-1">Consent-gated documents from the renter&apos;s own portal</CardDescription>
+          <CardTitle>{tx("Papers in the client’s CarHub account")}</CardTitle>
+          <CardDescription className="mt-1">{tx("A client with an account can show you their papers. They decide.")}</CardDescription>
         </div>
         {renterUserId && (
-          <Button variant="ghost" size="sm" onClick={handleUnlink} aria-label="Unlink renter">
+          <Button variant="ghost" size="sm" onClick={handleUnlink} aria-label={tx("Unlink renter")}>
             <Link2Off className="w-3.5 h-3.5" />
           </Button>
         )}
       </CardHeader>
 
-      {renterUserId && !linkedRenterUserId && (
-        <div className="flex items-start gap-2.5 p-3 mb-4 rounded-xl bg-warning/10 border border-warning/20">
-          <AlertTriangle className="w-4 h-4 text-warning shrink-0 mt-0.5" />
-          <p className="text-[11px] text-warning leading-relaxed">
-            Fider cannot verify a Trust Vault code belongs to this client — confirm the renter's identity matches{' '}
-            <strong className="font-semibold">{customerName}</strong> ({customerIdentity}) in person before relying on
-            any documents shown below.
-          </p>
-        </div>
-      )}
+      {!asking && !renterUserId ? (
+        <Button variant="outline" className="w-full" onClick={() => setAsking(true)}>{tx("Ask for them")}</Button>
+      ) : (
+      <>
+      <div className="flex items-start gap-2.5 p-3 mb-4 rounded-xl bg-warning/10 border border-warning/20">
+        <AlertTriangle className="w-4 h-4 text-warning shrink-0 mt-0.5" />
+        <p className="text-xs text-warning leading-relaxed">
+          {tx("CarHub cannot verify a Trust Vault code belongs to this client — confirm the renter's identity matches")}{' '}
+          <strong className="font-semibold">{customerName}</strong> ({customerIdentity}{tx(") in person before relying on any documents shown below.")}
+        </p>
+      </div>
 
       {!renterUserId ? (
-        inviteSection
+        requestForm
       ) : access.kind === 'loading' ? (
         <SkeletonRows rows={2} />
       ) : access.kind === 'no-access' ? (
         <div className="space-y-4">
           <EmptyState
             icon={Lock}
-            title="No active consent"
-            description="Either the renter hasn't approved this request yet, or it expired. They approve access from their own portal."
+            title={tx("No active consent")}
+            description={tx("Either the renter hasn't approved this request yet, or it expired. They approve access from their own portal.")}
             action={
               <Button variant="outline" size="sm" onClick={() => checkAccess(renterUserId)}>
-                <RefreshCw className="w-3.5 h-3.5 me-1.5" /> Refresh
+                <RefreshCw className="w-3.5 h-3.5 me-1.5" /> {tx("Refresh")}
               </Button>
             }
           />
+          {showRequestForm ? (
+            requestForm
+          ) : (
+            <Button variant="ghost" size="sm" className="w-full" onClick={() => setShowRequestForm(true)}>
+              {tx("Request a different scope")}
+            </Button>
+          )}
         </div>
       ) : access.kind === 'error' ? (
         <div className="text-center py-6">
-          <p className="text-sm text-danger">{access.message}</p>
+          <p className="text-sm text-danger">{tx(access.message)}</p>
           <Button variant="outline" size="sm" className="mt-4" onClick={() => checkAccess(renterUserId)}>
-            Retry
+            {tx("Retry")}
           </Button>
         </div>
       ) : access.kind === 'granted' ? (
         <div className="space-y-3">
-          <div className="flex items-center gap-2 text-success text-[11px] font-semibold uppercase tracking-wide">
-            <ShieldCheck className="w-3.5 h-3.5" /> {formatExpiry(access.data.expiresAt)}
+          <div className="flex items-center gap-2 text-success text-xs font-semibold ">
+            <ShieldCheck className="w-3.5 h-3.5" /> {timeLeft(access.data.expiresAt, tx)}
           </div>
           {access.data.documents.length === 0 ? (
             <div className="flex items-start gap-3 py-1 text-text-faint">
               <FileText className="w-5 h-5 shrink-0" />
-              <p className="text-xs font-medium">No documents in the consented scope yet.</p>
+              <p className="text-xs font-medium">{tx("No documents in the consented scope yet.")}</p>
             </div>
           ) : (
             access.data.documents.map((doc) => (
@@ -337,10 +319,10 @@ export function VaultAccessPanel({
                   <FileText className="w-4 h-4 text-primary" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold text-foreground truncate">
-                    {doc.label ?? scopeLabel(doc.type)}
+                  <p dir="auto" className="text-xs font-semibold text-foreground truncate">
+                    {doc.label ?? tx(word(PAPER, doc.type))}
                   </p>
-                  <p className="eyebrow truncate mt-0.5">{scopeLabel(doc.type)}</p>
+                  <p dir="auto" className="eyebrow truncate mt-0.5">{tx(word(PAPER, doc.type))}</p>
                 </div>
                 {doc.storagePath && (
                   <Button
@@ -349,7 +331,7 @@ export function VaultAccessPanel({
                     className="w-8 h-8 p-0 shrink-0"
                     disabled={viewingDocId === doc.id}
                     onClick={() => handleViewDocument(doc)}
-                    aria-label={`View ${doc.label ?? scopeLabel(doc.type)} file`}
+                    aria-label={`${tx('Open')} ${doc.label ?? tx(word(PAPER, doc.type))}`}
                   >
                     {viewingDocId === doc.id ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin text-text-muted" />
@@ -363,6 +345,8 @@ export function VaultAccessPanel({
           )}
         </div>
       ) : null}
+      </>
+      )}
     </Card>
   );
 }

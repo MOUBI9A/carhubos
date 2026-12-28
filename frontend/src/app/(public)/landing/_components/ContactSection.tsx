@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { ArrowRight, CheckCircle2, Mail, MessageCircle, Send } from "lucide-react";
+import { useTx } from '@/i18n/tx';
 
 interface ContactFormState {
   name: string;
@@ -43,6 +44,7 @@ export default function ContactSection({
   whatsapp?: string;
 }) {
   const uid = useId();
+  const tx = useTx();
   const [form, setForm] = useState<ContactFormState>(EMPTY_FORM);
   const [submitted, setSubmitted] = useState(false);
 
@@ -51,14 +53,14 @@ export default function ContactSection({
 
   const quickWhatsappHref = hasWhatsapp
     ? `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(
-        "Hi! I run a car rental agency and I'd like to book a demo / early access on Fider.",
+        "Hi! I run a car rental agency and I'd like to book a demo / early access on CarHub.",
       )}`
     : undefined;
 
   const quickEmailHref = `mailto:${email}?subject=${encodeURIComponent(
-    "Demo request — Fider",
+    "Demo request — CarHub",
   )}&body=${encodeURIComponent(
-    "Hi Fider team,\n\nI'd like to book a demo / early access for my car rental agency.\n\nAgency name:\nCity:\nFleet size:\n\nThanks!",
+    "Hi CarHub team,\n\nI'd like to book a demo / early access for my car rental agency.\n\nAgency name:\nCity:\nFleet size:\n\nThanks!",
   )}`;
 
   function updateField<K extends keyof ContactFormState>(key: K, value: ContactFormState[K]) {
@@ -69,7 +71,7 @@ export default function ContactSection({
     event.preventDefault();
 
     const body = [
-      `New Fider inquiry${form.agencyName ? ` — ${form.agencyName}` : ""}`,
+      `New CarHub inquiry${form.agencyName ? ` — ${form.agencyName}` : ""}`,
       "",
       `Name: ${form.name}`,
       form.agencyName ? `Agency: ${form.agencyName}` : null,
@@ -100,16 +102,14 @@ export default function ContactSection({
   }
 
   return (
-    <section id="contact" className="relative py-24 md:py-32 border-t border-hairline scroll-mt-24">
+    <section id="contact" className="relative py-16 md:py-24 border-t border-hairline scroll-mt-24">
       <div className="mx-auto max-w-6xl px-6">
         <div className="max-w-2xl mx-auto text-center mb-14 md:mb-16 animate-in fade-in slide-in-from-bottom-6 duration-1000">
-          <p className="eyebrow mb-4">Get started &middot; Early access</p>
           <h2 className="display text-4xl md:text-5xl lg:text-6xl text-foreground mb-5">
-            Let&apos;s put your agency on the network.
+            {tx('Talk to us')}
           </h2>
           <p className="text-lg text-text-muted leading-relaxed max-w-lg mx-auto">
-            Book a walkthrough or claim a founding-agency spot &mdash; tell us a bit about your fleet
-            and we&apos;ll reply fast. No sales deck, just a real look at the product.
+            {tx('Tell us about your agency. We show you the product and answer your questions.')}
           </p>
         </div>
 
@@ -123,13 +123,14 @@ export default function ContactSection({
             <div className="p-8 md:p-12 border-b lg:border-b-0 lg:border-e border-hairline flex flex-col">
               <AgencyImage
                 slot="hero"
+                src="/img/agency-storefront.webp"
                 alt="An agency owner handing over a set of car keys"
                 ratio="16 / 9"
                 rounded="rounded-xl"
                 className="mb-8 shadow-soft"
               />
 
-              <h4 className="eyebrow mb-6">Quick contact</h4>
+              <h3 className="eyebrow mb-6">{tx('The fastest way')}</h3>
 
               <div className="space-y-3">
                 {hasWhatsapp ? (
@@ -139,11 +140,11 @@ export default function ContactSection({
                     rel="noopener noreferrer"
                     className={cn(
                       PILL_CLASSES,
-                      "bg-[#25D366] text-background shadow-sm hover:bg-[#20bd5c]",
+                      "bg-[#25D366] text-[#0b2b16] shadow-sm hover:bg-[#20bd5c]",
                     )}
                   >
                     <MessageCircle className="w-5 h-5" aria-hidden="true" />
-                    Chat on WhatsApp
+                    {tx('Write on WhatsApp')}
                   </a>
                 ) : (
                   <button
@@ -169,16 +170,16 @@ export default function ContactSection({
                   )}
                 >
                   <Mail className="w-4 h-4" aria-hidden="true" />
-                  Email us
+                  {tx('Send an email')}
                 </a>
               </div>
 
-              <div className="mt-8 pt-8 border-t border-hairline space-y-4">
+              <div className="mt-8 pt-6 border-t border-hairline space-y-1">
                 <div className="flex items-center gap-3">
                   <Mail className="w-4 h-4 text-text-faint shrink-0" aria-hidden="true" />
                   <a
                     href={`mailto:${email}`}
-                    className="text-sm font-medium text-text-muted hover:text-foreground transition-colors underline decoration-hairline underline-offset-4"
+                    className="inline-flex min-h-10 items-center text-sm font-medium text-text-muted hover:text-foreground transition-colors underline decoration-hairline underline-offset-4"
                   >
                     {email}
                   </a>
@@ -190,31 +191,30 @@ export default function ContactSection({
                       href={quickWhatsappHref}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-sm font-medium text-text-muted hover:text-foreground transition-colors underline decoration-hairline underline-offset-4"
+                      className="inline-flex min-h-10 items-center text-sm font-medium text-text-muted hover:text-foreground transition-colors underline decoration-hairline underline-offset-4"
                     >
                       {whatsapp}
                     </a>
                   ) : (
-                    <span className="text-sm font-medium text-text-faint">WhatsApp &mdash; coming soon</span>
+                    <span className="text-sm font-medium text-text-faint">WhatsApp</span>
                   )}
                 </div>
               </div>
 
-              <p className="mt-auto pt-8 text-[11px] text-text-faint leading-relaxed">
-                We usually reply within a day. Nothing here is sent anywhere until you tap a button
-                &mdash; your details stay in your browser.
+              <p className="mt-auto pt-8 text-xs text-text-faint leading-relaxed">
+                {tx('We usually answer within a day.')}
               </p>
             </div>
 
             {/* Path 2: short form */}
             <div className="p-8 md:p-12">
-              <h4 className="eyebrow mb-6">Or send us the details</h4>
+              <h3 className="eyebrow mb-6">{tx('Or write to us here')}</h3>
 
               <form onSubmit={handleSubmit} className="space-y-5" noValidate={false}>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <div className="space-y-2">
                     <Label htmlFor={`${uid}-name`}>
-                      Full name <span className="text-primary" aria-hidden="true">*</span>
+                      {tx('Full name')} <span className="text-primary" aria-hidden="true">*</span>
                     </Label>
                     <Input
                       id={`${uid}-name`}
@@ -224,14 +224,14 @@ export default function ContactSection({
                       required
                       value={form.name}
                       onChange={(e) => updateField("name", e.target.value)}
-                      placeholder="e.g. Yasmine El Amrani"
+                      placeholder="Yasmine El Amrani"
                       className="h-11"
                     />
                   </div>
 
                   <div className="space-y-2">
                     <Label htmlFor={`${uid}-agency`}>
-                      Agency name <span className="text-primary" aria-hidden="true">*</span>
+                      {tx('Agency name')} <span className="text-primary" aria-hidden="true">*</span>
                     </Label>
                     <Input
                       id={`${uid}-agency`}
@@ -241,7 +241,7 @@ export default function ContactSection({
                       required
                       value={form.agencyName}
                       onChange={(e) => updateField("agencyName", e.target.value)}
-                      placeholder="e.g. Atlas Rent A Car"
+                      placeholder="Atlas Rent A Car"
                       className="h-11"
                     />
                   </div>
@@ -250,7 +250,7 @@ export default function ContactSection({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <div className="space-y-2">
                     <Label htmlFor={`${uid}-email`}>
-                      Email <span className="text-primary" aria-hidden="true">*</span>
+                      {tx('Email')} <span className="text-primary" aria-hidden="true">*</span>
                     </Label>
                     <Input
                       id={`${uid}-email`}
@@ -267,7 +267,7 @@ export default function ContactSection({
 
                   <div className="space-y-2">
                     <Label htmlFor={`${uid}-phone`}>
-                      Phone <span className="text-text-faint font-normal">(optional)</span>
+                      {tx('Phone')} <span className="text-text-faint font-normal">{tx('(optional)')}</span>
                     </Label>
                     <Input
                       id={`${uid}-phone`}
@@ -284,7 +284,7 @@ export default function ContactSection({
 
                 <div className="space-y-2">
                   <Label htmlFor={`${uid}-message`}>
-                    Message <span className="text-text-faint font-normal">(optional)</span>
+                    {tx('Message')} <span className="text-text-faint font-normal">{tx('(optional)')}</span>
                   </Label>
                   <textarea
                     id={`${uid}-message`}
@@ -292,14 +292,14 @@ export default function ContactSection({
                     rows={3}
                     value={form.message}
                     onChange={(e) => updateField("message", e.target.value)}
-                    placeholder="Fleet size, city, what you'd want to see in a walkthrough..."
+                    placeholder={tx('How many cars do you have? In which city?')}
                     className={TEXTAREA_CLASSES}
                   />
                 </div>
 
                 <Button type="submit" variant="primary" size="lg" className="w-full">
                   <Send className="w-4 h-4" aria-hidden="true" />
-                  Send message
+                  {tx('Send message')}
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </Button>
 
@@ -307,7 +307,7 @@ export default function ContactSection({
                   {submitted && (
                     <p className="flex items-center gap-2 text-sm font-medium text-success">
                       <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
-                      Thanks &mdash; opening your messenger. We usually reply within a day.
+                      {tx('Thank you. Your message opens in WhatsApp, press send there.')}
                     </p>
                   )}
                 </div>

@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Card } from '@/components/ui/Card';
+import { PageHead } from '@/components/PageHead';
 import { Button } from '@/components/ui/Button';
 import { Avatar } from '@/components/ui/Avatar';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -16,8 +17,10 @@ import {
 } from '@/components/ui/table';
 import { AlertTriangle, History, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import api from '@/lib/api';
+import { useTx } from '@/i18n/tx';
+import { EVENT, ROLE, THING, word } from '@/lib/words';
 
 interface PlatformAuditLog {
   id: string;
@@ -42,21 +45,21 @@ function tintFor(action: string): string {
   return 'bg-info/10 text-info';
 }
 
-function formatRelative(iso: string): string {
-  const diffMs = Date.now() - new Date(iso).getTime();
-  const mins = Math.floor(diffMs / 60000);
-  if (mins < 1) return 'just now';
-  if (mins < 60) return `${mins}m ago`;
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  return `${days}d ago`;
+/** "5 min. ago", "yesterday"… in the reader's language. */
+function formatRelative(iso: string, locale: string): string {
+  const format = new Intl.RelativeTimeFormat(locale, { numeric: 'auto', style: 'short' });
+  const mins = Math.floor((Date.now() - new Date(iso).getTime()) / 60_000);
+  if (mins < 60) return format.format(-Math.max(mins, 0), 'minute');
+  if (mins < 24 * 60) return format.format(-Math.floor(mins / 60), 'hour');
+  return format.format(-Math.floor(mins / (24 * 60)), 'day');
 }
 
 const PAGE_SIZE = 25;
 
 export default function AuditLogs() {
   const t = useTranslations('adminPages');
+  const locale = useLocale();
+  const tx = useTx();
   const [logs, setLogs] = useState<PlatformAuditLog[]>([]);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
@@ -75,7 +78,7 @@ export default function AuditLogs() {
       setTotal(res.data.total);
       setPage(res.data.page);
     } catch (err: any) {
-      setError(err?.response?.data?.message || 'Could not load the audit trail.');
+      setError('This page did not open. Try again in a moment.');
     } finally {
       if (append) setIsLoadingMore(false); else setIsLoading(false);
     }
@@ -89,21 +92,17 @@ export default function AuditLogs() {
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
-      <header className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight text-foreground">{t('auditLogs')}</h1>
-          <p className="text-sm text-text-muted mt-1">Platform forensic trace and history</p>
-        </div>
+      <PageHead title={t('auditLogs')} text={tx('Who changed what, and when')}>
         <Button variant="outline" onClick={() => load(1, false)} disabled={isLoading}>
           <RefreshCw className={cn('w-4 h-4 me-2', isLoading && 'animate-spin')} />
-          Refresh
+          {tx("Refresh")}
         </Button>
-      </header>
+      </PageHead>
 
       {error ? (
         <Card className="flex items-center gap-3 border-danger/30 bg-danger/5">
           <AlertTriangle className="w-5 h-5 text-danger shrink-0" />
-          <p className="text-sm text-danger">{error}</p>
+          <p className="text-sm text-danger">{tx(error)}</p>
         </Card>
       ) : isLoading ? (
         <Card padding="none" className="overflow-hidden">
@@ -117,8 +116,8 @@ export default function AuditLogs() {
         <Card>
           <EmptyState
             icon={History}
-            title="No audit activity yet"
-            description="Platform-wide events (provisioning, impersonation, blacklist actions, bookings) will appear here as they happen."
+            title={tx("No audit activity yet")}
+            description={tx("Platform-wide events (provisioning, impersonation, blacklist actions, bookings) will appear here as they happen.")}
           />
         </Card>
       ) : (
@@ -127,11 +126,11 @@ export default function AuditLogs() {
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent border-hairline">
-                  <TableHead className="eyebrow text-start ps-6 pe-2 h-11">Actor</TableHead>
-                  <TableHead className="eyebrow text-start px-2 h-11">Action</TableHead>
-                  <TableHead className="eyebrow text-start px-2 h-11">Agency</TableHead>
-                  <TableHead className="eyebrow text-start px-2 h-11">Type</TableHead>
-                  <TableHead className="eyebrow text-start px-2 h-11 pe-6">Time</TableHead>
+                  <TableHead className="eyebrow text-start ps-6 pe-2 h-11">{tx("Who")}</TableHead>
+                  <TableHead className="eyebrow text-start px-2 h-11">{tx("What")}</TableHead>
+                  <TableHead className="eyebrow text-start px-2 h-11">{tx("Rental agency")}</TableHead>
+                  <TableHead className="eyebrow text-start px-2 h-11">{tx("Type")}</TableHead>
+                  <TableHead className="eyebrow text-start px-2 h-11 pe-6">{tx("When")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -141,22 +140,22 @@ export default function AuditLogs() {
                       <span className="flex items-center gap-2.5">
                         <Avatar name={log.actor.name} size={24} />
                         <span className="text-[13px] font-medium text-foreground">{log.actor.name}</span>
-                        <span className="text-[11px] text-text-faint">({log.actor.role})</span>
+                        <span className="text-xs text-text-faint">{tx(word(ROLE, log.actor.role))}</span>
                       </span>
                     </TableCell>
-                    <TableCell className="px-2 py-3 text-[13px] text-text-muted font-mono tabular">
-                      {log.action.replace(/_/g, ' ').toLowerCase()}
+                    <TableCell className="px-2 py-3 text-[13px] text-text-muted">
+                      {tx(word(EVENT, log.action))}
                     </TableCell>
                     <TableCell className="px-2 py-3 text-[13px] text-text-muted">
                       {log.agency?.name ?? '—'}
                     </TableCell>
                     <TableCell className="px-2 py-3">
-                      <span className={cn('inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium', tintFor(log.action))}>
-                        {log.entityType}
+                      <span className={cn('inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium', tintFor(log.action))}>
+                        {tx(word(THING, log.entityType))}
                       </span>
                     </TableCell>
                     <TableCell className="px-2 py-3 pe-6 font-mono tabular text-xs text-text-muted">
-                      {formatRelative(log.createdAt)}
+                      {formatRelative(log.createdAt, locale)}
                     </TableCell>
                   </TableRow>
                 ))}
@@ -167,7 +166,7 @@ export default function AuditLogs() {
           {hasMore && (
             <div className="flex justify-center">
               <Button variant="outline" size="sm" onClick={() => load(page + 1, true)} disabled={isLoadingMore}>
-                {isLoadingMore ? 'Loading…' : 'Load Older Logs'}
+                {isLoadingMore ? tx("Loading…") : tx("Load Older Logs")}
               </Button>
             </div>
           )}

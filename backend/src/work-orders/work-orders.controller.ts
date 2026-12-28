@@ -15,7 +15,7 @@ import { CapabilitiesGuard } from '../common/guards/capabilities.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { RequireCapabilities } from '../common/decorators/require-capabilities.decorator';
 import { WorkOrdersService } from './work-orders.service';
-import { CreateWorkOrderDto } from './dto/create-work-order.dto';
+import { CreateWorkOrderDto, UpdateWorkOrderDto } from './dto/create-work-order.dto';
 import { UpdateWorkOrderStatusDto } from './dto/update-work-order-status.dto';
 import { VerifyWorkOrderDto } from './dto/verify-work-order.dto';
 
@@ -77,6 +77,17 @@ export class WorkOrdersController {
     @Body() dto: CreateWorkOrderDto,
   ) {
     return this.service.create(user.agencyId, user.id, dto);
+  }
+
+  /** More parts than planned, another price: as long as the repair is open. */
+  @Patch(':id')
+  @RequireCapabilities('work_order.manage')
+  update(
+    @CurrentUser() user: UserSession,
+    @Param('id') id: string,
+    @Body() dto: UpdateWorkOrderDto,
+  ) {
+    return this.service.update(user.agencyId, user.id, id, dto);
   }
 
   @Patch(':id/status')

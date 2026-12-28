@@ -1,6 +1,6 @@
+import { redactText } from '../../common/redaction';
 import { Logger } from '@nestjs/common';
 import { TransactionalEmailProvider, EmailPayload, EmailSendResult } from '../email.interface';
-import { redactText } from '../../common/redaction';
 
 export class ResendEmailProvider implements TransactionalEmailProvider {
   readonly name = 'RESEND';
@@ -8,7 +8,7 @@ export class ResendEmailProvider implements TransactionalEmailProvider {
 
   constructor(
     private readonly apiKey: string,
-    private readonly fromAddress: string = process.env.EMAIL_FROM || 'Fider <noreply@fider.app>',
+    private readonly fromAddress: string = process.env.EMAIL_FROM || 'CarHub <support@carhub.codes>',
   ) {}
 
   async sendEmail(payload: EmailPayload): Promise<EmailSendResult> {
@@ -30,7 +30,7 @@ export class ResendEmailProvider implements TransactionalEmailProvider {
 
       if (!res.ok) {
         const errorBody = await res.text();
-        this.logger.error(`Resend API failed with status ${res.status}: ${redactText(errorBody).slice(0, 200)}`);
+        this.logger.error(`Resend API failed with status ${res.status}: ${redactText(errorBody)}`);
         return { success: false, error: `Resend error: ${res.statusText}` };
       }
 

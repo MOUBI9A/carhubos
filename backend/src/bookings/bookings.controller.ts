@@ -1,6 +1,16 @@
-import { Controller, Get, Post, Body, Param, Query, UseGuards, Patch, Res } from '@nestjs/common';
+import { Controller, Delete, Get, Post, Body, Param, Query, UseGuards, Patch, Res } from '@nestjs/common';
 import { BookingsService } from './bookings.service';
-import { CreateBookingDto, UpdateBookingStatusDto } from './dto/bookings.dto';
+import { ExtensionsService } from './extensions.service';
+import { AnswerExtensionDto } from './dto/extension.dto';
+import { LocksService } from '../locks/locks.service';
+import { AutomationsService } from '../automations/automations.service';
+import { sendPdf } from '../contracts/contracts.controller';
+import { ContractsService } from '../contracts/contracts.service';
+import { ExtrasService } from './extras.service';
+import { ChangesService } from './changes.service';
+import { ChangeBookingDto } from './dto/change.dto';
+import { AddExtraDto, CreateBookingDto, UpdateBookingStatusDto } from './dto/bookings.dto';
+import { HandoverDto } from './dto/handover.dto';
 import { CaptureDepositDto, UpdateDepositDto } from './dto/deposit.dto';
 import { AuthGuard } from '../auth/auth.guard';
 import { CapabilitiesGuard } from '../common/guards/capabilities.guard';
@@ -11,21 +21,36 @@ import type { Response } from 'express';
 @Controller('bookings')
 @UseGuards(AuthGuard, CapabilitiesGuard)
 export class BookingsController {
-  constructor(private readonly bookingsService: BookingsService) {}
+  constructor(
+    private readonly bookingsService: BookingsService,
+    private readonly automations: AutomationsService,
+    private readonly extensions: ExtensionsService,
+    private readonly locks: LocksService,
+    private readonly extras: ExtrasService,
+    private readonly contracts: ContractsService,
+    private readonly changes: ChangesService,
+  ) {}
 
   @Post()
   @RequireCapabilities('booking.create')
-  create(@CurrentUser() user: any, @Body() createBookingDto: CreateBookingDto) {
-    return this.bookingsService.create(
+  async create(@CurrentUser() user: any, @Body() createBookingDto: CreateBookingDto) {
+    if (createBookingDto.price !== undefined) await this.bookingsService.assertMayChangePrice(user);
+    // While a colleague is booking this car, nobody else can take it.
+    await this.locks.assertFree(user, createBookingDto.carId, 'booking');
+    const booking = await this.bookingsService.create(
       user.agencyId,
       createBookingDto,
       user.id,
+      undefined,
+      await this.bookingsService.may(user, 'booking.manage'),
     );
+    await this.locks.release(user, createBookingDto.carId, 'booking');
+    return booking;
   }
 
   @Get()
   @RequireCapabilities('booking.view')
-  findAll(
+  async findAll(
     @CurrentUser() user: any,
     @Query('status') status?: string,
     @Query('from') from?: string,
@@ -33,6 +58,8 @@ export class BookingsController {
     @Query('page') page?: string,
     @Query('pageSize') pageSize?: string,
   ) {
+    // Late cars must show as late, even if the server slept through its timer.
+    await this.automations.catchUp(user.agencyId);
     // Every param is optional and additive — omitting all of them returns the
     // same flat array as before (see BookingsService.findAll's doc comment).
     return this.bookingsService.findAll(user.agencyId, {
@@ -52,9 +79,6 @@ export class BookingsController {
     @Query('startDate') startDate: string,
     @Query('endDate') endDate: string,
   ) {
-    // Quote uses the identical engine/defaults as booking creation
-    // (PR #9 port). The former `seasonality` opt-in query param is gone:
-    // an off-by-default toggle made desk quotes disagree with charges.
     return this.bookingsService.getPricingQuote(user.agencyId, carId, startDate, endDate);
   }
 
@@ -71,7 +95,52 @@ export class BookingsController {
     @Param('id') id: string,
     @Body() dto: UpdateBookingStatusDto,
   ) {
-    return this.bookingsService.updateStatus(user.agencyId, id, dto.status, user.id);
+    return this.bookingsService.updateStatus(user.agencyId, id, dto.status, user.id, dto);
+  }
+
+  /** Adds a cost to the bill: child seat, fuel, damage… */
+  @Post(':id/extras')
+  @RequireCapabilities('booking.manage')
+  addExtra(@CurrentUser() user: any, @Param('id') id: string, @Body() dto: AddExtraDto) {
+    return this.extras.add(user.agencyId, id, dto, user.id);
+  }
+
+  @Delete(':id/extras/:extraId')
+  @RequireCapabilities('booking.manage')
+  removeExtra(@CurrentUser() user: any, @Param('id') id: string, @Param('extraId') extraId: string) {
+    return this.extras.remove(user.agencyId, id, extraId, user.id);
+  }
+
+  /** Yes or no to a client who asks to keep the car longer. */
+  @Patch(':id/extension')
+  @RequireCapabilities('booking.manage')
+  answerExtension(@CurrentUser() user: any, @Param('id') id: string, @Body() dto: AnswerExtensionDto) {
+    return this.extensions.answer(user.agencyId, id, dto.accept, user.id);
+  }
+
+  /** "What would it cost?": the new price and if the car is free, before anything is saved. */
+  @Get(':id/change')
+  @RequireCapabilities('booking.manage')
+  lookAtChange(@CurrentUser() user: any, @Param('id') id: string, @Query() dto: ChangeBookingDto) {
+    return this.changes.look(user.agencyId, id, dto);
+  }
+
+  /** Other days, another car or another price for a booking that is not finished. */
+  @Patch(':id')
+  @RequireCapabilities('booking.manage')
+  async change(@CurrentUser() user: any, @Param('id') id: string, @Body() dto: ChangeBookingDto) {
+    if (dto.price !== undefined || dto.giveBack) await this.bookingsService.assertMayChangePrice(user);
+    if (dto.carId) await this.locks.assertFree(user, dto.carId, 'booking');
+    const { signAgain } = await this.changes.change(user.agencyId, id, dto, user.id);
+    if (dto.carId) await this.locks.release(user, dto.carId, 'booking');
+    return { signAgain, booking: await this.bookingsService.findOne(user.agencyId, id) };
+  }
+
+  /** Where and at what hour the car is given and taken back, and a word for the team. */
+  @Patch(':id/handover')
+  @RequireCapabilities('booking.manage')
+  handover(@CurrentUser() user: any, @Param('id') id: string, @Body() dto: HandoverDto) {
+    return this.bookingsService.handover(user.agencyId, id, dto, user.id);
   }
 
   /** Set deposit amount while still PENDING (contract-time capture). */
@@ -103,14 +172,6 @@ export class BookingsController {
     @Param('id') id: string,
     @Res() res: Response,
   ) {
-    const pdfBuffer = await this.bookingsService.generateContractPdf(user.agencyId, id);
-    
-    res.set({
-      'Content-Type': 'application/pdf',
-      'Content-Disposition': `attachment; filename=contract-${id.slice(0, 8)}.pdf`,
-      'Content-Length': pdfBuffer.length,
-    });
-    
-    res.end(pdfBuffer);
+    sendPdf(res, await this.contracts.pdfOf(user.agencyId, id), `contract-${id.slice(0, 8)}`);
   }
 }

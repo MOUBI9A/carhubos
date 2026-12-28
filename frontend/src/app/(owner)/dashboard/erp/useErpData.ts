@@ -4,11 +4,16 @@ import { useState, useEffect, useCallback } from 'react';
 import api from '@/lib/api';
 
 export interface ErpData {
-  gmv: { value: number; changePercent: number };
+  gmv: { value: number; changePercent: number | null };
   efficiency: { score: number };
   fleetHealth: { percent: number; changePercent: number };
   utilization: { percent: number };
-  monthlyData: Array<{ month: string; revenue: number; expenses: number }>;
+  /** Last 12 months, oldest first. `key` is "2026-12". */
+  monthlyData: Array<{ key: string; month: string; revenue: number; expenses: number }>;
+  costsByCategory: Array<{ category: string; amount: number }>;
+  topCars: Array<{ id: string; name: string; plate: string; revenue: number; rentals: number }>;
+  /** Share of the cars that were with clients, last 30 days. */
+  occupancy: Array<{ date: string; carsOut: number; percent: number }>;
   exceptions: Array<{ id: string; msg: string; severity: string; link: string }>;
   advisor: { message: string; action: string };
   forecast: {
@@ -51,41 +56,5 @@ export function useErpData() {
     fetchData();
   }, [fetchData]);
 
-  const exportPnL = useCallback(() => {
-    if (!data) return;
-
-    // Money arrives as JS numbers by design (the backend's
-    // DecimalToNumberInterceptor converts Prisma Decimals on the wire), so
-    // summing here is not a §5.3 violation. But float sums drift —
-    // `12345.67 + 0.1` style accumulation emits `12345.670000000002` — and this
-    // CSV is a financial document an accountant reads. Round at write time.
-    const money = (n: number) => n.toFixed(2);
-
-    const rows = [
-      ['Month', 'Revenue (MAD)', 'Expenses (MAD)', 'Net (MAD)'],
-      ...data.monthlyData.map((m) => [
-        m.month,
-        money(m.revenue),
-        money(m.expenses),
-        money(m.revenue - m.expenses),
-      ]),
-      [],
-      ['TOTAL',
-        money(data.monthlyData.reduce((s, m) => s + m.revenue, 0)),
-        money(data.monthlyData.reduce((s, m) => s + m.expenses, 0)),
-        money(data.monthlyData.reduce((s, m) => s + (m.revenue - m.expenses), 0)),
-      ],
-    ];
-
-    const csv = rows.map((r) => r.join(',')).join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `titan-erp-pnl-${new Date().toISOString().slice(0, 10)}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
-  }, [data]);
-
-  return { data, isLoading, error, refetch: fetchData, exportPnL };
+  return { data, isLoading, error, refetch: fetchData };
 }

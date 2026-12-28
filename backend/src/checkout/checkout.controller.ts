@@ -15,7 +15,6 @@ import { CreateCheckoutDto } from './dto/checkout.dto';
 import { CreateSubscriptionCheckoutDto } from './dto/checkout-subscription.dto';
 import { AuthGuard } from '../auth/auth.guard';
 import { CapabilitiesGuard } from '../common/guards/capabilities.guard';
-import { AgencyContextGuard } from '../common/guards/agency-context.guard';
 import { RequireCapabilities } from '../common/decorators/require-capabilities.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 
@@ -24,14 +23,14 @@ export class CheckoutController {
   constructor(private readonly checkout: CheckoutService) {}
 
   /**
-   * Agency owner starts an online checkout to upgrade their Fider plan →
+   * Agency owner starts an online checkout to upgrade their CarHub plan →
    * returns the hosted redirect URL. Gated on billing.manage (OWNER-only).
    * MUST stay registered before `checkout/:invoiceId` below — Nest/Express
    * matches routes in declaration order, and `:invoiceId` would otherwise
    * swallow the literal segment `subscription` as a param value.
    */
   @Post('checkout/subscription')
-  @UseGuards(AuthGuard, CapabilitiesGuard, AgencyContextGuard)
+  @UseGuards(AuthGuard, CapabilitiesGuard)
   @RequireCapabilities('billing.manage')
   createSubscriptionCheckout(
     @CurrentUser() user: any,
@@ -47,7 +46,7 @@ export class CheckoutController {
    * cross-tenant invoiceId 404s.
    */
   @Post('checkout/:invoiceId')
-  @UseGuards(AuthGuard, CapabilitiesGuard, AgencyContextGuard)
+  @UseGuards(AuthGuard, CapabilitiesGuard)
   @RequireCapabilities('payment.record')
   createCheckout(
     @CurrentUser() user: any,

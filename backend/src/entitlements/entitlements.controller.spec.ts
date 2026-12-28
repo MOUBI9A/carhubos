@@ -5,6 +5,7 @@ process.env.JWT_SECRET = 'test-jwt-secret-fixed-2026';
 
 import { ForbiddenException } from '@nestjs/common';
 import { EntitlementsController } from './entitlements.controller';
+import { BillingController } from '../billing/billing.controller';
 import { CapabilitiesGuard } from '../common/guards/capabilities.guard';
 import { CAPABILITIES_KEY } from '../common/decorators/require-capabilities.decorator';
 
@@ -22,8 +23,8 @@ import { CAPABILITIES_KEY } from '../common/decorators/require-capabilities.deco
 describe('EntitlementsController — billing capability gating (audit 2026-07-26 #6)', () => {
   it('gates GET /agency/billing on finance.view', () => {
     const handler = Object.getOwnPropertyDescriptor(
-      EntitlementsController.prototype,
-      'billing',
+      BillingController.prototype,
+      'mine',
     )?.value;
     expect(Reflect.getMetadata(CAPABILITIES_KEY, handler)).toEqual([
       'finance.view',

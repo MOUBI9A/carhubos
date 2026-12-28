@@ -9,6 +9,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { DocumentsService } from './documents.service';
+import { LocksService } from '../locks/locks.service';
 import {
   CreateCarDocumentDto,
   RenewCarDocumentDto,
@@ -29,11 +30,15 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 @Controller('documents')
 @UseGuards(AuthGuard, CapabilitiesGuard)
 export class DocumentsController {
-  constructor(private readonly documentsService: DocumentsService) {}
+  constructor(
+    private readonly documentsService: DocumentsService,
+    private readonly locks: LocksService,
+  ) {}
 
   @Post()
   @RequireCapabilities('fleet.manage')
-  create(@CurrentUser() user: any, @Body() dto: CreateCarDocumentDto) {
+  async create(@CurrentUser() user: any, @Body() dto: CreateCarDocumentDto) {
+    await this.locks.assertFree(user, dto.carId, 'edit');
     return this.documentsService.create(user.agencyId, dto);
   }
 
@@ -51,17 +56,19 @@ export class DocumentsController {
 
   @Patch(':id')
   @RequireCapabilities('fleet.manage')
-  renew(
+  async renew(
     @CurrentUser() user: any,
     @Param('id') id: string,
     @Body() dto: RenewCarDocumentDto,
   ) {
+    await this.locks.assertPaperFree(user, id);
     return this.documentsService.renew(user.agencyId, id, dto);
   }
 
   @Delete(':id')
   @RequireCapabilities('fleet.manage')
-  remove(@CurrentUser() user: any, @Param('id') id: string) {
+  async remove(@CurrentUser() user: any, @Param('id') id: string) {
+    await this.locks.assertPaperFree(user, id);
     return this.documentsService.remove(user.agencyId, id);
   }
 }

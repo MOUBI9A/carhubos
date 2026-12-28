@@ -1,6 +1,9 @@
+import { carsLike } from '../common/search/words';
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
+  Optional,
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
@@ -8,32 +11,9 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateCarDto, ListCarsQueryDto, UpdateCarDto } from './dto/cars.dto';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { EntitlementsService } from '../entitlements/entitlements.service';
+import { PublicPhotosService } from '../media/public-photos.service';
 
-/**
- * Audit-safe car snapshot (R-11): picked fields only — never the license
- * plate (or image URL), even though AuditLogsService scrubbing is the
- * backstop. Decimal prices are normalised to numbers when available.
- */
-function auditCarSnapshot(car: any): any {
-  if (!car) return car;
-  const price =
-    car.pricePerDay && typeof car.pricePerDay.toNumber === 'function'
-      ? car.pricePerDay.toNumber()
-      : car.pricePerDay;
-  return {
-    id: car.id,
-    brand: car.brand,
-    model: car.model,
-    year: car.year,
-    pricePerDay: price,
-    fuelType: car.fuelType,
-    gearbox: car.gearbox,
-    status: car.status,
-    mileage: car.mileage,
-    nextServiceKm: car.nextServiceKm,
-    currentRoi: car.currentRoi,
-  };
-}
+const MAX_PHOTOS = 8;
 
 @Injectable()
 export class CarsService {
@@ -41,6 +21,8 @@ export class CarsService {
     private prisma: PrismaService,
     private auditLogs: AuditLogsService,
     private entitlements: EntitlementsService,
+    // Optional so the unit specs can build the service by hand; Nest always gives it.
+    @Optional() private photos?: PublicPhotosService,
   ) {}
 
   async create(agencyId: string, createCarDto: CreateCarDto, actorId: string) {
@@ -74,10 +56,30 @@ export class CarsService {
       'CAR',
       car.id,
       null,
-      auditCarSnapshot(car),
+      car,
     );
 
     return car;
+  }
+
+  /** Cars from an Excel file. A plate that is already here is not added again; the limit of the plan still counts. */
+  async importMany(agencyId: string, rows: CreateCarDto[], actorId: string) {
+    let added = 0;
+    let known = 0;
+    for (const row of rows) {
+      try {
+        await this.create(agencyId, row, actorId);
+        added++;
+      } catch (err) {
+        if (!(err instanceof ConflictException)) {
+          // For example the limit of the plan: what is already added stays, and the reason is told.
+          if (!added) throw err;
+          return { added, known, stopped: (err as Error).message };
+        }
+        known++;
+      }
+    }
+    return { added, known };
   }
 
   /**
@@ -89,19 +91,9 @@ export class CarsService {
    * paginated envelope { items, total, page, limit }.
    */
   async findAll(agencyId: string, query: ListCarsQueryDto = {}) {
-    const { page, limit, search, status } = query;
+    const { page, limit, search } = query;
 
-    const where: Prisma.CarWhereInput = { agencyId };
-    if (status) {
-      where.status = status;
-    }
-    if (search) {
-      where.OR = [
-        { brand: { contains: search, mode: 'insensitive' } },
-        { model: { contains: search, mode: 'insensitive' } },
-        { licensePlate: { contains: search, mode: 'insensitive' } },
-      ];
-    }
+    const where: Prisma.CarWhereInput = { agencyId, ...(search?.trim() ? carsLike(search) : {}) };
 
     const listArgs = {
       where,
@@ -126,7 +118,7 @@ export class CarsService {
     // so existing flat-array consumers are unchanged; callers who need the
     // whole fleet can still opt into the paginated envelope below.
     if (page === undefined && limit === undefined) {
-      return this.prisma.car.findMany({ ...listArgs, take: 500 });
+      return this.prisma.car.findMany({ ...listArgs, take: 2000 });
     }
 
     const currentPage = page ?? 1;
@@ -213,9 +205,13 @@ export class CarsService {
     actorId: string,
   ) {
     const oldCar = await this.findOne(agencyId, id);
+    const link = updateCarDto.imageUrl;
     const updatedCar = await this.prisma.car.update({
       where: { id },
-      data: updateCarDto,
+      data:
+        link && link !== oldCar.imageUrl
+          ? { ...updateCarDto, photos: [link, ...this.photosOf(oldCar).slice(1)] }
+          : updateCarDto,
     });
 
     // oldCar.pricePerDay is a Prisma.Decimal — compare via .equals(), not !==,
@@ -232,11 +228,47 @@ export class CarsService {
       action,
       'CAR',
       id,
-      auditCarSnapshot(oldCar),
-      auditCarSnapshot(updatedCar),
+      oldCar,
+      updatedCar,
     );
 
     return updatedCar;
+  }
+
+  /** A photo written by hand as a link counts as a photo too. */
+  private photosOf(car: { photos: string[]; imageUrl: string | null }) {
+    return car.photos.length ? car.photos : car.imageUrl ? [car.imageUrl] : [];
+  }
+
+  private savePhotos(id: string, photos: string[]) {
+    return this.prisma.car.update({
+      where: { id },
+      data: { photos, imageUrl: photos[0] ?? null },
+      select: { id: true, photos: true, imageUrl: true },
+    });
+  }
+
+  async addPhoto(agencyId: string, id: string, file: { buffer: Buffer } | undefined) {
+    const before = this.photosOf(await this.findOne(agencyId, id));
+    if (before.length >= MAX_PHOTOS) throw new BadRequestException(`A car can have ${MAX_PHOTOS} photos.`);
+    const url = await this.photos!.save(agencyId, 'cars', file);
+    // Read again: two photos can arrive at the same moment.
+    const now = this.photosOf(await this.findOne(agencyId, id));
+    return this.savePhotos(id, [...now, url]);
+  }
+
+  async setMainPhoto(agencyId: string, id: string, url: string) {
+    const photos = this.photosOf(await this.findOne(agencyId, id));
+    if (!photos.includes(url)) throw new NotFoundException('Photo not found');
+    return this.savePhotos(id, [url, ...photos.filter((p) => p !== url)]);
+  }
+
+  async removePhoto(agencyId: string, id: string, url: string) {
+    const photos = this.photosOf(await this.findOne(agencyId, id));
+    if (!photos.includes(url)) throw new NotFoundException('Photo not found');
+    const saved = await this.savePhotos(id, photos.filter((p) => p !== url));
+    await this.photos?.remove(agencyId, url);
+    return saved;
   }
 
   async remove(agencyId: string, id: string, actorId: string) {
@@ -264,7 +296,7 @@ export class CarsService {
       'DELETE_CAR',
       'CAR',
       id,
-      auditCarSnapshot(car),
+      car,
       null,
     );
   }

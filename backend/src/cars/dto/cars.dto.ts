@@ -1,4 +1,8 @@
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
+  IsBoolean,
   IsIn,
   IsInt,
   IsNotEmpty,
@@ -8,8 +12,10 @@ import {
   IsUrl,
   Min,
   Max,
+  ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
+import { CATEGORIES } from '../../market/category';
 import { PartialType } from '@nestjs/mapped-types';
 
 // Fleet lifecycle states (schema stores as String; matches the schema comment
@@ -56,6 +62,35 @@ export class CreateCarDto {
   @IsOptional()
   gearbox?: string;
 
+  /** The kind of car people look for. Without it we guess it from the model. */
+  @IsOptional()
+  @IsIn([...CATEGORIES])
+  category?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(60)
+  seats?: number;
+
+  /** What the car shows now, and at how many kilometers it goes to the workshop. */
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(2_000_000)
+  mileage?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(2_000_000)
+  nextServiceKm?: number;
+
+  /** Shown on the agency's website and on the marketplace. */
+  @IsOptional()
+  @IsBoolean()
+  onWebsite?: boolean;
+
   @IsString()
   @IsOptional()
   @IsIn([...CAR_STATUSES], { message: `status must be one of ${CAR_STATUSES.join(', ')}` })
@@ -63,6 +98,22 @@ export class CreateCarDto {
 }
 
 export class UpdateCarDto extends PartialType(CreateCarDto) {}
+
+/** Cars from an Excel file. */
+export class ImportCarsDto {
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(100)
+  @ValidateNested({ each: true })
+  @Type(() => CreateCarDto)
+  rows: CreateCarDto[];
+}
+
+export class CarPhotoDto {
+  @IsString()
+  @IsNotEmpty()
+  url: string;
+}
 
 /**
  * Optional pagination/search for GET /cars.
@@ -87,9 +138,4 @@ export class ListCarsQueryDto {
   @IsString()
   @IsOptional()
   search?: string;
-
-  @IsString()
-  @IsOptional()
-  @IsIn([...CAR_STATUSES], { message: `status must be one of ${CAR_STATUSES.join(', ')}` })
-  status?: string;
 }

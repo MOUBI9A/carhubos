@@ -1,27 +1,33 @@
+import { peopleLike } from '../common/search/words';
 import {
   Injectable,
   NotFoundException,
   ConflictException,
+  Optional,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { randomBytes } from 'crypto';
-import { hashCustomerInviteToken } from '../common/customer-invite-token';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import {
   CreateCustomerDto,
+  ImportCustomerRow,
   ListCustomersQueryDto,
   UpdateCustomerDto,
 } from './dto/customers.dto';
-
-/** Claim-invite links stay valid for 14 days before staff need to re-issue one. */
-const INVITE_WINDOW_MS = 14 * 24 * 60 * 60 * 1000;
+import { randomUUID } from 'crypto';
+import { ClientPapersService } from './client-papers.service';
+import { NO_ID_YET } from './id-number';
+import { showOldRental } from './old-rentals.service';
+import { phoneKey } from '../common/phone';
+import { TrustService } from '../trust/trust.service';
 
 @Injectable()
 export class CustomersService {
   constructor(
     private prisma: PrismaService,
     private auditLogs: AuditLogsService,
+    @Optional() private trust?: TrustService,
+    @Optional() private papers?: ClientPapersService,
   ) {}
 
   async create(agencyId: string, createCustomerDto: CreateCustomerDto) {
@@ -29,9 +35,7 @@ export class CustomersService {
       where: { agencyId, identityNumber: createCustomerDto.identityNumber },
     });
     if (existing) {
-      throw new ConflictException(
-        'Customer with this identity number already exists in your agency',
-      );
+      throw new ConflictException(`This ID number already belongs to ${existing.firstName} ${existing.lastName}`);
     }
 
     return this.prisma.customer.create({
@@ -40,6 +44,45 @@ export class CustomersService {
         agencyId,
       },
     });
+  }
+
+  /** Clients from an Excel file. A client who is already here (same ID number or same phone) is not added again. */
+  async importMany(agencyId: string, rows: ImportCustomerRow[], actorId: string) {
+    const known = await this.prisma.customer.findMany({ where: { agencyId }, select: { phone: true, identityNumber: true } });
+    const phones = new Set(known.map((c) => phoneKey(c.phone)));
+    const ids = new Set(known.map((c) => c.identityNumber.toUpperCase()));
+    const fresh: Prisma.CustomerCreateManyInput[] = [];
+    for (const row of rows) {
+      const phone = phoneKey(row.phone);
+      const id = row.identityNumber?.trim().toUpperCase();
+      if (phones.has(phone) || (id && ids.has(id))) continue;
+      phones.add(phone);
+      if (id) ids.add(id);
+      fresh.push({
+        agencyId,
+        firstName: row.firstName.trim(),
+        lastName: row.lastName.trim(),
+        phone: row.phone.trim(),
+        email: row.email || null,
+        identityType: row.identityType ?? 'CIN',
+        identityNumber: id || `${NO_ID_YET}${randomUUID().slice(0, 8).toUpperCase()}`,
+        licenceNumber: row.licenceNumber?.trim() || null,
+        address: row.address?.trim() || null,
+      });
+    }
+    const { count } = fresh.length ? await this.prisma.customer.createMany({ data: fresh, skipDuplicates: true }) : { count: 0 };
+    if (count) await this.auditLogs.log(agencyId, actorId, 'IMPORT_CUSTOMERS', 'AGENCY', agencyId, null, { count });
+    return { added: count, known: rows.length - count };
+  }
+
+  /** The numbers above the list; they count everybody, not only the page that is open. */
+  async summary(agencyId: string) {
+    const [total, blacklisted, totalBookings] = await Promise.all([
+      this.prisma.customer.count({ where: { agencyId } }),
+      this.prisma.customer.count({ where: { agencyId, status: 'BLACKLISTED' } }),
+      this.prisma.booking.count({ where: { agencyId } }),
+    ]);
+    return { total, active: total - blacklisted, blacklisted, totalBookings };
   }
 
   /**
@@ -51,30 +94,14 @@ export class CustomersService {
    */
   async findAll(agencyId: string, query: ListCustomersQueryDto = {}) {
     const { page, limit, search, status } = query;
-
-    const where: Prisma.CustomerWhereInput = { agencyId };
-    if (status) {
-      where.status = status;
-    }
-    if (search) {
-      // Postgres 'contains' is case-sensitive by default — mode:'insensitive'
-      // on the name fields so e.g. "amine" still finds "Amine" (previously
-      // missed on this DB; the stale comment above claimed SQLite behavior
-      // this app hasn't run on since Phase 2). phone is numeric — no case to
-      // fold, matching search.service.ts's own precedent for the same field.
-      where.OR = [
-        { firstName: { contains: search, mode: 'insensitive' } },
-        { lastName: { contains: search, mode: 'insensitive' } },
-        { phone: { contains: search } },
-      ];
-    }
+    const where: Prisma.CustomerWhereInput = { agencyId, ...(status ? { status } : {}), ...(search?.trim() ? peopleLike(search) : {}) };
 
     const listArgs = {
       where,
       include: {
-        _count: { select: { bookings: true } },
+        _count: { select: { bookings: true, oldRentals: true } },
       },
-      orderBy: { createdAt: 'desc' },
+      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
     } satisfies Prisma.CustomerFindManyArgs;
 
     // Legacy shape — bare array — when pagination isn't requested. Capped
@@ -113,11 +140,19 @@ export class CustomersService {
           orderBy: { createdAt: 'desc' },
           include: {
             car: {
-              select: { id: true, brand: true, model: true, licensePlate: true },
+              select: { id: true, brand: true, model: true, licensePlate: true, imageUrl: true },
+            },
+            // What went wrong on earlier rentals, so the desk knows before the next one.
+            accidents: {
+              orderBy: { occurredAt: 'desc' },
+              select: { id: true, occurredAt: true, severity: true, status: true, description: true, estimatedCost: true },
             },
           },
         },
-        documents: { orderBy: { createdAt: 'desc' } },
+        // Never the place of the file: a look goes through ClientPapersService.
+        documents: { orderBy: { createdAt: 'desc' }, select: { id: true, type: true, expiryDate: true, createdAt: true } },
+        // Before CarHub. Only this agency sees them.
+        oldRentals: { orderBy: { startDate: 'desc' }, take: 300, select: { id: true, car: true, startDate: true, endDate: true, price: true, contractNumber: true, note: true, paper: true } },
       },
     });
     if (!customer) {
@@ -136,6 +171,7 @@ export class CustomersService {
 
     return {
       ...customer,
+      oldRentals: customer.oldRentals.map(showOldRental),
       lifetimeSpend: spendAgg._sum.amount ?? 0,
     };
   }
@@ -148,15 +184,32 @@ export class CustomersService {
     // Lean ownership check — findOne would drag full history into memory
     const existing = await this.prisma.customer.findFirst({
       where: { id, agencyId },
-      select: { id: true },
+      select: { id: true, identityType: true, identityNumber: true, renterIdentityId: true },
     });
     if (!existing) {
       throw new NotFoundException('Customer not found');
     }
-    return this.prisma.customer.update({
+    const number = updateCustomerDto.identityNumber?.trim();
+    const type = updateCustomerDto.identityType ?? existing.identityType;
+    const newId = !!number && (number !== existing.identityNumber || type !== existing.identityType);
+    if (newId) {
+      const twin = await this.prisma.customer.findFirst({
+        where: { agencyId, identityNumber: number, id: { not: id } },
+        select: { firstName: true, lastName: true },
+      });
+      if (twin) {
+        throw new ConflictException(`This ID number already belongs to ${twin.firstName} ${twin.lastName}`);
+      }
+    }
+    const saved = await this.prisma.customer.update({
       where: { id },
-      data: updateCustomerDto,
+      data: { ...updateCustomerDto, ...(number ? { identityNumber: number } : {}) },
     });
+    // The shared score follows the person, so it follows the new number too.
+    if (newId && existing.renterIdentityId) {
+      await this.trust?.moveToNewId(existing, type, number);
+    }
+    return saved;
   }
 
   async remove(agencyId: string, id: string) {
@@ -168,9 +221,12 @@ export class CustomersService {
       throw new NotFoundException('Customer not found');
     }
     try {
-      return await this.prisma.customer.delete({
+      const files = (await this.papers?.filesOf(id)) ?? [];
+      const gone = await this.prisma.customer.delete({
         where: { id },
       });
+      await this.papers?.drop(files);
+      return gone;
     } catch (err) {
       // Booking FK is onDelete: Restrict — protect rental/financial history
       if (
@@ -250,71 +306,5 @@ export class CustomersService {
       where: { agencyId, status: 'BLACKLISTED' },
       orderBy: { updatedAt: 'desc' },
     });
-  }
-
-  /**
-   * Generate a single-use, expiring claim link for a Customer that isn't
-   * linked to a portal account yet. Staff share the link themselves
-   * (WhatsApp/SMS/email — no automated send wired here); the renter's own
-   * POST /portal/claim-invite consumes it.
-   *
-   * Only the SHA-256 hash of the token is persisted; the plaintext is
-   * returned once in `token` and is unrecoverable afterwards. For that
-   * reason a re-issue cannot hand back the previous link (unlike source
-   * PR #7, which stored plaintext): any still-PENDING invite for this
-   * customer is REVOKED and a fresh token minted, so repeated clicks never
-   * leave multiple live links floating around.
-   *
-   * Tenant safety: the customer is looked up by { id, agencyId } from the
-   * caller's JWT — another agency's customer id simply 404s.
-   */
-  async createInvite(agencyId: string, customerId: string, actorId: string) {
-    const customer = await this.prisma.customer.findFirst({
-      where: { id: customerId, agencyId },
-    });
-    if (!customer) {
-      throw new NotFoundException('Customer not found');
-    }
-    if (customer.userId) {
-      throw new ConflictException(
-        'This client is already linked to a portal account.',
-      );
-    }
-
-    const now = new Date();
-    const rawToken = randomBytes(32).toString('hex');
-    const expiresAt = new Date(now.getTime() + INVITE_WINDOW_MS);
-
-    const invite = await this.prisma.$transaction(async (tx) => {
-      // Supersede any still-live invite for this customer+agency.
-      await tx.customerInvite.updateMany({
-        where: { customerId, agencyId, status: 'PENDING', consumedAt: null },
-        data: { status: 'REVOKED' },
-      });
-      return tx.customerInvite.create({
-        data: {
-          tokenHash: hashCustomerInviteToken(rawToken),
-          status: 'PENDING',
-          agencyId,
-          customerId,
-          createdByUserId: actorId,
-          expiresAt,
-        },
-      });
-    });
-
-    await this.auditLogs.log(
-      agencyId,
-      actorId,
-      'CREATE_CUSTOMER_INVITE',
-      'CUSTOMER',
-      customerId,
-      null,
-      { inviteId: invite.id, expiresAt: invite.expiresAt },
-    );
-
-    // `token` is the ONLY place the plaintext ever appears.
-    const { tokenHash: _tokenHash, ...safe } = invite as any;
-    return { ...safe, token: rawToken };
   }
 }

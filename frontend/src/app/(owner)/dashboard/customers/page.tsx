@@ -1,7 +1,8 @@
 "use client";
 
-import { useTranslations } from 'next-intl';
-import React, { useEffect, useMemo, useState } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
+import { useFormatter } from '@/i18n/format';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   Search,
@@ -14,157 +15,65 @@ import {
   RefreshCw,
   SearchX,
   Fingerprint,
+  FileSpreadsheet,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Card } from '@/components/ui/Card';
+import { Figures, PageHead } from '@/components/PageHead';
 import { Button } from '@/components/ui/Button';
-import { Modal } from '@/components/ui/Modal';
+import { ImportModal } from '@/components/ImportModal';
+import { ClientForm } from './ClientForm';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Badge } from '@/components/ui/badge';
 import { Avatar } from '@/components/ui/Avatar';
 import { AgencyImage } from '@/components/ui/AgencyImage';
 import { useToast } from '@/lib/contexts/ToastContext';
-import api from '@/lib/api';
-import { useCustomers } from './useCustomers';
+import { downloadExcel } from '@/lib/excel';
+import { hasIdNumber } from '@/lib/id-number';
+import { useTx } from '@/i18n/tx';
+import { allCustomers, useCustomers } from './useCustomers';
 import {
   CUSTOMER_STATUS_STYLES,
   fullName,
   type CustomerStatus,
 } from './types';
-
-const INITIAL_FORM = {
-  firstName: '',
-  lastName: '',
-  phone: '',
-  email: '',
-  identityType: 'CIN',
-  identityNumber: '',
-  nationality: 'MA',
-};
-
-const inputCls =
-  'w-full bg-surface border border-hairline rounded-2xl px-4 py-3.5 text-sm text-foreground outline-none focus:border-primary transition-all placeholder:text-text-faint';
+import { PAPER, word } from '@/lib/words';
+import { Can } from '@/components/Can';
 
 export default function CustomersPage() {
+  const tx = useTx();
+  const format = useFormatter();
+  const locale = useLocale();
   const t = useTranslations('ownerPages');
   const { showToast } = useToast();
   const [query, setQuery] = useState('');
-  const [debouncedQuery, setDebouncedQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<CustomerStatus | 'ALL'>('ALL');
-
-  // Debounce search input before it hits the server-side `search` param.
-  useEffect(() => {
-    const id = setTimeout(() => setDebouncedQuery(query.trim()), 300);
-    return () => clearTimeout(id);
-  }, [query]);
-
-  const {
-    data: customers,
-    total,
-    hasMore,
-    isLoading,
-    isLoadingMore,
-    error,
-    refetch,
-    loadMore,
-  } = useCustomers(debouncedQuery, {
-    status: statusFilter === 'ALL' ? undefined : statusFilter,
-  });
-  // Unfiltered full-list call backs the stats strip + CSV export, which
-  // must reflect the whole directory.
-  const { data: allCustomers, isLoading: isAllLoading, refetch: refetchAll } =
-    useCustomers('', { paginate: false });
+  const { data: customers, total, stats, isLoading, isLoadingMore, error, refetch, more } = useCustomers(query, statusFilter);
+  const [isExporting, setIsExporting] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [form, setForm] = useState(INITIAL_FORM);
-
-  const setField = (key: keyof typeof INITIAL_FORM) =>
-    (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
-      setForm((f) => ({ ...f, [key]: e.target.value }));
-
-  // Search + status already filtered server-side; `customers` is the loaded window.
-  const filtered = customers ?? [];
-
-  // `total` is the server-side count across the whole directory; the other
-  // stats come from the unfiltered full-list call.
-  const stats = useMemo(() => {
-    const list = allCustomers ?? [];
-    return {
-      total,
-      active: list.filter((c) => c.status === 'ACTIVE').length,
-      blacklisted: list.filter((c) => c.status === 'BLACKLISTED').length,
-      totalBookings: list.reduce((sum, c) => sum + (c._count?.bookings ?? 0), 0),
-    };
-  }, [allCustomers, total]);
-
-  const closeAddModal = () => {
-    setIsAddModalOpen(false);
-    setForm(INITIAL_FORM);
-  };
-
-  const handleAddCustomer = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!form.firstName.trim() || !form.lastName.trim() || !form.phone.trim() || !form.identityNumber.trim()) {
-      showToast('danger', 'Missing Fields', 'Name, phone and identity number are required.');
+  const [isImportOpen, setIsImportOpen] = useState(false);
+  // "Add" buttons on other pages open the window here.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('add') === '1') setIsAddModalOpen(true);
+  }, []);
+  const exportCsv = async () => {
+    setIsExporting(true);
+    const list = await allCustomers().catch(() => null);
+    setIsExporting(false);
+    if (!list) {
+      showToast('danger', tx('Connection problem'), tx('Please try again.'));
       return;
     }
-    setIsSubmitting(true);
-    try {
-      await api.post('/customers', {
-        firstName: form.firstName.trim(),
-        lastName: form.lastName.trim(),
-        phone: form.phone.trim(),
-        identityType: form.identityType,
-        identityNumber: form.identityNumber.trim(),
-        nationality: form.nationality.trim() || 'MA',
-        ...(form.email.trim() ? { email: form.email.trim() } : {}),
-      });
-      closeAddModal();
-      showToast('success', 'Client Registered', `${form.firstName} ${form.lastName} added to your directory.`);
-      refetch();
-      refetchAll();
-    } catch (err: any) {
-      const msg = err?.response?.data?.message || 'Failed to register client';
-      showToast('danger', 'Registration Failed', Array.isArray(msg) ? msg.join(' ') : String(msg));
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const exportCsv = () => {
-    const list = allCustomers ?? [];
     if (list.length === 0) {
       showToast('info', 'Nothing to Export', 'Register clients first, then export the directory.');
       return;
     }
-    const header = ['First Name', 'Last Name', 'Phone', 'Email', 'Identity Type', 'Identity Number', 'Nationality', 'Status', 'Bookings', 'Registered'];
-    const escape = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
-    const rows = list.map((c) =>
-      [
-        c.firstName,
-        c.lastName,
-        c.phone,
-        c.email ?? '',
-        c.identityType,
-        c.identityNumber,
-        c.nationality,
-        c.status,
-        c._count?.bookings ?? 0,
-        new Date(c.createdAt).toLocaleDateString('en-GB'),
-      ].map(escape).join(','),
-    );
-    const csv = [header.map(escape).join(','), ...rows].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `customers-${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    window.URL.revokeObjectURL(url);
-    showToast('success', 'Directory Exported', `${list.length} client record${list.length !== 1 ? 's' : ''} exported to CSV.`);
+    downloadExcel(`${tx('Client list')} ${new Date().toISOString().slice(0, 10)}`, [
+      [tx('First name'), tx('Last name'), tx('Phone'), 'Email', tx('Paper'), tx('ID number'), tx('Status'), tx('Bookings'), tx('Old rentals'), tx('Client since')],
+      ...list.map((c) => [c.firstName, c.lastName, c.phone, c.email, hasIdNumber(c) ? tx(word(PAPER, c.identityType)) : '', hasIdNumber(c) ? c.identityNumber : '', t(c.status === 'BLACKLISTED' ? 'blacklisted' : 'active'), c._count?.bookings ?? 0, c._count?.oldRentals ?? 0, new Date(c.createdAt)]),
+    ], { sheet: tx('Client list'), rtl: locale === 'ar' });
+    showToast('success', 'Directory Exported', `${list.length} ${tx(list.length === 1 ? 'client' : 'clients')}`);
   };
 
   // ── Error state ───────────────────────────────────────────────────
@@ -188,72 +97,27 @@ export default function CustomersPage() {
   return (
     <div className="space-y-8 animate-in fade-in duration-500 pb-20">
       {/* ═══════ Header ═══════ */}
-      <header className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-foreground">
-            {t('customerDirectory')}
-          </h1>
-          <p className="mt-1.5 text-sm text-text-muted">
-            {t('customersSubtitle')}
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <Button variant="outline" onClick={exportCsv}>
+      <PageHead title={t('customerDirectory')} text={t('customersSubtitle')}>
+        <Can right="customer.manage"><Button variant="outline" onClick={() => setIsImportOpen(true)}><FileSpreadsheet className="h-4 w-4" />{tx('From Excel')}</Button></Can>
+          <Button variant="outline" onClick={exportCsv} isLoading={isExporting}>
             <Download className="w-4 h-4 me-2" />
             {t('exportCsv')}
           </Button>
-          <Button onClick={() => setIsAddModalOpen(true)}>
+          <Can right="customer.manage"><Button onClick={() => setIsAddModalOpen(true)}>
             <Plus className="w-4 h-4 me-2" />
             {t('addCustomer')}
-          </Button>
-        </div>
-      </header>
+          </Button></Can>
+      </PageHead>
 
-      {/* ═══════ Stats strip ═══════ */}
-      {isLoading || isAllLoading ? (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-20 rounded-2xl" />
-          ))}
-        </div>
-      ) : (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <div className="rounded-2xl bg-surface border border-hairline p-4">
-            <p className="text-2xl font-semibold text-foreground font-mono tabular">{stats.total}</p>
-            <p className="eyebrow mt-1">{t('directorySize')}</p>
-          </div>
-          <button
-            className={cn(
-              'rounded-2xl bg-surface border border-hairline p-4 text-start transition-all hover:bg-surface-raised',
-              statusFilter === 'ACTIVE' && 'ring-1 ring-primary/40',
-            )}
-            onClick={() => setStatusFilter(statusFilter === 'ACTIVE' ? 'ALL' : 'ACTIVE')}
-          >
-            <p className="text-2xl font-semibold text-foreground font-mono tabular">{stats.active}</p>
-            <p className="eyebrow mt-1 flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-success" />
-              {t('activeClients')}
-            </p>
-          </button>
-          <button
-            className={cn(
-              'rounded-2xl bg-surface border border-hairline p-4 text-start transition-all hover:bg-surface-raised',
-              statusFilter === 'BLACKLISTED' && 'ring-1 ring-primary/40',
-            )}
-            onClick={() => setStatusFilter(statusFilter === 'BLACKLISTED' ? 'ALL' : 'BLACKLISTED')}
-          >
-            <p className="text-2xl font-semibold text-foreground font-mono tabular">{stats.blacklisted}</p>
-            <p className="eyebrow mt-1 flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-danger" />
-              {t('blacklistedClients')}
-            </p>
-          </button>
-          <div className="rounded-2xl bg-surface border border-hairline p-4">
-            <p className="text-2xl font-semibold text-foreground font-mono tabular">{stats.totalBookings}</p>
-            <p className="eyebrow mt-1">{t('totalRentals')}</p>
-          </div>
-        </div>
-      )}
+      <Figures
+        label={tx('Show only')}
+        items={[
+          { label: t('directorySize'), value: stats && format.number(stats.total), on: statusFilter === 'ALL', onPress: () => setStatusFilter('ALL') },
+          { label: t('activeClients'), dot: 'bg-success', value: stats && format.number(stats.active), on: statusFilter === 'ACTIVE', onPress: () => setStatusFilter(statusFilter === 'ACTIVE' ? 'ALL' : 'ACTIVE') },
+          { label: t('blacklistedClients'), dot: 'bg-danger', value: stats && format.number(stats.blacklisted), on: statusFilter === 'BLACKLISTED', onPress: () => setStatusFilter(statusFilter === 'BLACKLISTED' ? 'ALL' : 'BLACKLISTED') },
+          { label: t('totalRentals'), value: stats && format.number(stats.totalBookings) },
+        ]}
+      />
 
       {/* ═══════ Search ═══════ */}
       <div className="relative">
@@ -280,7 +144,7 @@ export default function CustomersPage() {
             </div>
           ))}
         </Card>
-      ) : (allCustomers?.length ?? 0) === 0 ? (
+      ) : stats?.total === 0 ? (
         <Card className="flex flex-col items-center gap-5 py-14 text-center">
           <AgencyImage slot="empty" alt="" ratio="1 / 1" rounded="rounded-2xl" className="w-20" />
           <div>
@@ -289,11 +153,12 @@ export default function CustomersPage() {
               {t('registerFirstClient')}
             </p>
           </div>
-          <Button onClick={() => setIsAddModalOpen(true)}>
+          <Can right="customer.manage"><Button onClick={() => setIsAddModalOpen(true)}>
             <Plus className="w-4 h-4 me-2" /> {t('addCustomer')}
-          </Button>
+          </Button></Can>
+          <Can right="customer.manage"><Button variant="outline" onClick={() => setIsImportOpen(true)}><FileSpreadsheet className="h-4 w-4" />{tx('From Excel')}</Button></Can>
         </Card>
-      ) : filtered.length === 0 ? (
+      ) : !customers?.length ? (
         <EmptyState
           icon={SearchX}
           title={t('noMatchingClients')}
@@ -314,7 +179,7 @@ export default function CustomersPage() {
             <span className="w-4 shrink-0" aria-hidden />
           </div>
           <div className="divide-y divide-hairline">
-            {filtered.map((customer) => {
+            {customers.map((customer) => {
               const style = CUSTOMER_STATUS_STYLES[customer.status];
               return (
                 <Link key={customer.id} href={`/dashboard/customers/${customer.id}`}>
@@ -322,12 +187,12 @@ export default function CustomersPage() {
                     <div className="flex items-center gap-4 flex-1 min-w-0">
                       <Avatar name={fullName(customer)} size={40} />
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-foreground group-hover:text-primary transition-colors">
+                        <p dir="auto" className="truncate text-sm font-medium text-foreground group-hover:text-primary transition-colors">
                           {fullName(customer)}
                         </p>
                         <div className="mt-0.5 flex items-center gap-3 flex-wrap text-xs text-text-muted">
                           <span className="flex items-center gap-1">
-                            <Phone className="w-3 h-3" /> {customer.phone}
+                            <Phone className="w-3 h-3" /> {customer.phone ? <bdi dir="ltr">{customer.phone}</bdi> : tx('No phone')}
                           </span>
                           {customer.email && (
                             <span className="hidden sm:flex items-center gap-1">
@@ -335,13 +200,13 @@ export default function CustomersPage() {
                             </span>
                           )}
                           <span className="hidden md:flex items-center gap-1 font-mono tabular text-text-faint">
-                            <Fingerprint className="w-3 h-3" /> {customer.identityType} · {customer.identityNumber}
+                            <Fingerprint className="w-3 h-3" /> {hasIdNumber(customer) ? `${tx(word(PAPER, customer.identityType))} ${customer.identityNumber}` : tx('ID number missing')}
                           </span>
                         </div>
                       </div>
                     </div>
                     <div className="hidden sm:block w-16 text-end shrink-0">
-                      <p className="text-sm font-mono tabular text-foreground">{customer._count?.bookings ?? 0}</p>
+                      <p className="text-sm font-mono tabular text-foreground">{(customer._count?.bookings ?? 0) + (customer._count?.oldRentals ?? 0)}</p>
                     </div>
                     <span className="flex sm:w-24 justify-end shrink-0">
                       <Badge variant={customer.status === 'BLACKLISTED' ? 'destructive' : 'outline'}>
@@ -355,71 +220,17 @@ export default function CustomersPage() {
               );
             })}
           </div>
+          {total > customers.length && (
+            <div className="border-t border-hairline p-4 text-center">
+              <Button variant="outline" onClick={more} isLoading={isLoadingMore}>{tx('Show more')} ({format.number(total - customers.length)})</Button>
+            </div>
+          )}
         </Card>
       )}
 
-      {/* ═══════ Load more ═══════ */}
-      {!isLoading && hasMore && (
-        <div className="flex justify-center">
-          <Button variant="outline" onClick={loadMore} isLoading={isLoadingMore}>
-            {isLoadingMore ? t('loadingMore') : t('loadMore')}
-          </Button>
-        </div>
-      )}
+      <ImportModal kind="customers" isOpen={isImportOpen} onClose={() => setIsImportOpen(false)} onDone={refetch} />
 
-      {/* ═══════ Add Client Modal ═══════ */}
-      <Modal
-        isOpen={isAddModalOpen}
-        onClose={closeAddModal}
-        title={t('registerClientModal')}
-        description={t('addCustomerToRegistry')}
-      >
-        <form onSubmit={handleAddCustomer} className="space-y-6">
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <p className="eyebrow px-1">{t('firstName')} *</p>
-              <input value={form.firstName} onChange={setField('firstName')} placeholder="Ahmed" className={inputCls} />
-            </div>
-            <div className="space-y-1.5">
-              <p className="eyebrow px-1">{t('lastName')} *</p>
-              <input value={form.lastName} onChange={setField('lastName')} placeholder="Benali" className={inputCls} />
-            </div>
-            <div className="space-y-1.5">
-              <p className="eyebrow px-1">{t('phone')} *</p>
-              <input value={form.phone} onChange={setField('phone')} placeholder="+212 6..." className={inputCls} />
-            </div>
-            <div className="space-y-1.5">
-              <p className="eyebrow px-1">{t('email')}</p>
-              <input value={form.email} onChange={setField('email')} type="email" placeholder={t('optional')} className={inputCls} />
-            </div>
-          </div>
-          <div className="grid grid-cols-3 gap-4">
-            <div className="space-y-1.5">
-              <p className="eyebrow px-1">{t('idType')}</p>
-              <select value={form.identityType} onChange={setField('identityType')} className={cn(inputCls, 'appearance-none')}>
-                <option value="CIN">CIN</option>
-                <option value="PASSPORT">{t('passport')}</option>
-              </select>
-            </div>
-            <div className="space-y-1.5">
-              <p className="eyebrow px-1">{t('idNumber')} *</p>
-              <input value={form.identityNumber} onChange={setField('identityNumber')} placeholder="AB123456" className={cn(inputCls, 'font-mono tabular')} />
-            </div>
-            <div className="space-y-1.5">
-              <p className="eyebrow px-1">{t('nationality')}</p>
-              <input value={form.nationality} onChange={setField('nationality')} placeholder="MA" className={inputCls} />
-            </div>
-          </div>
-          <div className="flex gap-4">
-            <Button type="button" variant="outline" className="flex-1 py-4" onClick={closeAddModal} disabled={isSubmitting}>
-              {t('cancel')}
-            </Button>
-            <Button type="submit" className="flex-1 py-4" isLoading={isSubmitting}>
-              {isSubmitting ? t('registering') : t('registerClientModal')}
-            </Button>
-          </div>
-        </form>
-      </Modal>
+      <ClientForm isOpen={isAddModalOpen} onClose={() => setIsAddModalOpen(false)} onSaved={() => refetch()} />
     </div>
   );
 }

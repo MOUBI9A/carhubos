@@ -175,7 +175,7 @@ export default function RenterBookingsScreen() {
                 <View style={styles.detailItem}>
                   <Building size={14} color={Colors.textMuted} />
                   <Text style={styles.detailLabel}>Agence :</Text>
-                  <Text style={styles.detailValue}>Fider Casablanca Airport</Text>
+                  <Text style={styles.detailValue}>CarHub Casablanca Airport</Text>
                 </View>
               </View>
 
@@ -196,7 +196,7 @@ export default function RenterBookingsScreen() {
                   onPress={() => {
                     Alert.alert(
                       'Contrat de Location',
-                      'Votre contrat certifié conforme est conservé dans votre coffre-fort sécurisé Fider.'
+                      'Votre contrat certifié conforme est conservé dans votre coffre-fort sécurisé CarHub.'
                     );
                   }}
                   style={{ flex: 1 }}

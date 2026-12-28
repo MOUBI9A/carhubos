@@ -3,9 +3,9 @@
 import React from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { Car } from 'lucide-react';
 import PublicNav from './_components/PublicNav';
 import { LocaleSwitcher } from '@/components/LocaleSwitcher';
+import { BrandMark } from '@/components/BrandMark';
 
 export default function PublicLayout({
   children,
@@ -21,47 +21,46 @@ export default function PublicLayout({
     <div className="min-h-screen bg-background text-foreground selection:bg-primary/20">
       <PublicNav />
 
-      <main className="pt-20">
+      <main className="pt-16">
         {children}
       </main>
 
-      <footer className="border-t border-hairline py-20 bg-surface">
+      <footer className="border-t border-hairline bg-surface py-14">
         <div className="mx-auto max-w-6xl px-6">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-12 mb-20">
-            <div className="col-span-2">
-               <Link href="/landing" className="flex items-center gap-2 mb-6">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-raised border border-hairline">
-                  <Car className="h-4 w-4 text-metal" strokeWidth={1.75} />
-                </div>
-                <span className="font-display text-lg text-foreground">{tc('brand')}</span>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-10 mb-14">
+            <div className="sm:col-span-2">
+              <Link href="/landing" className="mb-4 flex min-h-11 w-fit items-center gap-2 text-lg font-semibold text-foreground">
+                <BrandMark className="h-8 w-8 text-primary" />
+                {tc('brand')}
               </Link>
               <p className="text-sm text-text-muted leading-relaxed max-w-sm">
                 {tl('footerBlurb')}
               </p>
             </div>
             <div>
-              <h4 className="eyebrow mb-6">{t('product')}</h4>
-              <ul className="space-y-4">
-                <li><Link href="#features" className="text-sm font-medium text-text-muted hover:text-foreground transition-colors">{t('features')}</Link></li>
-                <li><Link href="#solutions" className="text-sm font-medium text-text-muted hover:text-foreground transition-colors">{t('trustNetwork')}</Link></li>
-                <li><Link href="#enterprise" className="text-sm font-medium text-text-muted hover:text-foreground transition-colors">{t('enterprise')}</Link></li>
+              <p className="eyebrow mb-3">{t('product')}</p>
+              <ul className="space-y-0.5">
+                <li><Link href="/landing#features" className="inline-flex min-h-10 items-center text-sm font-medium text-text-muted hover:text-foreground transition-colors">{t('features')}</Link></li>
+                <li><Link href="/landing#product" className="inline-flex min-h-10 items-center text-sm font-medium text-text-muted hover:text-foreground transition-colors">{t('solutions')}</Link></li>
+                <li><Link href="/landing#enterprise" className="inline-flex min-h-10 items-center text-sm font-medium text-text-muted hover:text-foreground transition-colors">{t('enterprise')}</Link></li>
               </ul>
             </div>
             <div>
-              <h4 className="eyebrow mb-6">Légal & Support</h4>
-              <ul className="space-y-4">
-                <li><Link href="/privacy" className="text-sm font-medium text-text-muted hover:text-foreground transition-colors">Politique de Confidentialité</Link></li>
-                <li><Link href="/terms" className="text-sm font-medium text-text-muted hover:text-foreground transition-colors">Conditions Générales</Link></li>
-                <li><Link href="/support" className="text-sm font-medium text-text-muted hover:text-foreground transition-colors">Assistance & Support</Link></li>
-                <li><Link href="/account-deletion" className="text-sm font-medium text-text-muted hover:text-foreground transition-colors">Suppression de Compte</Link></li>
+              <p className="eyebrow mb-3">{t('legalTitle')}</p>
+              <ul className="space-y-0.5">
+                <li><Link href="/privacy" className="inline-flex min-h-10 items-center text-sm font-medium text-text-muted hover:text-foreground transition-colors">{t('privacy')}</Link></li>
+                <li><Link href="/terms" className="inline-flex min-h-10 items-center text-sm font-medium text-text-muted hover:text-foreground transition-colors">{t('terms')}</Link></li>
+                <li><Link href="/support" className="inline-flex min-h-10 items-center text-sm font-medium text-text-muted hover:text-foreground transition-colors">{t('support')}</Link></li>
+                <li><Link href="/account-deletion" className="inline-flex min-h-10 items-center text-sm font-medium text-text-muted hover:text-foreground transition-colors">{t('accountDeletion')}</Link></li>
               </ul>
             </div>
             <div>
-              <h4 className="eyebrow mb-6">{t('getStartedSection')}</h4>
-              <ul className="space-y-4">
-                <li><Link href="#contact" className="text-sm font-medium text-text-muted hover:text-foreground transition-colors">{t('requestAccess')}</Link></li>
-                <li><Link href="/login" className="text-sm font-medium text-text-muted hover:text-foreground transition-colors">{t('login')}</Link></li>
-                <li><Link href="#contact" className="text-sm font-medium text-text-muted hover:text-foreground transition-colors">{t('contact')}</Link></li>
+              <p className="eyebrow mb-3">{t('getStartedSection')}</p>
+              <ul className="space-y-0.5">
+                <li><Link href="/signup" className="inline-flex min-h-10 items-center text-sm font-medium text-text-muted hover:text-foreground transition-colors">{tl('ctaStart')}</Link></li>
+                <li><Link href="/demo" prefetch={false} className="inline-flex min-h-10 items-center text-sm font-medium text-text-muted hover:text-foreground transition-colors">{tl('ctaDemo')}</Link></li>
+                <li><Link href="/login" className="inline-flex min-h-10 items-center text-sm font-medium text-text-muted hover:text-foreground transition-colors">{t('login')}</Link></li>
+                <li><Link href="/landing#contact" className="inline-flex min-h-10 items-center text-sm font-medium text-text-muted hover:text-foreground transition-colors">{t('contact')}</Link></li>
               </ul>
               <div className="mt-6">
                 <LocaleSwitcher variant="pills" />

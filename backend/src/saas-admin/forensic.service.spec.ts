@@ -176,7 +176,7 @@ describe('ForensicService.impersonateUser', () => {
     expect(result.impersonating.role).toBe('AGENT');
   });
 
-  it('audits under null (not a placeholder) when the target has no agency — agencyId is nullable so the FK is satisfied', async () => {
+  it('audits without an agency when the target has none', async () => {
     const { svc, auditLog } = makeService({
       callerRole: 'ROOT_ADMIN',
       target: { ...OWNER_TARGET, agencyId: null, role: 'RENTER' },

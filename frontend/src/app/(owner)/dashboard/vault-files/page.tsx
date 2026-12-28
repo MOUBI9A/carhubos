@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { Card } from '@/components/ui/Card';
+import { PageHead } from '@/components/PageHead';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { SkeletonRows } from '@/components/ui/Skeleton';
@@ -26,12 +27,15 @@ import {
   VAULT_ALLOWED_MIME_TYPES,
   VAULT_MAX_FILE_SIZE_BYTES,
 } from './useVaultFiles';
+import { useTx } from '@/i18n/tx';
+import { validateVaultFile } from '@/lib/vault';
+import { fullDay } from '@/lib/numbers';
 
 const MIME_LABELS: Record<string, string> = {
   'application/pdf': 'PDF',
-  'image/jpeg': 'JPEG image',
-  'image/png': 'PNG image',
-  'image/webp': 'WebP image',
+  'image/jpeg': 'JPG',
+  'image/png': 'PNG',
+  'image/webp': 'WebP',
 };
 
 function formatMimeType(mimeType: string): string {
@@ -48,21 +52,8 @@ function isImage(mimeType: string): boolean {
   return mimeType.startsWith('image/');
 }
 
-/** Client-side mirror of the backend's validation, so a bad file is rejected
- *  before it ever leaves the browser — saves bandwidth and gives the user
- *  instant feedback instead of a round-trip 400. The server re-validates
- *  independently (never trust a client-side check as the real boundary). */
-function validateFile(file: File): string | null {
-  if (!VAULT_ALLOWED_MIME_TYPES.includes(file.type as any)) {
-    return `Unsupported file type "${file.type || 'unknown'}". Allowed: PDF, JPEG, PNG, WebP.`;
-  }
-  if (file.size > VAULT_MAX_FILE_SIZE_BYTES) {
-    return `File exceeds the ${VAULT_MAX_FILE_SIZE_BYTES / (1024 * 1024)}MB limit.`;
-  }
-  return null;
-}
-
 export default function VaultFilesPage() {
+  const tx = useTx();
   const t = useTranslations('ownerPages');
   const { showToast } = useToast();
   const { data: files, isLoading, error, refetch } = useVaultFiles();
@@ -87,7 +78,7 @@ export default function VaultFilesPage() {
     async (file: File | undefined | null) => {
       if (!file) return;
 
-      const validationError = validateFile(file);
+      const validationError = validateVaultFile(file);
       if (validationError) {
         showToast('danger', 'Invalid file', validationError);
         return;
@@ -99,7 +90,7 @@ export default function VaultFilesPage() {
         const formData = new FormData();
         formData.append('file', file);
         await api.post('/vault/files', formData);
-        showToast('success', 'File uploaded', `${file.name} was added to the vault.`);
+        showToast('success', 'File uploaded', file.name);
         await refetch();
       } catch (err: any) {
         if (err?.response?.status === 503) {
@@ -155,7 +146,7 @@ export default function VaultFilesPage() {
     setIsDeleting(true);
     try {
       await api.delete(`/vault/files/${pendingDelete.id}`);
-      showToast('info', 'File removed', `${pendingDelete.filename} was deleted.`);
+      showToast('info', 'File removed', pendingDelete.filename);
       setPendingDelete(null);
       await refetch();
     } catch (err: any) {
@@ -167,16 +158,13 @@ export default function VaultFilesPage() {
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20">
-      <header>
-        <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-foreground">{t('vaultFiles')}</h1>
-        <p className="mt-1.5 text-sm text-text-muted">{t('agencyWideStorage')}</p>
-      </header>
+      <PageHead title={t('vaultFiles')} text={t('agencyWideStorage')} />
 
       {storageUnavailable && (
         <div className="flex items-center gap-3 p-4 rounded-2xl bg-warning/10 border border-warning/20">
           <AlertTriangle className="w-5 h-5 text-warning shrink-0" />
           <p className="text-sm text-warning">
-            Vault storage isn&apos;t configured yet — uploads and downloads will fail until it is. This isn&apos;t an error in your files; nothing was lost.
+            {tx("Vault storage isn't configured yet — uploads and downloads will fail until it is. This isn't an error in your files; nothing was lost.")}
           </p>
         </div>
       )}
@@ -215,7 +203,7 @@ export default function VaultFilesPage() {
               <UploadCloud className="w-8 h-8 text-text-faint mx-auto mb-3" />
               <p className="text-sm font-medium text-foreground">{t('dragDropFile')}</p>
               <p className="mt-1 text-xs text-text-faint">
-                PDF, JPEG, PNG or WebP — up to {VAULT_MAX_FILE_SIZE_BYTES / (1024 * 1024)}MB
+                {tx("PDF, JPEG, PNG or WebP — up to")} {VAULT_MAX_FILE_SIZE_BYTES / (1024 * 1024)}MB
               </p>
             </>
           )}
@@ -245,12 +233,13 @@ export default function VaultFilesPage() {
           </div>
         ) : filteredFiles.length === 0 ? (
           <EmptyState
+            className="rounded-none border-0 shadow-none"
             icon={FileText}
-            title={files && files.length === 0 ? t('noFilesYet') : 'No matches'}
+            title={files && files.length === 0 ? t('noFilesYet') : tx("No matches")}
             description={
               files && files.length === 0
-                ? 'Upload your first file to start building your vault.'
-                : 'Try a different search.'
+                ? tx("Upload your first file to start building your vault.")
+                : tx("Try a different search.")
             }
           />
         ) : (
@@ -275,23 +264,23 @@ export default function VaultFilesPage() {
                           <div className="w-10 h-10 rounded-xl flex items-center justify-center border border-hairline bg-surface-raised">
                             <Icon className="w-5 h-5 text-text-muted" />
                           </div>
-                          <p className="text-sm font-medium text-foreground truncate max-w-xs">{file.filename}</p>
+                          <p dir="auto" className="text-sm font-medium text-foreground truncate max-w-xs">{file.filename}</p>
                         </div>
                       </td>
                       <td className="px-6 py-4 text-text-muted">{formatMimeType(file.mimeType)}</td>
                       <td className="px-6 py-4 font-mono tabular text-text-muted">{formatFileSize(file.sizeBytes)}</td>
                       <td className="px-6 py-4 text-text-muted">
-                        {new Date(file.createdAt).toLocaleDateString('en-GB')}
+                        {fullDay(file.createdAt)}
                       </td>
                       <td className="px-6 py-4 text-end">
-                        <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <div className="flex items-center justify-end gap-2">
                           <Button
                             variant="ghost"
                             size="sm"
                             className="w-8 h-8 p-0"
                             disabled={downloadingId === file.id}
                             onClick={() => handleDownload(file)}
-                            aria-label={`Download ${file.filename}`}
+                            aria-label={`${tx('Download')} ${file.filename}`}
                           >
                             {downloadingId === file.id ? (
                               <Loader2 className="w-4 h-4 animate-spin text-text-muted" />
@@ -304,7 +293,7 @@ export default function VaultFilesPage() {
                             size="sm"
                             className="w-8 h-8 p-0"
                             onClick={() => setPendingDelete(file)}
-                            aria-label={`Delete ${file.filename}`}
+                            aria-label={`${tx('Delete')} ${file.filename}`}
                           >
                             <Trash2 className="w-4 h-4 text-text-faint hover:text-danger" />
                           </Button>
@@ -323,14 +312,13 @@ export default function VaultFilesPage() {
       <Modal
         isOpen={!!pendingDelete}
         onClose={() => setPendingDelete(null)}
-        title="Delete file"
+        title={tx("Delete file")}
         description={t('cannotBeUndone')}
       >
         {pendingDelete && (
           <div className="space-y-6">
             <p className="text-sm text-text-muted">
-              <span className="text-foreground font-medium">{pendingDelete.filename}</span> will be permanently
-              removed from the vault.
+              <span className="text-foreground font-medium">{pendingDelete.filename}</span> {tx("will be permanently removed from the vault.")}
             </p>
             <div className="flex gap-3">
               <Button variant="outline" className="flex-1" onClick={() => setPendingDelete(null)}>{t('cancel')}</Button>

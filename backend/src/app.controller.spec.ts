@@ -33,7 +33,7 @@ describe('AppController', () => {
   describe('health', () => {
     it('reports process liveness without touching the database', () => {
       expect(appController.health()).toEqual(
-        expect.objectContaining({ status: 'ok', service: 'fider-api' }),
+        expect.objectContaining({ status: 'ok', service: 'carhub-api' }),
       );
       expect(prisma.$queryRaw).not.toHaveBeenCalled();
     });
@@ -44,7 +44,7 @@ describe('AppController', () => {
       await expect(appController.ready()).resolves.toEqual(
         expect.objectContaining({
           status: 'ready',
-          service: 'fider-api',
+          service: 'carhub-api',
           database: 'reachable',
         }),
       );

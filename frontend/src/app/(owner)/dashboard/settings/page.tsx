@@ -1,14 +1,16 @@
 "use client";
 
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { ContractSettings } from './ContractSettings';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
+import { PageHead } from '@/components/PageHead';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/badge';
 import { Avatar } from '@/components/ui/Avatar';
 import { AgencyImage } from '@/components/ui/AgencyImage';
-import { Modal } from '@/components/ui/Modal';
 import {
   Briefcase,
   Bell,
@@ -16,18 +18,18 @@ import {
   Mail,
   Save,
   Plus,
-  Trash2,
-  AlertTriangle,
   Loader2,
   Phone,
   Globe,
   MapPin,
-  RefreshCw,
   CheckCircle2,
+  Copy,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/lib/contexts/ToastContext';
 import api from '@/lib/api';
+import { useTx } from '@/i18n/tx';
+import { PLAN, ROLE, word } from '@/lib/words';
 
 interface AgencyMember {
   id: string;
@@ -38,6 +40,7 @@ interface AgencyMember {
 }
 
 interface Agency {
+  subdomain?: string | null;
   id: string;
   name: string;
   contactEmail: string;
@@ -53,27 +56,24 @@ const inputCls =
 
 const labelCls = 'eyebrow block px-1 mb-1.5';
 
+/** Protections the server applies to every agency; there is nothing to switch on. */
+const ALWAYS_ON = [
+  { title: 'Papers that end soon', body: 'You see them on the dashboard 30 days before.' },
+  { title: 'Expired papers', body: 'The car cannot be booked until the paper is renewed.' },
+  { title: 'Blocked clients', body: 'A client on the blacklist cannot get a new booking.' },
+  { title: 'No double booking', body: 'The same car cannot be booked twice for the same days.' },
+];
+
 export default function OwnerSettings() {
   const t = useTranslations('ownerPages');
-  const NUDGE_PRESETS = [
-    { id: 'whatsapp_confirm', title: t('whatsappConfirmations'), desc: t('sendAutoReceiptsCustomers') },
-    { id: 'guardian_alerts', title: t('guardianEarlyAlerts'), desc: t('notifyDocumentExpiry') },
-    { id: 'maintenance_reminders', title: t('maintenanceReminders'), desc: t('alertOilChange') },
-    { id: 'blacklist_check', title: t('blacklistCheck'), desc: t('crossReferenceRiskDatabase') },
-  ];
+  const tx = useTx();
   const router = useRouter();
   const { showToast } = useToast();
-  const [isSubdomainModal, setIsSubdomainModal] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-  const [nudges, setNudges] = useState<Record<string, boolean>>({
-    whatsapp_confirm: true,
-    guardian_alerts: true,
-    maintenance_reminders: false,
-    blacklist_check: true,
-  });
 
   const [agency, setAgency] = useState<Agency | null>(null);
+  const [address, setAddress] = useState<string | null>(null);
   const [form, setForm] = useState({
     name: '',
     contactEmail: '',
@@ -103,6 +103,7 @@ export default function OwnerSettings() {
 
   useEffect(() => {
     fetchAgency();
+    api.get<{ address: string }>('/website/domain').then(({ data }) => setAddress(data.address), () => undefined);
   }, [fetchAgency]);
 
   const handleSaveAgency = async () => {
@@ -110,20 +111,12 @@ export default function OwnerSettings() {
     try {
       const res = await api.patch('/agencies/me', form);
       setAgency(prev => prev ? { ...prev, ...res.data } : prev);
-      showToast('success', 'Agency Updated', 'Business identity synchronized across the platform.');
+      showToast('success', 'Saved', 'Your agency details are up to date.');
     } catch (err: any) {
       showToast('danger', 'Save Failed', err?.response?.data?.message || 'Could not save settings.');
     } finally {
       setIsSaving(false);
     }
-  };
-
-  const toggleNudge = (key: string) => {
-    setNudges(prev => {
-      const updated = { ...prev, [key]: !prev[key] };
-      showToast('info', 'Preference Updated', `${NUDGE_PRESETS.find(n => n.id === key)?.title} ${updated[key] ? 'enabled' : 'disabled'}.`);
-      return updated;
-    });
   };
 
   if (isLoading) {
@@ -134,26 +127,26 @@ export default function OwnerSettings() {
     );
   }
 
+  const pageLink = agency ? (address ?? `${window.location.origin}/agency/${agency.subdomain || agency.id}`) : '';
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(pageLink);
+      showToast('success', 'Link copied', '');
+    } catch {
+      window.prompt(tx('Copy the link'), pageLink);
+    }
+  };
+
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20">
-      <header className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-foreground">{t('agencySettings')}</h1>
-          <p className="mt-1.5 text-sm text-text-muted">{t('operationalRulesPreferences')}</p>
-        </div>
-        <div className="flex items-center gap-3">
-          {agency && (
+      <PageHead title={t('agencySettings')} text={t('operationalRulesPreferences')}>
+        {agency && (
             <Badge variant="outline" className="hidden md:inline-flex gap-1.5">
               <CheckCircle2 className="w-3.5 h-3.5 text-primary" />
-              {agency.subscriptionTier}
+              {tx(word(PLAN, agency.subscriptionTier))}
             </Badge>
           )}
-          <Button variant="outline" onClick={fetchAgency}>
-            <RefreshCw className="w-4 h-4 me-2" />
-            {t('refresh')}
-          </Button>
-        </div>
-      </header>
+      </PageHead>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         {/* Business Identity */}
@@ -188,23 +181,23 @@ export default function OwnerSettings() {
               </div>
             ))}
 
-            <div className="space-y-1.5">
-              <p className={labelCls}>{t('subdomain')}</p>
-              <div className="flex group">
-                <div className="flex-1 bg-surface border border-hairline rounded-s-xl px-4 py-3 text-sm font-medium text-text-muted truncate">
-                  {agency?.name.toLowerCase().replace(/\s+/g, '-') || 'my-agency'}
-                </div>
-                <div className="bg-surface-raised border border-s-0 border-hairline rounded-e-xl px-4 flex items-center text-xs font-medium text-text-faint shrink-0">
-                  .fider.app
+            {agency && (
+              <div className="rounded-xl border border-hairline bg-surface-raised p-4 md:col-span-2">
+                <p className="text-sm font-semibold text-foreground">{tx('My website')}</p>
+                <p className="mt-0.5 text-sm text-text-muted">{tx('Made by itself from your agency and your cars. Share the link everywhere.')}</p>
+                <p className="mt-2 truncate text-sm font-medium text-primary" dir="ltr">{pageLink.replace(/^https?:\/\//, '')}</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Button type="button" size="sm" onClick={() => router.push('/dashboard/website')}>
+                    <Globe className="h-4 w-4" />
+                    {tx('Change and share')}
+                  </Button>
+                  <Button type="button" size="sm" variant="outline" onClick={copyLink}>
+                    <Copy className="h-4 w-4" />
+                    {tx('Copy the link')}
+                  </Button>
                 </div>
               </div>
-              <button
-                onClick={() => setIsSubdomainModal(true)}
-                className="eyebrow text-primary mt-2 hover:underline"
-              >
-                {t('requestSubdomainChange')}
-              </button>
-            </div>
+            )}
           </div>
           <Button onClick={handleSaveAgency} className="w-full mt-6" disabled={isSaving}>
             {isSaving ? <Loader2 className="w-4 h-4 me-2 animate-spin" /> : <Save className="w-4 h-4 me-2" />}
@@ -219,32 +212,17 @@ export default function OwnerSettings() {
               <div className="w-10 h-10 rounded-xl bg-surface-raised border border-hairline flex items-center justify-center">
                 <Bell className="w-5 h-5 text-text-muted" />
               </div>
-              <CardTitle>{t('automatedNudges')}</CardTitle>
+              <CardTitle>{tx('Always on')}</CardTitle>
             </div>
           </CardHeader>
           <div className="space-y-6">
-            {NUDGE_PRESETS.map((nudge) => (
-              <div key={nudge.id} className="flex items-center justify-between gap-4">
+            {ALWAYS_ON.map((item) => (
+              <div key={item.title} className="flex items-start gap-3">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" />
                 <div>
-                  <p className="text-sm font-medium text-foreground">{nudge.title}</p>
-                  <p className="text-xs text-text-muted mt-0.5">{nudge.desc}</p>
+                  <p className="text-sm font-medium text-foreground">{tx(item.title)}</p>
+                  <p className="mt-0.5 text-xs text-text-muted">{tx(item.body)}</p>
                 </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={nudges[nudge.id]}
-                  aria-label={nudge.title}
-                  onClick={() => toggleNudge(nudge.id)}
-                  className={cn(
-                    'w-10 h-5 rounded-full relative shrink-0 border transition-colors',
-                    nudges[nudge.id] ? 'bg-primary/20 border-primary/40' : 'bg-surface-raised border-hairline'
-                  )}
-                >
-                  <span className={cn(
-                    'absolute top-0.5 w-4 h-4 rounded-full transition-all',
-                    nudges[nudge.id] ? 'end-0.5 bg-primary' : 'start-0.5 bg-text-faint'
-                  )} />
-                </button>
               </div>
             ))}
           </div>
@@ -252,12 +230,14 @@ export default function OwnerSettings() {
           {/* Plan info */}
           <div className="mt-8 p-4 bg-primary/5 border border-primary/20 rounded-2xl">
             <p className="eyebrow text-primary mb-2">{t('currentPlanLabel')}</p>
-            <p className="text-xl font-semibold metal-text">{agency?.subscriptionTier ?? '—'}</p>
-            <p className="text-xs text-text-muted mt-1">{t('contactSupportUpgrade')}</p>
+            <p className="text-xl font-semibold metal-text">{tx(word(PLAN, agency?.subscriptionTier))}</p>
+            <Link href="/dashboard/billing" className="mt-1 inline-flex min-h-10 items-center text-sm font-semibold text-primary">{tx('See the plans')}</Link>
           </div>
         </Card>
 
         {/* Staff Management */}
+        <ContractSettings />
+
         <Card className="md:col-span-2">
           <CardHeader>
             <div className="flex items-center gap-3">
@@ -271,7 +251,7 @@ export default function OwnerSettings() {
             </div>
             <Button onClick={() => router.push('/dashboard/staff')} size="sm">
               <Plus className="w-4 h-4 me-2" />
-              Manage staff
+              {tx('Open the team page')}
             </Button>
           </CardHeader>
 
@@ -281,9 +261,9 @@ export default function OwnerSettings() {
                 <div className="flex items-center gap-3 min-w-0">
                   <Avatar name={member.name} size={40} />
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-foreground truncate">{member.name}</p>
-                    <Badge variant="outline" className="mt-1 font-normal text-text-muted">{member.role}</Badge>
-                    <p className="text-xs text-text-faint mt-1 truncate">{member.email}</p>
+                    <p dir="auto" className="text-sm font-medium text-foreground truncate">{member.name}</p>
+                    <Badge variant="outline" className="mt-1 font-normal text-text-muted">{tx(word(ROLE, member.role))}</Badge>
+                    <p dir="auto" className="text-xs text-text-faint mt-1 truncate">{member.email}</p>
                   </div>
                 </div>
               </div>
@@ -300,7 +280,7 @@ export default function OwnerSettings() {
             )}
           </div>
           <p className="mt-4 text-xs text-text-faint">
-            This is a read-only overview — add, remove, and edit capabilities from{' '}
+            {tx('Add or change people here:')}{' '}
             <button onClick={() => router.push('/dashboard/staff')} className="text-primary underline underline-offset-2">
               {t('staffAccessLink')}
             </button>.
@@ -308,32 +288,6 @@ export default function OwnerSettings() {
         </Card>
       </div>
 
-      {/* Subdomain Modal */}
-      <Modal
-        isOpen={isSubdomainModal}
-        onClose={() => setIsSubdomainModal(false)}
-        title={t('requestSubdomainChange')}
-        description={t('criticalSystemPath')}
-      >
-        <div className="space-y-4">
-          <div className="p-4 bg-warning/10 border border-warning/20 rounded-2xl flex items-start gap-4">
-            <AlertTriangle className="w-5 h-5 text-warning shrink-0 mt-0.5" />
-            <p className="text-xs text-text-muted leading-relaxed">
-              {t('subdomainBreaksLinks')}
-            </p>
-          </div>
-          <div className="space-y-1.5 pt-4">
-            <p className={labelCls}>{t('desiredSubdomainLabel')}</p>
-            <input className={cn(inputCls, 'focus:border-warning')} placeholder="e.g. premium-casablanca" />
-          </div>
-          <Button className="w-full" variant="outline" onClick={() => {
-            setIsSubdomainModal(false);
-            showToast('info', 'Request Submitted', 'A ticket has been opened for the Root Admin.');
-          }}>
-            Submit for audit
-          </Button>
-        </div>
-      </Modal>
     </div>
   );
 }

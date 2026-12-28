@@ -3,13 +3,16 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  Optional,
   UnauthorizedException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AnalyticsService } from '../analytics/analytics.service';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
-import { CreatePaymentDto, ListPaymentsQueryDto } from './dto/payments.dto';
+import { PushService } from '../push/push.service';
+import { tell } from '../push/tell';
+import { CreatePaymentDto, ReceiveMoneyDto } from './dto/payments.dto';
 
 @Injectable()
 export class PaymentsService {
@@ -17,26 +20,17 @@ export class PaymentsService {
     private prisma: PrismaService,
     private analytics: AnalyticsService,
     private auditLogs: AuditLogsService,
+    @Optional() private push?: PushService,
   ) {}
 
-  /**
-   * Pending payments awaiting owner/manager verification.
-   *
-   * Backward compatible, same additive shape as CustomersService.findAll /
-   * CarsService.findAll: with no page/limit it returns the bare, take-capped
-   * array exactly as before (the take:100 cap — "stays snappy, full history
-   * is a reports job"); passing either switches to a paginated
-   * { items, total, page, limit } envelope.
-   */
-  async findAllPending(agencyId: string, query: ListPaymentsQueryDto = {}) {
-    const { page, limit } = query;
-
-    const where: Prisma.PaymentWhereInput = {
-      status: 'PENDING',
-      invoice: { agencyId },
-    };
-    const listArgs = {
-      where,
+  // Capped like findRecent below (100 rows) — same "stays snappy, full
+  // history is a reports job" rationale, this endpoint just had no cap yet.
+  async findAllPending(agencyId: string) {
+    return this.prisma.payment.findMany({
+      where: {
+        status: 'PENDING',
+        invoice: { agencyId },
+      },
       include: {
         invoice: {
           include: {
@@ -47,43 +41,20 @@ export class PaymentsService {
         },
       },
       orderBy: { createdAt: 'desc' },
-    } satisfies Prisma.PaymentFindManyArgs;
-
-    if (page === undefined && limit === undefined) {
-      return this.prisma.payment.findMany({ ...listArgs, take: 100 });
-    }
-
-    const currentPage = page ?? 1;
-    const pageSize = limit ?? 50;
-
-    const [items, total] = await this.prisma.$transaction([
-      this.prisma.payment.findMany({
-        ...listArgs,
-        skip: (currentPage - 1) * pageSize,
-        take: pageSize,
-      }),
-      this.prisma.payment.count({ where }),
-    ]);
-
-    return { items, total, page: currentPage, limit: pageSize };
+      take: 100,
+    });
   }
 
   /**
    * Recent verified payments (income + refunds) for the finance ledger.
-   * Same additive pagination shape as findAllPending above: bare call stays
-   * a flat, take-capped array (100 rows, "stays snappy, full history is a
-   * later reports job"); page/limit switches to a paginated envelope so a
-   * ledger past 100 rows is still fully reachable, capped at 200/page.
+   * Caps at 100 rows so the UI stays snappy; full history is a later reports job.
    */
-  async findRecent(agencyId: string, query: ListPaymentsQueryDto = {}) {
-    const { page, limit } = query;
-
-    const where: Prisma.PaymentWhereInput = {
-      status: 'VERIFIED',
-      invoice: { agencyId },
-    };
-    const listArgs = {
-      where,
+  async findRecent(agencyId: string, limit = 100) {
+    return this.prisma.payment.findMany({
+      where: {
+        status: 'VERIFIED',
+        invoice: { agencyId },
+      },
       include: {
         invoice: {
           include: {
@@ -94,25 +65,197 @@ export class PaymentsService {
         },
       },
       orderBy: { date: 'desc' },
-    } satisfies Prisma.PaymentFindManyArgs;
+      take: Math.min(Math.max(limit, 1), 200),
+    });
+  }
 
-    if (page === undefined && limit === undefined) {
-      return this.prisma.payment.findMany({ ...listArgs, take: 100 });
+  /**
+   * Clients who have the car (or gave it back) and did not pay everything, the oldest first.
+   * Money that an agent took and nobody checked yet is not asked for twice.
+   */
+  async owing(agencyId: string) {
+    const rows = await this.prisma.$queryRaw<
+      { id: string; status: string; startDate: Date; endDate: Date; firstName: string; lastName: string; phone: string; brand: string; model: string; licensePlate: string; imageUrl: string | null; left: Prisma.Decimal }[]
+    >`
+      SELECT b."id", b."status", b."startDate", b."endDate", c."firstName", c."lastName", c."phone", car."brand", car."model", car."licensePlate", car."imageUrl",
+             SUM(GREATEST(i."amount" - COALESCE(p."got", 0), 0)) AS "left"
+      FROM "Invoice" i
+      JOIN "Booking" b ON b."id" = i."bookingId" AND b."status" IN ('ACTIVE', 'OVERDUE', 'COMPLETED')
+      JOIN "Customer" c ON c."id" = b."customerId"
+      JOIN "Car" car ON car."id" = b."carId"
+      LEFT JOIN LATERAL (
+        SELECT SUM(CASE WHEN "type" = 'REFUND' THEN -"amount" ELSE "amount" END) AS "got"
+        FROM "Payment" WHERE "invoiceId" = i."id" AND "status" IN ('VERIFIED', 'PENDING')
+      ) p ON true
+      WHERE i."agencyId" = ${agencyId} AND i."status" IN ('DUE', 'PARTIAL')
+      GROUP BY b."id", c."id", car."id"
+      HAVING SUM(GREATEST(i."amount" - COALESCE(p."got", 0), 0)) > 0
+      ORDER BY b."endDate" ASC, b."id" ASC`;
+    return {
+      count: rows.length,
+      total: rows.reduce((n, r) => n.plus(r.left), new Prisma.Decimal(0)),
+      items: rows.slice(0, 200).map(({ firstName, lastName, phone, brand, model, licensePlate, imageUrl, ...r }) => ({ ...r, customer: { firstName, lastName, phone }, car: { brand, model, licensePlate, imageUrl } })),
+    };
+  }
+
+  /** Invoices that still wait for money, with what is left to pay. Newest first. */
+  async findOpenInvoices(agencyId: string, limit = 200) {
+    const invoices = await this.prisma.invoice.findMany({
+      where: { agencyId, status: { in: ['DUE', 'PARTIAL'] }, booking: { status: { not: 'CANCELLED' } } },
+      include: {
+        payments: { where: { status: { in: ['VERIFIED', 'PENDING'] } }, select: { amount: true, type: true } },
+        booking: {
+          select: {
+            startDate: true,
+            endDate: true,
+            customer: { select: { firstName: true, lastName: true } },
+            car: { select: { brand: true, model: true } },
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: Math.min(Math.max(limit, 1), 500),
+    });
+    return invoices.map(({ payments, ...invoice }) => {
+      const paid = payments.reduce(
+        (sum, p) => (p.type === 'REFUND' ? sum.minus(p.amount) : sum.plus(p.amount)),
+        new Prisma.Decimal(0),
+      );
+      const left = invoice.amount.minus(paid);
+      return {
+        id: invoice.id,
+        label: invoice.label,
+        amount: invoice.amount,
+        left: left.lt(0) ? new Prisma.Decimal(0) : left,
+        booking: invoice.booking,
+      };
+    });
+  }
+
+  /** The bills of one booking (the rental, then each extra), each with what is left to pay. */
+  private async billsOf(db: Prisma.TransactionClient | PrismaService, agencyId: string, bookingId: string) {
+    const booking = await db.booking.findFirst({
+      where: { id: bookingId, agencyId },
+      select: {
+        carId: true,
+        status: true,
+        invoices: {
+          orderBy: { createdAt: 'asc' },
+          select: {
+            id: true,
+            amount: true,
+            status: true,
+            payments: { where: { status: { in: ['VERIFIED', 'PENDING'] } }, orderBy: { date: 'asc' }, select: { id: true, amount: true, type: true, method: true, status: true, date: true } },
+          },
+        },
+      },
+    });
+    if (!booking) throw new NotFoundException('Booking not found');
+    const zero = new Prisma.Decimal(0);
+    const sum = (rows: { amount: Prisma.Decimal; type: string }[]) => rows.reduce((n, p) => (p.type === 'REFUND' ? n.minus(p.amount) : n.plus(p.amount)), zero);
+    const bills = booking.invoices.map((i) => {
+      const paid = sum(i.payments.filter((p) => p.status === 'VERIFIED'));
+      const waiting = sum(i.payments.filter((p) => p.status === 'PENDING'));
+      // Nobody pays for a rental that does not happen: only what is not given back yet is still there.
+      const total = i.status === 'CANCELLED' ? zero : booking.status === 'CANCELLED' ? paid.plus(waiting) : i.amount;
+      return { id: i.id, amount: i.amount, total, paid, waiting, left: Prisma.Decimal.max(zero, total.minus(paid).minus(waiting)), payments: i.payments };
+    });
+    return { carId: booking.carId, status: booking.status, bills };
+  }
+
+  /** What the client of a booking paid, what still waits for a check, and what is left. */
+  async forBooking(agencyId: string, bookingId: string) {
+    const { bills } = await this.billsOf(this.prisma, agencyId, bookingId);
+    const add = (key: 'total' | 'paid' | 'waiting' | 'left') => bills.reduce((n, b) => n.plus(b[key]), new Prisma.Decimal(0));
+    return {
+      total: add('total'),
+      paid: add('paid'),
+      waiting: add('waiting'),
+      left: add('left'),
+      // One payment at the desk can cover the rental and an extra: the person sees it as one.
+      payments: Object.values(
+        bills
+          .flatMap((b) => b.payments)
+          .reduce<Record<string, { id: string; ids: string[]; amount: Prisma.Decimal; type: string; method: string; status: string; date: Date }>>((all, p) => {
+            const key = [p.date.toISOString(), p.type, p.method, p.status].join();
+            all[key] = { ...p, ids: [...(all[key]?.ids ?? []), p.id], amount: p.amount.plus(all[key]?.amount ?? 0) };
+            return all;
+          }, {}),
+      ).sort((a, b) => a.date.getTime() - b.date.getTime()),
+    };
+  }
+
+  /**
+   * Money from a client at the desk. It pays the oldest bill of the booking first, then the extras.
+   * Never more than what is left, also when two people press at the same moment.
+   */
+  async receive(agencyId: string, user: { id: string; role: string }, bookingId: string, dto: ReceiveMoneyDto) {
+    const checked = user.role === 'OWNER' || user.role === 'MANAGER';
+    const date = new Date();
+    const carId = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "Invoice" WHERE "bookingId" = ${bookingId} AND "agencyId" = ${agencyId} ORDER BY "id" FOR UPDATE`;
+      const { carId, bills } = await this.billsOf(tx, agencyId, bookingId);
+      let rest = new Prisma.Decimal(dto.amount).toDecimalPlaces(2);
+      const left = bills.reduce((n, b) => n.plus(b.left), new Prisma.Decimal(0));
+      if (rest.gt(left)) throw new BadRequestException(`The client owes ${left.toFixed(2)} MAD, not more.`);
+      for (const bill of bills) {
+        const part = Prisma.Decimal.min(rest, bill.left);
+        if (part.lte(0)) continue;
+        await tx.payment.create({
+          data: { amount: part, type: 'INCOME', method: dto.method, reference: dto.reference, status: checked ? 'VERIFIED' : 'PENDING', verifiedById: checked ? user.id : null, date, invoiceId: bill.id },
+        });
+        if (checked) await this.reconcileInvoice(tx, bill.id, bill.amount);
+        rest = rest.minus(part);
+      }
+      return carId;
+    });
+    if (checked) await this.analytics.calculateCarRoi(agencyId, carId);
+    else await this.tellTheBoss(agencyId, user.id, bookingId, dto.amount);
+    return this.forBooking(agencyId, bookingId);
+  }
+
+  /** The booking is cancelled and the client had paid: the owner or a manager writes what goes back. */
+  async giveBack(agencyId: string, actorId: string, bookingId: string, dto: ReceiveMoneyDto) {
+    const carId = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "Invoice" WHERE "bookingId" = ${bookingId} AND "agencyId" = ${agencyId} ORDER BY "id" FOR UPDATE`;
+      const { carId, status, bills } = await this.billsOf(tx, agencyId, bookingId);
+      if (status !== 'CANCELLED') throw new ConflictException('Change the price of the booking. The difference goes back to the client.');
+      let rest = new Prisma.Decimal(dto.amount).toDecimalPlaces(2);
+      const here = bills.reduce((n, b) => n.plus(b.paid), new Prisma.Decimal(0));
+      if (rest.gt(here)) throw new BadRequestException(`The client paid ${here.toFixed(2)} MAD, not more.`);
+      const date = new Date();
+      for (const bill of [...bills].reverse()) {
+        const part = Prisma.Decimal.min(rest, bill.paid);
+        if (part.lte(0)) continue;
+        await tx.payment.create({ data: { invoiceId: bill.id, amount: part, type: 'REFUND', method: dto.method, reference: dto.reference, status: 'VERIFIED', verifiedById: actorId, date } });
+        if (bill.paid.eq(part) && bill.waiting.isZero()) await tx.invoice.update({ where: { id: bill.id }, data: { status: 'CANCELLED' } });
+        rest = rest.minus(part);
+      }
+      return carId;
+    });
+    await this.auditLogs.log(agencyId, actorId, 'MONEY_BACK', 'BOOKING', bookingId, null, { amount: dto.amount, method: dto.method });
+    await this.analytics.calculateCarRoi(agencyId, carId);
+    return this.forBooking(agencyId, bookingId);
+  }
+
+  /** An agent took money: the owner and the managers look if it is really there. */
+  private async tellTheBoss(agencyId: string, agentId: string, bookingId: string, amount: number) {
+    try {
+      const [team, agent, booking] = await Promise.all([
+        this.prisma.user.findMany({ where: { agencyId, role: { in: ['OWNER', 'MANAGER'] }, closedAt: null }, select: { id: true } }),
+        this.prisma.user.findUnique({ where: { id: agentId }, select: { name: true } }),
+        this.prisma.booking.findUnique({ where: { id: bookingId }, select: { customer: { select: { firstName: true, lastName: true } } } }),
+      ]);
+      await tell(this.prisma, this.push, team.map((m) => m.id), {
+        type: 'MONEY_TAKEN',
+        title: 'An agent received money. Please check it',
+        body: `${amount} MAD, ${booking?.customer.firstName ?? ''} ${booking?.customer.lastName ?? ''} (${agent?.name ?? ''})`,
+        relatedType: 'Booking',
+        relatedId: bookingId,
+      });
+    } catch {
+      // The payment is saved; the message is only a courtesy.
     }
-
-    const currentPage = page ?? 1;
-    const pageSize = limit ?? 50;
-
-    const [items, total] = await this.prisma.$transaction([
-      this.prisma.payment.findMany({
-        ...listArgs,
-        skip: (currentPage - 1) * pageSize,
-        take: pageSize,
-      }),
-      this.prisma.payment.count({ where }),
-    ]);
-
-    return { items, total, page: currentPage, limit: pageSize };
   }
 
   /**
@@ -379,11 +522,11 @@ export class PaymentsService {
       throw new NotFoundException('Subscription not found for this agency.');
     }
 
-    // Sequential-ish human invoice number: FIDER-<year>-<seq> — same scheme
+    // Sequential-ish human invoice number: CARHUB-<year>-<seq> — same scheme
     // as SaasAdminService.issueInvoice's manual invoices.
     const year = new Date().getFullYear();
     const count = await tx.platformInvoice.count();
-    const number = `FIDER-${year}-${String(count + 1).padStart(4, '0')}`;
+    const number = `CARHUB-${year}-${String(count + 1).padStart(4, '0')}`;
     const periodStart = new Date();
     const periodEnd = new Date(periodStart);
     periodEnd.setMonth(periodEnd.getMonth() + 1);

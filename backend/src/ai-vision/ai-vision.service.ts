@@ -1,36 +1,21 @@
 import {
-  Injectable,
+  ForbiddenException,
+  Injectable, Optional,
   Logger,
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { EntitlementsService } from '../entitlements/entitlements.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { getHostedDeployStage } from '../common/deploy-stage';
 
 @Injectable()
 export class AiVisionService {
   private readonly logger = new Logger(AiVisionService.name);
 
-  constructor(private prisma: PrismaService) {
-    // P1-07 hosted-stage fail-closed check. On a hosted stage
-    // (DEPLOY_STAGE=preview|staging|pilot|production) running a production
-    // build, an explicit AI_VISION_MODE=simulation must not silently override
-    // the production default and expose fake analysis. When DEPLOY_STAGE is
-    // unset/unrecognised this branch never fires and getMode() below keeps
-    // its legacy precedence (explicit simulation > production default).
-    const hostedStage = getHostedDeployStage();
-    if (hostedStage !== undefined && process.env.NODE_ENV === 'production') {
-      const configured = (process.env.AI_VISION_MODE ?? '')
-        .trim()
-        .toLowerCase();
-      if (configured === 'simulation') {
-        throw new Error(
-          `AI_VISION_MODE=simulation is refused while DEPLOY_STAGE=${hostedStage} and NODE_ENV=production — refusing to start. ` +
-            'Set AI_VISION_MODE=disabled for hosted production stages (see backend/.env.example).',
-        );
-      }
-    }
-  }
+  constructor(
+    private prisma: PrismaService,
+    @Optional() private entitlements?: EntitlementsService,
+  ) {}
 
   private getMode(): 'disabled' | 'simulation' {
     const configured = (process.env.AI_VISION_MODE ?? '').trim().toLowerCase();
@@ -62,6 +47,9 @@ export class AiVisionService {
       select: { id: true },
     });
     if (!car) throw new NotFoundException('Car not found');
+    if (this.entitlements && !(await this.entitlements.take(agencyId, 'ai'))) {
+      throw new ForbiddenException({ message: 'The AI checks of this month are used up.', code: 'PLAN_LIMIT_REACHED', resource: 'ai' });
+    }
 
     // Keep the parameter intentionally referenced: the preview route still
     // validates that an image was uploaded even though no inference runs yet.

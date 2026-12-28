@@ -266,7 +266,7 @@ async function main() {
           expiryDate,
           status: 'VALID',
           isMandatory: true,
-          fileUrl: `https://demo.fider.local/car-documents/${encodeURIComponent(car.licensePlate)}/${type.toLowerCase()}.pdf`,
+          fileUrl: `https://demo.carhub.local/car-documents/${encodeURIComponent(car.licensePlate)}/${type.toLowerCase()}.pdf`,
         },
       });
       addedComplianceDocuments++;
@@ -596,8 +596,8 @@ async function main() {
     }
 
     const vault = [
-      { type: 'CIN_FRONT', label: 'National ID (front)', fileUrl: 'https://demo.fider.local/vault/cin-front.jpg', verified: true },
-      { type: 'DRIVING_LICENSE', label: 'Driving licence', fileUrl: 'https://demo.fider.local/vault/permis.jpg', verified: true },
+      { type: 'CIN_FRONT', label: 'National ID (front)', fileUrl: 'https://demo.carhub.local/vault/cin-front.jpg', verified: true },
+      { type: 'DRIVING_LICENSE', label: 'Driving licence', fileUrl: 'https://demo.carhub.local/vault/permis.jpg', verified: true },
     ];
     let added = 0;
     for (const d of vault) {

@@ -1,7 +1,7 @@
+import { redactText } from '../../common/redaction';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Twilio } from 'twilio';
-import { maskPhone } from '../../common/redaction';
 
 export type GuardianWhatsAppResult = {
   state: 'SIMULATED' | 'UNCONFIGURED' | 'FAILED' | 'PROVIDER_ACCEPTED';
@@ -154,7 +154,7 @@ export class TwilioService {
     if (this.client) {
       try {
         this.logger.log(
-          `[TWILIO] Sending real WhatsApp message to ${maskPhone(formattedTo)}...`,
+          `[TWILIO] Sending real WhatsApp message to ${formattedTo}...`,
         );
         const result = await this.client.messages.create({
           body: message,
@@ -164,12 +164,12 @@ export class TwilioService {
         return { success: true, sid: result.sid };
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-        this.logger.error(`[TWILIO ERROR] Failed to send message: ${message}`);
+        this.logger.error(`[TWILIO ERROR] Failed to send message: ${redactText(message)}`);
         return { success: false, error: message };
       }
     } else {
       this.logger.log(
-        `[TWILIO MOCK] WhatsApp message to ${maskPhone(formattedTo)} (bodyLength=${message.length})`,
+        `[TWILIO MOCK] WhatsApp message to ${formattedTo}: ${message}`,
       );
       return { success: true, status: 'mock_sent', to: formattedTo };
     }

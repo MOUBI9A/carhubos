@@ -48,6 +48,8 @@ export interface Accident {
   createdAt: string;
   updatedAt: string;
   car: AccidentCar;
+  /** The rental that had the car at that moment. */
+  booking?: { id: string; startDate: string; endDate: string; customer: { id: string; firstName: string; lastName: string; phone: string | null } } | null;
 }
 
 export interface CreateAccidentPayload {

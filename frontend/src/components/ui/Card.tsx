@@ -8,6 +8,7 @@ interface CardProps {
   padding?: 'none' | 'sm' | 'md' | 'lg';
   onClick?: () => void;
   style?: React.CSSProperties;
+  id?: string;
 }
 
 export function Card({ 
@@ -16,12 +17,13 @@ export function Card({
   variant = 'default',
   padding = 'md',
   onClick,
-  style
+  style,
+  id,
 }: CardProps) {
   const variants = {
     default: 'glass shadow-soft',
-    outline: 'border border-white/10 bg-transparent',
-    flat: 'bg-white/5 border-none'
+    outline: 'border border-hairline bg-transparent',
+    flat: 'bg-foreground/5 border-none'
   };
 
   const paddings = {
@@ -32,7 +34,7 @@ export function Card({
   };
 
   return (
-    <div 
+    <div id={id} 
       onClick={onClick}
       style={style}
       className={cn(
@@ -67,7 +69,7 @@ export function CardTitle({ children, className }: { children: React.ReactNode, 
 
 export function CardDescription({ children, className }: { children: React.ReactNode, className?: string }) {
   return (
-    <p className={cn('text-[11px] font-semibold text-text-faint uppercase tracking-[0.08em]', className)}>
+    <p className={cn('text-xs font-semibold text-text-faint ', className)}>
       {children}
     </p>
   );

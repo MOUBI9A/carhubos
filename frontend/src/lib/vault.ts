@@ -25,10 +25,10 @@ export interface UploadedVaultFile {
  *  security boundary. */
 export function validateVaultFile(file: File): string | null {
   if (!VAULT_ALLOWED_MIME_TYPES.includes(file.type as any)) {
-    return `Unsupported file type "${file.type || 'unknown'}". Allowed: PDF, JPEG, PNG, WebP.`;
+    return 'Choose a photo (JPG, PNG) or a PDF.';
   }
   if (file.size > VAULT_MAX_FILE_SIZE_BYTES) {
-    return `File exceeds the ${VAULT_MAX_FILE_SIZE_BYTES / (1024 * 1024)}MB limit.`;
+    return 'This file is too big. The limit is 8 MB.';
   }
   return null;
 }

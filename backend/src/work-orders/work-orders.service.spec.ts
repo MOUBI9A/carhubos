@@ -26,6 +26,7 @@ describe('WorkOrdersService', () => {
       workOrder: {
         findMany: jest.fn(),
         findUnique: jest.fn(),
+        findFirst: jest.fn().mockResolvedValue(null),
         create: jest.fn(),
         update: jest.fn(),
         count: jest.fn().mockResolvedValue(0),
@@ -38,8 +39,12 @@ describe('WorkOrdersService', () => {
       diagnosticVehicle: {
         findUnique: jest.fn().mockResolvedValue({ id: 'veh-1', agencyId }),
       },
+      agency: {
+        findUnique: jest.fn().mockResolvedValue({ vatRate: 20 }),
+      },
       car: {
         findUnique: jest.fn().mockResolvedValue({ id: 'car-1', agencyId }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       maintenanceRecord: {
         create: jest.fn().mockResolvedValue({ id: 'm-1' }),
@@ -234,6 +239,68 @@ describe('WorkOrdersService', () => {
         expect.anything(),
         expect.objectContaining({ dtcCleared: true }),
       );
+    });
+  });
+
+  describe('a repair of one of our cars, from the first day to the last', () => {
+    const order = { id: 'wo-1', agencyId, orderNumber: 'WO-2026-0007', description: 'New brakes', totalAmount: new Prisma.Decimal(1200), laborHours: new Prisma.Decimal(2), laborRate: new Prisma.Decimal(300), lineItems: [{ name: 'Brake pads', partNumber: '', quantity: 1, unitPrice: 400 }], fleetCarId: 'car-1', dtcCleared: false, verifiedAt: null };
+    beforeEach(() => prisma.workOrder.update.mockImplementation(({ data }: any) => Promise.resolve({ ...order, ...data })));
+
+    it('starts at once and takes the car out of the free cars', async () => {
+      prisma.workOrder.findUnique.mockResolvedValue({ ...order, status: 'DRAFT' });
+      await service.updateStatus(agencyId, actorId, 'wo-1', { status: 'IN_PROGRESS' });
+      expect(prisma.car.updateMany).toHaveBeenCalledWith({ where: { id: 'car-1', agencyId, status: 'AVAILABLE' }, data: { status: 'MAINTENANCE' } });
+    });
+
+    it('the final check writes the cost in the history of the car and frees the car', async () => {
+      prisma.workOrder.findUnique.mockResolvedValue({ ...order, status: 'IN_PROGRESS' });
+      const done = await service.recordVerification(agencyId, actorId, 'wo-1', { dtcCleared: true });
+      expect(done.status).toBe('COMPLETED');
+      expect(prisma.maintenanceRecord.create).toHaveBeenCalledWith({ data: expect.objectContaining({ carId: 'car-1', cost: order.totalAmount, description: 'New brakes (WO-2026-0007)' }) });
+      expect(prisma.car.updateMany).toHaveBeenCalledWith({ where: { id: 'car-1', agencyId, status: 'MAINTENANCE' }, data: { status: 'AVAILABLE' } });
+    });
+
+    it('stays in the workshop when a warning light is still on, or when another repair is open', async () => {
+      prisma.workOrder.findUnique.mockResolvedValue({ ...order, status: 'QUALITY_CHECK' });
+      expect((await service.recordVerification(agencyId, actorId, 'wo-1', { dtcCleared: false })).status).toBe('IN_PROGRESS');
+      expect(prisma.maintenanceRecord.create).not.toHaveBeenCalled();
+      prisma.workOrder.count.mockResolvedValue(1);
+      prisma.car.updateMany.mockClear();
+      await service.recordVerification(agencyId, actorId, 'wo-1', { dtcCleared: true });
+      expect(prisma.car.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('the final check cannot come before the work or a second time', async () => {
+      for (const status of ['DRAFT', 'COMPLETED', 'INVOICED', 'CANCELLED']) {
+        prisma.workOrder.findUnique.mockResolvedValue({ ...order, status });
+        await expect(service.recordVerification(agencyId, actorId, 'wo-1', { dtcCleared: true })).rejects.toThrow(BadRequestException);
+      }
+      prisma.workOrder.findUnique.mockResolvedValue({ ...order, status: 'IN_PROGRESS' });
+      prisma.workOrder.update.mockRejectedValue({ code: 'P2025' });
+      await expect(service.recordVerification(agencyId, actorId, 'wo-1', { dtcCleared: true })).rejects.toThrow(/Somebody else/);
+      expect(prisma.maintenanceRecord.create).not.toHaveBeenCalled();
+    });
+
+    it('more parts change the price while it is open, never after', async () => {
+      prisma.workOrder.findUnique.mockResolvedValue({ ...order, status: 'IN_PROGRESS' });
+      const more = await service.update(agencyId, actorId, 'wo-1', { parts: [{ name: 'Brake pads', quantity: 2, unitPrice: 400 }] });
+      expect([more.partsTotal.toString(), more.laborTotal.toString(), more.totalAmount.toString()]).toEqual(['800', '600', '1680']);
+      prisma.workOrder.findUnique.mockResolvedValue({ ...order, status: 'COMPLETED' });
+      await expect(service.update(agencyId, actorId, 'wo-1', { laborHours: 9 })).rejects.toThrow(BadRequestException);
+    });
+
+    it('asks the client again when the price goes up after the yes', async () => {
+      prisma.workOrder.findUnique.mockResolvedValue({ ...order, fleetCarId: null, vehicleId: 'veh-1', status: 'APPROVED' });
+      expect((await service.update(agencyId, actorId, 'wo-1', { laborHours: 5 })).status).toBe('DRAFT');
+      expect((await service.update(agencyId, actorId, 'wo-1', { laborHours: 1, parts: [] })).status).not.toBe('DRAFT');
+    });
+
+    it('an agency without VAT adds none, and two people never get the same number', async () => {
+      prisma.agency.findUnique.mockResolvedValue({ vatRate: 0 });
+      prisma.workOrder.findFirst.mockResolvedValue({ orderNumber: `WO-${new Date().getFullYear()}-0012` });
+      prisma.workOrder.create.mockRejectedValueOnce({ code: 'P2002' }).mockImplementation(({ data }: any) => Promise.resolve({ id: 'n', ...data }));
+      const made = await service.create(agencyId, actorId, { description: 'Oil', laborHours: 1, laborRate: 100 });
+      expect([made.orderNumber, made.taxAmount.toString(), made.totalAmount.toString()]).toEqual([`WO-${new Date().getFullYear()}-0014`, '0', '100']);
     });
   });
 

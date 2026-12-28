@@ -2,61 +2,57 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import api from '@/lib/api';
+import type { PlanInfo } from '@/lib/plans';
 
-export interface BillingInvoice {
+export interface Order {
   id: string;
   number: string;
-  status: 'DRAFT' | 'ISSUED' | 'PAID' | 'VOID';
+  reference: string | null;
+  status: 'ISSUED' | 'SENT' | 'PAID' | 'VOID';
   amount: number;
   currency: string;
+  months: number;
   periodStart: string | null;
   periodEnd: string | null;
   issuedAt: string;
+  sentAt: string | null;
   paidAt: string | null;
+  refusedNote: string | null;
   note: string | null;
+  hasProof: boolean;
+  plan: { key: string; name: string } | null;
 }
 
-export interface BillingSnapshot {
-  agencyId: string;
+export interface Billing {
   planKey: string;
   planName: string;
   priceMonthly: number;
   status: 'TRIAL' | 'ACTIVE' | 'PAST_DUE' | 'SUSPENDED' | 'CANCELED';
-  operating: boolean;
-  trialEndsAt: string | null;
-  limits: {
-    maxCars: number | null;
-    maxStaff: number | null;
-    maxBookingsPerMonth: number | null;
-  };
-  features: string[];
-  usage: { cars: number; staff: number; bookingsThisMonth: number };
-  invoices: BillingInvoice[];
+  endsAt: string | null;
+  cancelAtEnd: boolean;
+  limits: Record<'maxCars' | 'maxStaff' | 'maxBookingsPerMonth' | 'maxEmails' | 'maxWhatsapp' | 'maxAi' | 'maxStorageMb', number | null>;
+  usage: { cars: number; staff: number; bookingsThisMonth: number; emails: number; whatsapp: number; ai: number; storageMb: number };
+  plans: PlanInfo[];
+  soon: { whatsapp: boolean; ai: boolean };
+  salesOpen: boolean;
+  bank: { holder: string | null; name: string | null; rib: string | null; iban: string | null; swift: string | null } | null;
+  order: Order | null;
+  invoices: Order[];
 }
 
 export function useBilling() {
-  const [data, setData] = useState<BillingSnapshot | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const fetchBilling = useCallback(async () => {
+  const [data, setData] = useState<Billing | null>(null);
+  const [failed, setFailed] = useState(false);
+  const load = useCallback(async () => {
     try {
-      setIsLoading(true);
-      setError(null);
-      const { data } = await api.get<BillingSnapshot>('/agency/billing');
-      setData(data);
-    } catch (err: any) {
-      setError(
-        err?.response?.data?.message || err?.message || 'Could not load billing.',
-      );
-    } finally {
-      setIsLoading(false);
+      setData((await api.get<Billing>('/agency/billing')).data);
+      setFailed(false);
+    } catch {
+      setFailed(true);
     }
   }, []);
-
   useEffect(() => {
-    fetchBilling();
-  }, [fetchBilling]);
-
-  return { data, isLoading, error, refetch: fetchBilling };
+    load();
+  }, [load]);
+  return { data, setData, failed, load };
 }

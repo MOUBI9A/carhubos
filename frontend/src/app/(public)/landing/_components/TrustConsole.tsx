@@ -2,7 +2,6 @@
 
 import React from 'react';
 import {
-  Fingerprint,
   ShieldCheck,
   ShieldAlert,
   ShieldX,
@@ -14,6 +13,7 @@ import {
   Lock,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useTx } from '@/i18n/tx';
 import { Badge } from '@/components/ui/badge';
 
 type Band = 'TRUSTED' | 'CAUTION' | 'BLACKLISTED' | 'NEW';
@@ -48,17 +48,17 @@ const PERSONAS: Persona[] = [
     reviewCount: 12,
     agencyCount: 5,
     deposit: '×1.0',
-    aha: 'Seen by 5 agencies before you.',
-    recommendation: 'Standard deposit. Verified across the network.',
+    aha: '5 agencies already know this client.',
+    recommendation: 'Normal deposit. Good client.',
     tags: [
       { label: 'Early return', count: 5, tone: 'pos' },
-      { label: 'Returned spotless', count: 4, tone: 'pos' },
+      { label: 'Clean car', count: 4, tone: 'pos' },
       { label: 'Repeat client', count: 3, tone: 'pos' },
     ],
     response: [
       { label: 'Deposit', value: '×1.0' },
-      { label: 'Booking', value: 'Clear' },
-      { label: 'Vault', value: 'ID on file' },
+      { label: 'Booking', value: 'OK' },
+      { label: 'ID', value: 'Saved' },
     ],
   },
   {
@@ -71,21 +71,21 @@ const PERSONAS: Persona[] = [
     reviewCount: 5,
     agencyCount: 3,
     deposit: '×1.5',
-    aha: 'Seen by 3 agencies before you.',
-    recommendation: 'Proceed with a 1.5× security deposit and a documented pre-rental inspection.',
+    aha: '3 agencies already know this client.',
+    recommendation: 'Ask for a deposit 1.5 times higher and take photos of the car before the rental.',
     tags: [
       { label: 'Late return', count: 2, tone: 'neg' },
-      { label: 'Courteous', count: 1, tone: 'pos' },
+      { label: 'Polite', count: 1, tone: 'pos' },
     ],
     response: [
       { label: 'Deposit', value: '×1.5' },
-      { label: 'Booking', value: 'Inspection required' },
-      { label: 'Finance', value: 'Higher hold' },
+      { label: 'Booking', value: 'With photos' },
+      { label: 'Finance', value: 'Higher deposit' },
     ],
   },
   {
     initials: 'S·',
-    name: 'Redacted renter',
+    name: 'Hidden name',
     cin: 'CIN S••••66',
     hash: 'f7d2··a3',
     band: 'BLACKLISTED',
@@ -94,19 +94,19 @@ const PERSONAS: Persona[] = [
     agencyCount: 2,
     deposit: '—',
     blocked: true,
-    aha: 'Flagged by 2 agencies before you.',
-    recommendation: 'Booking hard-locked by an active network flag. Manager override required.',
+    aha: '2 agencies had a problem with this client.',
+    recommendation: 'Do not rent. The booking is blocked until a manager decides.',
     flag: {
       reason: 'Unpaid damages',
       severity: 'HIGH',
-      agency: 'Prestige Cars',
+      agency: 'Agency A',
       city: 'Casablanca',
       evidence: 3,
     },
     tags: [],
     response: [
-      { label: 'Booking', value: 'HARD-LOCKED' },
-      { label: 'Override', value: 'Manager reason' },
+      { label: 'Booking', value: 'Blocked' },
+      { label: 'Who decides', value: 'The manager' },
     ],
   },
   {
@@ -119,13 +119,13 @@ const PERSONAS: Persona[] = [
     reviewCount: 0,
     agencyCount: 0,
     deposit: '×1.0',
-    aha: 'First on the network — you’d set the first signal.',
-    recommendation: 'No network history. Full deposit, scan ID into the Trust Vault, photo inspection.',
+    aha: 'A new client. Nobody knows them yet.',
+    recommendation: 'Ask for the full deposit, keep a copy of the ID and take photos.',
     tags: [],
     response: [
-      { label: 'Deposit', value: '×1.0 (full)' },
-      { label: 'Vault', value: 'Scan ID' },
-      { label: 'Booking', value: 'Photo inspection' },
+      { label: 'Deposit', value: '×1.0' },
+      { label: 'ID', value: 'Scan it' },
+      { label: 'Booking', value: 'With photos' },
     ],
   },
 ];
@@ -134,7 +134,7 @@ const AGENCIES = ['Casablanca', 'Rabat', 'Marrakech', 'Tanger'];
 
 const BAND_STYLE: Record<Band, { pill: string; ring: string; stroke: string; Icon: React.ElementType; label: string }> = {
   TRUSTED: { pill: 'text-success bg-success/10 border-success/30', ring: 'ring-success/40', stroke: 'hsl(142 70% 45%)', Icon: ShieldCheck, label: 'Trusted' },
-  CAUTION: { pill: 'text-warning bg-warning/10 border-warning/30', ring: 'ring-warning/40', stroke: 'hsl(38 72% 55%)', Icon: ShieldAlert, label: 'Caution' },
+  CAUTION: { pill: 'text-warning bg-warning/10 border-warning/30', ring: 'ring-warning/40', stroke: 'hsl(38 72% 55%)', Icon: ShieldAlert, label: 'Be careful' },
   BLACKLISTED: { pill: 'text-danger bg-danger/10 border-danger/30', ring: 'ring-danger/40', stroke: 'hsl(0 72% 51%)', Icon: ShieldX, label: 'Blacklisted' },
   NEW: { pill: 'text-text-muted bg-surface-raised border-hairline', ring: 'ring-hairline', stroke: 'hsl(0 0% 60%)', Icon: ShieldQuestion, label: 'New' },
 };
@@ -145,6 +145,7 @@ function prefersReducedMotion(): boolean {
 }
 
 export default function TrustConsole() {
+  const tx = useTx();
   const [personaIndex, setPersonaIndex] = React.useState(0);
   const [networkOn, setNetworkOn] = React.useState(true);
   const [phase, setPhase] = React.useState<Phase>('hashing');
@@ -229,9 +230,9 @@ export default function TrustConsole() {
             <span className="w-3 h-3 rounded-full bg-warning/20 border border-warning/40" />
             <span className="w-3 h-3 rounded-full bg-success/20 border border-success/40" />
           </div>
-          <span className="eyebrow hidden sm:inline">Cross-network trust check</span>
+          <span className="eyebrow hidden sm:inline">{tx('Client check')}</span>
         </div>
-        <Badge variant="secondary">Illustrative data</Badge>
+        <Badge variant="secondary">{tx('Example')}</Badge>
       </div>
 
       {/* Persona chips */}
@@ -240,54 +241,53 @@ export default function TrustConsole() {
           const active = i === personaIndex;
           return (
             <button
-              key={p.name}
+              key={tx(p.name)}
               onClick={() => {
                 setAutoplay(false);
                 setPersonaIndex(i);
               }}
-              aria-label={`Check ${p.name}`}
               aria-pressed={active}
               className={cn(
-                'flex items-center gap-2 rounded-xl border px-2.5 py-2 text-left transition-all',
+                'flex items-center gap-2 rounded-xl border px-2.5 py-2 text-start transition-all',
                 active ? 'bg-surface-raised border-primary/40 ring-1 ring-primary/40' : 'bg-surface border-hairline hover:border-border',
               )}
             >
-              <span className="shrink-0 w-7 h-7 rounded-lg bg-surface-raised border border-hairline flex items-center justify-center text-[10px] font-semibold text-cream">
+              <span className="shrink-0 w-7 h-7 rounded-lg bg-surface-raised border border-hairline flex items-center justify-center text-[0.75rem] font-semibold text-text-muted">
                 {p.initials}
               </span>
               <span className="min-w-0">
-                <span className="block text-[11px] font-semibold text-foreground truncate leading-tight">{p.name.split(' ')[0]}</span>
-                <span className="block text-[9px] font-mono text-text-faint truncate">{p.cin}</span>
+                <span dir="auto" className="block text-xs font-semibold text-foreground truncate leading-tight">{p.name.split(' ')[0]}</span>
+                <span dir="auto" className="block text-xs font-mono text-text-muted truncate">{p.cin}</span>
               </span>
             </button>
           );
         })}
       </div>
 
-      {/* FIDER switch */}
+      {/* CARHUB switch */}
       <div className="relative flex items-center justify-between rounded-xl bg-surface-raised border border-hairline px-4 py-2.5 mb-4">
-        <span className="eyebrow">Fider network</span>
+        <span className="eyebrow">{tx('With CarHub')}</span>
         <button
           role="switch"
           aria-checked={networkOn}
-          aria-label="Toggle the Fider trust network"
+          aria-label={tx('With CarHub')}
           onClick={() => {
             setAutoplay(false);
             setNetworkOn((v) => !v);
           }}
           className={cn(
-            'relative inline-flex h-7 w-14 items-center rounded-full border transition-colors',
+            'relative inline-flex h-9 w-16 items-center rounded-full border transition-colors',
             networkOn ? 'bg-primary/30 border-primary/50' : 'bg-surface border-hairline',
           )}
         >
           <span
             className={cn(
               'inline-block h-5 w-5 transform rounded-full transition-transform duration-300 shadow',
-              networkOn ? 'translate-x-8 bg-primary' : 'translate-x-1 bg-text-faint',
+              networkOn ? 'translate-x-10 bg-primary rtl:-translate-x-10' : 'translate-x-1 bg-text-faint rtl:-translate-x-1',
             )}
           />
-          <span className={cn('absolute text-[8px] font-semibold tracking-wide', networkOn ? 'start-2 text-primary-foreground' : 'end-2 text-text-faint')}>
-            {networkOn ? 'On' : 'Off'}
+          <span className={cn('absolute text-[0.75rem] font-semibold', networkOn ? 'start-2 text-foreground' : 'end-2 text-text-muted')}>
+            {networkOn ? tx('On') : tx('Off')}
           </span>
         </button>
       </div>
@@ -305,22 +305,22 @@ export default function TrustConsole() {
 
       {/* Footer controls + honesty caption */}
       <div className="relative mt-4 pt-4 border-t border-hairline flex items-center justify-between gap-3">
-        <p className="text-[9px] text-text-faint leading-relaxed max-w-[62%] flex items-center gap-1.5">
+        <p className="text-xs text-text-muted leading-relaxed max-w-[70%] flex items-center gap-1.5">
           <Lock className="w-3 h-3 shrink-0 text-text-faint" />
-          CIN is HMAC-hashed server-side with a secret pepper before the derived hash is used for trust matching.
+          {tx('This is an example. The people are not real.')}
         </p>
         <div className="flex items-center gap-2 shrink-0">
           <button
             onClick={() => setAutoplay((v) => !v)}
             aria-label={autoplay ? 'Pause auto-cycle' : 'Play auto-cycle'}
-            className="w-8 h-8 rounded-lg bg-surface-raised border border-hairline flex items-center justify-center text-text-muted hover:text-foreground hover:border-border transition-colors"
+            className="w-11 h-11 rounded-lg bg-surface-raised border border-hairline flex items-center justify-center text-text-muted hover:text-foreground hover:border-border transition-colors"
           >
             {autoplay ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
           </button>
           <button
             onClick={rerun}
             aria-label="Re-run the check"
-            className="w-8 h-8 rounded-lg bg-surface-raised border border-hairline flex items-center justify-center text-text-muted hover:text-foreground hover:border-border transition-colors"
+            className="w-11 h-11 rounded-lg bg-surface-raised border border-hairline flex items-center justify-center text-text-muted hover:text-foreground hover:border-border transition-colors"
           >
             <RotateCw className="w-3.5 h-3.5" />
           </button>
@@ -331,28 +331,30 @@ export default function TrustConsole() {
 }
 
 function BlindCard() {
+  const tx = useTx();
   return (
     <div className="h-full min-h-[220px] flex flex-col items-center justify-center text-center rounded-2xl border border-dashed border-hairline bg-surface animate-in fade-in duration-500">
       <div className="w-14 h-14 rounded-2xl bg-surface-raised border border-hairline flex items-center justify-center mb-4">
         <ShieldQuestion className="w-7 h-7 text-text-faint" />
       </div>
-      <p className="text-base font-semibold text-text-muted blur-[1px] select-none">New customer</p>
-      <p className="eyebrow text-text-faint mt-1">No shared history</p>
+      <p className="text-base font-semibold text-text-muted blur-[1px] select-none">{tx('New client')}</p>
+      <p className="eyebrow text-text-faint mt-1">{tx('Nothing is known')}</p>
       <p className="text-xs text-text-muted mt-4 max-w-xs leading-relaxed">
-        Off the network, every renter looks the same. You’d hand all four the same keys.
+        {tx('Without CarHub, all clients look the same. You would give the keys to all four.')}
       </p>
     </div>
   );
 }
 
 function Querying({ persona, phase }: { persona: Persona; phase: Phase }) {
+  const tx = useTx();
   return (
     <div className="h-full min-h-[220px] flex flex-col items-center justify-center text-center animate-in fade-in duration-300">
       <div className="font-mono text-lg text-primary mb-3 tracking-widest">
         {phase === 'hashing' ? <ScrambleHash target={persona.hash} /> : persona.hash}
       </div>
       <p className="eyebrow text-text-muted mb-6">
-        {phase === 'hashing' ? 'Hashing identity…' : 'Querying the network…'}
+        {phase === 'hashing' ? tx('Hiding the ID number…') : tx('Asking the other agencies…')}
       </p>
       <div className="flex items-center gap-2">
         {AGENCIES.map((city, i) => {
@@ -369,7 +371,7 @@ function Querying({ persona, phase }: { persona: Persona; phase: Phase }) {
               <div className={cn('w-9 h-9 rounded-xl border flex items-center justify-center', lit ? 'border-success/40 bg-success/10' : 'border-hairline bg-surface-raised')}>
                 <Building2 className={cn('w-4 h-4', lit ? 'text-success' : 'text-text-faint')} />
               </div>
-              <span className="text-[8px] font-medium tracking-wide text-text-faint">{city}</span>
+              <span className="text-[0.75rem] font-medium tracking-wide text-text-faint">{city}</span>
             </div>
           );
         })}
@@ -412,6 +414,7 @@ function Verdict({
   displayScore: number;
   gaugePct: number;
 }) {
+  const tx = useTx();
   const R = 34;
   const C = Math.PI * R; // half-circle circumference
   return (
@@ -441,17 +444,17 @@ function Verdict({
             <span className="font-mono tabular text-lg font-semibold text-foreground leading-none">
               {persona.score === null ? '—' : displayScore.toFixed(1)}
             </span>
-            <span className="text-[8px] font-medium text-text-faint tracking-wide">{persona.score === null ? 'No score' : '/ 5'}</span>
+            <span className="text-[0.75rem] font-medium text-text-faint tracking-wide">{persona.score === null ? tx('No score') : '/ 5'}</span>
           </div>
         </div>
         <div className="min-w-0">
-          <span className={cn('inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide', band.pill, persona.blocked && 'animate-pulse')}>
+          <span className={cn('inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.75rem] font-semibold uppercase tracking-wide', band.pill, persona.blocked && 'animate-pulse')}>
             <band.Icon className="w-3.5 h-3.5" />
-            {band.label}
+            {tx(band.label)}
           </span>
-          <p className="text-[11px] text-text-muted mt-2 font-medium">{persona.aha}</p>
-          <p className="text-[10px] text-text-faint">
-            {persona.reviewCount} reviews · {persona.agencyCount} agencies
+          <p className="text-xs text-text-muted mt-2 font-medium">{tx(persona.aha)}</p>
+          <p className="text-[0.75rem] text-text-faint">
+            {persona.reviewCount} {tx('reviews')} · {persona.agencyCount} {tx('agencies')}
           </p>
         </div>
       </div>
@@ -459,15 +462,15 @@ function Verdict({
       {/* Hard-block banner */}
       {persona.blocked && persona.flag && (
         <div className="rounded-xl border border-danger/30 bg-danger/10 p-3 mb-3">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-danger mb-1">Booking blocked by the network</p>
-          <p className="text-[11px] text-text-muted leading-relaxed">
-            <span className="font-semibold text-foreground">{persona.flag.reason}</span> · {persona.flag.severity} · flagged by {persona.flag.agency}, {persona.flag.city} · {persona.flag.evidence} evidence files
+          <p className="text-[0.75rem] font-semibold uppercase tracking-wide text-danger mb-1">{tx('Booking blocked')}</p>
+          <p className="text-xs text-text-muted leading-relaxed">
+            <span className="font-semibold text-foreground">{tx(persona.flag.reason)}</span> · {persona.flag.severity} · flagged by {persona.flag.agency}, {persona.flag.city} · {persona.flag.evidence} evidence files
           </p>
           <div className="mt-2 flex items-center gap-2 opacity-60">
             <input
               disabled
-              placeholder="Manager override — reason required"
-              className="flex-1 rounded-md bg-surface-raised border border-hairline px-2 py-1 text-[10px] text-text-faint placeholder:text-text-faint"
+              placeholder={tx('The manager writes a reason')}
+              className="flex-1 rounded-md bg-surface-raised border border-hairline px-2 py-1 text-[0.75rem] text-text-faint placeholder:text-text-faint"
             />
           </div>
         </div>
@@ -480,12 +483,12 @@ function Verdict({
             <span
               key={t.label}
               className={cn(
-                'text-[9px] font-semibold uppercase tracking-wider rounded-full px-2 py-1 border animate-in fade-in slide-in-from-bottom-2',
-                t.tone === 'pos' ? 'text-success/80 bg-success/5 border-success/20' : 'text-warning/80 bg-warning/5 border-warning/20',
+                'text-xs font-semibold rounded-full px-2.5 py-1 border animate-in fade-in slide-in-from-bottom-2',
+                t.tone === 'pos' ? 'text-success bg-success/5 border-success/20' : 'text-warning bg-warning/5 border-warning/20',
               )}
               style={{ animationDelay: `${i * 70}ms` }}
             >
-              {t.label} ×{t.count}
+              {tx(t.label)} ×{t.count}
             </span>
           ))}
         </div>
@@ -493,16 +496,16 @@ function Verdict({
 
       {/* Recommendation */}
       <div className="rounded-xl bg-surface-raised border border-hairline p-3 mb-3">
-        <p className="eyebrow mb-1">Recommendation</p>
-        <p className="text-xs text-text-muted leading-relaxed">{persona.recommendation}</p>
+        <p className="eyebrow mb-1">{tx('What to do')}</p>
+        <p className="text-xs text-text-muted leading-relaxed">{tx(persona.recommendation)}</p>
       </div>
 
       {/* Network response strip — the one-spine proof */}
       <div className="grid grid-cols-3 gap-2">
         {persona.response.map((r) => (
-          <div key={r.label} className="rounded-lg bg-surface-raised border border-hairline px-2.5 py-2">
-            <p className="text-[8px] font-semibold uppercase tracking-widest text-text-faint mb-0.5">{r.label}</p>
-            <p className={cn('text-[11px] font-semibold', persona.blocked && r.value === 'HARD-LOCKED' ? 'text-danger' : 'text-foreground')}>{r.value}</p>
+          <div key={tx(r.label)} className="rounded-lg bg-surface-raised border border-hairline px-2.5 py-2">
+            <p className="text-[0.75rem] font-semibold uppercase tracking-widest text-text-faint mb-0.5">{tx(r.label)}</p>
+            <p className={cn('text-xs font-semibold', persona.blocked && r.value === 'Blocked' ? 'text-danger' : 'text-foreground')}>{tx(r.value)}</p>
           </div>
         ))}
       </div>

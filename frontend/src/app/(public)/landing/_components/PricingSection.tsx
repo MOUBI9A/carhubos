@@ -1,136 +1,60 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { InEveryPlan, MonthOrYear, PlanTable } from '@/components/PlanTable';
 import { Button } from '@/components/ui/Button';
-import { Badge } from '@/components/ui/badge';
-import { Check } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { useTx } from '@/i18n/tx';
 import api from '@/lib/api';
+import { type PlanInfo, type Soon } from '@/lib/plans';
 
-interface PublicPlan {
-  id: string;
-  key: string;
-  name: string;
-  description: string | null;
-  priceMonthly: number;
-  currency: string;
-  maxCars: number | null;
-  maxStaff: number | null;
-  maxBookingsPerMonth: number | null;
-  features: string[];
-  sortOrder: number;
-}
-
-const FEATURE_LABELS: Record<string, string> = {
-  trust_network: 'Trust Network access',
-  hub: 'B2B Hub listings',
-  ai_vision: 'AI-vision inspections',
-  reports: 'Report Factory & exports',
-  api_access: 'API & webhooks',
-  priority_support: 'Priority support',
-};
-
-function limitLine(plan: PublicPlan): string[] {
-  const cars = plan.maxCars === null ? 'Unlimited vehicles' : `Up to ${plan.maxCars} vehicles`;
-  const staff = plan.maxStaff === null ? 'Unlimited staff seats' : `${plan.maxStaff} staff seats`;
-  const bkg = plan.maxBookingsPerMonth === null ? 'Unlimited bookings' : `${plan.maxBookingsPerMonth} bookings / month`;
-  return [cars, staff, bkg];
+interface Prices {
+  salesOpen: boolean;
+  trialDays: number;
+  soon: Soon;
+  plans: PlanInfo[];
 }
 
 export default function PricingSection() {
-  const [plans, setPlans] = useState<PublicPlan[]>([]);
-  const [loaded, setLoaded] = useState(false);
+  const tx = useTx();
+  const [prices, setPrices] = useState<Prices | null>(null);
+  const [months, setMonths] = useState<1 | 12>(1);
 
   useEffect(() => {
     api
-      .get<PublicPlan[]>('/platform/plans')
-      .then((res) => setPlans(res.data))
-      .catch(() => setPlans([]))
-      .finally(() => setLoaded(true));
+      .get<Prices>('/platform/plans')
+      .then((res) => setPrices(res.data))
+      .catch(() => undefined);
   }, []);
 
-  // Render nothing until we have real plans (no fabricated pricing).
-  if (!loaded || plans.length === 0) return null;
-
-  const featured = 'PRO';
+  // Nothing until we have the real plans: never a price that is not true.
+  if (!prices?.plans?.length) return <section id="pricing" className="scroll-mt-24" />;
 
   return (
-    <section id="pricing" className="relative py-24 md:py-32 scroll-mt-24">
+    <section id="pricing" className="relative scroll-mt-24 border-t border-hairline py-16 md:py-24">
       <div className="mx-auto max-w-6xl px-6">
-        <div className="text-center max-w-2xl mx-auto mb-14 md:mb-16">
-          <div className="flex justify-center mb-5">
-            <Badge variant="trust">Free during the beta</Badge>
+        <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
+          <div className="max-w-2xl">
+            <h2 className="display mb-5 text-4xl text-foreground md:text-5xl lg:text-6xl">{tx('Start free. Pay when you grow.')}</h2>
+            <p className="text-lg leading-relaxed text-text-muted">
+              {tx(prices.salesOpen ? 'One free plan and four paid ones. You pay by bank transfer, by month or by year.' : 'Everything is free during the beta. These are the prices for later.')}
+            </p>
           </div>
-          <h2 className="display text-4xl md:text-5xl lg:text-6xl text-foreground mb-5">
-            Simple, honest pricing.
-          </h2>
-          <p className="text-lg text-text-muted leading-relaxed">
-            Every plan is <span className="text-foreground font-medium">free while we&apos;re in beta</span> — pick the
-            tier that fits your fleet and pay nothing until we launch. Prices below are what you&apos;ll pay after.
-          </p>
+          <MonthOrYear months={months} onChange={setMonths} />
         </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto items-stretch">
-          {plans.map((plan) => {
-            const isFeatured = plan.key === featured;
-            return (
-              <div
-                key={plan.id}
-                className={cn(
-                  'relative flex flex-col rounded-2xl p-8',
-                  isFeatured
-                    ? 'bg-surface-raised border border-metal/30 shadow-soft md:-translate-y-3'
-                    : 'bg-surface border border-hairline',
-                )}
-              >
-                {isFeatured && (
-                  <span className="absolute -top-3 start-1/2 -translate-x-1/2">
-                    <Badge variant="trust">Most popular</Badge>
-                  </span>
-                )}
-                <p className="eyebrow mb-4">{plan.name}</p>
-                <div className="flex items-end gap-1.5 mb-2">
-                  <span
-                    className={cn(
-                      'font-mono tabular text-4xl font-semibold',
-                      isFeatured ? 'metal-text' : 'text-foreground',
-                    )}
-                  >
-                    {new Intl.NumberFormat('en-US').format(plan.priceMonthly)}
-                  </span>
-                  <span className="text-xs text-text-faint mb-1.5">{plan.currency}/mo</span>
-                </div>
-                <p className="text-sm text-text-muted leading-relaxed min-h-[2.5rem] mb-6">
-                  {plan.description}
-                </p>
-
-                <div className="border-t border-hairline pt-6 space-y-2.5 flex-1">
-                  {limitLine(plan).map((l) => (
-                    <div key={l} className="flex items-center gap-2.5 text-sm text-text-muted">
-                      <Check className="h-4 w-4 text-primary shrink-0" /> {l}
-                    </div>
-                  ))}
-                  {plan.features.map((f) => (
-                    <div key={f} className="flex items-center gap-2.5 text-sm text-text-muted">
-                      <Check className="h-4 w-4 text-primary shrink-0" /> {FEATURE_LABELS[f] ?? f}
-                    </div>
-                  ))}
-                </div>
-
-                <Link href="/signup" className="mt-8">
-                  <Button variant={isFeatured ? 'premium' : 'outline'} className="w-full">
-                    Start free
-                  </Button>
-                </Link>
-              </div>
-            );
-          })}
-        </div>
-
-        <p className="text-center text-sm text-text-faint mt-10">
-          Prices in MAD, VAT included · No card required during beta
-        </p>
+        <PlanTable
+          plans={prices.plans}
+          soon={prices.soon}
+          months={months}
+          first={3}
+          action={(plan) => (
+            <Link href="/signup" className="block">
+              <Button variant={plan.key === 'PRO' ? 'primary' : 'outline'} className="w-full">{tx('Start free')}</Button>
+            </Link>
+          )}
+        />
+        <InEveryPlan />
+        <p className="mt-6 text-sm text-text-muted">{prices.salesOpen && prices.trialDays > 0 ? `${prices.trialDays} ${tx('days of Pro to try, without a bank card.')}` : tx('Prices in dirhams. No bank card needed.')}</p>
       </div>
     </section>
   );

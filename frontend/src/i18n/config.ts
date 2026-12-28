@@ -1,5 +1,5 @@
 /**
- * Fider i18n config — Phase 7.
+ * CarHub i18n config — Phase 7.
  * FR is the product default (Morocco). AR is RTL. EN is the third locale.
  * Locale is cookie-based (no URL prefix) so existing routes stay stable.
  */
@@ -9,7 +9,7 @@ export type Locale = (typeof locales)[number];
 
 export const defaultLocale: Locale = 'fr';
 
-/** Cookie name read by middleware + getRequestConfig. */
+/** Cookie name read by the front door (proxy.ts) and getRequestConfig. */
 export const LOCALE_COOKIE = 'NEXT_LOCALE';
 
 /** BCP 47 tags for Intl (dates, numbers, currency MAD). */

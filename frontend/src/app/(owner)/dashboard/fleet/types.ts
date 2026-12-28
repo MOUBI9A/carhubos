@@ -42,6 +42,10 @@ export interface FleetCar {
   year: number;
   licensePlate: string;
   imageUrl?: string | null;
+  photos?: string[];
+  category?: string | null;
+  seats?: number | null;
+  onWebsite?: boolean;
   pricePerDay: number;
   fuelType: string;
   gearbox: string;
@@ -102,6 +106,14 @@ export const CAR_STATUSES: CarStatus[] = [
   'MAINTENANCE',
   'OUT_OF_SERVICE',
 ];
+
+/** The words people see. The same ones everywhere: home, cars, calendar, search. */
+export const CAR_STATUS_LABEL: Record<CarStatus, string> = {
+  AVAILABLE: 'Free',
+  RENTED: 'On rent',
+  MAINTENANCE: 'In repair',
+  OUT_OF_SERVICE: 'Out of service',
+};
 
 /** Static Tailwind class maps — never build class names dynamically. */
 export const STATUS_STYLES: Record<
@@ -165,14 +177,4 @@ export const MAINTENANCE_TYPES = [
   { value: 'GENERAL', label: 'General Service' },
 ] as const;
 
-export function formatDocType(type: string): string {
-  return type.replace(/_/g, ' ');
-}
-
-export function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-}
+export { fullDay as formatDate } from '@/lib/numbers';

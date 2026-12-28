@@ -1,5 +1,6 @@
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
+import { sharedConnections } from './database-url';
 
 /**
  * Prisma connects lazily on the first database operation. Do not eagerly call
@@ -10,6 +11,11 @@ import { PrismaClient } from '@prisma/client';
  */
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleDestroy {
+  constructor() {
+    const url = sharedConnections(process.env.DATABASE_URL);
+    super(url ? { datasources: { db: { url } } } : undefined);
+  }
+
   async onModuleDestroy() {
     await this.$disconnect();
   }

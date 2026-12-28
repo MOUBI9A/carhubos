@@ -1,6 +1,6 @@
 {
   "common": {
-    "brand": "Fider",
+    "brand": "CarHub",
     "tagline": "La couche de confiance pour la mobilité",
     "loading": "Chargement...",
     "save": "Enregistrer",
@@ -104,7 +104,7 @@
     "language": "Langue d'affichage",
     "agency": "Informations de l'Agence",
     "plan": "Formule d'Abonnement",
-    "planCompanion": "Abonnement géré sur le portail web Fider",
+    "planCompanion": "Abonnement géré sur le portail web CarHub",
     "legal": "Légal & Confidentialité",
     "privacyPolicy": "Politique de Confidentialité",
     "termsOfService": "Conditions Générales",

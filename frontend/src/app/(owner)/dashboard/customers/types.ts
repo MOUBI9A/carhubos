@@ -12,18 +12,17 @@ export interface Customer {
   identityType: IdentityType;
   identityNumber: string;
   nationality: string;
+  licenceNumber?: string | null;
+  address?: string | null;
   status: CustomerStatus;
-  userId?: string | null;
-  renterIdentityId?: string | null;
   createdAt: string;
   updatedAt: string;
-  _count?: { bookings: number };
+  _count?: { bookings: number; oldRentals?: number };
 }
 
 export interface CustomerDocument {
   id: string;
   type: string; // DRIVING_LICENSE, CIN_FRONT, CIN_BACK, PASSPORT
-  fileUrl: string;
   expiryDate?: string | null;
   createdAt: string;
 }
@@ -35,11 +34,34 @@ export interface CustomerBooking {
   totalPrice: number;
   status: string;
   createdAt: string;
-  car: { id: string; brand: string; model: string; licensePlate: string };
+  car: { id: string; brand: string; model: string; licensePlate: string; imageUrl?: string | null };
+  accidents?: {
+    id: string;
+    occurredAt: string;
+    severity: string;
+    status: string;
+    description: string;
+    estimatedCost: number | null;
+  }[];
+}
+
+/** A rental from the years before CarHub. */
+export interface OldRental {
+  id: string;
+  car: string;
+  startDate: string;
+  endDate: string | null;
+  price: number | string | null;
+  contractNumber: string | null;
+  note: string | null;
+  hasPaper: boolean;
+  /** Only in the list of the agency; on the page of a client everybody knows who it is. */
+  customer?: { id: string; firstName: string; lastName: string; phone: string };
 }
 
 export interface CustomerDetail extends Omit<Customer, '_count'> {
   bookings: CustomerBooking[];
+  oldRentals: OldRental[];
   documents: CustomerDocument[];
   lifetimeSpend: number;
 }
@@ -68,6 +90,3 @@ export function initials(c: { firstName: string; lastName: string }): string {
   return `${c.firstName[0] ?? ''}${c.lastName[0] ?? ''}`.toUpperCase();
 }
 
-export function formatDocType(type: string): string {
-  return type.replace(/_/g, ' ');
-}

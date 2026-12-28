@@ -1,5 +1,6 @@
 "use client";
 
+import type { Agenda } from '@/components/today/agenda';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
 
@@ -11,16 +12,24 @@ export interface CommandCentreData {
     type: string; severity: string; carId: string;
   }>;
   refusal: { recoverable: number; count: number };
-  dailyIntensity: Array<{
-    date: string; label: string; bookings: number; revenue: number;
-  }>;
+  /** Money received and new bookings, last 30 days. */
+  dailyIntensity: Array<{ date: string; bookings: number; revenue: number }>;
+  agenda: Agenda & {
+    requests: number;
+    paymentsToCheck: { count: number; amount: number };
+    /** Clients who have the car, or gave it back, and did not pay everything. */
+    owing: { count: number; amount: number };
+  };
+  nextTwoWeeks: Array<{ date: string; carsOut: number }>;
   starAsset: {
     id: string; brand: string; model: string; plate: string;
-    roi: number; status: string; totalRevenue: number;
+    roi: number; status: string; totalRevenue: number; imageUrl?: string | null;
   } | null;
   liveActivity: Array<{
     id: string; user: string; role: string; action: string;
     entityType: string; entityId: string; time: string;
+    /** What happened, as a code (see EVENT in lib/words.ts), and when. */
+    code: string; at: string;
   }>;
   availableCars: Array<{ id: string; label: string; pricePerDay: number }>;
   customers: Array<{ id: string; label: string; phone: string }>;
@@ -38,8 +47,7 @@ export const commandCentreKeys = {
 };
 
 async function fetchCommandCentre(): Promise<CommandCentreData> {
-  const res = await api.get('/analytics/command-centre');
-  return res.data;
+  return (await api.get('/analytics/command-centre')).data;
 }
 
 /**
@@ -47,11 +55,13 @@ async function fetchCommandCentre(): Promise<CommandCentreData> {
  * ({ data, isLoading, error, refetch }) so consumers need no edits; the
  * cache gives instant back-navigation and background refresh for free.
  */
-export function useCommandCentre() {
+export function useCommandCentre(first?: CommandCentreData | null) {
   const qc = useQueryClient();
   const query = useQuery({
     queryKey: commandCentreKeys.all,
     queryFn: fetchCommandCentre,
+    // What the server wrote into the page (dashboard/page.tsx).
+    initialData: first ?? undefined,
   });
 
   return {

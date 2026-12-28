@@ -104,7 +104,7 @@ export default function LoginScreen() {
             <View style={styles.brandIconWrapper}>
               <Shield size={32} color={Colors.brass} />
             </View>
-            <Text style={styles.brandTitle}>FIDER</Text>
+            <Text style={styles.brandTitle}>CARHUB</Text>
             <Text style={styles.brandTagline}>{t('common.tagline')}</Text>
           </View>
 

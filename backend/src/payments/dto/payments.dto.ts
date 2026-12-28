@@ -1,17 +1,14 @@
 import {
   IsIn,
-  IsInt,
   IsNotEmpty,
   IsNumber,
   IsOptional,
   IsPositive,
   IsString,
   IsUUID,
-  Max,
+  Matches,
   MaxLength,
-  Min,
 } from 'class-validator';
-import { Type } from 'class-transformer';
 
 export const PAYMENT_METHODS = ['CASH', 'CARD', 'TRANSFER', 'CHEQUE'] as const;
 export const PAYMENT_TYPES = ['INCOME', 'REFUND'] as const;
@@ -50,23 +47,26 @@ export class CreatePaymentDto {
   autoVerify?: boolean;
 }
 
-/**
- * Optional pagination for GET /payments/pending and GET /payments/recent —
- * same additive shape as ListCustomersQueryDto/ListCarsQueryDto: omitting
- * page & limit keeps returning the bare, take-capped array exactly as
- * before; passing either switches to { items, total, page, limit }.
- */
-export class ListPaymentsQueryDto {
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @IsOptional()
-  page?: number;
+/** "The client gave 1,000 dirhams", at the desk, for a whole booking. */
+export class ReceiveMoneyDto {
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @IsPositive({ message: 'Amount must be greater than zero' })
+  amount: number;
 
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(200)
+  @IsIn([...PAYMENT_METHODS], {
+    message: `method must be one of ${PAYMENT_METHODS.join(', ')}`,
+  })
+  method: (typeof PAYMENT_METHODS)[number];
+
   @IsOptional()
-  limit?: number;
+  @IsString()
+  @MaxLength(120)
+  reference?: string;
+}
+
+export class LedgerQueryDto {
+  /** "2026-12". Empty = this month. */
+  @IsOptional()
+  @Matches(/^20\d\d-(0[1-9]|1[0-2])$/)
+  month?: string;
 }

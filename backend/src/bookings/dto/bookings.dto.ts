@@ -1,13 +1,24 @@
+import { Type } from 'class-transformer';
+import { EXTRA_KINDS, OFFERED } from '../../prices/price-rules';
+import type { ExtraKind } from '../../prices/price-rules';
 import {
+  ArrayMaxSize,
+  IsArray,
+  IsBoolean,
   IsDateString,
   IsIn,
+  IsInt,
   IsNotEmpty,
   IsNumber,
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
+  Max,
+  MaxLength,
   Min,
 } from 'class-validator';
+import { HOUR } from './handover.dto';
 import { PartialType } from '@nestjs/mapped-types';
 
 export const BOOKING_STATUSES = [
@@ -28,6 +39,42 @@ export class UpdateBookingStatusDto {
     message: `status must be one of ${BOOKING_STATUSES.join(', ')}`,
   })
   status: string;
+
+  /** At the desk: what the car shows when it leaves or comes back. */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(2_000_000)
+  km?: number;
+
+  /** Fuel in eighths of the tank: 8 = full. */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(8)
+  fuel?: number;
+
+  /** false: the kilometers over the limit are a present. */
+  @IsOptional()
+  @IsBoolean()
+  chargeKm?: boolean;
+}
+
+export class AddExtraDto {
+  @IsIn(EXTRA_KINDS)
+  kind: ExtraKind;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  label?: string;
+
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(1)
+  @Max(1_000_000)
+  amount: number;
 }
 
 export class CreateBookingDto {
@@ -72,6 +119,27 @@ export class CreateBookingDto {
   @IsOptional()
   @IsIn([...DEPOSIT_METHODS])
   depositMethod?: (typeof DEPOSIT_METHODS)[number];
+
+  /** A price agreed with the client, in place of the normal one. For people who check the money. */
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(1)
+  @Max(10_000_000)
+  price?: number;
+
+  /** Extras of the price list the client takes. */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(OFFERED.length)
+  @IsIn(OFFERED, { each: true })
+  extras?: ExtraKind[];
+
+  /** Where and at what hour the car is given and taken back (see handover.dto.ts). Empty place = at the agency. */
+  @IsOptional() @IsString() @MaxLength(120) givePlace?: string;
+  @IsOptional() @IsString() @Matches(HOUR, { message: 'Write the hour like 14:30.' }) giveTime?: string;
+  @IsOptional() @IsString() @MaxLength(120) backPlace?: string;
+  @IsOptional() @IsString() @Matches(HOUR, { message: 'Write the hour like 14:30.' }) backTime?: string;
+  @IsOptional() @IsString() @MaxLength(300) note?: string;
 }
 
 export class UpdateBookingDto extends PartialType(CreateBookingDto) {

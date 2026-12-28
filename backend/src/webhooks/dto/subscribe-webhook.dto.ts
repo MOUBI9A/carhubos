@@ -1,6 +1,5 @@
 import {
   IsIn,
-  IsNotEmpty,
   IsOptional,
   IsString,
   IsUrl,
@@ -19,6 +18,7 @@ import {
  * fires today; add them here only once a trigger() call site exists.
  */
 export const WEBHOOK_EVENTS = [
+  'ALL',
   'BOOKING_CREATED',
   'BOOKING_STATUS_UPDATED',
 ] as const;
@@ -113,8 +113,8 @@ export class SubscribeWebhookDto {
   @IsIn(WEBHOOK_EVENTS)
   event!: (typeof WEBHOOK_EVENTS)[number];
 
+  @IsOptional()
   @IsString()
   @MaxLength(256)
-  @IsNotEmpty({ message: 'secret must be a non-empty signing secret' })
-  secret: string;
+  secret?: string;
 }

@@ -84,7 +84,7 @@ export class CheckoutService {
   }
 
   /**
-   * Agency starts an online checkout to upgrade their Fider plan → returns the
+   * Agency starts an online checkout to upgrade their CarHub plan → returns the
    * hosted redirect URL. V1 rules (founder-locked, 2026-07-27): one-shot full
    * price (no proration), upgrades only (sortOrder must strictly increase — a
    * downgrade or a re-pick of the current plan 400s with a "contact support"
@@ -136,7 +136,7 @@ export class CheckoutService {
       // settlement — full price, no proration, per the V1 product rules.
       amount: targetPlan.priceMonthly.toNumber(),
       currency: 'MAD',
-      description: `Fider ${targetPlan.name} plan — next billing cycle`,
+      description: `CarHub ${targetPlan.name} plan — next billing cycle`,
       successUrl,
       cancelUrl,
     });

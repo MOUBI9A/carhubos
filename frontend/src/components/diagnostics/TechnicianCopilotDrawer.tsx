@@ -9,7 +9,6 @@ import {
   Clock,
   ShieldAlert,
   Flame,
-  FileText,
   Copy,
   ChevronRight,
   Info,
@@ -18,6 +17,7 @@ import api from '@/lib/api';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/lib/contexts/ToastContext';
+import { useTx } from '@/i18n/tx';
 
 export interface TestStep {
   stepTitle: string;
@@ -98,6 +98,7 @@ export function TechnicianCopilotDrawer({
   activeDtcs = [],
   onAppendToNotes,
 }: TechnicianCopilotDrawerProps) {
+  const tx = useTx();
   const { showToast } = useToast();
   const [guide, setGuide] = useState<CopilotGuide | null>(null);
   const [loadingGuide, setLoadingGuide] = useState(false);
@@ -201,24 +202,24 @@ export function TechnicianCopilotDrawer({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Automotive Knowledge Graph & Technician Copilot"
-      description="SAE J2012 / ISO 14229 Root Cause Engine & Moroccan Workshop Knowledge Base"
+      title={tx("Automotive Knowledge Graph & Technician Copilot")}
+      description={tx("SAE J2012 / ISO 14229 Root Cause Engine & Moroccan Workshop Knowledge Base")}
       size="xl"
       footer={
         <div className="flex items-center justify-between w-full">
-          <div className="text-xs text-white/50 flex items-center gap-2">
-            <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span>SAE J2012 & Moroccan Field Calibrated</span>
+          <div className="text-xs text-text-muted flex items-center gap-2">
+            <span className="inline-block w-2 h-2 rounded-full bg-success animate-pulse" />
+            <span>{tx("SAE J2012 & Moroccan Field Calibrated")}</span>
           </div>
           <div className="flex items-center gap-2">
             {guide && (
               <Button onClick={copyActionPlan} variant="primary" className="text-xs font-semibold gap-1.5">
                 <Copy className="w-3.5 h-3.5" />
-                {onAppendToNotes ? 'Append Plan to Notes' : 'Copy Action Plan'}
+                {onAppendToNotes ? tx("Append Plan to Notes") : tx("Copy Action Plan")}
               </Button>
             )}
             <Button onClick={onClose} variant="outline" className="text-xs font-semibold">
-              Close
+              {tx("Close")}
             </Button>
           </div>
         </div>
@@ -228,37 +229,37 @@ export function TechnicianCopilotDrawer({
         {/* Search & System Filter Bar */}
         <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-2">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-white/40 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-text-muted absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search code (P0300, P2463, C0035) or symptom (misfire, lean, DPF, soot)..."
-              className="w-full bg-white/5 border border-white/10 rounded-xl pl-9 pr-3 py-2 text-sm text-white placeholder-white/40 focus:outline-none focus:border-amber-500/50"
+              placeholder={tx("Search code (P0300, P2463, C0035) or symptom (misfire, lean, DPF, soot)...")}
+              className="w-full bg-foreground/5 border border-hairline rounded-xl pl-9 pr-3 py-2 text-sm text-foreground placeholder:text-text-faint focus:outline-none focus:border-warning/50"
             />
           </div>
           <select
             value={selectedSystem}
             onChange={(e) => setSelectedSystem(e.target.value)}
-            className="bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500/50"
+            className="bg-foreground/5 border border-hairline rounded-xl px-3 py-2 text-sm text-foreground focus:outline-none focus:border-warning/50"
           >
-            <option value="ALL" className="bg-neutral-900 text-white">All Systems</option>
-            <option value="POWERTRAIN" className="bg-neutral-900 text-white">Powertrain (P)</option>
-            <option value="CHASSIS" className="bg-neutral-900 text-white">Chassis (C)</option>
-            <option value="BODY" className="bg-neutral-900 text-white">Body (B)</option>
-            <option value="NETWORK" className="bg-neutral-900 text-white">Network (U)</option>
+            <option value="ALL" className="bg-surface text-foreground">{tx("All Systems")}</option>
+            <option value="POWERTRAIN" className="bg-surface text-foreground">{tx("Powertrain (P)")}</option>
+            <option value="CHASSIS" className="bg-surface text-foreground">{tx("Chassis (C)")}</option>
+            <option value="BODY" className="bg-surface text-foreground">{tx("Body (B)")}</option>
+            <option value="NETWORK" className="bg-surface text-foreground">{tx("Network (U)")}</option>
           </select>
           <Button type="submit" variant="outline" className="text-xs" disabled={searching}>
-            {searching ? 'Searching...' : 'Search'}
+            {searching ? tx("Searching...") : tx("Search")}
           </Button>
         </form>
 
 
         {/* Search Results Drawer if any */}
         {searchResults.length > 0 && (
-          <div className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-3">
-            <div className="text-xs font-bold uppercase tracking-wider text-white/60">
-              Found {searchResults.length} Knowledge Base Entries
+          <div className="p-4 rounded-xl bg-foreground/5 border border-hairline space-y-3">
+            <div className="text-xs font-bold text-text-muted">
+              {tx("Found")} {searchResults.length} {tx("Knowledge Base Entries")}
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto pr-1">
               {searchResults.map((entry) => (
@@ -266,18 +267,18 @@ export function TechnicianCopilotDrawer({
                   key={entry.code}
                   type="button"
                   onClick={() => loadDtcDetail(entry.code)}
-                  className="flex items-start justify-between p-2.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/5 text-left transition-colors"
+                  className="flex items-start justify-between p-2.5 rounded-lg bg-foreground/5 hover:bg-foreground/5 border border-hairline text-left transition-colors"
                 >
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-mono font-bold text-amber-400 text-xs">{entry.code}</span>
-                      <span className="text-[10px] uppercase px-1.5 py-0.5 rounded bg-white/10 text-white/70">
+                      <span className="font-mono font-bold text-warning text-xs">{entry.code}</span>
+                      <span className="text-xs px-1.5 py-0.5 rounded bg-foreground/5 text-text-muted">
                         {entry.system}
                       </span>
                     </div>
-                    <div className="text-xs text-white/90 line-clamp-1 mt-0.5">{entry.title}</div>
+                    <div className="text-xs text-text-muted line-clamp-1 mt-0.5">{entry.title}</div>
                   </div>
-                  <ChevronRight className="w-4 h-4 text-white/30 shrink-0 mt-1" />
+                  <ChevronRight className="w-4 h-4 text-text-faint shrink-0 mt-1" />
                 </button>
               ))}
             </div>
@@ -287,8 +288,8 @@ export function TechnicianCopilotDrawer({
         {/* Active Codes Pill Row */}
         {activeDtcs.length > 0 && (
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs text-white/60 font-semibold uppercase tracking-wider">
-              Detected in Session:
+            <span className="text-xs text-text-muted font-semibold ">
+              {tx("Detected in Session:")}
             </span>
             {activeDtcs.map((code) => (
               <button
@@ -297,8 +298,8 @@ export function TechnicianCopilotDrawer({
                 onClick={() => loadDtcDetail(code)}
                 className={`font-mono text-xs px-2.5 py-1 rounded-lg border transition-all ${
                   selectedDtc?.code === code
-                    ? 'bg-amber-500/20 text-amber-300 border-amber-500/50 shadow-sm'
-                    : 'bg-white/5 text-white/80 border-white/10 hover:bg-white/10'
+                    ? 'bg-warning/20 text-warning border-warning/50 shadow-sm'
+                    : 'bg-foreground/5 text-text-muted border-hairline hover:bg-foreground/5'
                 }`}
               >
                 {code}
@@ -309,30 +310,30 @@ export function TechnicianCopilotDrawer({
 
         {/* Multi-Code Copilot Synthesis */}
         {loadingGuide ? (
-          <div className="p-8 text-center text-white/60 animate-pulse text-sm">
-            Synthesizing SAE J2012 multi-DTC failure patterns...
+          <div className="p-8 text-center text-text-muted animate-pulse text-sm">
+            {tx("Synthesizing SAE J2012 multi-DTC failure patterns...")}
           </div>
         ) : guide ? (
           <div className="space-y-4">
             {/* Root Cause Hypothesis Banner */}
-            <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30">
+            <div className="p-4 rounded-xl bg-warning/10 border border-warning/30">
               <div className="flex items-start gap-3">
-                <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+                <AlertTriangle className="w-5 h-5 text-warning shrink-0 mt-0.5" />
                 <div className="space-y-1">
-                  <div className="text-xs font-bold uppercase tracking-wider text-amber-300">
-                    Copilot Root Cause Analysis
+                  <div className="text-xs font-bold text-warning">
+                    {tx("Copilot Root Cause Analysis")}
                   </div>
-                  <p className="text-sm text-amber-100 font-medium leading-relaxed">
+                  <p className="text-sm text-warning font-medium leading-relaxed">
                     {guide.rootCauseHypothesis}
                   </p>
-                  <div className="flex items-center gap-4 pt-1 text-xs text-amber-300/80">
+                  <div className="flex items-center gap-4 pt-1 text-xs text-warning">
                     <span className="flex items-center gap-1">
-                      <Clock className="w-3.5 h-3.5" /> Est. Labor: {guide.estimatedTotalLaborHours} hrs
+                      <Clock className="w-3.5 h-3.5" /> {tx("Est. Labor:")} {guide.estimatedTotalLaborHours} {tx("hrs")}
                     </span>
                     <span className="flex items-center gap-1">
-                      <Wrench className="w-3.5 h-3.5" /> System: {guide.primarySystem}
+                      <Wrench className="w-3.5 h-3.5" /> {tx("System:")} {guide.primarySystem}
                     </span>
-                    <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-[10px] font-bold uppercase">
+                    <span className="px-1.5 py-0.5 rounded bg-warning/20 text-xs font-bold ">
                       {guide.overallSeverity}
                     </span>
                   </div>
@@ -342,15 +343,15 @@ export function TechnicianCopilotDrawer({
 
             {/* Moroccan Field Alerts */}
             {guide.moroccanFieldAlerts.length > 0 && (
-              <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/20">
-                <div className="flex items-center gap-2 text-rose-300 text-xs font-bold uppercase tracking-wider mb-2">
-                  <Flame className="w-4 h-4 text-rose-400" />
-                  Moroccan Fleet & Workshop Operating Alerts
+              <div className="p-4 rounded-xl bg-danger/10 border border-danger/20">
+                <div className="flex items-center gap-2 text-danger text-xs font-bold mb-2">
+                  <Flame className="w-4 h-4 text-danger" />
+                  {tx("Moroccan Fleet & Workshop Operating Alerts")}
                 </div>
-                <ul className="space-y-1.5 text-xs text-rose-100">
+                <ul className="space-y-1.5 text-xs text-danger">
                   {guide.moroccanFieldAlerts.map((alert, idx) => (
                     <li key={idx} className="flex items-start gap-2">
-                      <span className="text-rose-400 mt-0.5">•</span>
+                      <span className="text-danger mt-0.5">•</span>
                       <span>{alert}</span>
                     </li>
                   ))}
@@ -361,12 +362,12 @@ export function TechnicianCopilotDrawer({
             {/* Phased Action Plan with interactive checkmarks */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <div className="text-xs font-bold uppercase tracking-wider text-white/70">
-                  Prioritized Diagnostic & Repair Checklist
+                <div className="text-xs font-bold text-text-muted">
+                  {tx("Prioritized Diagnostic & Repair Checklist")}
                 </div>
-                <div className="text-xs text-white/40">
+                <div className="text-xs text-text-muted">
                   {Object.values(checkedSteps).filter(Boolean).length} /{' '}
-                  {guide.prioritizedActionPlan.reduce((acc, p) => acc + p.actionSteps.length, 0)} completed
+                  {guide.prioritizedActionPlan.reduce((acc, p) => acc + p.actionSteps.length, 0)} {tx("completed")}
                 </div>
               </div>
 
@@ -374,15 +375,15 @@ export function TechnicianCopilotDrawer({
                 {guide.prioritizedActionPlan.map((phase) => (
                   <div
                     key={phase.phase}
-                    className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-2"
+                    className="p-4 rounded-xl bg-foreground/5 border border-hairline space-y-2"
                   >
                     <div className="flex items-center justify-between">
-                      <div className="text-xs font-bold text-amber-400 uppercase tracking-wide">
+                      <div className="text-xs font-bold text-warning ">
                         {phase.phaseName}
                       </div>
-                      <span className="text-[10px] text-white/50">{phase.actionSteps.length} steps</span>
+                      <span className="text-xs text-text-muted">{phase.actionSteps.length} {tx("steps")}</span>
                     </div>
-                    <p className="text-xs text-white/60">{phase.description}</p>
+                    <p className="text-xs text-text-muted">{phase.description}</p>
 
                     <div className="space-y-2 pt-2">
                       {phase.actionSteps.map((step, idx) => {
@@ -395,36 +396,36 @@ export function TechnicianCopilotDrawer({
                             onClick={() => toggleStep(stepKey)}
                             className={`p-3 rounded-lg border cursor-pointer transition-all ${
                               isDone
-                                ? 'bg-emerald-500/10 border-emerald-500/30 text-white/60'
-                                : 'bg-black/30 border-white/5 hover:border-white/20 text-white'
+                                ? 'bg-success/10 border-success/30 text-text-muted'
+                                : 'bg-surface border-hairline hover:border-hairline text-foreground'
                             }`}
                           >
                             <div className="flex items-start gap-3">
                               <div
                                 className={`w-4 h-4 rounded mt-0.5 flex items-center justify-center border transition-colors ${
                                   isDone
-                                    ? 'bg-emerald-500 border-emerald-400 text-black'
-                                    : 'border-white/30 bg-transparent'
+                                    ? 'bg-success border-success/40 text-white'
+                                    : 'border-hairline bg-transparent'
                                 }`}
                               >
-                                {isDone && <CheckCircle className="w-3.5 h-3.5 text-black" />}
+                                {isDone && <CheckCircle className="w-3.5 h-3.5 text-white" />}
                               </div>
                               <div className="space-y-1 flex-1">
                                 <div className="flex items-center justify-between">
                                   <span
                                     className={`text-xs font-semibold ${
-                                      isDone ? 'line-through text-white/50' : 'text-white'
+                                      isDone ? 'line-through text-text-muted' : 'text-foreground'
                                     }`}
                                   >
                                     {step.stepTitle}
                                   </span>
-                                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/5 text-white/60">
+                                  <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-foreground/5 text-text-muted">
                                     {step.tool}
                                   </span>
                                 </div>
-                                <p className="text-xs text-white/70">{step.procedure}</p>
-                                <div className="text-[11px] text-emerald-400 font-mono">
-                                  Expected: {step.expectedValue}
+                                <p className="text-xs text-text-muted">{step.procedure}</p>
+                                <div className="text-xs text-success font-mono">
+                                  {tx("Expected:")} {step.expectedValue}
                                 </div>
                               </div>
                             </div>
@@ -439,15 +440,15 @@ export function TechnicianCopilotDrawer({
 
             {/* Required Tools Badges */}
             {guide.requiredTools.length > 0 && (
-              <div className="p-3 rounded-xl bg-white/5 border border-white/10 space-y-1.5">
-                <div className="text-xs font-bold uppercase tracking-wider text-white/60 flex items-center gap-1.5">
-                  <Wrench className="w-3.5 h-3.5 text-amber-400" /> Required Specialized Tools & Equipment
+              <div className="p-3 rounded-xl bg-foreground/5 border border-hairline space-y-1.5">
+                <div className="text-xs font-bold text-text-muted flex items-center gap-1.5">
+                  <Wrench className="w-3.5 h-3.5 text-warning" /> {tx("Required Specialized Tools & Equipment")}
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {guide.requiredTools.map((t, idx) => (
                     <span
                       key={idx}
-                      className="text-[11px] px-2 py-0.5 rounded-md bg-white/10 text-white/80 border border-white/5 font-mono"
+                      className="text-xs px-2 py-0.5 rounded-md bg-foreground/5 text-text-muted border border-hairline font-mono"
                     >
                       {t}
                     </span>
@@ -460,42 +461,42 @@ export function TechnicianCopilotDrawer({
 
         {/* Selected DTC Technical Spec Drawer */}
         {selectedDtc && (
-          <div className="p-5 rounded-2xl bg-neutral-900 border border-white/15 space-y-4">
-            <div className="flex items-start justify-between border-b border-white/10 pb-3">
+          <div className="p-5 rounded-2xl bg-surface border border-hairline space-y-4">
+            <div className="flex items-start justify-between border-b border-hairline pb-3">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xl font-mono font-black text-amber-400">{selectedDtc.code}</span>
-                  <span className="text-xs uppercase px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold">
+                  <span className="text-xl font-mono font-semibold text-warning">{selectedDtc.code}</span>
+                  <span className="text-xs px-2 py-0.5 rounded bg-warning/20 text-warning font-bold">
                     {selectedDtc.system} • {selectedDtc.subsystem}
                   </span>
-                  <span className="text-xs uppercase px-2 py-0.5 rounded bg-white/10 text-white/70">
+                  <span className="text-xs px-2 py-0.5 rounded bg-foreground/5 text-text-muted">
                     {selectedDtc.severity}
                   </span>
                 </div>
-                <h3 className="text-base font-bold text-white mt-1">{selectedDtc.title}</h3>
-                <p className="text-xs text-white/60 mt-0.5">{selectedDtc.definition}</p>
+                <h3 className="text-base font-bold text-foreground mt-1">{selectedDtc.title}</h3>
+                <p className="text-xs text-text-muted mt-0.5">{selectedDtc.definition}</p>
               </div>
               <div className="text-right">
-                <div className="text-xs text-white/50">Factory Labor</div>
-                <div className="text-sm font-mono font-bold text-white">{selectedDtc.estimatedLaborHours} hrs</div>
+                <div className="text-xs text-text-muted">{tx("Factory Labor")}</div>
+                <div className="text-sm font-mono font-bold text-foreground">{selectedDtc.estimatedLaborHours} {tx("hrs")}</div>
               </div>
             </div>
 
             {/* Component & Probable Causes */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <div className="text-xs font-bold uppercase tracking-wider text-white/60">
-                  Target Component(s)
+                <div className="text-xs font-bold text-text-muted">
+                  {tx("Target Component(s)")}
                 </div>
-                <div className="text-xs text-white/90 p-2.5 rounded-lg bg-white/5 border border-white/5 font-medium">
+                <div className="text-xs text-text-muted p-2.5 rounded-lg bg-foreground/5 border border-hairline font-medium">
                   {selectedDtc.component}
                 </div>
               </div>
               <div className="space-y-1.5">
-                <div className="text-xs font-bold uppercase tracking-wider text-white/60">
-                  Factory Torque Specifications
+                <div className="text-xs font-bold text-text-muted">
+                  {tx("Factory Torque Specifications")}
                 </div>
-                <div className="text-xs text-amber-300/90 p-2.5 rounded-lg bg-white/5 border border-white/5 font-mono font-medium">
+                <div className="text-xs text-warning p-2.5 rounded-lg bg-foreground/5 border border-hairline font-mono font-medium">
                   {selectedDtc.torqueSpecs || 'Standard ISO fastener torque'}
                 </div>
               </div>
@@ -503,10 +504,10 @@ export function TechnicianCopilotDrawer({
 
             {/* Probable Causes */}
             <div className="space-y-1.5">
-              <div className="text-xs font-bold uppercase tracking-wider text-white/60">
-                Statistically Ranked Causes
+              <div className="text-xs font-bold text-text-muted">
+                {tx("Statistically Ranked Causes")}
               </div>
-              <ul className="space-y-1 text-xs text-white/80 list-disc list-inside bg-white/5 p-3 rounded-lg border border-white/5">
+              <ul className="space-y-1 text-xs text-text-muted list-disc list-inside bg-foreground/5 p-3 rounded-lg border border-hairline">
                 {selectedDtc.probableCauses.map((c, idx) => (
                   <li key={idx}>{c}</li>
                 ))}
@@ -516,20 +517,20 @@ export function TechnicianCopilotDrawer({
             {/* Electrical Tests Table */}
             {selectedDtc.electricalTests.length > 0 && (
               <div className="space-y-2">
-                <div className="text-xs font-bold uppercase tracking-wider text-amber-400">
-                  Electrical Multimeter & Oscilloscope Pinout Tests
+                <div className="text-xs font-bold text-warning">
+                  {tx("Electrical Multimeter & Oscilloscope Pinout Tests")}
                 </div>
                 <div className="space-y-2">
                   {selectedDtc.electricalTests.map((t) => (
-                    <div key={t.step} className="p-3 rounded-lg bg-white/5 border border-white/10 space-y-1 text-xs">
-                      <div className="flex items-center justify-between font-semibold text-white">
-                        <span>Step {t.step}: {t.title}</span>
-                        <span className="font-mono text-[10px] text-white/60">{t.tool}</span>
+                    <div key={t.step} className="p-3 rounded-lg bg-foreground/5 border border-hairline space-y-1 text-xs">
+                      <div className="flex items-center justify-between font-semibold text-foreground">
+                        <span>{tx("Step")} {t.step}: {t.title}</span>
+                        <span className="font-mono text-xs text-text-muted">{t.tool}</span>
                       </div>
-                      <p className="text-white/70">{t.procedure}</p>
-                      <div className="font-mono text-emerald-400 text-[11px]">Expected: {t.expectedValue}</div>
+                      <p className="text-text-muted">{t.procedure}</p>
+                      <div className="font-mono text-success text-xs">{tx("Expected:")} {t.expectedValue}</div>
                       {t.safetyCaution && (
-                        <div className="text-rose-400 text-[11px] font-semibold flex items-center gap-1 pt-0.5">
+                        <div className="text-danger text-xs font-semibold flex items-center gap-1 pt-0.5">
                           <ShieldAlert className="w-3.5 h-3.5" /> {t.safetyCaution}
                         </div>
                       )}
@@ -541,14 +542,14 @@ export function TechnicianCopilotDrawer({
 
             {/* Moroccan Operating Field Notes */}
             {selectedDtc.moroccanOperatingContext && (
-              <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 space-y-1 text-xs text-amber-200">
-                <div className="font-bold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
-                  <Info className="w-3.5 h-3.5 text-amber-400" /> Moroccan Workshop Field Guidance
+              <div className="p-3.5 rounded-xl bg-warning/10 border border-warning/20 space-y-1 text-xs text-warning">
+                <div className="font-bold text-warning flex items-center gap-1.5">
+                  <Info className="w-3.5 h-3.5 text-warning" /> {tx("Moroccan Workshop Field Guidance")}
                 </div>
                 <p>{selectedDtc.moroccanOperatingContext.fieldNotes}</p>
                 {selectedDtc.moroccanOperatingContext.climateRisk && (
-                  <p className="text-amber-300/80 pt-0.5">
-                    <strong>Climate Alert:</strong> {selectedDtc.moroccanOperatingContext.climateRisk}
+                  <p className="text-warning pt-0.5">
+                    <strong>{tx("Climate Alert:")}</strong> {selectedDtc.moroccanOperatingContext.climateRisk}
                   </p>
                 )}
               </div>

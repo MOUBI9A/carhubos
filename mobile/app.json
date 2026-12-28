@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Fider",
+    "name": "CarHub",
     "slug": "fider",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -18,8 +18,8 @@
       "buildNumber": "1",
       "supportsTablet": true,
       "infoPlist": {
-        "NSCameraUsageDescription": "Fider utilise votre appareil photo pour photographier l'état des véhicules lors des états des lieux contradictoires et pour scanner les QR codes locataires.",
-        "NSPhotoLibraryUsageDescription": "Fider accède à votre galerie pour vous permettre de joindre des documents de véhicules ou des photos d'état des lieux."
+        "NSCameraUsageDescription": "CarHub utilise votre appareil photo pour photographier l'état des véhicules lors des états des lieux contradictoires et pour scanner les QR codes locataires.",
+        "NSPhotoLibraryUsageDescription": "CarHub accède à votre galerie pour vous permettre de joindre des documents de véhicules ou des photos d'état des lieux."
       }
     },
     "android": {
@@ -40,13 +40,13 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Fider utilise l'appareil photo pour inspecter les véhicules et enregistrer les dommages."
+          "cameraPermission": "CarHub utilise l'appareil photo pour inspecter les véhicules et enregistrer les dommages."
         }
       ],
       [
         "expo-image-picker",
         {
-          "photosPermission": "Fider accède à vos photos pour joindre des pièces justificatives."
+          "photosPermission": "CarHub accède à vos photos pour joindre des pièces justificatives."
         }
       ],
       "expo-secure-store",

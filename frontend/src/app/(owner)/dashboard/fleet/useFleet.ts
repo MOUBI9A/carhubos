@@ -2,10 +2,9 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import api from '@/lib/api';
-import type { CarStatus, FleetCar } from './types';
+import type { FleetCar } from './types';
 
-export function useFleet(options?: { status?: CarStatus }) {
-  const status = options?.status;
+export function useFleet() {
   const [data, setData] = useState<FleetCar[] | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -16,12 +15,7 @@ export function useFleet(options?: { status?: CarStatus }) {
       // Skeleton only on first load; refetches update in place
       if (!hasLoadedRef.current) setIsLoading(true);
       setError(null);
-      // Status is filtered server-side when provided; omitting it keeps
-      // the full-list bare-array contract for pickers/stats consumers.
-      const res = await api.get<FleetCar[]>(
-        '/cars',
-        status ? { params: { status } } : undefined,
-      );
+      const res = await api.get<FleetCar[]>('/cars');
       setData(res.data);
       hasLoadedRef.current = true;
     } catch (err: any) {
@@ -32,7 +26,7 @@ export function useFleet(options?: { status?: CarStatus }) {
     } finally {
       setIsLoading(false);
     }
-  }, [status]);
+  }, []);
 
   useEffect(() => {
     fetchData();

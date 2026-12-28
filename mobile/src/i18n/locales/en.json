@@ -1,6 +1,6 @@
 {
   "common": {
-    "brand": "Fider",
+    "brand": "CarHub",
     "tagline": "The trust layer for mobility",
     "loading": "Loading...",
     "save": "Save",
@@ -104,7 +104,7 @@
     "language": "App Language",
     "agency": "Agency Details",
     "plan": "Subscription Tier",
-    "planCompanion": "Enterprise subscription managed via Fider web console",
+    "planCompanion": "Enterprise subscription managed via CarHub web console",
     "legal": "Legal & Compliance",
     "privacyPolicy": "Privacy Policy",
     "termsOfService": "Terms of Service",

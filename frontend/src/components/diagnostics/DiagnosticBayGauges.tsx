@@ -5,18 +5,16 @@ import {
   Activity,
   AlertTriangle,
   Bluetooth,
-  CheckCircle,
   Gauge,
   Play,
-  Radio,
   Square,
   Thermometer,
   Usb,
-  Zap,
 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { elm327 } from '@/lib/diagnostics/elm327Adapter';
+import { useTx } from '@/i18n/tx';
 
 interface LiveObservation {
   metric: string;
@@ -46,6 +44,7 @@ export function DiagnosticBayGauges({
   canPerform: boolean;
   onDtcDetected?: (dtcs: LiveDtc[]) => void;
 }) {
+  const tx = useTx();
   const [isStreaming, setIsStreaming] = useState(false);
   const [sourceMode, setSourceMode] = useState<'SIMULATOR' | 'BLUETOOTH' | 'SERIAL'>('SIMULATOR');
   const [hardwareName, setHardwareName] = useState<string | null>(null);
@@ -229,20 +228,20 @@ export function DiagnosticBayGauges({
           <div className="flex items-center gap-2">
             <h3 className="font-semibold flex items-center gap-2">
               <Gauge className="h-4 w-4 text-metal" />
-              Diagnostic Bay Live Telemetry Stream
+              {tx("Diagnostic Bay Live Telemetry Stream")}
             </h3>
             {hardwareName && (
-              <span className="px-2 py-0.5 text-[10px] font-medium rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20 flex items-center gap-1">
+              <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-info/10 text-info border border-info/20 flex items-center gap-1">
                 {sourceMode === 'BLUETOOTH' ? <Bluetooth className="h-3 w-3" /> : <Usb className="h-3 w-3" />}
                 {hardwareName}
               </span>
             )}
           </div>
           <p className="mt-1 text-xs text-text-muted">
-            High-frequency OBD-II parameter streaming, live hardware pairing, and real-time fault detection
+            {tx("High-frequency OBD-II parameter streaming, live hardware pairing, and real-time fault detection")}
           </p>
           {hardwareError && (
-            <p className="mt-1 text-xs text-red-400 font-medium">
+            <p className="mt-1 text-xs text-danger font-medium">
               {hardwareError}
             </p>
           )}
@@ -256,18 +255,18 @@ export function DiagnosticBayGauges({
               disabled={isStreaming || !canPerform}
               className="px-3 py-1.5 text-xs rounded-xl bg-surface border border-hairline focus:outline-none focus:border-primary text-text-primary"
             >
-              <option value="p0301">Scenario: Cylinder 1 Misfire (P0301)</option>
-              <option value="p0171">Scenario: Lean Fuel Trim (P0171)</option>
-              <option value="p0420">Scenario: Catalyst Efficiency (P0420)</option>
-              <option value="overheating">Scenario: Engine Overheating (115°C+)</option>
-              <option value="city_driving">Scenario: Normal City Driving</option>
-              <option value="highway_driving">Scenario: Highway Cruise (110 km/h)</option>
+              <option value="p0301">{tx("Scenario: Cylinder 1 Misfire (P0301)")}</option>
+              <option value="p0171">{tx("Scenario: Lean Fuel Trim (P0171)")}</option>
+              <option value="p0420">{tx("Scenario: Catalyst Efficiency (P0420)")}</option>
+              <option value="overheating">{tx("Scenario: Engine Overheating (115°C+)")}</option>
+              <option value="city_driving">{tx("Scenario: Normal City Driving")}</option>
+              <option value="highway_driving">{tx("Scenario: Highway Cruise (110 km/h)")}</option>
             </select>
           )}
 
           {isStreaming ? (
             <Button variant="danger" size="sm" onClick={stopStream}>
-              <Square className="h-3.5 w-3.5" /> Stop Stream
+              <Square className="h-3.5 w-3.5" /> {tx("Stop Stream")}
             </Button>
           ) : (
             <>
@@ -277,25 +276,25 @@ export function DiagnosticBayGauges({
                 disabled={!canPerform}
                 onClick={startStream}
               >
-                <Play className="h-3.5 w-3.5" /> Start Live Stream
+                <Play className="h-3.5 w-3.5" /> {tx("Start Live Stream")}
               </Button>
               <Button
                 variant="outline"
                 size="sm"
                 disabled={!canPerform}
                 onClick={() => startHardwareStream('BLUETOOTH')}
-                title="Pair with Bluetooth ELM327 dongle"
+                title={tx("Pair with Bluetooth ELM327 dongle")}
               >
-                <Bluetooth className="h-3.5 w-3.5 text-blue-400" /> BLE Dongle
+                <Bluetooth className="h-3.5 w-3.5 text-info" /> {tx("BLE Dongle")}
               </Button>
               <Button
                 variant="outline"
                 size="sm"
                 disabled={!canPerform}
                 onClick={() => startHardwareStream('SERIAL')}
-                title="Connect USB OBD-II cable"
+                title={tx("Connect USB OBD-II cable")}
               >
-                <Usb className="h-3.5 w-3.5 text-amber-400" /> USB Cable
+                <Usb className="h-3.5 w-3.5 text-warning" /> {tx("USB Cable")}
               </Button>
             </>
           )}
@@ -308,37 +307,37 @@ export function DiagnosticBayGauges({
           <span
             className={`h-2.5 w-2.5 rounded-full ${
               isStreaming
-                ? 'bg-emerald-400 animate-pulse'
-                : 'bg-neutral-600'
+                ? 'bg-success animate-pulse'
+                : 'bg-surface-raised'
             }`}
           />
           <span className="font-medium text-text-primary">
             {isStreaming
-              ? 'Connected to OBD-II Bus (12.5 Hz)'
-              : 'Standby — Ready for telemetry stream'}
+              ? tx("Connected to OBD-II Bus (12.5 Hz)")
+              : tx("Standby — Ready for telemetry stream")}
           </span>
         </div>
         <div className="flex items-center gap-4 text-text-muted">
-          <span>Packets: <strong className="text-text-primary font-mono">{packetCount}</strong></span>
-          <span>Voltage: <strong className="text-text-primary font-mono">{voltage > 0 ? `${voltage} V` : '--'}</strong></span>
+          <span>{tx("Packets:")} <strong className="text-text-primary font-mono">{packetCount}</strong></span>
+          <span>{tx("Voltage:")} <strong className="text-text-primary font-mono">{voltage > 0 ? `${voltage} V` : '--'}</strong></span>
         </div>
       </div>
 
       {/* DTC Trigger Alert Banner */}
       {detectedDtcs.length > 0 && (
-        <div className="p-4 rounded-xl border border-red-500/30 bg-red-500/10 flex items-center justify-between gap-4 animate-in fade-in duration-300">
+        <div className="p-4 rounded-xl border border-danger/30 bg-danger/10 flex items-center justify-between gap-4 animate-in fade-in duration-300">
           <div className="flex items-center gap-3">
-            <AlertTriangle className="h-5 w-5 text-red-400 shrink-0" />
+            <AlertTriangle className="h-5 w-5 text-danger shrink-0" />
             <div>
-              <p className="text-xs font-bold text-red-400 uppercase tracking-wide">
-                Fault Code Triggered During Stream
+              <p className="text-xs font-bold text-danger ">
+                {tx("Fault Code Triggered During Stream")}
               </p>
               <p className="text-xs text-text-primary mt-0.5">
-                ECU recorded: {detectedDtcs.map((d) => `${d.code} (${d.status})`).join(', ')}
+                {tx("ECU recorded:")} {detectedDtcs.map((d) => `${d.code} (${d.status})`).join(', ')}
               </p>
             </div>
           </div>
-          <span className="px-2.5 py-1 rounded bg-red-500/20 text-red-300 font-mono text-xs font-bold">
+          <span className="px-2.5 py-1 rounded bg-danger/20 text-danger font-mono text-xs font-bold">
             MIL ON
           </span>
         </div>
@@ -357,7 +356,7 @@ export function DiagnosticBayGauges({
                 r="40"
                 fill="none"
                 stroke="currentColor"
-                className="text-neutral-800"
+                className="text-foreground"
                 strokeWidth="8"
                 strokeDasharray="180 300"
               />
@@ -367,22 +366,22 @@ export function DiagnosticBayGauges({
                 r="40"
                 fill="none"
                 stroke="currentColor"
-                className={isRedline ? 'text-red-500' : 'text-primary'}
+                className={isRedline ? 'text-danger' : 'text-primary'}
                 strokeWidth="8"
                 strokeDasharray={`${rpmPercent * 180} 300`}
                 strokeLinecap="round"
               />
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <span className={`text-2xl font-black font-mono tracking-tight ${isRedline ? 'text-red-400 animate-pulse' : 'text-text-primary'}`}>
+              <span className={`text-2xl font-semibold font-mono tracking-tight ${isRedline ? 'text-danger animate-pulse' : 'text-text-primary'}`}>
                 {rpm}
               </span>
-              <span className="text-[10px] uppercase font-bold text-text-muted tracking-wider">
-                RPM × 1000
+              <span className="text-xs font-bold text-text-muted ">
+                {tx("RPM × 1000")}
               </span>
             </div>
           </div>
-          <span className="text-xs font-semibold text-text-muted mt-2">Engine Tachometer</span>
+          <span className="text-xs font-semibold text-text-muted mt-2">{tx("Engine Tachometer")}</span>
         </div>
 
         {/* Speedometer */}
@@ -395,7 +394,7 @@ export function DiagnosticBayGauges({
                 r="40"
                 fill="none"
                 stroke="currentColor"
-                className="text-neutral-800"
+                className="text-foreground"
                 strokeWidth="8"
                 strokeDasharray="180 300"
               />
@@ -405,50 +404,50 @@ export function DiagnosticBayGauges({
                 r="40"
                 fill="none"
                 stroke="currentColor"
-                className="text-blue-500"
+                className="text-info"
                 strokeWidth="8"
                 strokeDasharray={`${speedPercent * 180} 300`}
                 strokeLinecap="round"
               />
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <span className="text-2xl font-black font-mono tracking-tight text-text-primary">
+              <span className="text-2xl font-semibold font-mono tracking-tight text-text-primary">
                 {speed}
               </span>
-              <span className="text-[10px] uppercase font-bold text-text-muted tracking-wider">
+              <span className="text-xs font-bold text-text-muted ">
                 KM / H
               </span>
             </div>
           </div>
-          <span className="text-xs font-semibold text-text-muted mt-2">Vehicle Speed</span>
+          <span className="text-xs font-semibold text-text-muted mt-2">{tx("Vehicle Speed")}</span>
         </div>
 
         {/* Coolant Temperature */}
         <div className="p-4 rounded-xl border border-hairline bg-surface-raised flex flex-col items-center justify-center text-center">
           <div className="flex items-center gap-2 mb-2">
-            <Thermometer className={`h-5 w-5 ${isOverheating ? 'text-red-400 animate-bounce' : 'text-metal'}`} />
-            <span className={`text-2xl font-black font-mono ${isOverheating ? 'text-red-400' : 'text-text-primary'}`}>
+            <Thermometer className={`h-5 w-5 ${isOverheating ? 'text-danger animate-bounce' : 'text-metal'}`} />
+            <span className={`text-2xl font-semibold font-mono ${isOverheating ? 'text-danger' : 'text-text-primary'}`}>
               {coolant > 0 ? `${coolant}°C` : '--'}
             </span>
           </div>
-          <div className="w-full bg-neutral-800 h-3 rounded-full overflow-hidden my-2">
+          <div className="w-full bg-surface-raised h-3 rounded-full overflow-hidden my-2">
             <div
               className={`h-full transition-all duration-300 ${
                 isOverheating
-                  ? 'bg-red-500'
+                  ? 'bg-danger'
                   : coolant > 95
-                    ? 'bg-amber-500'
-                    : 'bg-emerald-500'
+                    ? 'bg-warning'
+                    : 'bg-success'
               }`}
               style={{ width: `${Math.min(Math.max((coolant / 130) * 100, 0), 100)}%` }}
             />
           </div>
-          <div className="flex justify-between w-full text-[10px] text-text-muted">
+          <div className="flex justify-between w-full text-xs text-text-muted">
             <span>0°C</span>
-            <span className="text-emerald-400">Normal 85-95°</span>
-            <span className="text-red-400">130°C</span>
+            <span className="text-success">{tx("Normal 85-95°")}</span>
+            <span className="text-danger">130°C</span>
           </div>
-          <span className="text-xs font-semibold text-text-muted mt-2">Engine Coolant</span>
+          <span className="text-xs font-semibold text-text-muted mt-2">{tx("Engine Coolant")}</span>
         </div>
 
         {/* Engine Load & Trims */}
@@ -456,10 +455,10 @@ export function DiagnosticBayGauges({
           <div className="space-y-3">
             <div>
               <div className="flex justify-between text-xs mb-1">
-                <span className="text-text-muted">Calculated Load</span>
+                <span className="text-text-muted">{tx("Calculated Load")}</span>
                 <span className="font-mono font-bold">{engineLoad}%</span>
               </div>
-              <div className="w-full bg-neutral-800 h-2 rounded-full overflow-hidden">
+              <div className="w-full bg-surface-raised h-2 rounded-full overflow-hidden">
                 <div
                   className="bg-primary h-full transition-all duration-200"
                   style={{ width: `${engineLoad}%` }}
@@ -469,14 +468,14 @@ export function DiagnosticBayGauges({
 
             <div>
               <div className="flex justify-between text-xs mb-1">
-                <span className="text-text-muted">Short-Term Trim (STFT)</span>
-                <span className={`font-mono font-bold ${Math.abs(stft) > 10 ? 'text-amber-400' : 'text-text-primary'}`}>
+                <span className="text-text-muted">{tx("Short-Term Trim (STFT)")}</span>
+                <span className={`font-mono font-bold ${Math.abs(stft) > 10 ? 'text-warning' : 'text-text-primary'}`}>
                   {stft > 0 ? `+${stft}%` : `${stft}%`}
                 </span>
               </div>
-              <div className="w-full bg-neutral-800 h-2 rounded-full overflow-hidden flex">
+              <div className="w-full bg-surface-raised h-2 rounded-full overflow-hidden flex">
                 <div
-                  className={`h-full transition-all duration-200 ${stft > 10 ? 'bg-red-500' : 'bg-emerald-500'}`}
+                  className={`h-full transition-all duration-200 ${stft > 10 ? 'bg-danger' : 'bg-success'}`}
                   style={{ width: `${Math.min(Math.max(((stft + 25) / 50) * 100, 0), 100)}%` }}
                 />
               </div>
@@ -484,14 +483,14 @@ export function DiagnosticBayGauges({
 
             <div>
               <div className="flex justify-between text-xs mb-1">
-                <span className="text-text-muted">Long-Term Trim (LTFT)</span>
-                <span className={`font-mono font-bold ${Math.abs(ltft) > 10 ? 'text-amber-400' : 'text-text-primary'}`}>
+                <span className="text-text-muted">{tx("Long-Term Trim (LTFT)")}</span>
+                <span className={`font-mono font-bold ${Math.abs(ltft) > 10 ? 'text-warning' : 'text-text-primary'}`}>
                   {ltft > 0 ? `+${ltft}%` : `${ltft}%`}
                 </span>
               </div>
-              <div className="w-full bg-neutral-800 h-2 rounded-full overflow-hidden flex">
+              <div className="w-full bg-surface-raised h-2 rounded-full overflow-hidden flex">
                 <div
-                  className={`h-full transition-all duration-200 ${ltft > 10 ? 'bg-red-500' : 'bg-blue-500'}`}
+                  className={`h-full transition-all duration-200 ${ltft > 10 ? 'bg-danger' : 'bg-info'}`}
                   style={{ width: `${Math.min(Math.max(((ltft + 25) / 50) * 100, 0), 100)}%` }}
                 />
               </div>
@@ -499,7 +498,7 @@ export function DiagnosticBayGauges({
           </div>
 
           <span className="text-xs font-semibold text-text-muted text-center mt-2">
-            Fuel Trims & Combustion Load
+            {tx("Fuel Trims & Combustion Load")}
           </span>
         </div>
       </div>
@@ -509,9 +508,9 @@ export function DiagnosticBayGauges({
         <div className="border border-hairline rounded-xl overflow-hidden bg-surface">
           <div className="p-3 bg-surface-raised border-b border-hairline flex items-center justify-between text-xs">
             <span className="font-semibold text-text-muted flex items-center gap-1.5">
-              <Activity className="h-3.5 w-3.5 text-metal" /> Rolling Packet Ingestion Feed
+              <Activity className="h-3.5 w-3.5 text-metal" /> {tx("Rolling Packet Ingestion Feed")}
             </span>
-            <span className="font-mono text-text-muted">Mode 01 OBD-II</span>
+            <span className="font-mono text-text-muted">{tx("Mode 01 OBD-II")}</span>
           </div>
           <div className="divide-y divide-hairline font-mono text-xs max-h-36 overflow-auto">
             {recentPackets.map((pkt) => (
@@ -521,7 +520,7 @@ export function DiagnosticBayGauges({
               >
                 <div className="flex items-center gap-3">
                   <span className="text-text-muted">#{pkt.sequence}</span>
-                  <span className="text-metal">PID 0x{pkt.pid.toString(16).padStart(2, '0')}</span>
+                  <span className="text-metal">{tx("PID 0x")}{pkt.pid.toString(16).padStart(2, '0')}</span>
                   <span className="font-sans font-medium text-text-primary">{pkt.observation.metric}</span>
                 </div>
                 <div className="font-bold text-text-primary">

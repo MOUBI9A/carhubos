@@ -14,13 +14,16 @@ datasource db {
 // 🏛️ PILLAR 1: SAAS CORE & MULTI-TENANCY
 model Agency {
   guardianReports GuardianReport[]
-  guardianUploadIntents GuardianUploadIntent[]
   id               String    @id @default(uuid())
   name             String
   subdomain        String?   @unique
+  readySubdomain   String? // the subdomain that is known to open; another one waits for its certificate
   city             String    @default("Casablanca")
   address          String? // Official headquarters
   taxId            String? // ICE / Patent Number
+  vatRate          Int      @default(20) // The tax inside the prices, for the invoices of clients; 0 = the agency charges none
+  billLine         String? // Printed at the foot of every invoice: RC, IF, patente…
+  billStart        Int      @default(1) // The first invoice number of an agency that already made some elsewhere
   logoUrl          String? // Cloud storage URL
   contactEmail     String    @unique
   businessPhone    String?
@@ -34,13 +37,44 @@ model Agency {
   country               String    @default("Morocco")
   timezone              String    @default("Africa/Casablanca")
   defaultDeposit        Decimal?  @default(5000) @db.Decimal(12, 2)
+  emailLanguage         String    @default("fr") // fr, ar, en: the language of automatic emails
+  insuranceUrl          String? // Where this agency renews its car insurance
+  remindClients         Boolean   @default(true) // Email the client two days before the car comes back
+
+  // The agency's own website (/agency/<subdomain>) and the CarHub marketplace (/cars)
+  siteOn       Boolean  @default(true)
+  marketOn     Boolean  @default(true)
+  isDemo       Boolean  @default(false) // An example agency: marked as such, nobody answers
+  demoDay      DateTime? @db.Date // The day its example data was arranged for (automations/demo.service.ts)
+  tagline      String?
+  about        String?
+  coverUrl     String?
+  siteColor    String   @default("violet")
+  openDays     Int[]    @default([1, 2, 3, 4, 5, 6]) // 1 = Monday … 7 = Sunday
+  openFrom     String   @default("09:00")
+  openTo       String   @default("19:00")
+  services     String[] @default([])
+  minAge       Int?
+  licenseYears Int?
+  instagram    String?
+  facebook     String?
+  tiktok       String?
+
+  contractTerms String? // One rule per line; empty = the standard rules
+
+  prices Json @default("{}") // PriceRules (src/prices/price-rules.ts): long rentals, busy days, kilometers, extras
+
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
   deletedAt        DateTime? // Soft-delete tombstone; null = live. Never hard-delete an agency.
+  guideClosedAt    DateTime? // The owner closed the guide of the first week
+  calendarToken    String?   @unique // Secret of the calendar link (.ics); empty = the link is off
+  feedback         Feedback[]
 
   users            User[]
   cars             Car[]
   customers        Customer[]
+  oldRentals OldRental[]
   bookings         Booking[]
   invoices         Invoice[]
   expenses         Expense[]
@@ -51,23 +85,122 @@ model Agency {
   auditLogs        AuditLog[]
   hubListings      HubListing[]
   webhooks         WebhookSubscription[]
-  webhookDeliveries WebhookDelivery[]
   renterReviews    RenterReview[]
+  bookingExtras    BookingExtra[]
+  trafficFines     TrafficFine[]
   blacklistEntries BlacklistEntry[]
   memberships      AgencyMembership[]
   consentGrants    ConsentGrant[]
   subscription     Subscription?
   platformInvoices PlatformInvoice[]
+  clientBills      ClientBill[]
+  clientReviews    ClientReview[]
   accidents        Accident[]
   checkoutSessions CheckoutSession[]
   vaultFiles       VaultFile[]
   diagnosticVehicles DiagnosticVehicle[]
   diagnosticSessions DiagnosticSession[]
   workOrders         WorkOrder[]
-  customerInvites    CustomerInvite[]
-  rateRules          RateRule[]
+  webRequests        WebRequest[]
+  siteVisits         SiteVisit[]
+  usageMonths        UsageMonth[]
+  domain             AgencyDomain?
 
   @@index([deletedAt])
+}
+
+/// A visitor asks for a car without an account. The car stays free until the agency says yes.
+model WebRequest {
+  id          String    @id @default(uuid())
+  startDate   DateTime
+  endDate     DateTime
+  price       Decimal   @db.Decimal(12, 2)
+  name        String
+  phone       String
+  email       String?
+  extras      String[]  @default([]) // The extras the visitor ticked (CHILD_SEAT…)
+  message     String?
+  // Where and at what hour the visitor wants the car (airport, hotel…)
+  place       String?
+  time        String?
+  locale      String    @default("fr")
+  source      String    @default("SITE") // SITE (the agency's website), MARKET (the marketplace)
+  status      String    @default("NEW") // NEW, ACCEPTED, DECLINED
+  createdAt   DateTime  @default(now())
+  handledAt   DateTime?
+  handledById String?
+
+  carId     String
+  car       Car      @relation(fields: [carId], references: [id], onDelete: Cascade)
+  agencyId  String
+  agency    Agency   @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  bookingId String?  @unique
+  booking   Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  userId    String? // Asked from a client account
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([agencyId, status, createdAt])
+  @@index([carId])
+  @@index([userId, createdAt])
+}
+
+/// One line added to the bill of a rental: child seat, fuel, damage…
+model BookingExtra {
+  id          String   @id @default(uuid())
+  kind        String // see EXTRA_KINDS in src/prices/price-rules.ts
+  label       String?
+  amount      Decimal  @db.Decimal(12, 2)
+  createdAt   DateTime @default(now())
+  createdById String?
+
+  agencyId  String
+  agency    Agency  @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  bookingId String
+  booking   Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  invoiceId String  @unique
+  invoice   Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  fine TrafficFine?
+
+  @@index([bookingId])
+  @@index([agencyId])
+}
+
+/// A traffic fine that came for a car, and who had the car at that moment.
+model TrafficFine {
+  id          String   @id @default(uuid())
+  happenedAt  DateTime
+  kind        String   @default("SPEED") // SPEED, PARKING, RED_LIGHT, OTHER
+  place       String?
+  number      String?
+  amount      Decimal  @db.Decimal(12, 2)
+  status      String   @default("NEW") // NEW, CHARGED (on the bill of the client), DONE
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @default(now()) @updatedAt
+  createdById String?
+
+  agencyId  String
+  agency    Agency        @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  carId     String
+  car       Car           @relation(fields: [carId], references: [id], onDelete: Cascade)
+  bookingId String?
+  booking   Booking?      @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  extraId   String?       @unique
+  extra     BookingExtra? @relation(fields: [extraId], references: [id], onDelete: SetNull)
+
+  @@index([agencyId, status])
+  @@index([carId])
+  @@index([bookingId])
+}
+
+/// Visits of an agency's website, one line per day. No personal data.
+model SiteVisit {
+  agencyId String
+  agency   Agency @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  day      String // YYYY-MM-DD
+  views    Int    @default(0)
+
+  @@id([agencyId, day])
 }
 
 // 🕸️ PILLAR 5: THE HUB (B2B FLEET SHARING)
@@ -96,32 +229,19 @@ model User {
   qrHash     String?  @unique // Encrypted hash for the Trust Vault QR
   isVerified Boolean  @default(false)
   emailVerifiedAt DateTime?
-  // P1-04 Slice 1 (design PR #60 §5.3 option A): bump to revoke all sessions.
-  // JWTs carry this value as the `tv` claim; guard rejects stale `tv`.
-  tokenVersion Int @default(0)
-  // P1-04 Slice 2 (design PR #60 §3.1/§5.1/§5.2, founder decisions
-  // 2026-12-08: factor=TOTP, OWNER grace=30d): TOTP second factor lives on
-  // the User row (design §5.1 `MfaCredential` fields collapsed onto User for
-  // this slice; a separate credential table returns with WebAuthn in
-  // Phase 3). The secret is AES-256-GCM ciphertext — NEVER plaintext.
-  // `totpEnabledAt` null + secret set = enrolment started, not confirmed.
-  totpSecretEncrypted String?
-  totpEnabledAt       DateTime?
-  // Replay protection (design §3.1): highest accepted TOTP step; a code
-  // whose step is <= this is rejected even inside the ±1 window.
-  totpLastUsedStep     Int?
-  totpLastUsedAt       DateTime?
-  // Failed-verify lockout (design §5.2 step 3: count failures, back off).
-  totpFailedAttempts Int       @default(0)
-  totpLockedUntil    DateTime?
-  // OWNER grace anchor (founder decision 2026-12-08, 30 days): set at the
-  // first post-deploy password login of an unenrolled OWNER to
-  // now + MFA_ENROLLMENT_GRACE_DAYS. Null for ROOT_ADMIN (immediate
-  // enrolment-required semantics) and for everyone pre-first-login.
-  mfaRequiredFrom DateTime?
-  mfaRecoveryCodes MfaRecoveryCode[]
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
+
+  // Second step at login (src/auth/two-step.service.ts)
+  twoStepOn     Boolean   @default(false)
+  twoStepSecret String? // Encrypted; also filled while the person is setting it up
+  twoStepCodes  String[]  @default([]) // Emergency codes, hashed, each one works one time
+  twoStepLast   Int? // The last code used: the same code never works twice
+  twoStepFails  Int       @default(0)
+  twoStepWait   DateTime? // Too many wrong codes: wait until then
+
+  tokenVersion Int       @default(0) // Goes up = every open session of this person ends
+  closedAt     DateTime? // Left the agency; the name stays on the work they did
 
   agencyId         String?
   agency           Agency?            @relation(fields: [agencyId], references: [id], onDelete: Cascade)
@@ -138,9 +258,11 @@ model User {
   renterIdentity   RenterIdentity? @relation(fields: [renterIdentityId], references: [id], onDelete: SetNull)
 
   // 🪪 Renter portal & consent subsystem back-relations
+  webRequests        WebRequest[]
   customerRecords    Customer[] // agency Customer rows that link to this portal account
   consentGrants      ConsentGrant[] // document-access grants this renter has issued
   notifications      Notification[]
+  pushDevices   PushDevice[]
   renterDocuments    RenterDocument[] // the renter's OWN global identity-document vault
   vaultFilesUploaded VaultFile[] // agency Vault files this staff member uploaded
   diagnosticSessions DiagnosticSession[]
@@ -162,21 +284,6 @@ model EmailVerificationToken {
 
   @@index([userId])
   @@index([tokenHash])
-}
-
-// 🔐 P1-04 Slice 2 (design PR #60 §5.1/§5.4): single-use TOTP recovery
-// codes. Only SHA-256 hashes are stored (hashToken precedent), so a DB
-// leak never reveals a usable code. Plaintext codes are shown exactly
-// once, in the enrolment-confirm response.
-model MfaRecoveryCode {
-  id       String    @id @default(uuid())
-  codeHash String    @unique
-  userId   String
-  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  usedAt   DateTime?
-  createdAt DateTime @default(now())
-
-  @@index([userId])
 }
 
 // 🔐 CAPABILITY ENGINE (schema foundation; guard wiring is a later task)
@@ -208,7 +315,11 @@ model Car {
   model         String
   year          Int
   licensePlate  String
-  imageUrl      String?
+  imageUrl      String? // The main photo: always the first of `photos` when there are any
+  photos        String[] @default([])
+  category      String? // CITY, SEDAN, SUV, VAN, LUXURY
+  seats         Int?
+  onWebsite     Boolean  @default(true) // Shown on the agency's website and on the marketplace
   pricePerDay   Decimal  @db.Decimal(12, 2)
   fuelType      String   @default("DIESEL")
   gearbox       String   @default("MANUAL")
@@ -216,11 +327,6 @@ model Car {
   mileage       Int      @default(0)
   nextServiceKm Int?     @default(10000) // Predictive maintenance (Vidange)
   currentRoi    Float    @default(0) // Real-time profitability score
-  /// 💰 Pricing segment this vehicle belongs to (ECONOMY, COMPACT, SUV,
-  /// LUXURY, VAN). Lets one seasonal/duration rule cover a whole tier instead
-  /// of being repeated per car. Null = not classified; only rules that target
-  /// "any class" (incl. the built-in universal defaults) then apply.
-  vehicleClass  String?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
@@ -235,13 +341,13 @@ model Car {
   accidents   Accident[]
   diagnosticVehicles DiagnosticVehicle[]
   workOrders  WorkOrder[]
-  rateRules   RateRule[]
+  webRequests WebRequest[]
+  trafficFines TrafficFine[]
 
   @@unique([id, agencyId])
   @@unique([agencyId, licensePlate])
   @@index([agencyId])
   @@index([status])
-  @@index([vehicleClass])
 }
 
 model CarDocument {
@@ -346,6 +452,7 @@ model AuditLog {
   ipAddress   String?
   createdAt   DateTime @default(now())
 
+  // Empty: something CarHub itself did, for no agency.
   agencyId String?
   agency   Agency? @relation(fields: [agencyId], references: [id], onDelete: Cascade)
 
@@ -364,6 +471,23 @@ model Booking {
   depositMethod String   @default("CASH") // CASH, TRANSFER, CHEQUE
   status        String   @default("REQUESTED") // REQUESTED, APPROVED, ACTIVE, COMPLETED, CANCELLED
   contractUrl   String?
+  // At the desk, when the car leaves and when it comes back
+  kmOut         Int?
+  kmIn          Int?
+  fuelOut       Int? // 0-8 (eighths of the tank)
+  fuelIn        Int?
+  leftAt        DateTime?
+  backAt        DateTime?
+  // Written on the contract when somebody else may drive too
+  secondDriver  String?
+  secondLicence String?
+  // Where and at what hour the car is given and taken back. Empty place = at the agency.
+  givePlace     String?
+  giveTime      String? // "14:30"
+  backPlace     String?
+  backTime      String?
+  // A word for the team about this rental
+  note          String?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
@@ -385,7 +509,14 @@ model Booking {
   renterReview     RenterReview?
   blacklistEntries BlacklistEntry[]
   accidents        Accident[]
+  extensions       ExtensionRequest[]
+  webRequest       WebRequest?
+  extras           BookingExtra[]
+  fines            TrafficFine[]
+  bills            ClientBill[]
+  clientReview     ClientReview?
 
+  clientMessages ClientMessage[]
   @@index([carId])
   @@index([customerId])
   @@index([agencyId])
@@ -398,6 +529,7 @@ model Invoice {
   amount    Decimal  @db.Decimal(12, 2)
   taxAmount Decimal  @default(0) @db.Decimal(12, 2) // 20% VAT
   status    String   @default("DUE") // DUE, PARTIAL, PAID, CANCELLED
+  label     String? // What this bill is for when it is not the rental itself (kind of extra)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -408,9 +540,58 @@ model Invoice {
 
   payments         Payment[]
   checkoutSessions CheckoutSession[]
+  extra            BookingExtra?
 
   @@index([bookingId])
   @@index([agencyId])
+}
+
+/// What a client says after a rental. Only a real booking gets a link, and the agency cannot remove an answer.
+model ClientReview {
+  id         String    @id @default(uuid())
+  token      String    @unique // The private link for the client
+  rating     Int? // 1-5; empty until the client answers
+  comment    String?
+  name       String? // "Salma T."
+  answeredAt DateTime?
+  reply      String? // The agency, in public
+  repliedAt  DateTime?
+  hiddenAt   DateTime? // Hidden by the CarHub team: insults, private data
+  createdAt  DateTime  @default(now())
+
+  bookingId String  @unique
+  booking   Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  agencyId  String
+  agency    Agency  @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+
+  @@index([agencyId, answeredAt])
+}
+
+/// An invoice (or a credit note) that the agency gives to a client. Never changed and never deleted:
+/// a mistake gets a credit note, and the line of numbers has no hole.
+model ClientBill {
+  id          String   @id @default(uuid())
+  year        Int
+  seq         Int
+  number      String // 2026-0001
+  kind        String   @default("INVOICE") // INVOICE, CREDIT
+  content     Json // Everything that is printed, as it was on that day (src/bills/bill-data.ts)
+  total       Decimal  @db.Decimal(12, 2)
+  token       String   @unique // The private link for the client
+  issuedAt    DateTime @default(now())
+  createdById String?
+
+  creditOfId String?     @unique
+  creditOf   ClientBill? @relation("Credit", fields: [creditOfId], references: [id], onDelete: NoAction)
+  credit     ClientBill? @relation("Credit")
+  bookingId  String
+  booking    Booking     @relation(fields: [bookingId], references: [id], onDelete: NoAction)
+  agencyId   String
+  agency     Agency      @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+
+  @@unique([agencyId, year, seq])
+  @@index([agencyId, issuedAt])
+  @@index([bookingId])
 }
 
 model Payment {
@@ -530,6 +711,9 @@ model Customer {
   identityType   String   @default("CIN") // CIN, PASSPORT
   identityNumber String
   nationality    String   @default("MA")
+  // Printed on the contract
+  licenceNumber  String?
+  address        String?
   status         String   @default("ACTIVE") // ACTIVE, BLACKLISTED
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
@@ -537,8 +721,9 @@ model Customer {
   agencyId String
   agency   Agency @relation(fields: [agencyId], references: [id], onDelete: Cascade)
 
-  bookings  Booking[]
-  documents CustomerDocument[]
+  bookings   Booking[]
+  oldRentals OldRental[]
+  documents  CustomerDocument[]
 
   // 🌐 PILLAR 6 link: the global, cross-tenant identity this customer resolves to.
   renterIdentityId String?
@@ -548,42 +733,32 @@ model Customer {
   userId String?
   user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
 
-  invites CustomerInvite[]
-
   @@unique([agencyId, identityNumber])
   @@index([agencyId])
   @@index([renterIdentityId])
   @@index([userId])
 }
 
-// 🪪 Agency-issued, single-use claim link for the Customer<->User portal
-// link above. Staff generate one for a Customer row that isn't linked yet;
-// the renter opens it and it sets Customer.userId to their own account.
-// Only the SHA-256 hash of the token is stored (never the plaintext), so
-// tokenHash is unusable on its own. Status lifecycle:
-// PENDING -> CONSUMED (claimed) | REVOKED (superseded by a re-issue) |
-// EXPIRED (a claim attempt after expiresAt flips it). createdBy/consumedBy
-// are plain ids (no relation), matching AuditLog.actorId's precedent.
-model CustomerInvite {
-  id               String    @id @default(uuid())
-  tokenHash        String    @unique
-  status           String    @default("PENDING") // PENDING, CONSUMED, REVOKED, EXPIRED
-  expiresAt        DateTime
-  consumedAt       DateTime?
-  createdByUserId  String
-  consumedByUserId String?
-  createdAt        DateTime  @default(now())
-
-  agencyId String
-  agency   Agency @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+/// A rental from the years before CarHub, copied from an old contract or an Excel file.
+/// It belongs to one agency: no other agency ever sees it.
+model OldRental {
+  id             String    @id @default(uuid())
+  car            String // As it was written: the car itself is often sold
+  startDate      DateTime
+  endDate        DateTime?
+  price          Decimal?  @db.Decimal(12, 2)
+  contractNumber String?
+  note           String?
+  paper          String? // The private place of the photo or PDF of the old contract
+  createdAt      DateTime  @default(now())
 
   customerId String
   customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  agencyId   String
+  agency     Agency   @relation(fields: [agencyId], references: [id], onDelete: Cascade)
 
-  @@index([agencyId])
-  @@index([customerId])
-  @@index([status])
-  @@index([expiresAt])
+  @@index([agencyId, startDate])
+  @@index([customerId, startDate])
 }
 
 model CustomerDocument {
@@ -640,9 +815,13 @@ model AutomationRule {
 model Contract {
   id            String    @id @default(uuid())
   content       String
-  status        String    @default("DRAFT") // DRAFT, SENT, SIGNED, EXPIRED
+  status        String    @default("DRAFT") // DRAFT, SENT, SIGNED, REPLACED (the booking changed after it), EXPIRED
   signedAt      DateTime?
-  signatureData String? // Base64
+  signatureData String? // PNG as a data URL
+  signerName    String?
+  signedFrom    String? // DESK, LINK
+  token         String?   @unique // private link for the client
+  tokenEnds     DateTime?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
@@ -680,9 +859,11 @@ model Task {
 model WebhookSubscription {
   id        String   @id @default(uuid())
   url       String
-  event     String // BOOKING_CREATED, BOOKING_COMPLETED, CAR_MAINTENANCE
+  event     String // ALL, BOOKING_CREATED, BOOKING_STATUS_UPDATED
   secret    String?
   isActive  Boolean  @default(true)
+  lastAt     DateTime? // The last message
+  lastAnswer Int? // What the tool answered: 200 is good, 0 = no answer
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -691,35 +872,6 @@ model WebhookSubscription {
 
   @@index([agencyId])
   @@index([event])
-}
-
-// 🌐 Durable webhook outbox: one row per (subscription, event) so a failed send
-// is retried with backoff (and dead-lettered) instead of being dropped. Self-
-// contained snapshot (url/secret/event/payload captured at event time) with a
-// nullable subscriptionId for traceability only — NO foreign key, so deleting or
-// editing a subscription never drops queued deliveries. The secret is stored
-// here as in WebhookSubscription (same plaintext classification; the outbox is
-// internal, never exposed to anon/authenticated reads).
-model WebhookDelivery {
-  id             String    @id @default(uuid())
-  subscriptionId String? // traceability only — no FK (see comment)
-  url            String // snapshot of target at event time
-  secret         String? // snapshot of signing secret at event time
-  event          String
-  payload        Json
-  status         String    @default("PENDING") // PENDING | DELIVERED | DEAD
-  attempts       Int       @default(0)
-  nextAttemptAt  DateTime?
-  lastError      String?
-  claimedAt      DateTime? // set while a flushDue sweep owns the row (SENDING)
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
-
-  agencyId String
-  agency   Agency @relation(fields: [agencyId], references: [id], onDelete: Cascade)
-
-  @@index([status, nextAttemptAt])
-  @@index([agencyId, createdAt])
 }
 
 // 🌐 PILLAR 6: GLOBAL TRUST NETWORK (CROSS-TENANT)
@@ -831,6 +983,28 @@ model ConsentGrant {
 // Real in-app notifications (PRODUCT_VISION §5) — consent requests/approvals,
 // doc-expiry alerts, etc. `relatedType`/`relatedId` are a lightweight polymorphic
 // pointer to the originating record (e.g. "ConsentGrant" + its id).
+/// A phone or computer that said yes to alerts (Web Push).
+model PushDevice {
+  id        String   @id @default(uuid())
+  endpoint  String   @unique // The address at the push service of the browser
+  p256dh    String
+  auth      String
+  locale    String   @default("fr")
+  createdAt DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// Keys the server makes for itself, one time (Web Push).
+model ServerKey {
+  name      String   @id
+  value     String
+  createdAt DateTime @default(now())
+}
+
 model Notification {
   id          String   @id @default(cuid())
   type        String // CONSENT_REQUESTED, CONSENT_APPROVED, DOC_EXPIRING, ...
@@ -880,7 +1054,7 @@ model RenterDocument {
 }
 
 // ─── Phase 11 · SaaS business layer ──────────────────────────────────────────
-// The money side: what agencies pay Fider (distinct from rental payments between
+// The money side: what agencies pay CarHub (distinct from rental payments between
 // an agency and its renters). Manual billing during beta (no Stripe): the founder
 // issues + marks invoices paid in the founder console. Money is Decimal MAD,
 // VAT-inclusive per the Moroccan model.
@@ -891,7 +1065,7 @@ model RenterDocument {
 /// is charged during beta.
 model Plan {
   id                  String   @id @default(cuid())
-  key                 String   @unique // BETA | STARTER | PRO | BUSINESS
+  key                 String   @unique // BETA | FREE | MINI | STARTER | PRO | BUSINESS
   name                String
   description         String?
   priceMonthly        Decimal  @default(0) @db.Decimal(12, 2) // MAD, VAT-inclusive
@@ -899,6 +1073,10 @@ model Plan {
   maxCars             Int? // null = unlimited
   maxStaff            Int? // null = unlimited (seats incl. owner)
   maxBookingsPerMonth Int? // null = unlimited
+  maxEmails           Int? // automatic emails a month
+  maxWhatsapp         Int? // automatic WhatsApp messages a month
+  maxAi               Int? // photos checked by AI a month
+  maxStorageMb        Int? // photos, videos and papers
   features            String[] // feature flags this plan unlocks, e.g. trust_network, hub, ai_vision
   isPublic            Boolean  @default(true) // BETA is private (hidden from the public pricing table)
   sortOrder           Int      @default(0)
@@ -906,6 +1084,7 @@ model Plan {
   updatedAt           DateTime @updatedAt
 
   subscriptions    Subscription[]
+  invoices         PlatformInvoice[]
   checkoutSessions CheckoutSession[]
 }
 
@@ -919,6 +1098,9 @@ model Subscription {
   currentPeriodStart DateTime  @default(now())
   currentPeriodEnd   DateTime?
   canceledAt         DateTime?
+  months             Int       @default(1) // paid by the month (1) or by the year (12)
+  monthlyRate        Decimal?  @db.Decimal(12, 2) // what one month really cost: days left are worth this
+  cancelAtEnd        Boolean   @default(false) // the owner wants the free plan after the paid time
   note               String?
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
@@ -938,8 +1120,8 @@ model Subscription {
 /// Manual billing: issued + marked paid in the founder console.
 model PlatformInvoice {
   id          String    @id @default(cuid())
-  number      String    @unique // human invoice number, e.g. FIDER-2026-0001
-  status      String    @default("ISSUED") // DRAFT | ISSUED | PAID | VOID
+  number      String    @unique // human invoice number, e.g. CARHUB-2026-0001
+  status      String    @default("ISSUED") // DRAFT | ISSUED | SENT (the agency says it paid) | PAID | VOID
   amount      Decimal   @db.Decimal(12, 2) // MAD, VAT-inclusive
   currency    String    @default("MAD")
   periodStart DateTime?
@@ -949,6 +1131,17 @@ model PlatformInvoice {
   note        String?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
+
+  // An order paid by bank transfer (src/billing)
+  reference   String?   @unique // what the agency writes on the transfer
+  months      Int       @default(1)
+  sentAt      DateTime?
+  proofPath   String? // The photo or PDF of the transfer, in the private vault
+  refusedNote String?
+  seller      Json? // Copied when it is paid, so an old invoice never changes
+  buyer       Json?
+  planId      String?
+  plan        Plan?     @relation(fields: [planId], references: [id], onDelete: SetNull)
 
   agencyId       String
   agency         Agency        @relation(fields: [agencyId], references: [id], onDelete: Cascade)
@@ -1075,7 +1268,6 @@ model GuardianReport {
   findings                 GuardianFinding[]
   evidence                 GuardianEvidence[]
   events                   GuardianEvent[]
-  uploadIntents            GuardianUploadIntent[]
 
   @@unique([bookingId, phase])
   @@index([agencyId, carId])
@@ -1100,64 +1292,8 @@ model GuardianEvidence {
   findingPhoto   GuardianFinding? @relation("GuardianFindingPhoto")
   findingVideos  GuardianFinding[] @relation("GuardianFindingVideo")
   repairPhoto    GuardianFinding? @relation("GuardianRepairPhoto")
-  uploadIntent   GuardianUploadIntent?
 
   @@index([reportId, kind])
-}
-
-enum GuardianUploadIntentStatus {
-  PENDING
-  COMPLETED
-  CANCELED
-}
-
-enum GuardianScanStatus {
-  PENDING
-  CLEAN
-  INFECTED
-  UNSCANNED
-  SKIPPED
-}
-
-/// Server-issued, actor-bound authorization for one private resumable MP4.
-/// The exact object path and booking/revision/phase snapshots cannot be chosen
-/// by a client. Finalization links one immutable, verified evidence row.
-model GuardianUploadIntent {
-  id                String                     @id @default(uuid())
-  reportId          String
-  report            GuardianReport             @relation(fields: [reportId], references: [id], onDelete: Restrict)
-  agencyId          String
-  agency            Agency                     @relation(fields: [agencyId], references: [id], onDelete: Restrict)
-  actorId           String
-  side              String // AGENCY or CUSTOMER
-  kind              String                     @default("VIDEO")
-  storagePath       String                     @unique
-  filename          String
-  mimeType          String
-  expectedSizeBytes Int
-  revisionAtInit    Int
-  phaseAtInit       String // OUT or IN, immutable authorization snapshot
-  bookingId         String // Immutable report-booking association snapshot
-  status            GuardianUploadIntentStatus @default(PENDING)
-  expiresAt         DateTime
-  createdAt         DateTime                   @default(now())
-  evidenceId        String?                    @unique
-  evidence          GuardianEvidence?          @relation(fields: [evidenceId], references: [id], onDelete: Restrict)
-  completedRevision Int?
-  // Only the privileged orphan sweeper updates this timestamp.
-  lastSweptAt       DateTime?
-  // Malware-scan outcome for the stored object (ClamAV INSTREAM when
-  // GUARDIAN_VIDEO_SCAN_MODE=required). UNSCANNED until a scan is attempted,
-  // PENDING when an attempt was retryable-failed, SKIPPED when scanning is
-  // disabled by mode. Additive/nullable metadata; see migration
-  // 20261208160000_guardian_scan_status.
-  scanStatus        GuardianScanStatus @default(UNSCANNED)
-  scannedAt         DateTime?
-  scanEngineVersion String?
-  scanResultDetail  String?
-
-  @@index([agencyId, reportId, actorId, status])
-  @@index([status, expiresAt])
 }
 
 /// Each finding has its own mandatory close-up photo. Individual damage may
@@ -1202,55 +1338,140 @@ model GuardianEvent {
   @@index([reportId, createdAt])
 }
 
-// ═══════════════════════════════════════════════════════════════════════
-// 💰 RATE TIERS & SEASONALITY (port of PR #9)
-//
-// Adjustments on top of Car.pricePerDay (which stays the base) on the three
-// axes the founder asked for: WHEN (season/date), HOW LONG (duration), and
-// WHAT (vehicle class / specific car). Built-in universal defaults (weekly
-// -10%, monthly -20%, Jul/Aug +20%) live in code in
-// backend/src/bookings/pricing/rental-pricing.engine.ts — DB rules override
-// them per kind by priority/specificity; there is no per-class default price.
-// See docs/PRICING.md for stacking/eligibility semantics.
-// ═══════════════════════════════════════════════════════════════════════
+/// One person at a time works on a car. `id` is "<purpose>:<carId>"; the lock
+/// ends by itself when its owner stops renewing it.
+model EditLock {
+  id        String   @id
+  agencyId  String
+  userId    String
+  userName  String
+  expiresAt DateTime
+}
 
-model RateRule {
-  id     String  @id @default(uuid())
-  name   String // operator-facing label, e.g. "August peak" / "Weekly deal"
-  kind   String // SEASONAL | DURATION
-  active Boolean @default(true)
+/// A client asks to keep the car longer. Nothing changes until the agency says yes.
+model ExtensionRequest {
+  id         String    @id @default(uuid())
+  bookingId  String
+  booking    Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  agencyId   String
+  oldEndDate DateTime
+  newEndDate DateTime
+  extraPrice Decimal   @db.Decimal(12, 2)
+  status     String    @default("PENDING") // PENDING, ACCEPTED, REFUSED
+  createdAt  DateTime  @default(now())
+  decidedAt  DateTime?
 
-  /// Tie-break when several rules of the same kind match. Higher wins; ties
-  /// fall back to specificity (car > class > agency-wide) then id, so pricing
-  /// is deterministic rather than dependent on row order.
-  priority Int @default(0)
+  @@index([bookingId, status])
+  @@index([agencyId, status])
+}
 
-  // ── Scope. Null means "any" — a rule with both null is agency-wide.
-  vehicleClass String?
-  carId        String?
-  car          Car?    @relation(fields: [carId], references: [id], onDelete: Cascade)
-
-  // ── SEASONAL window (inclusive, date-only semantics).
-  startDate DateTime?
-  endDate   DateTime?
-
-  // ── DURATION window, in whole rental days (inclusive).
-  minDays Int?
-  maxDays Int?
-
-  /// PERCENT  — adjustmentValue is a signed percentage (+25 = +25%, -10 = -10%)
-  /// FIXED_DAILY — adjustmentValue REPLACES the daily rate for seasonal rules,
-  ///               or sets the flat effective daily rate for duration rules.
-  adjustmentType  String
-  adjustmentValue Decimal @db.Decimal(12, 2)
-
+/// Remembers which reminder emails already went out, so nobody gets one twice.
+model SentReminder {
+  key       String   @id
+  agencyId  String
   createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
 
+  @@index([agencyId, createdAt])
+}
+
+/// A problem of the server or of a screen. The same problem again only counts up.
+model ErrorEvent {
+  id       String    @id @default(uuid())
+  key      String    @unique // place + kind of problem
+  source   String    @default("SERVER") // SERVER, SCREEN
+  place    String
+  message  String
+  details  String?
+  count    Int       @default(1)
+  firstAt  DateTime  @default(now())
+  lastAt   DateTime  @default(now())
+  mailedAt DateTime?
+  solvedAt DateTime?
+
+  @@index([lastAt])
+}
+
+/// What the CarHub team decides: are the plans for sale, and where the money goes. One row.
+model PlatformSettings {
+  id             String    @id @default("main")
+  salesOpen      Boolean   @default(false)
+  openedAt       DateTime?
+  trialDays      Int       @default(14)
+  bankHolder     String?
+  bankName       String?
+  bankRib        String?
+  bankIban       String?
+  bankSwift      String?
+  companyName    String?
+  companyAddress String?
+  companyIce     String?
+  companyPhone   String?
+  vatRate        Int       @default(0) // 0 = the seller has no VAT
+  updatedAt      DateTime  @default(now()) @updatedAt
+}
+
+/// How much an agency used this month of what costs CarHub money.
+model UsageMonth {
   agencyId String
   agency   Agency @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  month    String // 2026-12
+  emails   Int    @default(0)
+  whatsapp Int    @default(0)
+  ai       Int    @default(0)
 
-  @@index([agencyId])
-  @@index([agencyId, kind, active])
-  @@index([carId])
+  @@id([agencyId, month])
+}
+
+/// The own address of an agency: www.atlas-rent.ma
+model AgencyDomain {
+  id        String    @id @default(uuid())
+  domain    String    @unique // without www
+  host      String // the address people see: www.atlas-rent.ma
+  status    String    @default("WAITING") // WAITING (records to add), TEAM (the CarHub team connects it), ACTIVE
+  records   Json      @default("[]") // What the owner writes at the seller of the domain
+  checkedAt DateTime?
+  activeAt  DateTime?
+  createdAt DateTime  @default(now())
+
+  agencyId String @unique
+  agency   Agency @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+}
+
+/// What a team member wrote with "Tell us what is hard". Read by the person who runs CarHub.
+model Feedback {
+  id        String    @id @default(uuid())
+  text      String
+  page      String // Where they were, without any number of a client or a car
+  role      String?
+  demo      Boolean   @default(false) // Written by a visitor of the public demo
+  userId    String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  agencyId String?
+  agency   Agency? @relation(fields: [agencyId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+}
+
+/// How often a kind of page was opened on a day. Only numbers: no person, no agency, no device.
+model PageOpen {
+  day   String // YYYY-MM-DD
+  place String // "/landing", "/dashboard/bookings"
+  opens Int    @default(0)
+
+  @@id([day, place])
+}
+
+/// "Messages for clients": which message about which rental was already sent. The text is not kept.
+model ClientMessage {
+  bookingId String
+  kind      String // CONFIRM, PICKUP, RETURN, LATE, THANKS
+  agencyId  String
+  sentById  String?
+  sentAt    DateTime @default(now())
+  booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@id([bookingId, kind])
+  @@index([agencyId, sentAt])
 }

@@ -17,7 +17,8 @@ export function useCustomerDetail(id: string | null) {
       if (!hasLoadedRef.current) setIsLoading(true);
       setError(null);
       const res = await api.get<CustomerDetail>(`/customers/${id}`);
-      setData(res.data);
+      // For some seconds after an update, the page can be newer than the server.
+      setData({ ...res.data, oldRentals: res.data.oldRentals ?? [] });
       hasLoadedRef.current = true;
     } catch (err: any) {
       console.error('Customer detail fetch error:', err);

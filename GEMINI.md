@@ -1,5 +1,8 @@
 # GEMINI.md — Fider (Gemini CLI Developer Guide)
 
+> **Name (decided by the owner, 24 Dec 2026): the public name is CarHub.** It replaces "Fider" on the site, in emails, PDFs and the phone app.
+> Older notes may still say Fider: do not bring that name back.
+
 Welcome to the Gemini CLI Developer Guide for **Fider** (formerly Infinity/CarHub). Fider is a multi-tenant SaaS ERP engineered specifically for car-rental agencies, localized for **Morocco** (currency **MAD**, **20% VAT**).
 
 > [!IMPORTANT]

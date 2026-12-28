@@ -1,14 +1,15 @@
 import {
   Injectable,
+  Optional,
   NotFoundException,
   BadRequestException,
   ForbiddenException,
   ConflictException,
-  Optional,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateBookingDto, UpdateBookingDto } from './dto/bookings.dto';
+import { HandoverDto, handoverData } from './dto/handover.dto';
 import { UpdateDepositDto, CaptureDepositDto } from './dto/deposit.dto';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { WebhooksService } from '../webhooks/webhooks.service';
@@ -16,8 +17,10 @@ import { PdfEngineService } from '../pdf-engine/pdf-engine.service';
 import { TrustService } from '../trust/trust.service';
 import { EntitlementsService } from '../entitlements/entitlements.service';
 import { AutomationEngine } from '../automations/automation-engine.service';
-import { RentalPricingEngine } from './pricing/rental-pricing.engine';
-import { PricingService } from '../pricing/pricing.service';
+import { ExtraKind, extraKm, extraPrice, NO_RULES, quote } from '../prices/price-rules';
+import { PricesService } from '../prices/prices.service';
+import { addToBill } from './extras.service';
+import { sameDaysWhere } from './overlap';
 
 @Injectable()
 export class BookingsService {
@@ -32,18 +35,37 @@ export class BookingsService {
     // above) keep compiling; Nest always injects it in the app since
     // BookingsModule imports AutomationsModule.
     private automationEngine?: AutomationEngine,
-    // Also optional, same reason. When absent (unit specs that hand-build the
-    // service) pricing falls back to the built-in founder defaults via the
-    // static engine — never to a flat pricePerDay × days — so totals match
-    // the in-app path either way. Nest injects it in the app because
-    // PricingModule is @Global.
-    @Optional() private pricing?: PricingService,
+    @Optional() private prices?: PricesService,
   ) {}
+
+  private async rules(agencyId: string) {
+    return (await this.prices?.rules(agencyId)) ?? NO_RULES;
+  }
+
+  async may(user: { id: string; agencyId: string; role?: string }, capability: string) {
+    if (user.role === 'ROOT_ADMIN') return true;
+    const member = await this.prisma.agencyMembership.findUnique({
+      where: { userId_agencyId: { userId: user.id, agencyId: user.agencyId } },
+      select: { capabilities: true },
+    });
+    return !!member?.capabilities.includes(capability);
+  }
+
+  /** A special price is money the agency gives away, so not everybody may write one. */
+  async assertMayChangePrice(user: { id: string; agencyId: string; role?: string }) {
+    if (!(await this.may(user, 'payment.verify'))) {
+      throw new ForbiddenException('Only the owner or a manager can change the price.');
+    }
+  }
 
   async create(
     agencyId: string,
     createBookingDto: CreateBookingDto,
     actorId: string,
+    /** Lines with a fixed amount: what a visitor saw on the website. */
+    agreedExtras?: { kind: ExtraKind; amount: number }[],
+    /** The team writes it at the desk: nobody has to accept it again. */
+    confirmed = false,
   ) {
     // SaaS gates: block suspended tenants, then enforce the plan's monthly
     // booking quota (no-op on unlimited/BETA plans).
@@ -151,12 +173,11 @@ export class BookingsService {
     // A REQUESTED booking still reserves the car for these dates — it must
     // block conflicting requests, not just APPROVED/ACTIVE ones, otherwise
     // two pending requests for the same dates can both later be approved.
-    // TODO(Phase 2): add DB-level overlap exclusion constraint on Postgres
     const overlappingBooking = await this.prisma.booking.findFirst({
       where: {
         carId,
         status: { in: ['REQUESTED', 'APPROVED', 'ACTIVE', 'OVERDUE'] },
-        OR: [{ startDate: { lte: end }, endDate: { gte: start } }],
+        ...sameDaysWhere(start, end),
       },
     });
 
@@ -184,22 +205,17 @@ export class BookingsService {
     }
 
     // 6. Calculate total price
-    // car.pricePerDay is a Prisma.Decimal — the whole price/VAT chain stays in
-    // Decimal space so we never round-trip money through binary float.
-    //
-    // The rate engine prices season (per day), duration (once, on the
-    // subtotal) and vehicle class on top of pricePerDay: the agency's active
-    // RateRules over the built-in universal defaults (weekly -10%, monthly
-    // -20%, Jul/Aug +20%). The SAME engine backs the pricing quote, so the
-    // number quoted at the desk is the number the booking is created at —
-    // previously create() charged a flat pricePerDay × days while the quote
-    // applied discounts, so the two could disagree.
-    const totalPrice = this.pricing
-      ? (await this.pricing.quote(agencyId, car, start, end)).totalPriceMad
-      : RentalPricingEngine.calculate(car.pricePerDay, start, end, {
-          enableSeasonality: true,
-          enableDurationTiers: true,
-        }).totalPriceMad;
+    // The rules of the agency decide (long rentals, weekends, seasons). quote() gives
+    // whole cents; from there the price/VAT chain stays in Decimal space.
+    const rules = await this.rules(agencyId);
+    const normal = quote(Number(car.pricePerDay), start.toISOString().slice(0, 10), end.toISOString().slice(0, 10), rules);
+    const totalPrice = new Prisma.Decimal(createBookingDto.price ?? normal.total).toDecimalPlaces(2);
+    const extras =
+      agreedExtras ??
+      [...new Set(createBookingDto.extras ?? [])].flatMap((kind) => {
+        const e = rules.extras[kind];
+        return e ? [{ kind, amount: extraPrice(e, normal.days) }] : [];
+      });
 
     // 7. Create booking, invoice, and initial PENDING payment in a transaction
     const booking = await this.prisma.$transaction(async (tx) => {
@@ -207,6 +223,19 @@ export class BookingsService {
       if (deposit.lt(0)) {
         throw new BadRequestException('depositAmount cannot be negative.');
       }
+
+      // The check above can be a moment old. Hold the car and look again, so two
+      // people saving at the same second can never both get it.
+      await tx.$queryRaw`SELECT "id" FROM "Car" WHERE "id" = ${carId} FOR UPDATE`;
+      const taken = await tx.booking.findFirst({
+        where: {
+          carId,
+          status: { in: ['REQUESTED', 'APPROVED', 'ACTIVE', 'OVERDUE'] },
+          ...sameDaysWhere(start, end),
+        },
+        select: { id: true },
+      });
+      if (taken) throw new ConflictException('Car is already booked for these dates.');
 
       const b = await tx.booking.create({
         data: {
@@ -220,7 +249,8 @@ export class BookingsService {
           agencyId,
           carId,
           customerId,
-          status: 'REQUESTED',
+          status: confirmed ? 'APPROVED' : 'REQUESTED',
+          ...handoverData(createBookingDto),
         },
       });
 
@@ -228,7 +258,8 @@ export class BookingsService {
       // pays; taxAmount is the 20% VAT *embedded* in it = total × 20/120.
       // The invoice/payment total stays == totalPrice (VAT is not added on top).
       const taxAmount = totalPrice.times(20).dividedBy(120).toDecimalPlaces(2);
-      const invoice = await tx.invoice.create({
+      // The open bill is what the client owes. A payment is written when money really comes.
+      await tx.invoice.create({
         data: {
           amount: totalPrice,
           taxAmount,
@@ -238,19 +269,17 @@ export class BookingsService {
         },
       });
 
-      // Triple-Link: Create the first pending payment record
-      await tx.payment.create({
-        data: {
-          amount: totalPrice,
-          status: 'PENDING',
-          type: 'INCOME',
-          method: 'CASH', // Default for triple-link, can be updated by agent
-          invoiceId: invoice.id,
-        }
-      });
-
-      return b;
+      let full = b;
+      for (const line of extras) {
+        await addToBill(tx, { agencyId, bookingId: b.id, actorId, ...line });
+        full = { ...full, totalPrice: full.totalPrice.plus(line.amount) };
+      }
+      return full;
     });
+
+    if (createBookingDto.price !== undefined && createBookingDto.price !== normal.total) {
+      await this.auditLogs.log(agencyId, actorId, 'SPECIAL_PRICE', 'BOOKING', booking.id, { price: normal.total }, { price: createBookingDto.price });
+    }
 
     // 8. FORENSIC AUDIT
     await this.auditLogs.log(
@@ -269,8 +298,8 @@ export class BookingsService {
     // 10. Fire this agency's BOOKING_CREATED automation rules (persisted user
     // rules; safe actions only, never throws — see AutomationEngine.runTrigger).
     await this.automationEngine?.runTrigger(agencyId, 'BOOKING_CREATED', {
-      subject: booking.id.slice(0, 8),
-      detail: `New booking ${booking.id} created.`,
+      subject: `${car.brand} ${car.model} (${car.licensePlate}), ${start.toISOString().slice(0, 10)}`,
+      detail: `${customer.firstName} ${customer.lastName}, ${customer.phone}`,
     });
 
     return booking;
@@ -288,6 +317,21 @@ export class BookingsService {
    * — a rental that began before `from` but is still running must still appear,
    * not be dropped. The owner scheduler now fetches only its visible window.
    */
+  /** Where and at what hour the car is given and taken back, and the word for the team. */
+  async handover(agencyId: string, id: string, dto: HandoverDto, actorId: string) {
+    const fields = { givePlace: true, giveTime: true, backPlace: true, backTime: true, note: true } as const;
+    const before = await this.prisma.booking.findFirst({ where: { id, agencyId }, select: { status: true, ...fields } });
+    if (!before) throw new NotFoundException('Booking not found');
+    if (before.status === 'CANCELLED') throw new BadRequestException('This booking is cancelled.');
+    const data = handoverData(dto);
+    if (Object.keys(data).length) {
+      const after = await this.prisma.booking.update({ where: { id }, data, select: fields });
+      const { status: _status, ...old } = before;
+      await this.auditLogs.log(agencyId, actorId, 'BOOKING_HANDOVER', 'BOOKING', id, old, after);
+    }
+    return this.findOne(agencyId, id);
+  }
+
   async findAll(
     agencyId: string,
     query?: { status?: string; from?: string; to?: string; page?: number; pageSize?: number },
@@ -297,7 +341,8 @@ export class BookingsService {
     // Overlap window: keep every booking that intersects [from, to], including
     // ones that started before `from` and are still running (endDate >= from).
     if (query?.to) where.startDate = { lte: new Date(query.to) };
-    if (query?.from) where.endDate = { gte: new Date(query.from) };
+    // A late car is still out, whatever its planned last day was.
+    if (query?.from) where.OR = [{ endDate: { gte: new Date(query.from) } }, { status: 'OVERDUE' }];
 
     const paginate = query?.page !== undefined || query?.pageSize !== undefined;
     const page = Math.max(1, query?.page ?? 1);
@@ -309,13 +354,22 @@ export class BookingsService {
         car: true,
         customer: true,
         // Finance UI needs invoice ids/status for partial payment recording.
-        invoices: { select: { id: true, amount: true, status: true, taxAmount: true } },
+        invoices: { select: { id: true, amount: true, status: true, taxAmount: true, label: true } },
+        extras: { orderBy: { createdAt: 'asc' } },
+        // "Signed" on the booking, without the text and the drawing.
+        contracts: { where: { status: 'SIGNED' }, select: { id: true, signedAt: true, signerName: true }, orderBy: { signedAt: 'desc' }, take: 1 },
+        // A client waiting for more days: shown on the booking until somebody answers.
+        extensions: {
+          where: { status: 'PENDING' },
+          select: { id: true, newEndDate: true, extraPrice: true },
+        },
       },
       orderBy: { createdAt: 'desc' },
     };
 
     if (!paginate) {
-      return this.prisma.booking.findMany(findManyArgs);
+      // The calendar asks for some weeks and gets all of them; a question without days gets the newest.
+      return this.prisma.booking.findMany({ ...findManyArgs, take: query?.from && query?.to ? 5000 : 500 });
     }
 
     const [items, total] = await Promise.all([
@@ -328,7 +382,17 @@ export class BookingsService {
   async findOne(agencyId: string, id: string) {
     const booking = await this.prisma.booking.findFirst({
       where: { id, agencyId },
-      include: { car: true, customer: true, invoices: true },
+      include: {
+        car: true,
+        customer: true,
+        invoices: true,
+        extras: { orderBy: { createdAt: 'asc' } },
+        // "Signed" on the booking, without the text and the drawing.
+        contracts: { where: { status: 'SIGNED' }, select: { id: true, signedAt: true, signerName: true }, orderBy: { signedAt: 'desc' }, take: 1 },
+        extensions: { where: { status: 'PENDING' }, select: { id: true, newEndDate: true, extraPrice: true } },
+        // The check of the car before and after, with photos: one line in the booking window.
+        guardianReports: { select: { phase: true, status: true, mileage: true, fuelLevel: true } },
+      },
     });
     if (!booking) {
       throw new NotFoundException('Booking not found');
@@ -346,7 +410,13 @@ export class BookingsService {
     CANCELLED: [],
   };
 
-  async updateStatus(agencyId: string, id: string, status: string, actorId: string) {
+  async updateStatus(
+    agencyId: string,
+    id: string,
+    status: string,
+    actorId: string,
+    desk: { km?: number; fuel?: number; chargeKm?: boolean } = {},
+  ) {
     const booking = await this.findOne(agencyId, id);
 
     const allowed = BookingsService.STATUS_TRANSITIONS[booking.status] ?? [];
@@ -358,24 +428,26 @@ export class BookingsService {
       );
     }
 
+    const leaves = status === 'ACTIVE';
+    const comesBack = status === 'COMPLETED';
+    if (comesBack && desk.km !== undefined && booking.kmOut != null && desk.km < booking.kmOut) {
+      throw new BadRequestException(`The car left with ${booking.kmOut} km. It cannot come back with less.`);
+    }
+    const rules = comesBack && desk.km !== undefined && desk.chargeKm !== false ? await this.rules(agencyId) : NO_RULES;
+
     const { updated: updatedBooking, lateFee } = await this.prisma.$transaction(async (tx) => {
       // Re-check for a conflicting booking INSIDE the transaction before
       // flipping to APPROVED/ACTIVE. Closes the check-then-act race where
       // two overlapping REQUESTED bookings for the same car both get
       // approved concurrently.
-      // TODO(Phase 2): add DB-level overlap exclusion constraint on Postgres
       if (status === 'APPROVED' || status === 'ACTIVE') {
+        await tx.$queryRaw`SELECT "id" FROM "Car" WHERE "id" = ${booking.carId} FOR UPDATE`;
         const conflictingBooking = await tx.booking.findFirst({
           where: {
             carId: booking.carId,
             id: { not: booking.id },
             status: { in: ['REQUESTED', 'APPROVED', 'ACTIVE', 'OVERDUE'] },
-            OR: [
-              {
-                startDate: { lte: booking.endDate },
-                endDate: { gte: booking.startDate },
-              },
-            ],
+            ...sameDaysWhere(booking.startDate, booking.endDate),
           },
         });
         if (conflictingBooking) {
@@ -400,8 +472,23 @@ export class BookingsService {
         });
       }
 
+      // Nobody owes money for a rental that does not happen. What was already paid stays in the
+      // books until it is given back.
+      if (status === 'CANCELLED') {
+        await tx.invoice.updateMany({
+          where: { bookingId: id, status: 'DUE', payments: { none: { status: { in: ['PENDING', 'VERIFIED'] } } } },
+          data: { status: 'CANCELLED' },
+        });
+      }
+
       // Hand-over: auto-hold any captured security deposit (PENDING → HELD).
       const depositPatch: Prisma.BookingUpdateInput = { status };
+      if (leaves) Object.assign(depositPatch, { leftAt: new Date(), kmOut: desk.km ?? booking.car.mileage ?? null, fuelOut: desk.fuel ?? null });
+      if (comesBack) Object.assign(depositPatch, { backAt: new Date(), kmIn: desk.km ?? null, fuelIn: desk.fuel ?? null });
+      if ((leaves || comesBack) && desk.km !== undefined) {
+        // The papers, the service reminder and the next contract all read this number.
+        await tx.car.update({ where: { id: booking.carId }, data: { mileage: desk.km } });
+      }
       if (
         status === 'ACTIVE' &&
         booking.depositStatus === 'PENDING' &&
@@ -415,64 +502,23 @@ export class BookingsService {
         data: depositPatch,
       });
 
-      // Late fee: an OVERDUE booking being closed out is charged for every day
-      // past its scheduled return, at the car's own daily rate — a real rate
-      // already on the booking, never an invented number. Attached as an
-      // INCOME payment on the latest invoice, same reconciliation pattern used
-      // everywhere else in this codebase (integer cents, tx-scoped). Audit log
-      // happens after the transaction commits (see below), matching this
-      // method's own existing UPDATE_BOOKING_STATUS pattern.
+      // Late fee: a late car is charged for every day after its planned return, at its
+      // own daily rate. It is an open bill until the client pays.
       let lateFee: { daysLate: number; amount: Prisma.Decimal; invoiceId: string } | null = null;
-      if (booking.status === 'OVERDUE' && status === 'COMPLETED') {
-        const daysLate = Math.max(
-          1,
-          Math.ceil((Date.now() - booking.endDate.getTime()) / 86_400_000),
-        );
-        const latestInvoice = await tx.invoice.findFirst({
-          where: { bookingId: id },
-          orderBy: { createdAt: 'desc' },
-        });
-        if (latestInvoice) {
-          const lateFeeAmount = booking.car.pricePerDay
-            .times(daysLate)
-            .toDecimalPlaces(2);
+      const mayOwe = comesBack && (booking.status === 'OVERDUE' || rules.kmPrice > 0);
+      const billed = mayOwe && !!(await tx.invoice.findFirst({ where: { bookingId: id }, select: { id: true } }));
+      if (billed && booking.status === 'OVERDUE') {
+        const daysLate = Math.max(1, Math.ceil((Date.now() - booking.endDate.getTime()) / 86_400_000));
+        const amount = booking.car.pricePerDay.times(daysLate).toDecimalPlaces(2);
+        const line = await addToBill(tx, { agencyId, bookingId: id, kind: 'LATE', label: String(daysLate), amount, actorId });
+        lateFee = { daysLate, amount, invoiceId: line.invoiceId };
+      }
 
-          await tx.payment.create({
-            data: {
-              amount: lateFeeAmount,
-              type: 'INCOME',
-              method: 'CASH',
-              status: 'VERIFIED',
-              reference: `Late fee — ${daysLate} day${daysLate === 1 ? '' : 's'} overdue @ ${booking.car.pricePerDay.toFixed(2)} MAD/day`.slice(0, 500),
-              verifiedById: actorId,
-              date: new Date(),
-              invoiceId: latestInvoice.id,
-            },
-          });
-
-          const totalCents = latestInvoice.amount.times(100).toNumber();
-          const [incomeAgg, refundAgg] = await Promise.all([
-            tx.payment.aggregate({
-              where: { invoiceId: latestInvoice.id, status: 'VERIFIED', type: 'INCOME' },
-              _sum: { amount: true },
-            }),
-            tx.payment.aggregate({
-              where: { invoiceId: latestInvoice.id, status: 'VERIFIED', type: 'REFUND' },
-              _sum: { amount: true },
-            }),
-          ]);
-          const incomeCents = (incomeAgg._sum.amount ?? new Prisma.Decimal(0)).times(100).toNumber();
-          const refundCents = (refundAgg._sum.amount ?? new Prisma.Decimal(0)).times(100).toNumber();
-          const paidCents = incomeCents - refundCents;
-          await tx.invoice.update({
-            where: { id: latestInvoice.id },
-            data: {
-              status: paidCents >= totalCents ? 'PAID' : paidCents > 0 ? 'PARTIAL' : 'DUE',
-            },
-          });
-
-          lateFee = { daysLate, amount: lateFeeAmount, invoiceId: latestInvoice.id };
-        }
+      // Kilometers over the limit of the agency.
+      if (billed && desk.km !== undefined && booking.kmOut != null) {
+        const days = quote(0, booking.startDate.toISOString().slice(0, 10), booking.endDate.toISOString().slice(0, 10)).days;
+        const over = extraKm(booking.kmOut, desk.km, days, rules);
+        if (over.price > 0) await addToBill(tx, { agencyId, bookingId: id, kind: 'KM', label: String(over.km), amount: over.price, actorId });
       }
 
       return { updated, lateFee };
@@ -508,30 +554,14 @@ export class BookingsService {
     // TRIGGER WEBHOOK
     await this.webhooks.trigger(agencyId, 'BOOKING_STATUS_UPDATED', updatedBooking);
 
-    return updatedBooking;
-  }
-
-  async generateContractPdf(agencyId: string, id: string) {
-    const booking = await this.prisma.booking.findFirst({
-      where: { id, agencyId },
-      include: {
-        car: true,
-        customer: true,
-        agency: true,
-      },
-    });
-
-    if (!booking) {
-      throw new NotFoundException('Booking not found');
+    if (status === 'COMPLETED') {
+      await this.automationEngine?.runTrigger(agencyId, 'BOOKING_COMPLETED', {
+        subject: `${booking.car.brand} ${booking.car.model} (${booking.car.licensePlate}), ${new Date().toISOString().slice(0, 10)}`,
+        detail: `${booking.customer.firstName} ${booking.customer.lastName}, ${booking.customer.phone}`,
+      });
     }
 
-    // Prepare default data for missing fields if any
-    const enrichedBooking = {
-      ...booking,
-      depositAmount: booking.depositAmount || 0,
-    };
-
-    return this.pdfEngine.generateContract(enrichedBooking);
+    return updatedBooking;
   }
 
   /**
@@ -757,47 +787,19 @@ export class BookingsService {
     return updated;
   }
 
-  /**
-   * Generates a dynamic rental price quote incorporating duration tiers and Moroccan seasonality.
-   */
-  async getPricingQuote(
-    agencyId: string,
-    carId: string,
-    startDate: string,
-    endDate: string,
-  ) {
+  /** The price of a car on some days, with the rules of the agency. */
+  async getPricingQuote(agencyId: string, carId: string, startDate: string, endDate: string) {
     const car = await this.prisma.car.findFirst({
       where: { id: carId, agencyId },
-      select: { id: true, brand: true, model: true, pricePerDay: true, vehicleClass: true },
+      select: { id: true, brand: true, model: true, pricePerDay: true },
     });
-    if (!car) {
-      throw new NotFoundException('Car not found');
-    }
-
+    if (!car) throw new NotFoundException('Car not found');
     const start = new Date(startDate);
     const end = new Date(endDate);
     if (isNaN(start.getTime()) || isNaN(end.getTime()) || start >= end) {
-      throw new BadRequestException('Valid startDate and endDate (after startDate) are required');
+      throw new BadRequestException('Choose the day the car leaves and the day it comes back.');
     }
-
-    // Same engine + same defaults as create(): no seasonality/duration
-    // toggles here any more. The old `?seasonality=` opt-in (off unless
-    // explicitly true) made the HTTP quote disagree with the booking total
-    // by default, which is exactly the failure this integration removes.
-    // Agencies opt out of a default by configuring a RateRule that wins
-    // over it (see docs/PRICING.md).
-    const quote = this.pricing
-      ? await this.pricing.quote(agencyId, car, start, end)
-      : RentalPricingEngine.calculate(car.pricePerDay, start, end, {
-          enableSeasonality: true,
-          enableDurationTiers: true,
-        });
-
-    return {
-      carId: car.id,
-      brand: car.brand,
-      model: car.model,
-      ...quote,
-    };
+    const price = quote(Number(car.pricePerDay), start.toISOString().slice(0, 10), end.toISOString().slice(0, 10), await this.rules(agencyId));
+    return { carId: car.id, brand: car.brand, model: car.model, pricePerDay: car.pricePerDay, ...price };
   }
 }

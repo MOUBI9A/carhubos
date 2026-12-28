@@ -57,9 +57,9 @@ At `2026-11-19T07:56Z`:
 - `https://carhub.codes` returned `308` to `https://www.carhub.codes/`.
 - `https://www.carhub.codes` completed at `/landing` with HTTP `200`.
 - `https://www.carhub.codes/api/health` returned HTTP `200` with service
-  `fider-api` and status `ok`.
+  `carhub-api` and status `ok`.
 - `https://www.carhub.codes/api/ready` returned HTTP `200` with service
-  `fider-api`, status `ready`, and database `reachable`.
+  `carhub-api`, status `ready`, and database `reachable`.
 
 These checks prove reachability at that time. They do not prove every role
 journey, tenant boundary, payment path, storage upload or rollback path.

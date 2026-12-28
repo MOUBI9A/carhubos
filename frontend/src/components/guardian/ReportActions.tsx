@@ -5,6 +5,7 @@ import { Download, MessageCircle } from "lucide-react";
 import api from "@/lib/api";
 import { Button } from "@/components/ui/Button";
 import { guardianError, type GuardianReport } from "./types";
+import { useTx } from '@/i18n/tx';
 
 type NotificationPreview = {
   recipient: string;
@@ -38,10 +39,14 @@ const notificationMessages: Record<NotificationResult["state"], string> = {
 export function ReportActions({
   report,
   customer,
+  pdfOnly = false,
 }: {
   report: GuardianReport;
   customer: boolean;
+  /** Only the download; the page around it sends the link its own way. */
+  pdfOnly?: boolean;
 }) {
+  const tx = useTx();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -51,7 +56,7 @@ export function ReportActions({
   const base = `/guardian/${customer ? "customer" : "staff"}/reports/${encodeURIComponent(report.id)}`;
 
   useEffect(() => {
-    if (customer || report.status === "DRAFT") return;
+    if (customer || pdfOnly || report.status === "DRAFT") return;
     let live = true;
     api
       .get<NotificationPreview>(base + "/notifications/whatsapp")
@@ -64,7 +69,7 @@ export function ReportActions({
     return () => {
       live = false;
     };
-  }, [base, customer, report.status]);
+  }, [base, customer, pdfOnly, report.status]);
 
   async function download() {
     setBusy(true);
@@ -143,20 +148,19 @@ export function ReportActions({
   }
 
   return (
-    <div className="space-y-3 border-t border-hairline pt-4">
+    <div className={pdfOnly ? "space-y-3" : "space-y-3 border-t border-hairline pt-4"}>
       <Button
         type="button"
         variant="outline"
         disabled={busy}
         onClick={() => void download()}
       >
-        <Download size={15} aria-hidden="true" /> Download inspection PDF
+        <Download size={15} aria-hidden="true" /> {tx("Download inspection PDF")}
       </Button>
-      {!customer && report.status !== "DRAFT" && (
+      {!customer && !pdfOnly && report.status !== "DRAFT" && (
         <div className="space-y-3 text-sm">
           <p className="text-text-muted">
-            WhatsApp shares an authenticated report link with the booking
-            customer.
+            {tx("WhatsApp shares an authenticated report link with the booking customer.")}
           </p>
           {preview && (
             <>
@@ -168,8 +172,8 @@ export function ReportActions({
                   onChange={(e) => setConfirmed(e.target.checked)}
                 />
                 <span>
-                  I authorize this agency to notify the booking customer (
-                  {preview.recipient}) about revision {report.revision}.
+                  {tx("I authorize this agency to notify the booking customer (")}
+                  {preview.recipient}{tx(") about revision")} {report.revision}.
                 </span>
               </label>
               <Button
@@ -178,21 +182,20 @@ export function ReportActions({
                 disabled={busy || !confirmed}
                 onClick={() => void notify()}
               >
-                <MessageCircle size={15} aria-hidden="true" /> Send report via
-                WhatsApp
+                <MessageCircle size={15} aria-hidden="true" /> {tx("Send report via WhatsApp")}
               </Button>
             </>
           )}
           {previewError && (
             <p className="text-text-muted">
-              WhatsApp unavailable: {previewError}
+              {tx("WhatsApp unavailable:")} {previewError}
             </p>
           )}
         </div>
       )}
       {busy && (
         <p role="status" className="text-sm text-text-muted">
-          Preparing report action…
+          {tx("Preparing report action…")}
         </p>
       )}
       {notice && (

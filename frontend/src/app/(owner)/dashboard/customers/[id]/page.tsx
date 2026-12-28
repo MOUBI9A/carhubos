@@ -1,7 +1,7 @@
 "use client";
 
-import { useTranslations } from 'next-intl';
-import React, { useState, use } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
+import { useEffect, useMemo, useState, use } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -10,14 +10,17 @@ import {
   Mail,
   Fingerprint,
   Globe,
+  IdCard,
+  MapPin,
   ShieldCheck,
   ShieldOff,
   AlertTriangle,
+  MessageCircle,
   Pencil,
+  Plus,
   Trash2,
   RefreshCw,
   CalendarDays,
-  FileText,
   Wallet,
   History,
 } from 'lucide-react';
@@ -28,86 +31,98 @@ import { Modal } from '@/components/ui/Modal';
 import { Skeleton, SkeletonRows } from '@/components/ui/Skeleton';
 import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/badge';
-import { AgencyImage } from '@/components/ui/AgencyImage';
+import { AgencyImage, CarPhoto } from '@/components/ui/AgencyImage';
 import { useToast } from '@/lib/contexts/ToastContext';
 import api from '@/lib/api';
 import { useCustomerDetail } from './useCustomerDetail';
 import { VaultAccessPanel } from './VaultAccessPanel';
 import {
   CUSTOMER_STATUS_STYLES,
-  formatDocType,
   fullName,
+  type CustomerDetail,
 } from '../types';
+import { StatusChip } from '../../bookings/BookingRow';
+import type { BookingStatus } from '../../bookings/types';
+import { PAPER, word } from '@/lib/words';
+import { hasIdNumber } from '@/lib/id-number';
+import { useTx } from '@/i18n/tx';
+import { useDates } from '@/lib/useDates';
+import { Can } from '@/components/Can';
+import { NewBookingModal } from '@/components/booking/NewBookingWindow';
+import { fill, telLink, whatsappLink } from '@/lib/site';
+import { countryName } from '@/lib/countries';
+import { count } from '@/lib/numbers';
+import { ClientForm } from '../ClientForm';
+import { ClientPapers } from '../ClientPapers';
+import { OldRentalForm } from '../OldRentalForm';
+import { OldRentalRow } from '../OldRentalRow';
 
-const BOOKING_CHIP: Record<string, string> = {
-  REQUESTED: 'text-text-muted bg-surface border-hairline',
-  APPROVED: 'text-info bg-info/10 border-info/20',
-  ACTIVE: 'text-primary bg-primary/10 border-primary/20',
-  OVERDUE: 'text-warning bg-warning/10 border-warning/20',
-  COMPLETED: 'text-success bg-success/10 border-success/20',
-  CANCELLED: 'text-danger bg-danger/10 border-danger/20',
-};
+const action = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border px-5 text-sm font-semibold text-foreground hover:bg-foreground/5';
 
 const inputCls =
   'w-full bg-surface border border-hairline rounded-2xl px-4 py-3.5 text-sm text-foreground outline-none focus:border-primary transition-all placeholder:text-text-faint';
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
+/** Accidents and damage on earlier rentals. The desk reads this before giving the next car. */
+function PastProblems({ bookings, before }: { bookings: CustomerDetail['bookings']; before: number }) {
+  const tx = useTx();
+  const dates = useDates();
+  const problems = bookings.flatMap((b) => (b.accidents ?? []).map((a) => ({ ...a, car: b.car })));
+  if (problems.length === 0) {
+    return (
+      <p className="flex items-center gap-2.5 rounded-2xl bg-success/10 p-4 text-sm text-foreground">
+        <ShieldCheck className="h-5 w-5 shrink-0 text-success" />
+        {bookings.length ? tx('No accident on past rentals.') : before ? fill(tx(before === 1 ? 'Old client: 1 rental before CarHub.' : 'Old client: {n} rentals before CarHub.'), { n: before }) : tx('First rental: nothing to report yet.')}
+      </p>
+    );
+  }
+  return (
+    <section className="rounded-2xl border border-amber-500/50 bg-amber-400/15 p-5">
+      <h2 className="flex items-center gap-2 text-base font-semibold text-foreground">
+        <AlertTriangle className="h-5 w-5 text-warning" />
+        {tx('Accidents on past rentals')} ({problems.length})
+      </h2>
+      <ul className="mt-3 space-y-3">
+        {problems.map((p) => (
+          <li key={p.id} className="text-sm">
+            <p className="font-medium text-foreground">
+              {p.car.brand} {p.car.model}, {dates.full(p.occurredAt)}
+              {p.estimatedCost ? `, ${count(Number(p.estimatedCost))} ${tx('MAD')}` : ''}
+            </p>
+            <p className="text-text-muted">{p.description}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
 }
 
 export default function CustomerProfile({ params }: { params: Promise<{ id: string }> }) {
+  const tx = useTx();
+  const { full: formatDate, range: formatRange } = useDates();
   const t = useTranslations('ownerPages');
   const { id } = use(params);
   const router = useRouter();
+  const locale = useLocale();
   const { showToast } = useToast();
   const { data: customer, isLoading, error, refetch } = useCustomerDetail(id);
 
+  /** A good client has many rentals: the last five first, so the papers below are not far away. */
+  const [allRentals, setAllRentals] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isBlacklistModalOpen, setIsBlacklistModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isMutating, setIsMutating] = useState(false);
-  const [editForm, setEditForm] = useState({ firstName: '', lastName: '', phone: '', email: '' });
 
-  const openEditModal = () => {
-    if (!customer) return;
-    setEditForm({
-      firstName: customer.firstName,
-      lastName: customer.lastName,
-      phone: customer.phone,
-      email: customer.email ?? '',
-    });
-    setIsEditModalOpen(true);
-  };
-
-  const handleEdit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!customer) return;
-    if (!editForm.firstName.trim() || !editForm.lastName.trim() || !editForm.phone.trim()) {
-      showToast('danger', t('missingFieldsTitle'), t('nameAndPhoneRequired'));
-      return;
-    }
-    setIsMutating(true);
-    try {
-      await api.patch(`/customers/${customer.id}`, {
-        firstName: editForm.firstName.trim(),
-        lastName: editForm.lastName.trim(),
-        phone: editForm.phone.trim(),
-        ...(editForm.email.trim() ? { email: editForm.email.trim() } : {}),
-      });
-      setIsEditModalOpen(false);
-      showToast('success', t('profileUpdatedTitle'), t('clientRecordSynced'));
-      refetch();
-    } catch (err: any) {
-      const msg = err?.response?.data?.message || t('failedToUpdateClient');
-      showToast('danger', t('updateFailedTitle'), Array.isArray(msg) ? msg.join(' ') : String(msg));
-    } finally {
-      setIsMutating(false);
-    }
-  };
+  const [booking, setBooking] = useState(false);
+  const [addingOld, setAddingOld] = useState(false);
+  const [allOld, setAllOld] = useState(false);
+  // "Photos of the licence" in a booking opens this page at the right place.
+  const ready = !!customer;
+  useEffect(() => {
+    if (ready && window.location.hash === '#papers') document.getElementById('papers')?.scrollIntoView();
+  }, [ready]);
+  // The same object while the window is open, or it would start again.
+  const forThisClient = useMemo(() => (customer ? { client: customer } : undefined), [customer]);
 
   const handleStatusToggle = async () => {
     if (!customer) return;
@@ -203,6 +218,7 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
 
   const statusStyle = CUSTOMER_STATUS_STYLES[customer.status];
   const isBlacklisted = customer.status === 'BLACKLISTED';
+  const whatsapp = whatsappLink(customer.phone, `${tx('Hello')} ${customer.firstName},`);
   const isVerified = !isBlacklisted && customer.documents.length > 0;
 
   return (
@@ -213,31 +229,11 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
           <ChevronLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
           <span className="eyebrow">{t('clientDirectory')}</span>
         </Link>
-        <div className="flex gap-3 flex-wrap">
-          <Button variant="ghost" size="sm" onClick={() => setIsDeleteModalOpen(true)}>
-            <Trash2 className="w-4 h-4 me-2 text-danger" />
-            <span className="text-danger">{t('delete')}</span>
-          </Button>
-          <Button
-            variant={isBlacklisted ? 'primary' : 'outline'}
-            size="sm"
-            onClick={() => (isBlacklisted ? handleStatusToggle() : setIsBlacklistModalOpen(true))}
-            disabled={isMutating}
-          >
-            {isBlacklisted ? (
-              <>
-                <ShieldCheck className="w-4 h-4 me-2" /> {t('reinstateClient')}
-              </>
-            ) : (
-              <>
-                <ShieldOff className="w-4 h-4 me-2" /> {t('blacklistClient')}
-              </>
-            )}
-          </Button>
-          <Button size="sm" onClick={openEditModal}>
-            <Pencil className="w-4 h-4 me-2" />
-            {t('editProfile')}
-          </Button>
+        <div className="page-actions max-sm:w-full">
+          {customer.phone && <a href={telLink(customer.phone)} className={action}><Phone className="h-4 w-4" />{tx('Call')}</a>}
+          {whatsapp && <a href={whatsapp} target="_blank" rel="noopener noreferrer" className={action}><MessageCircle className="h-4 w-4" />WhatsApp</a>}
+          <Can right="customer.manage"><Button variant="outline" onClick={() => setIsEditModalOpen(true)}><Pencil className="h-4 w-4" />{tx('Change')}</Button></Can>
+          {!isBlacklisted && <Can right="booking.create"><Button onClick={() => setBooking(true)}><Plus className="h-4 w-4" />{tx('New booking')}</Button></Can>}
         </div>
       </div>
 
@@ -250,13 +246,12 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
           <div className="absolute inset-x-0 top-0 h-1 bg-danger/60" />
         )}
         <div className="flex flex-col md:flex-row md:items-center gap-8 relative z-10">
-          <Avatar name={fullName(customer)} size={96} verified={isVerified} className="shrink-0" />
+          <Avatar name={fullName(customer)} size={72} verified={isVerified} className="shrink-0" />
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-3 mb-2 flex-wrap">
-              <p className="eyebrow w-full">{t('customerProfile')}</p>
               <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-foreground">{fullName(customer)}</h1>
               <span className={cn(
-                'text-[11px] font-medium px-2 py-0.5 rounded-md border flex items-center gap-1.5',
+                'text-xs font-medium px-2 py-0.5 rounded-md border flex items-center gap-1.5',
                 statusStyle.chip,
               )}>
                 <span className={cn('w-1.5 h-1.5 rounded-full', statusStyle.dot)} />
@@ -266,7 +261,7 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
             </div>
             <div className="flex items-center gap-5 flex-wrap">
               <span className="text-xs text-text-muted flex items-center gap-1.5">
-                <Phone className="w-3.5 h-3.5" /> {customer.phone}
+                <Phone className="w-3.5 h-3.5" /> {customer.phone ? <bdi dir="ltr">{customer.phone}</bdi> : <span className="font-semibold text-warning">{tx('No phone')}</span>}
               </span>
               {customer.email && (
                 <span className="text-xs text-text-muted flex items-center gap-1.5">
@@ -274,23 +269,33 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
                 </span>
               )}
               <span className="text-xs text-text-muted flex items-center gap-1.5">
-                <Fingerprint className="w-3.5 h-3.5" /> {customer.identityType} · <span className="font-mono tabular">{customer.identityNumber}</span>
+                <Fingerprint className="w-3.5 h-3.5" /> {hasIdNumber(customer) ? <>{tx(word(PAPER, customer.identityType))} <span className="font-mono tabular">{customer.identityNumber}</span></> : <span className="font-semibold text-warning">{tx('ID number missing')}</span>}
               </span>
               <span className="text-xs text-text-muted flex items-center gap-1.5">
-                <Globe className="w-3.5 h-3.5" /> {customer.nationality}
+                <Globe className="w-3.5 h-3.5" /> {countryName(customer.nationality, locale)}
               </span>
+              {customer.licenceNumber && (
+                <span className="text-xs text-text-muted flex items-center gap-1.5">
+                  <IdCard className="w-3.5 h-3.5" /> {tx('Driving licence')} <bdi dir="ltr" className="tabular">{customer.licenceNumber}</bdi>
+                </span>
+              )}
+              {customer.address && (
+                <span className="text-xs text-text-muted flex items-center gap-1.5">
+                  <MapPin className="w-3.5 h-3.5" /> <bdi>{customer.address}</bdi>
+                </span>
+              )}
             </div>
           </div>
           <div className="flex gap-12 md:border-s border-hairline md:ps-12 shrink-0">
             <div>
               <p className="eyebrow mb-1 md:text-end">{t('verifiedSpend')}</p>
               <p className="text-2xl font-semibold tracking-tight text-foreground md:text-end">
-                <span className="font-mono tabular">{customer.lifetimeSpend.toLocaleString()}</span> <span className="text-xs text-text-faint">MAD</span>
+                <span className="font-mono tabular">{count(customer.lifetimeSpend)}</span> <span className="text-xs text-text-faint">{tx('MAD')}</span>
               </p>
             </div>
             <div>
               <p className="eyebrow mb-1 md:text-end">{t('rentalCount')}</p>
-              <p className="text-2xl font-semibold tracking-tight text-foreground md:text-end font-mono tabular">{customer.bookings.length}</p>
+              <p className="text-2xl font-semibold tracking-tight text-foreground md:text-end font-mono tabular">{customer.bookings.length + customer.oldRentals.length}</p>
             </div>
           </div>
         </div>
@@ -300,7 +305,8 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Rental history */}
         <div className="lg:col-span-2 space-y-6">
-          <CardHeader className="px-0">
+          <PastProblems bookings={customer.bookings} before={customer.oldRentals.length} />
+          <CardHeader className={cn('px-0', !customer.bookings.length && customer.oldRentals.length > 0 && 'hidden')}>
             <div>
               <CardTitle>{t('rentalHistory')}</CardTitle>
               <CardDescription className="mt-1">
@@ -308,7 +314,7 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
               </CardDescription>
             </div>
           </CardHeader>
-          {customer.bookings.length === 0 ? (
+          {customer.bookings.length === 0 && customer.oldRentals.length > 0 ? null : customer.bookings.length === 0 ? (
             <Card className="flex flex-col items-center gap-5 py-14 text-center">
               <AgencyImage slot="empty" alt="" ratio="1 / 1" rounded="rounded-2xl" className="w-20" />
               <div>
@@ -320,101 +326,74 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
             </Card>
           ) : (
             <div className="space-y-4">
-              {customer.bookings.map((booking) => (
-                <div key={booking.id} className="flex items-center justify-between gap-4 p-4 bg-surface border border-hairline rounded-2xl hover:bg-surface-raised transition-colors group">
+              {(allRentals ? customer.bookings : customer.bookings.slice(0, 5)).map((booking) => (
+                <Link key={booking.id} href={`/dashboard/bookings?booking=${booking.id}`} className="flex items-center justify-between gap-4 p-4 bg-surface border border-hairline rounded-2xl hover:bg-surface-raised transition-colors group">
                   <div className="flex items-center gap-4 min-w-0">
-                    <AgencyImage
-                      slot="car"
+                    <CarPhoto
+                      src={booking.car.imageUrl}
                       alt={`${booking.car.brand} ${booking.car.model}`}
-                      ratio="3 / 2"
                       rounded="rounded-lg"
                       className="w-16 shrink-0"
                     />
                     <div className="min-w-0">
-                      <Link
-                        href={`/dashboard/fleet/${booking.car.id}`}
-                        className="text-sm font-medium text-foreground truncate hover:text-primary transition-colors"
-                      >
+                      <p className="truncate text-sm font-medium text-foreground transition-colors group-hover:text-primary">
                         {booking.car.brand} {booking.car.model}
-                        <span className="font-mono tabular text-text-faint text-[11px] ms-2">{booking.car.licensePlate}</span>
-                      </Link>
+                      </p>
+                      <p className="text-xs text-text-faint"><bdi>{booking.car.licensePlate}</bdi></p>
                       <p className="mt-0.5 text-xs text-text-muted">
-                        {formatDate(booking.startDate)} → {formatDate(booking.endDate)}
+                        {formatRange(booking.startDate, booking.endDate)}
                       </p>
                     </div>
                   </div>
                   <div className="flex items-center gap-4 shrink-0">
                     <p className="text-sm font-mono tabular text-foreground hidden sm:block">
-                      {booking.totalPrice.toLocaleString()} <span className="text-text-faint text-[10px]">MAD</span>
+                      {count(booking.totalPrice)} <span className="text-text-faint text-xs">{tx('MAD')}</span>
                     </p>
-                    <span className={cn(
-                      'text-[10px] font-medium px-2 py-0.5 rounded-md border',
-                      BOOKING_CHIP[booking.status] || BOOKING_CHIP.REQUESTED,
-                    )}>
-                      {booking.status}
-                    </span>
+                    <StatusChip status={booking.status as BookingStatus} />
                   </div>
-                </div>
+                </Link>
               ))}
+              {!allRentals && customer.bookings.length > 5 && (
+                <Button variant="outline" className="w-full" onClick={() => setAllRentals(true)}>{tx('Show more')} ({customer.bookings.length - 5})</Button>
+              )}
             </div>
           )}
+
+          {/* The years before CarHub: from Excel or from an old paper contract. */}
+          <section>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-semibold text-foreground">{tx('Before CarHub')}</h2>
+                <p className="mt-0.5 text-sm text-text-muted">{customer.oldRentals.length ? fill(tx(customer.oldRentals.length === 1 ? '1 old rental' : '{n} old rentals'), { n: customer.oldRentals.length }) : tx('Did this client rent from you in the past?')}</p>
+              </div>
+              <Can right="customer.manage"><Button variant="outline" onClick={() => setAddingOld(true)}><Plus className="h-4 w-4" />{tx('Add an old rental')}</Button></Can>
+            </div>
+            {customer.oldRentals.length > 0 && (
+              <Card className="mt-4 overflow-hidden p-0">
+                <ul className="divide-y divide-hairline">{(allOld ? customer.oldRentals : customer.oldRentals.slice(0, 5)).map((r) => <OldRentalRow key={r.id} rental={r} onChanged={refetch} />)}</ul>
+                {!allOld && customer.oldRentals.length > 5 && <div className="border-t border-hairline p-3 text-center"><Button variant="ghost" onClick={() => setAllOld(true)}>{tx('Show more')} ({customer.oldRentals.length - 5})</Button></div>}
+              </Card>
+            )}
+          </section>
         </div>
 
         {/* Sidebar */}
         <div className="space-y-6">
           <Card>
-            <CardHeader className="p-0 mb-5">
+            <div id="papers" className="scroll-mt-24" />
+            <CardHeader className="mb-2 p-0">
               <div>
-                <CardTitle>{t('identityVault')}</CardTitle>
-                <CardDescription className="mt-1">
-                  {customer.documents.length} {t(customer.documents.length !== 1 ? 'documentsOnFile' : 'documentOnFile')}
-                </CardDescription>
+                <CardTitle>{tx('Licence and ID card')}</CardTitle>
+                <CardDescription className="mt-1">{tx('Photos your team takes when the client comes.')}</CardDescription>
               </div>
             </CardHeader>
-            {customer.documents.length === 0 ? (
-              <div className="text-center py-8">
-                <AgencyImage slot="empty" alt="" ratio="1 / 1" rounded="rounded-xl" className="w-14 mx-auto mb-3" />
-                <p className="text-sm font-medium text-foreground">{t('noDocumentsScanned')}</p>
-                <p className="text-xs text-text-muted mt-1 max-w-[220px] mx-auto">
-                  {t('documentsWillBeListed')}
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {customer.documents.map((doc) => (
-                  <div key={doc.id} className="flex items-center justify-between p-3 bg-surface rounded-xl border border-hairline">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <FileText className="w-4 h-4 text-text-muted shrink-0" />
-                      <div className="min-w-0">
-                        <p className="text-xs font-medium text-foreground truncate">
-                          {formatDocType(doc.type)}
-                        </p>
-                        {doc.expiryDate && (
-                          <p className="text-[11px] text-text-faint">
-                            {t('expiresLabel')} {formatDate(doc.expiryDate)}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                    <a
-                      href={doc.fileUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-[11px] font-medium text-primary hover:text-primary/80 transition-colors shrink-0"
-                    >
-                      {t('view')}
-                    </a>
-                  </div>
-                ))}
-              </div>
-            )}
+            <ClientPapers customer={customer} onChanged={refetch} />
           </Card>
 
           <VaultAccessPanel
             customerId={customer.id}
             customerName={fullName(customer)}
-            customerIdentity={`${customer.identityType} · ${customer.identityNumber}`}
-            linkedRenterUserId={customer.userId ?? null}
+            customerIdentity={hasIdNumber(customer) ? `${tx(word(PAPER, customer.identityType))} ${customer.identityNumber}` : tx('ID number missing')}
           />
 
           <Card>
@@ -424,8 +403,8 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
             <div className="space-y-4">
               {[
                 { icon: History, label: t('registered'), value: formatDate(customer.createdAt) },
-                { icon: Wallet, label: t('verifiedSpend'), value: `${customer.lifetimeSpend.toLocaleString()} MAD` },
-                { icon: CalendarDays, label: t('totalRentals'), value: String(customer.bookings.length) },
+                { icon: Wallet, label: t('verifiedSpend'), value: `${count(customer.lifetimeSpend)} ${tx('MAD')}` },
+                { icon: CalendarDays, label: t('totalRentals'), value: String(customer.bookings.length + customer.oldRentals.length) },
               ].map((row) => (
                 <div key={row.label} className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
@@ -440,60 +419,22 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
         </div>
       </div>
 
-      {/* ═══════ Edit Modal ═══════ */}
-      <Modal
-        isOpen={isEditModalOpen}
-        onClose={() => setIsEditModalOpen(false)}
-        title={t('editProfile')}
-        description={t('updateClientRecord')}
-      >
-        <form onSubmit={handleEdit} className="space-y-6">
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <p className="eyebrow px-1">{t('firstName')} *</p>
-              <input
-                value={editForm.firstName}
-                onChange={(e) => setEditForm((f) => ({ ...f, firstName: e.target.value }))}
-                className={inputCls}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <p className="eyebrow px-1">{t('lastName')} *</p>
-              <input
-                value={editForm.lastName}
-                onChange={(e) => setEditForm((f) => ({ ...f, lastName: e.target.value }))}
-                className={inputCls}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <p className="eyebrow px-1">{t('phone')} *</p>
-              <input
-                value={editForm.phone}
-                onChange={(e) => setEditForm((f) => ({ ...f, phone: e.target.value }))}
-                className={inputCls}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <p className="eyebrow px-1">{t('email')}</p>
-              <input
-                value={editForm.email}
-                onChange={(e) => setEditForm((f) => ({ ...f, email: e.target.value }))}
-                type="email"
-                placeholder={t('optional')}
-                className={inputCls}
-              />
-            </div>
-          </div>
-          <div className="flex gap-4">
-            <Button type="button" variant="outline" className="flex-1 py-4" onClick={() => setIsEditModalOpen(false)} disabled={isMutating}>
-              {t('cancel')}
-            </Button>
-            <Button type="submit" className="flex-1 py-4" isLoading={isMutating}>
-              {isMutating ? t('savingEllipsis') : t('saveChanges')}
-            </Button>
-          </div>
-        </form>
-      </Modal>
+      {/* Far from the everyday buttons, so nobody presses them by mistake. */}
+      <Can right="customer.manage">
+        <div className="flex flex-wrap items-center gap-2 border-t border-hairline pt-6">
+          <Button variant={isBlacklisted ? 'primary' : 'outline'} onClick={() => (isBlacklisted ? handleStatusToggle() : setIsBlacklistModalOpen(true))} disabled={isMutating}>
+            {isBlacklisted ? <ShieldCheck className="h-4 w-4" /> : <ShieldOff className="h-4 w-4" />}
+            {t(isBlacklisted ? 'reinstateClient' : 'blacklistClient')}
+          </Button>
+          <Button variant="ghost" className="text-danger hover:bg-danger/10 hover:text-danger" onClick={() => setIsDeleteModalOpen(true)}><Trash2 className="h-4 w-4" />{t('delete')}</Button>
+        </div>
+      </Can>
+
+      <NewBookingModal isOpen={booking} initial={forThisClient} onClose={() => setBooking(false)} onCreated={(id) => router.push(`/dashboard/bookings?booking=${id}`)} />
+
+      <OldRentalForm isOpen={addingOld} client={customer} onClose={() => setAddingOld(false)} onSaved={() => refetch()} />
+
+      <ClientForm isOpen={isEditModalOpen} onClose={() => setIsEditModalOpen(false)} client={customer} onSaved={() => refetch()} />
 
       {/* ═══════ Blacklist Confirmation ═══════ */}
       <Modal

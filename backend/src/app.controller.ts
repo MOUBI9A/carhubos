@@ -19,7 +19,7 @@ export class AppController {
   health() {
     return {
       status: 'ok',
-      service: 'fider-api',
+      service: 'carhub-api',
       timestamp: new Date().toISOString(),
     };
   }
@@ -34,14 +34,14 @@ export class AppController {
       await this.prisma.$queryRaw`SELECT 1`;
       return {
         status: 'ready',
-        service: 'fider-api',
+        service: 'carhub-api',
         database: 'reachable',
         timestamp: new Date().toISOString(),
       };
     } catch {
       throw new ServiceUnavailableException({
         status: 'not_ready',
-        service: 'fider-api',
+        service: 'carhub-api',
         database: 'unreachable',
       });
     }

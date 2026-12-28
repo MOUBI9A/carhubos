@@ -10,8 +10,8 @@ import {
 import { AuthGuard } from '../auth/auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { CapabilitiesGuard } from '../common/guards/capabilities.guard';
-import { Roles } from '../common/decorators/roles.decorator';
 import { RequireCapabilities } from '../common/decorators/require-capabilities.decorator';
+import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { TrustService } from './trust.service';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
@@ -23,10 +23,7 @@ import {
 } from './dto/trust.dto';
 
 @Controller('trust')
-// assess/reviews/blacklist-list require the trust.report capability
-// (CapabilitiesGuard). Without @RequireCapabilities metadata the guard is a
-// no-op, so every handler here must declare its gate explicitly; blacklist
-// writes additionally keep their @Roles gate below.
+// What agencies tell each other about clients. A client account must never read it.
 @UseGuards(AuthGuard, RolesGuard, CapabilitiesGuard)
 export class TrustController {
   constructor(
@@ -35,14 +32,14 @@ export class TrustController {
   ) {}
 
   // POST (not GET) so the customer id never lands in a URL / access log.
+  @RequireCapabilities('customer.view')
   @Post('assess')
-  @RequireCapabilities('trust.report')
   assess(@CurrentUser() user: any, @Body() dto: AssessDto) {
     return this.trust.assess(user.agencyId, dto.customerId);
   }
 
+  @RequireCapabilities('booking.return')
   @Post('reviews')
-  @RequireCapabilities('trust.report')
   createReview(@CurrentUser() user: any, @Body() dto: CreateReviewDto) {
     return this.trust.createReview(user.agencyId, dto);
   }
@@ -90,8 +87,8 @@ export class TrustController {
     return updated;
   }
 
+  @RequireCapabilities('customer.view')
   @Get('blacklist')
-  @RequireCapabilities('trust.report')
   listBlacklist(@CurrentUser() user: any) {
     return this.trust.listBlacklist(user.agencyId);
   }

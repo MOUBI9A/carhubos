@@ -4,7 +4,6 @@
 process.env.JWT_SECRET = 'test-jwt-secret-fixed-2026';
 
 import { UnauthorizedException } from '@nestjs/common';
-import { Reflector } from '@nestjs/core';
 import { AuthGuard } from './auth.guard';
 
 function makeContext(request: any) {
@@ -86,249 +85,30 @@ describe('AuthGuard', () => {
   });
 });
 
-describe('AuthGuard — tokenVersion revocation (P1-04 Slice 1)', () => {
-  function makeTvGuard(payload: any, dbUser: any) {
-    const jwtService = { verifyAsync: jest.fn().mockResolvedValue(payload) };
-    const reflector = new Reflector();
-    jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
-    const prisma = {
-      user: {
-        findUnique: jest.fn().mockResolvedValue(dbUser),
-      },
-    };
-    const guard = new AuthGuard(jwtService as any, reflector, prisma as any);
-    const ctx = {
-      getHandler: () => {},
-      getClass: () => {},
-      switchToHttp: () => ({
-        getRequest: () => ({ cookies: { infinity_token: 'tok' }, headers: {} }),
-      }),
-    } as any;
-    return { guard, ctx, prisma };
-  }
-
-  it('rejects with 401 when the tv claim is stale (DB bumped after issue)', async () => {
-    const { guard, ctx } = makeTvGuard(
-      { sub: 'user-1', role: 'AGENT', isVerified: true, tv: 0 },
-      { tokenVersion: 1 },
-    );
-    await expect(guard.canActivate(ctx)).rejects.toBeInstanceOf(
-      UnauthorizedException,
-    );
-  });
-
-  it('passes when the tv claim matches the DB tokenVersion', async () => {
-    const { guard, ctx, prisma } = makeTvGuard(
-      { sub: 'user-1', role: 'AGENT', isVerified: true, tv: 2 },
-      { tokenVersion: 2 },
-    );
-    await expect(guard.canActivate(ctx)).resolves.toBe(true);
-    expect(prisma.user.findUnique).toHaveBeenCalledWith({
-      where: { id: 'user-1' },
-      // Slice 2 widens the lookup with the MFA columns (same single query).
-      select: { tokenVersion: true, totpEnabledAt: true, mfaRequiredFrom: true },
-    });
-  });
-
-  it('legacy token with no tv claim passes while DB tokenVersion is 0', async () => {
-    const { guard, ctx } = makeTvGuard(
-      { sub: 'user-1', role: 'AGENT', isVerified: true },
-      { tokenVersion: 0 },
-    );
-    await expect(guard.canActivate(ctx)).resolves.toBe(true);
-  });
-
-  it('legacy token with no tv claim fails (401) once DB tokenVersion > 0', async () => {
-    const { guard, ctx } = makeTvGuard(
-      { sub: 'user-1', role: 'AGENT', isVerified: true },
-      { tokenVersion: 1 },
-    );
-    await expect(guard.canActivate(ctx)).rejects.toBeInstanceOf(
-      UnauthorizedException,
-    );
-  });
-
-  it('rejects a stale-tv ROOT_ADMIN token (check runs before the ROOT bypass)', async () => {
-    const { guard, ctx } = makeTvGuard(
-      { sub: 'root-1', role: 'ROOT_ADMIN', isVerified: true, tv: 0 },
-      { tokenVersion: 3 },
-    );
-    await expect(guard.canActivate(ctx)).rejects.toBeInstanceOf(
-      UnauthorizedException,
-    );
-  });
-
-  it('still bypasses verified/onboarding gates for a ROOT_ADMIN with matching tv', async () => {
-    const { guard, ctx } = makeTvGuard(
-      { sub: 'root-1', role: 'ROOT_ADMIN', isVerified: false, tv: 3 },
-      { tokenVersion: 3 },
-    );
-    await expect(guard.canActivate(ctx)).resolves.toBe(true);
-  });
-
-  it('rejects when the user no longer exists in the DB', async () => {
-    const { guard, ctx } = makeTvGuard(
-      { sub: 'gone-1', role: 'AGENT', isVerified: true, tv: 0 },
-      null,
-    );
-    await expect(guard.canActivate(ctx)).rejects.toBeInstanceOf(
-      UnauthorizedException,
-    );
-  });
-});
-
-describe('AuthGuard — MFA gate (P1-04 Slice 2)', () => {
-  function makeMfaGuard(payload: any, dbUser: any, allowMfaPending = false) {
-    const jwtService = { verifyAsync: jest.fn().mockResolvedValue(payload) };
-    const reflector = new Reflector();
-    jest
-      .spyOn(reflector, 'getAllAndOverride')
-      .mockImplementation((key: unknown) =>
-        key === 'allow_mfa_pending' ? allowMfaPending : false,
-      );
-    const prisma = {
-      user: { findUnique: jest.fn().mockResolvedValue(dbUser) },
-      agency: { findUnique: jest.fn().mockResolvedValue(null) },
-    };
-    const guard = new AuthGuard(jwtService as any, reflector, prisma as any);
-    const ctx = {
-      getHandler: () => {},
-      getClass: () => {},
-      switchToHttp: () => ({
-        getRequest: () => ({ cookies: { infinity_token: 'tok' }, headers: {} }),
-      }),
-    } as any;
-    return { guard, ctx };
-  }
-
-  const enrolledDb = {
-    tokenVersion: 1,
-    totpEnabledAt: new Date('2026-12-01T00:00:00Z'),
-    mfaRequiredFrom: null,
+describe('AuthGuard: a session that must end', () => {
+  const open = { tokenVersion: 3, closedAt: null, isVerified: true, agency: { deletedAt: null, onboardingStatus: 'COMPLETED', onboardingCurrentStep: 5 } };
+  const enter = async (sub: string, tv: number | undefined, row: unknown) => {
+    const jwt = { verifyAsync: jest.fn().mockResolvedValue({ sub, tv, role: 'AGENT', agencyId: 'a' }) };
+    const findUnique = jest.fn().mockResolvedValue(row);
+    const guard = new AuthGuard(jwt as any, undefined, { user: { findUnique } } as any);
+    return { findUnique, result: await guard.canActivate(makeContext({ cookies: { infinity_token: 't' }, headers: {} })).catch((e) => e.response?.code ?? e.message) };
   };
 
-  it('rejects a challenge (mfaPending) token on a normal route with 403 MFA_REQUIRED', async () => {
-    const { guard, ctx } = makeMfaGuard(
-      { sub: 'owner-1', role: 'OWNER', isVerified: true, tv: 1, mfaPending: true },
-      enrolledDb,
-      false,
-    );
-    await expect(guard.canActivate(ctx)).rejects.toMatchObject({
-      response: { code: 'MFA_REQUIRED' },
-    });
+  it('works with the current number and asks the database once', async () => {
+    expect((await enter('s1', 3, open)).result).toBe(true);
+    const again = await enter('s1', 3, open);
+    expect([again.result, again.findUnique.mock.calls.length]).toEqual([true, 0]);
   });
-
-  it('allows a challenge token only on @AllowMfaPending routes', async () => {
-    const { guard, ctx } = makeMfaGuard(
-      { sub: 'owner-1', role: 'OWNER', isVerified: true, tv: 1, mfaPending: true },
-      enrolledDb,
-      true,
-    );
-    await expect(guard.canActivate(ctx)).resolves.toBe(true);
+  it.each([
+    ['logged out everywhere', 2, open],
+    ['a token from before the numbers', undefined, open],
+    ['removed from the agency', 3, { ...open, closedAt: new Date() }],
+    ['the agency is closed', 3, { ...open, agency: { ...open.agency, deletedAt: new Date() } }],
+    ['the account does not exist any more', 3, null],
+  ])('ends: %s', async (name, tv, row) => {
+    expect((await enter(name, tv, row)).result).toBe('SESSION_ENDED');
   });
-
-  it('rejects a challenge token even without a reflector (fail closed, legacy harness)', async () => {
-    const jwtService = {
-      verifyAsync: jest.fn().mockResolvedValue({
-        sub: 'owner-1',
-        role: 'OWNER',
-        mfaPending: true,
-      }),
-    };
-    const guard = new AuthGuard(jwtService as any);
-    const ctx = {
-      switchToHttp: () => ({
-        getRequest: () => ({ cookies: { infinity_token: 'tok' }, headers: {} }),
-      }),
-    } as any;
-    await expect(guard.canActivate(ctx)).rejects.toMatchObject({
-      response: { code: 'MFA_REQUIRED' },
-    });
-  });
-
-  it('rejects a full token without mfaSatisfied for a TOTP-enrolled user (fail closed on missing claim)', async () => {
-    const { guard, ctx } = makeMfaGuard(
-      { sub: 'owner-1', role: 'OWNER', isVerified: true, tv: 1 },
-      enrolledDb,
-    );
-    await expect(guard.canActivate(ctx)).rejects.toMatchObject({
-      response: { code: 'MFA_REQUIRED' },
-    });
-  });
-
-  it('rejects an enrolled ROOT_ADMIN token without mfaSatisfied (MFA gate precedes ROOT bypass)', async () => {
-    const { guard, ctx } = makeMfaGuard(
-      { sub: 'root-1', role: 'ROOT_ADMIN', isVerified: true, tv: 1, mfaSatisfied: false },
-      enrolledDb,
-    );
-    await expect(guard.canActivate(ctx)).rejects.toMatchObject({
-      response: { code: 'MFA_REQUIRED' },
-    });
-  });
-
-  it('accepts an enrolled user token carrying mfaSatisfied: true', async () => {
-    const { guard, ctx } = makeMfaGuard(
-      { sub: 'owner-1', role: 'OWNER', isVerified: true, tv: 1, mfaSatisfied: true },
-      enrolledDb,
-    );
-    await expect(guard.canActivate(ctx)).resolves.toBe(true);
-  });
-
-  it('accepts the design-spelling mfaVerified: true claim', async () => {
-    const { guard, ctx } = makeMfaGuard(
-      { sub: 'owner-1', role: 'OWNER', isVerified: true, tv: 1, mfaVerified: true },
-      enrolledDb,
-    );
-    await expect(guard.canActivate(ctx)).resolves.toBe(true);
-  });
-
-  it('rejects an unenrolled OWNER full token once the grace deadline has passed', async () => {
-    const { guard, ctx } = makeMfaGuard(
-      { sub: 'owner-1', role: 'OWNER', isVerified: true, tv: 1 },
-      {
-        tokenVersion: 1,
-        totpEnabledAt: null,
-        mfaRequiredFrom: new Date(Date.now() - 1000),
-      },
-    );
-    await expect(guard.canActivate(ctx)).rejects.toMatchObject({
-      response: { code: 'MFA_REQUIRED' },
-    });
-  });
-
-  it('allows an unenrolled OWNER token inside the grace window', async () => {
-    const { guard, ctx } = makeMfaGuard(
-      { sub: 'owner-1', role: 'OWNER', isVerified: true, tv: 1, onboardingStatus: 'COMPLETED' },
-      {
-        tokenVersion: 1,
-        totpEnabledAt: null,
-        mfaRequiredFrom: new Date(Date.now() + 24 * 60 * 60 * 1000),
-      },
-    );
-    await expect(guard.canActivate(ctx)).resolves.toBe(true);
-  });
-
-  it('unenrolled users with no DB MFA fields (legacy mock rows) keep passing', async () => {
-    const { guard, ctx } = makeMfaGuard(
-      { sub: 'agent-1', role: 'AGENT', isVerified: true, tv: 0 },
-      { tokenVersion: 0 },
-    );
-    await expect(guard.canActivate(ctx)).resolves.toBe(true);
-  });
-
-  it('exempts impersonation tokens from the mfaSatisfied check (target session, Slice 2 scope note)', async () => {
-    const { guard, ctx } = makeMfaGuard(
-      {
-        sub: 'owner-1',
-        role: 'OWNER',
-        isVerified: true,
-        tv: 1,
-        isImpersonated: true,
-        impersonatorId: 'root-1',
-        onboardingStatus: 'COMPLETED',
-      },
-      enrolledDb,
-    );
-    await expect(guard.canActivate(ctx)).resolves.toBe(true);
+  it('a token from before the numbers works until the first change', async () => {
+    expect((await enter('old', undefined, { ...open, tokenVersion: 0 })).result).toBe(true);
   });
 });

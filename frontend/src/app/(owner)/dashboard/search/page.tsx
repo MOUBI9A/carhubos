@@ -1,5 +1,7 @@
 'use client';
 
+import { CAR_STATUS_LABEL, type CarStatus } from '../fleet/types';
+import { PageHead } from '@/components/PageHead';
 import { useTranslations } from 'next-intl';
 import React, { useState, useCallback, useRef, useEffect } from 'react';
 import {
@@ -22,6 +24,9 @@ import { cn } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
 import api from '@/lib/api';
 import { useToast } from '@/lib/contexts/ToastContext';
+import { hasIdNumber } from '@/lib/id-number';
+import { useTx } from '@/i18n/tx';
+import { count } from '@/lib/numbers';
 
 interface SearchResults {
   cars: Array<{
@@ -69,7 +74,7 @@ const BOOKING_STATUS_COLOR: Record<string, string> = {
 };
 
 const CATEGORIES = [
-  { id: 'all', label: 'All results' },
+  { id: 'all', label: 'All' },
   { id: 'cars', label: 'Fleet' },
   { id: 'customers', label: 'Clients' },
   { id: 'bookings', label: 'Bookings' },
@@ -77,6 +82,7 @@ const CATEGORIES = [
 
 export default function SearchPage() {
   const t = useTranslations('ownerPages');
+  const tx = useTx();
   const router = useRouter();
   const { showToast } = useToast();
   const [activeCategory, setActiveCategory] = useState('all');
@@ -95,7 +101,7 @@ export default function SearchPage() {
       const res = await api.get(`/search?q=${encodeURIComponent(q.trim())}`);
       setResults(res.data);
     } catch (err: any) {
-      showToast('danger', 'Search Failed', 'Could not connect to search engine.');
+      showToast('danger', 'Search Failed', 'Please try again.');
       setResults(null);
     } finally {
       setIsSearching(false);
@@ -109,11 +115,17 @@ export default function SearchPage() {
     debounceRef.current = setTimeout(() => performSearch(val), 400);
   };
 
+  // Opened from the search box in the menu: /dashboard/search?q=…
   useEffect(() => {
+    const asked = new URLSearchParams(window.location.search).get('q');
+    if (asked) {
+      setQuery(asked);
+      void performSearch(asked);
+    }
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
-  }, []);
+  }, [performSearch]);
 
   // Compute displayed results based on activeCategory
   const displayedCars = (activeCategory === 'all' || activeCategory === 'cars') ? (results?.cars ?? []) : [];
@@ -123,15 +135,7 @@ export default function SearchPage() {
 
   return (
     <div className="space-y-8 animate-in fade-in duration-700 pb-20 max-w-5xl mx-auto">
-      {/* Header */}
-      <div className="flex flex-col gap-1.5">
-        <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-foreground">
-          {t('searchEngine')}
-        </h1>
-        <p className="text-sm text-text-muted">
-          {t('searchAcrossFleet')}
-        </p>
-      </div>
+      <PageHead title={t('searchEngine')} text={t('searchAcrossFleet')} />
 
       {/* Search Input */}
       <div className="relative group">
@@ -171,7 +175,7 @@ export default function SearchPage() {
                 : 'bg-surface text-text-muted border-hairline hover:text-foreground'
             )}
           >
-            {cat.label}
+            {tx(cat.label)}
           </button>
         ))}
       </div>
@@ -193,7 +197,7 @@ export default function SearchPage() {
         <EmptyState
           icon={SearchX}
           title={t('noMatchesFound')}
-          description={`No matches found for "${query}" in ${activeCategory === 'all' ? 'any category' : activeCategory}.`}
+          description={tx('Check the spelling, or search a name, a phone number or a plate.')}
           action={
             <Button variant="outline" size="sm" onClick={() => { setQuery(''); setResults(null); }}>
               {t('clearSearch')}
@@ -205,7 +209,7 @@ export default function SearchPage() {
           {/* Summary */}
           <div className="flex items-center justify-between px-1">
             <span className="eyebrow">
-              {totalShown} {totalShown !== 1 ? t('results') : t('result')} for &ldquo;{query}&rdquo;
+              {totalShown} {totalShown !== 1 ? t('results') : t('result')} {tx("for \"")}{query}&rdquo;
             </span>
           </div>
 
@@ -230,16 +234,16 @@ export default function SearchPage() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <h3 className="text-sm font-medium text-foreground truncate">{car.brand} {car.model}</h3>
+                        <h3 dir="auto" className="text-sm font-medium text-foreground truncate">{car.brand} {car.model}</h3>
                         <Badge variant="outline" className={CAR_STATUS_COLOR[car.status] || 'text-text-muted bg-surface border-hairline'}>
-                          {car.status.replace(/_/g, ' ').toLowerCase()}
+                          {tx(CAR_STATUS_LABEL[car.status as CarStatus] ?? car.status)}
                         </Badge>
                       </div>
                       <p className="text-xs text-text-muted mt-0.5">
-                        <span className="font-mono tabular">{car.licensePlate}</span> · <span className="font-mono tabular">{car.pricePerDay.toLocaleString()}</span> MAD/day
+                        <span className="font-mono tabular">{car.licensePlate}</span> · <span className="font-mono tabular">{count(car.pricePerDay)}</span> {tx("MAD/day")}
                       </p>
                     </div>
-                    <ArrowRight className="w-4 h-4 text-primary opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
+                    <ArrowRight className="w-4 h-4 text-primary shrink-0" />
                   </div>
                 </Card>
               ))}
@@ -265,7 +269,7 @@ export default function SearchPage() {
                     <Avatar name={`${customer.firstName} ${customer.lastName}`} size={44} />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <h3 className="text-sm font-medium text-foreground truncate">
+                        <h3 dir="auto" className="text-sm font-medium text-foreground truncate">
                           {customer.firstName} {customer.lastName}
                         </h3>
                         {customer.status === 'BLACKLISTED' && (
@@ -273,10 +277,10 @@ export default function SearchPage() {
                         )}
                       </div>
                       <p className="text-xs text-text-muted mt-0.5">
-                        {customer.phone} · <span className="font-mono tabular">{customer.identityNumber}</span>
+                        <bdi dir="ltr">{customer.phone}</bdi> · <span className="font-mono tabular">{hasIdNumber(customer) ? customer.identityNumber : tx('ID number missing')}</span>
                       </p>
                     </div>
-                    <ArrowRight className="w-4 h-4 text-primary opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
+                    <ArrowRight className="w-4 h-4 text-primary shrink-0" />
                   </div>
                 </Card>
               ))}
@@ -305,20 +309,20 @@ export default function SearchPage() {
                     />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <h3 className="text-sm font-medium text-foreground font-mono tabular truncate">
+                        <h3 dir="auto" className="text-sm font-medium text-foreground font-mono tabular truncate">
                           {booking.id.slice(0, 8).toUpperCase()}
                         </h3>
                         <Badge variant="outline" className={BOOKING_STATUS_COLOR[booking.status] || 'text-text-muted bg-surface border-hairline'}>
                           {booking.status.toLowerCase()}
                         </Badge>
                       </div>
-                      <p className="text-xs text-text-muted mt-0.5 truncate">
+                      <p dir="auto" className="text-xs text-text-muted mt-0.5 truncate">
                         {booking.customer ? `${booking.customer.firstName} ${booking.customer.lastName}` : t('unknown')} •&nbsp;
                         {booking.car ? `${booking.car.brand} ${booking.car.model}` : t('notApplicable')} •&nbsp;
-                        <span className="font-mono tabular">{booking.totalPrice.toLocaleString()}</span> {t('madCurrency')}
+                        <span className="font-mono tabular">{count(booking.totalPrice)}</span> {t('madCurrency')}
                       </p>
                     </div>
-                    <ArrowRight className="w-4 h-4 text-primary opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
+                    <ArrowRight className="w-4 h-4 text-primary shrink-0" />
                   </div>
                 </Card>
               ))}

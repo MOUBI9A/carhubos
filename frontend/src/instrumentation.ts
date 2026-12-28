@@ -1,14 +1,4 @@
-import * as Sentry from "@sentry/nextjs";
-
+/** Runs one time when the server starts: the short texts of every language go into its memory. */
 export async function register() {
-  if (process.env.NEXT_RUNTIME === "nodejs") {
-    await import("./sentry.server.config");
-  }
-
-  if (process.env.NEXT_RUNTIME === "edge") {
-    await import("./sentry.edge.config");
-  }
+  if (process.env.NEXT_RUNTIME === 'nodejs') (await import('./i18n/dict-server')).fillTexts();
 }
-
-// Capture errors from Server Components, middleware, and proxies
-export const onRequestError = Sentry.captureRequestError;

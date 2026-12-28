@@ -14,12 +14,15 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { AuthGuard } from '../auth/auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { RenterGuard } from './guards/renter.guard';
-import { BotIdGuard } from '../common/guards/bot-id.guard';
 import { PortalService } from './portal.service';
+import { PortalBookingsService } from './portal-bookings.service';
+import { RequestsService } from '../market/requests.service';
+import { ExtensionsService } from '../bookings/extensions.service';
+import { AskExtensionDto } from '../bookings/dto/extension.dto';
+import { RequestBookingDto } from './dto/request-booking.dto';
 import { ConsentService } from '../consent/consent.service';
 import { UsersService } from '../users/users.service';
 import { CreateRenterDocumentDto } from './dto/create-renter-document.dto';
-import { ClaimInviteDto } from './dto/claim-invite.dto';
 import {
   VAULT_ALLOWED_MIME_TYPES,
   VAULT_MAX_FILE_SIZE_BYTES,
@@ -38,6 +41,9 @@ export class PortalController {
     private readonly portalService: PortalService,
     private readonly consentService: ConsentService,
     private readonly usersService: UsersService,
+    private readonly portalBookings: PortalBookingsService,
+    private readonly requests: RequestsService,
+    private readonly extensions: ExtensionsService,
   ) {}
 
   @Get('me')
@@ -100,6 +106,24 @@ export class PortalController {
     return this.portalService.bookings(user.id);
   }
 
+  /** Asked from agencies that do not know this client yet. */
+  @Get('requests')
+  asked(@CurrentUser() user: any) {
+    return this.requests.ofUser(user.id);
+  }
+
+  /** Ask for a car online. The agency still has to approve it. */
+  @Post('bookings')
+  requestBooking(@CurrentUser() user: any, @Body() dto: RequestBookingDto) {
+    return this.portalBookings.request(user.id, dto);
+  }
+
+  /** Ask to keep the car longer. The agency says yes or no. */
+  @Post('bookings/:id/extension')
+  askExtension(@CurrentUser() user: any, @Param('id') id: string, @Body() dto: AskExtensionDto) {
+    return this.extensions.ask(user.id, id, dto.newEndDate);
+  }
+
   @Get('notifications')
   notifications(@CurrentUser() user: any) {
     return this.portalService.notifications(user.id);
@@ -123,17 +147,5 @@ export class PortalController {
   @Post('consent/:id/revoke')
   revokeConsent(@CurrentUser() user: any, @Param('id') id: string) {
     return this.consentService.revoke(user.id, id);
-  }
-
-  /**
-   * Consume a staff-issued invite. Self-scoped like every other handler
-   * here: only the caller's own user.id is passed down, never a
-   * caller-supplied customer/agency id; the token itself names the
-   * customer row to link.
-   */
-  @UseGuards(BotIdGuard)
-  @Post('claim-invite')
-  claimInvite(@CurrentUser() user: any, @Body() dto: ClaimInviteDto) {
-    return this.portalService.claimInvite(user.id, dto.token);
   }
 }

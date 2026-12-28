@@ -171,11 +171,11 @@ test.describe('Guardian Vault — car document upload', () => {
     const { calls } = await mockCarAndDocumentsApi(page, baseCar());
 
     await page.goto(`/dashboard/fleet/${CAR_ID}`);
-    await page.getByRole('button', { name: 'Guardian' }).click();
-    await page.getByRole('button', { name: 'Register document' }).first().click();
-    await expect(page.getByRole('heading', { name: 'Register document' })).toBeVisible();
+    await page.getByRole('button', { name: 'Papers', exact: true }).click();
+    await page.getByRole('button', { name: 'Add paper', exact: true }).first().click();
+    await expect(page.getByRole('heading', { name: 'Add paper' })).toBeVisible();
 
-    const dropzone = page.getByText('Drag & drop a file, or click to browse');
+    const dropzone = page.getByText('Click to choose a file, or drop it here');
     const dataTransfer = await page.evaluateHandle(() => {
       const dt = new DataTransfer();
       const file = new File(['just some text'], 'notes.txt', { type: 'text/plain' });
@@ -184,7 +184,7 @@ test.describe('Guardian Vault — car document upload', () => {
     });
     await dropzone.dispatchEvent('drop', { dataTransfer });
 
-    await expect(page.getByText(/Unsupported file type/)).toBeVisible();
+    await expect(page.getByText('Choose a photo (JPG, PNG) or a PDF.')).toBeVisible();
     expect(calls.vaultPost).toBe(0);
   });
 
@@ -192,9 +192,9 @@ test.describe('Guardian Vault — car document upload', () => {
     const { calls } = await mockCarAndDocumentsApi(page, baseCar());
 
     await page.goto(`/dashboard/fleet/${CAR_ID}`);
-    await page.getByRole('button', { name: 'Guardian' }).click();
-    await page.getByRole('button', { name: 'Register document' }).first().click();
-    await expect(page.getByRole('heading', { name: 'Register document' })).toBeVisible();
+    await page.getByRole('button', { name: 'Papers', exact: true }).click();
+    await page.getByRole('button', { name: 'Add paper', exact: true }).first().click();
+    await expect(page.getByRole('heading', { name: 'Add paper' })).toBeVisible();
 
     const oversized = Buffer.alloc(9 * 1024 * 1024, 1);
     await page.locator('input[type="file"]').setInputFiles({
@@ -203,7 +203,7 @@ test.describe('Guardian Vault — car document upload', () => {
       buffer: oversized,
     });
 
-    await expect(page.getByText(/exceeds the 8MB limit/)).toBeVisible();
+    await expect(page.getByText('This file is too big. The limit is 8 MB.')).toBeVisible();
     expect(calls.vaultPost).toBe(0);
   });
 
@@ -211,9 +211,9 @@ test.describe('Guardian Vault — car document upload', () => {
     const { calls } = await mockCarAndDocumentsApi(page, baseCar());
 
     await page.goto(`/dashboard/fleet/${CAR_ID}`);
-    await page.getByRole('button', { name: 'Guardian' }).click();
-    await page.getByRole('button', { name: 'Register document' }).first().click();
-    await expect(page.getByRole('heading', { name: 'Register document' })).toBeVisible();
+    await page.getByRole('button', { name: 'Papers', exact: true }).click();
+    await page.getByRole('button', { name: 'Add paper', exact: true }).first().click();
+    await expect(page.getByRole('heading', { name: 'Add paper' })).toBeVisible();
 
     const postDataPromise = page.waitForRequest(
       (req) => req.url().includes('/api/documents') && req.method() === 'POST',
@@ -228,20 +228,20 @@ test.describe('Guardian Vault — car document upload', () => {
     await expect(page.getByText('insurance-scan.pdf', { exact: true })).toBeVisible();
 
     await page.locator('input[name="expiryDate"]').fill('2027-01-01');
-    await page.getByRole('button', { name: 'Activate tracking' }).click();
+    await page.getByRole('button', { name: 'Save the paper' }).click();
 
     const req = await postDataPromise;
     expect(req.postDataJSON().vaultFileId).toBe('vault-file-1');
-    await expect(page.getByText('Document Registered')).toBeVisible();
+    await expect(page.getByText('Paper added')).toBeVisible();
   });
 
   test('a 503 from the vault upload surfaces inline without ever calling the documents endpoint', async ({ page }) => {
     const { calls } = await mockCarAndDocumentsApi(page, baseCar());
 
     await page.goto(`/dashboard/fleet/${CAR_ID}`);
-    await page.getByRole('button', { name: 'Guardian' }).click();
-    await page.getByRole('button', { name: 'Register document' }).first().click();
-    await expect(page.getByRole('heading', { name: 'Register document' })).toBeVisible();
+    await page.getByRole('button', { name: 'Papers', exact: true }).click();
+    await page.getByRole('button', { name: 'Add paper', exact: true }).first().click();
+    await expect(page.getByRole('heading', { name: 'Add paper' })).toBeVisible();
 
     await page.route('**/api/vault/files', async (route) => {
       if (route.request().method() === 'POST') {
@@ -261,7 +261,7 @@ test.describe('Guardian Vault — car document upload', () => {
       buffer: Buffer.from('%PDF-1.4 fake pdf content'),
     });
 
-    await expect(page.getByText(/isn.t configured yet/)).toBeVisible();
+    await expect(page.getByText('Files cannot be saved right now. Try again in a moment.')).toBeVisible();
     expect(calls.documentsPost).toBe(0);
   });
 
@@ -293,15 +293,14 @@ test.describe('Guardian Vault — car document upload', () => {
     });
 
     await page.goto(`/dashboard/fleet/${CAR_ID}`);
-    await page.getByRole('button', { name: 'Guardian' }).click();
-    await expect(page.getByText('INSURANCE')).toBeVisible();
+    await page.getByRole('button', { name: 'Papers', exact: true }).click();
+    await expect(page.getByText('Insurance', { exact: true }).first()).toBeVisible();
 
     const [popup] = await Promise.all([
       page.waitForEvent('popup'),
-      page.getByRole('button', { name: /View INSURANCE file/i }).click(),
+      page.getByRole('button', { name: 'Open Insurance' }).click(),
     ]);
-    await popup.waitForLoadState('domcontentloaded');
-    expect(popup.url()).toContain('mock-project.supabase.co');
+    await popup.waitForURL(/mock-project\.supabase\.co/);
     expect(calls.downloadUrl).toBe(1);
   });
 });

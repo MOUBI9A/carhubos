@@ -6,6 +6,7 @@ import {
   redactText,
   redactUrl,
   scrubAuditState,
+  safePath,
 } from './redaction';
 
 /**
@@ -193,5 +194,13 @@ describe('redaction helpers (P1-06 Slice 0)', () => {
       expect(scrubAuditState(42)).toBe(42);
       expect(scrubAuditState('mail victim@example.com')).not.toContain('victim@');
     });
+  });
+});
+
+describe('the paths in the logs', () => {
+  it('never show the key inside a private link', () => {
+    expect(safePath('/api/public/calendar/abcDEF123.ics')).toBe('/api/public/calendar/…');
+    expect(safePath('/api/public/contracts/abc/sign')).toBe('/api/public/contracts/…/sign');
+    expect(safePath('/api/bookings/1')).toBe('/api/bookings/1');
   });
 });

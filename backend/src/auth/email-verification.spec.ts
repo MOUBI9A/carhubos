@@ -196,6 +196,9 @@ describe('Email Verification & Gating (P0-2)', () => {
 
       const res: any = await authService.verifyEmail(rawToken);
       expect(res.alreadyVerified).toBe(true);
+      // An old email must not be a key to the account.
+      expect(res.access_token).toBeUndefined();
+      expect(res.user).toBeUndefined();
     });
 
     it('rejects already used token if user was not verified with ALREADY_USED', async () => {
@@ -267,22 +270,18 @@ describe('Email Verification & Gating (P0-2)', () => {
   });
 
   describe('4. AuthGuard Verification Gating', () => {
+    beforeEach(() => mockPrisma.user.findUnique.mockResolvedValue({ tokenVersion: 0, closedAt: null, isVerified: false, agency: null }));
+
     it('denies access with 403 EMAIL_VERIFICATION_REQUIRED if user is not verified', async () => {
       const reflector = new Reflector();
       jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
 
       const guard = new AuthGuard(mockJwtService, reflector, mockPrisma);
-      // P1-04 Slice 1: guard DB-checks tokenVersion before the verified gate.
-      mockPrisma.user.findUnique.mockResolvedValue({
-        tokenVersion: 0,
-        isVerified: false,
-      });
       mockJwtService.verifyAsync.mockResolvedValue({
         sub: 'user-unverified',
         email: 'unverified@test.com',
         role: 'OWNER',
         isVerified: false,
-        tv: 0,
       });
 
       const ctx: any = {
@@ -303,17 +302,11 @@ describe('Email Verification & Gating (P0-2)', () => {
       jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(true); // AllowUnverified = true
 
       const guard = new AuthGuard(mockJwtService, reflector, mockPrisma);
-      // P1-04 Slice 1: guard DB-checks tokenVersion before the verified gate.
-      mockPrisma.user.findUnique.mockResolvedValue({
-        tokenVersion: 0,
-        isVerified: false,
-      });
       mockJwtService.verifyAsync.mockResolvedValue({
         sub: 'user-unverified',
         email: 'unverified@test.com',
         role: 'OWNER',
         isVerified: false,
-        tv: 0,
       });
 
       const ctx: any = {

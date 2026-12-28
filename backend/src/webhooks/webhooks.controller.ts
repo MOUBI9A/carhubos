@@ -5,8 +5,10 @@ import {
   Body,
   Param,
   Delete,
+  HttpCode,
   UseGuards,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { WebhooksService } from './webhooks.service';
 import { AuthGuard } from '../auth/auth.guard';
 import { CapabilitiesGuard } from '../common/guards/capabilities.guard';
@@ -37,6 +39,14 @@ export class WebhooksController {
   @RequireCapabilities('settings.manage')
   findAll(@CurrentUser() user: any) {
     return this.webhooksService.findAll(user.agencyId);
+  }
+
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Post(':id/test')
+  @HttpCode(200)
+  @RequireCapabilities('settings.manage')
+  test(@CurrentUser() user: any, @Param('id') id: string) {
+    return this.webhooksService.test(id, user.agencyId);
   }
 
   @Delete(':id')

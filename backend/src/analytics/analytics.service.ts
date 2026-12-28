@@ -1,5 +1,6 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { carsOutPerDay, dayKey, dayRange, lastTwelveMonths, shiftDay } from './day';
 
 @Injectable()
 export class AnalyticsService {
@@ -41,11 +42,14 @@ export class AnalyticsService {
     });
     const totalMaintenance = maintenanceAgg._sum.cost?.toNumber() ?? 0;
 
-    // 3. Simple ROI Calculation (Percentage)
-    // Formula: ((Revenue - Costs) / Costs) * 100
-    // If costs are 0, we use a base cost logic or just show revenue performance
-    const totalCosts = totalMaintenance > 0 ? totalMaintenance : 1;
-    const roiScore = ((totalRevenue - totalMaintenance) / totalCosts) * 100;
+    // 3. Margin after repairs (percentage of revenue kept once workshop costs
+    // are paid). Bounded and explainable: the previous revenue-over-repair-cost
+    // ratio produced five-digit percentages for any car with cheap servicing,
+    // because the purchase price is not recorded.
+    const roiScore =
+      totalRevenue > 0
+        ? Math.round(((totalRevenue - totalMaintenance) / totalRevenue) * 1000) / 10
+        : 0;
 
     // Update car with new ROI. updateMany (not update) so the write carries the
     // agencyId in its WHERE — a cross-tenant carId can never be written to
@@ -250,9 +254,11 @@ export class AnalyticsService {
     // Money fields are Prisma.Decimal — coerce the aggregate sum to a number.
     const gmvTotal = gmvAgg._sum.amount?.toNumber() ?? 0;
     const lastYearGmv = lastYearGmvAgg._sum.amount?.toNumber() ?? 0;
-    const gmvChange = lastYearGmv > 0
+    // No last-year revenue means there is nothing to compare with: report null
+    // instead of an invented +100%.
+    const gmvChange: number | null = lastYearGmv > 0
       ? ((gmvTotal - lastYearGmv) / lastYearGmv) * 100
-      : gmvTotal > 0 ? 100 : 0;
+      : null;
 
     // ── 2. Fleet Health ────────────────────────────────────────────
     const allCars = await this.prisma.car.findMany({
@@ -290,60 +296,104 @@ export class AnalyticsService {
     // ── 5. Monthly Revenue & Expenses (12 months) ──────────────────
     // No clean SQL month-trunc groupBy without raw SQL — keep these
     // findManys, but tightly scoped (12 months) and column-limited.
-    const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+    const today = dayKey(now);
+    const monthList = lastTwelveMonths(today);
+    // From the 1st of the oldest month, so the first bar is a full month.
+    const chartFrom = new Date(`${monthList[0].key}-01T00:00:00Z`);
     const recentPayments = await this.prisma.payment.findMany({
       where: {
         invoice: { agencyId },
-        type: 'INCOME',
         status: 'VERIFIED',
-        date: { gte: twelveMonthsAgo },
+        date: { gte: chartFrom },
       },
-      select: { amount: true, date: true },
+      select: { amount: true, date: true, type: true },
     });
 
     const expenses = await this.prisma.expense.findMany({
       where: {
         agencyId,
-        date: { gte: twelveMonthsAgo },
+        date: { gte: chartFrom },
       },
-      select: { amount: true, date: true },
+      select: { amount: true, date: true, category: true },
     });
 
     const maintenanceCosts = await this.prisma.maintenanceRecord.findMany({
       where: {
         car: { agencyId },
         status: 'COMPLETED',
-        createdAt: { gte: twelveMonthsAgo },
+        createdAt: { gte: chartFrom },
       },
       select: { cost: true, createdAt: true },
     });
 
-    const monthlyRevenue: Record<string, number> = {};
-    const monthlyExpenses: Record<string, number> = {};
-    months.forEach((m) => {
-      monthlyRevenue[m] = 0;
-      monthlyExpenses[m] = 0;
-    });
+    const monthlyRevenue = new Map<string, number>();
+    const monthlyExpenses = new Map<string, number>();
+    const costsByCategory = new Map<string, number>();
+    const add = (map: Map<string, number>, key: string, amount: number) =>
+      map.set(key, (map.get(key) ?? 0) + amount);
+    const monthOf = (date: Date) => dayKey(new Date(date)).slice(0, 7);
 
-    recentPayments.forEach((p) => {
-      const m = months[new Date(p.date).getMonth()];
-      monthlyRevenue[m] += p.amount.toNumber();
-    });
-
+    // Money given back to a client is not earned.
+    recentPayments.forEach((p) => add(monthlyRevenue, monthOf(p.date), p.type === 'REFUND' ? -p.amount.toNumber() : p.amount.toNumber()));
     expenses.forEach((e) => {
-      const m = months[new Date(e.date).getMonth()];
-      monthlyExpenses[m] += e.amount.toNumber();
+      add(monthlyExpenses, monthOf(e.date), e.amount.toNumber());
+      add(costsByCategory, e.category, e.amount.toNumber());
     });
-
     maintenanceCosts.forEach((mc) => {
-      const m = months[new Date(mc.createdAt).getMonth()];
-      monthlyExpenses[m] += mc.cost.toNumber();
+      add(monthlyExpenses, monthOf(mc.createdAt), mc.cost.toNumber());
+      add(costsByCategory, 'MAINTENANCE', mc.cost.toNumber());
     });
 
-    const monthlyData = months.map((m) => ({
-      month: m,
-      revenue: monthlyRevenue[m],
-      expenses: monthlyExpenses[m],
+    const monthlyData = monthList.map(({ key, month }) => ({
+      key,
+      month,
+      revenue: monthlyRevenue.get(key) ?? 0,
+      expenses: monthlyExpenses.get(key) ?? 0,
+    }));
+
+    // ── 5b. Cars that bring the most, and the share of cars out each day ──
+    const last30 = dayRange(shiftDay(today, -29), 30);
+    const [earners, recentRentals] = await Promise.all([
+      this.prisma.booking.groupBy({
+        by: ['carId'],
+        where: {
+          agencyId,
+          status: { in: ['ACTIVE', 'OVERDUE', 'COMPLETED'] },
+          startDate: { gte: chartFrom },
+        },
+        _sum: { totalPrice: true },
+        _count: { _all: true },
+        orderBy: { _sum: { totalPrice: 'desc' } },
+        take: 5,
+      }),
+      this.prisma.booking.findMany({
+        where: {
+          agencyId,
+          status: { in: ['ACTIVE', 'OVERDUE', 'COMPLETED'] },
+          startDate: { lte: now },
+          endDate: { gte: new Date(`${last30[0]}T00:00:00Z`) },
+        },
+        select: { carId: true, startDate: true, endDate: true },
+      }),
+    ]);
+    const carById = new Map(allCars.map((c) => [c.id, c]));
+    const topCars = (earners ?? []).flatMap((e) => {
+      const car = carById.get(e.carId);
+      return car
+        ? [{
+            id: car.id,
+            name: `${car.brand} ${car.model}`,
+            plate: car.licensePlate,
+            revenue: e._sum.totalPrice?.toNumber() ?? 0,
+            rentals: e._count._all,
+          }]
+        : [];
+    });
+    const out = carsOutPerDay(last30, recentRentals ?? []);
+    const occupancy = last30.map((date, i) => ({
+      date,
+      carsOut: out[i],
+      percent: totalCars > 0 ? Math.min(100, Math.round((out[i] / totalCars) * 100)) : 0,
     }));
 
     // ── 6. Real Exceptions ─────────────────────────────────────────
@@ -541,7 +591,7 @@ export class AnalyticsService {
     return {
       gmv: {
         value: gmvTotal,
-        changePercent: Math.round(gmvChange * 10) / 10,
+        changePercent: gmvChange === null ? null : Math.round(gmvChange * 10) / 10,
       },
       efficiency: {
         score: efficiencyScore,
@@ -554,6 +604,11 @@ export class AnalyticsService {
         percent: Math.round(utilMetrics.utilizationRate * 10) / 10,
       },
       monthlyData,
+      costsByCategory: [...costsByCategory.entries()]
+        .map(([category, amount]) => ({ category, amount }))
+        .sort((a, b) => b.amount - a.amount),
+      topCars,
+      occupancy,
       exceptions: sortedExceptions,
       advisor: {
         message: advisorMessage,
@@ -577,12 +632,19 @@ export class AnalyticsService {
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
     const prevMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-    const prevMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0);
+    const prevMonthEnd = new Date(
+      Math.min(
+        prevMonthStart.getTime() + (now.getTime() - startOfMonth.getTime()),
+        startOfMonth.getTime() - 1,
+      ),
+    );
 
     // ── 1. Revenue MTD ──────────────────────────────────────────────
     // Previously two unbounded-shaped findManys just to sum in JS — this is
     // the endpoint behind the owner dashboard's skeleton-hang, so both are
     // now DB-side sums.
+    // Compare the same number of days: on the 5th, with the first 5 days of last
+    // month. Comparing with the whole month always looked like a loss.
     const [mtdPaymentsAgg, prevPaymentsAgg] = await Promise.all([
       this.prisma.payment.aggregate({
         where: {
@@ -668,19 +730,18 @@ export class AnalyticsService {
     const refusalRecoverable = waitingRefusalsAgg._sum.potentialRevenue?.toNumber() ?? 0;
     const refusalCount = waitingRefusalsAgg._count._all;
 
-    // ── 5. Daily Intensity (bookings + verified cash flow, last 14 days) ─────────
+    // ── 5. Money received and new bookings per day (last 30 days) ────
     // Revenue = actual VERIFIED income payments (cash flow), NOT quoted booking
     // prices. Bookings are still counted by creation date for demand tracking.
-    const fourteenDaysAgo = new Date();
-    fourteenDaysAgo.setDate(fourteenDaysAgo.getDate() - 14);
-    fourteenDaysAgo.setHours(0, 0, 0, 0);
+    const today = dayKey(now);
+    const chartDays = dayRange(shiftDay(today, -29), 30);
+    const chartFrom = new Date(`${shiftDay(today, -30)}T00:00:00Z`);
+    const nextDays = dayRange(today, 14);
+    const planUntil = new Date(`${shiftDay(today, 15)}T00:00:00Z`);
 
-    const [recentBookings, recentPayments] = await Promise.all([
+    const [recentBookings, recentPayments, openRentals, requests, pendingAgg, owingRows] = await Promise.all([
       this.prisma.booking.findMany({
-        where: {
-          agencyId,
-          createdAt: { gte: fourteenDaysAgo },
-        },
+        where: { agencyId, createdAt: { gte: chartFrom } },
         select: { createdAt: true },
       }),
       this.prisma.payment.findMany({
@@ -688,52 +749,129 @@ export class AnalyticsService {
           invoice: { agencyId },
           type: 'INCOME',
           status: 'VERIFIED',
-          date: { gte: fourteenDaysAgo },
+          date: { gte: chartFrom },
         },
         select: { date: true, amount: true },
       }),
+      // Everything that is out, or goes out in the next two weeks.
+      this.prisma.booking.findMany({
+        where: {
+          agencyId,
+          status: { in: ['APPROVED', 'ACTIVE', 'OVERDUE'] },
+          startDate: { lt: planUntil },
+        },
+        orderBy: { startDate: 'asc' },
+        select: {
+          id: true,
+          carId: true,
+          startDate: true,
+          endDate: true,
+          status: true,
+          totalPrice: true,
+          givePlace: true,
+          giveTime: true,
+          backPlace: true,
+          backTime: true,
+          customer: { select: { firstName: true, lastName: true, phone: true } },
+        },
+      }),
+      this.prisma.booking.count({ where: { agencyId, status: 'REQUESTED' } }),
+      this.prisma.payment.aggregate({
+        where: { invoice: { agencyId }, status: 'PENDING' },
+        _sum: { amount: true },
+        _count: { _all: true },
+      }),
+      // Clients who have the car, or gave it back, and did not pay everything (payments.service.ts, owing).
+      this.prisma.$queryRaw<{ count: number; amount: number }[]>`
+        SELECT COUNT(DISTINCT i."bookingId")::int AS "count", COALESCE(SUM(i."amount" - COALESCE(p."got", 0)), 0)::float AS "amount"
+        FROM "Invoice" i
+        JOIN "Booking" b ON b."id" = i."bookingId" AND b."status" IN ('ACTIVE', 'OVERDUE', 'COMPLETED')
+        LEFT JOIN LATERAL (
+          SELECT SUM(CASE WHEN "type" = 'REFUND' THEN -"amount" ELSE "amount" END) AS "got"
+          FROM "Payment" WHERE "invoiceId" = i."id" AND "status" IN ('VERIFIED', 'PENDING')
+        ) p ON true
+        WHERE i."agencyId" = ${agencyId} AND i."status" IN ('DUE', 'PARTIAL') AND i."amount" > COALESCE(p."got", 0)`,
     ]);
 
-    // Group by day
-    const dailyMap: Record<string, { bookings: number; revenue: number }> = {};
-    for (let d = 13; d >= 0; d--) {
-      const date = new Date();
-      date.setDate(date.getDate() - d);
-      const key = date.toISOString().slice(0, 10);
-      dailyMap[key] = { bookings: 0, revenue: 0 };
-    }
-
+    const daily = new Map(chartDays.map((d) => [d, { bookings: 0, revenue: 0 }]));
     recentBookings.forEach((b) => {
-      const key = new Date(b.createdAt).toISOString().slice(0, 10);
-      if (dailyMap[key]) {
-        dailyMap[key].bookings++;
-      }
+      const day = daily.get(dayKey(new Date(b.createdAt)));
+      if (day) day.bookings++;
     });
-
     recentPayments.forEach((p) => {
-      const key = new Date(p.date).toISOString().slice(0, 10);
-      if (dailyMap[key]) {
-        dailyMap[key].revenue += p.amount.toNumber();
-      }
+      const day = daily.get(dayKey(new Date(p.date)));
+      if (day) day.revenue += p.amount.toNumber();
     });
+    const dailyIntensity = [...daily.entries()].map(([date, val]) => ({ date, ...val }));
 
-    const dailyIntensity = Object.entries(dailyMap).map(([date, val]) => ({
-      date,
-      label: new Date(date).toLocaleDateString('en', { weekday: 'short', day: 'numeric' }),
-      bookings: val.bookings,
-      revenue: val.revenue,
-    }));
+    // ── 5b. What has to happen today ─────────────────────────────────
+    const carById = new Map(allCars.map((c) => [c.id, c]));
+    // `leaving`: the car goes out, so the place and the hour of giving count; if not, those of the return.
+    const visit = (leaving: boolean) => (b: NonNullable<typeof openRentals>[number]) => {
+      const car = carById.get(b.carId);
+      return {
+        id: b.id,
+        carId: b.carId,
+        car: car ? `${car.brand} ${car.model}` : '',
+        plate: car?.licensePlate ?? '',
+        imageUrl: car?.imageUrl ?? null,
+        client: `${b.customer.firstName} ${b.customer.lastName}`.trim(),
+        phone: b.customer.phone,
+        startDate: b.startDate,
+        endDate: b.endDate,
+        total: b.totalPrice.toNumber(),
+        place: (leaving ? b.givePlace : b.backPlace) ?? null,
+        time: (leaving ? b.giveTime : b.backTime) ?? null,
+      };
+    };
+    const rentals = openRentals ?? [];
+    // By day, and inside a day the ones with an hour first, earliest first.
+    const inOrder = (list: typeof rentals, leaving: boolean) =>
+      [...list].sort((a, b) => {
+        const day = dayKey(leaving ? a.startDate : a.endDate).localeCompare(dayKey(leaving ? b.startDate : b.endDate));
+        return day || ((leaving ? a.giveTime : a.backTime) ?? '99').localeCompare((leaving ? b.giveTime : b.backTime) ?? '99');
+      });
+    const isOut = (b: (typeof rentals)[number]) => b.status === 'ACTIVE' || b.status === 'OVERDUE';
+    const agenda = {
+      // Approved and due out today (or earlier, and still here).
+      pickups: inOrder(rentals.filter((b) => b.status === 'APPROVED' && dayKey(b.startDate) <= today), true).map(visit(true)),
+      returns: inOrder(rentals.filter((b) => isOut(b) && dayKey(b.endDate) === today), false).map(visit(false)),
+      late: rentals.filter((b) => isOut(b) && dayKey(b.endDate) < today).map(visit(false)),
+      // The next cars to prepare, after today.
+      next: rentals
+        .filter((b) => b.status === 'APPROVED' && dayKey(b.startDate) > today)
+        .slice(0, 4)
+        .map(visit(true)),
+      requests: requests ?? 0,
+      paymentsToCheck: {
+        count: pendingAgg?._count?._all ?? 0,
+        amount: pendingAgg?._sum?.amount?.toNumber() ?? 0,
+      },
+      owing: owingRows?.[0] ?? { count: 0, amount: 0 },
+    };
+    const planned = carsOutPerDay(nextDays, rentals);
+    const nextTwoWeeks = nextDays.map((date, i) => ({ date, carsOut: planned[i] }));
 
     // ── 6. Star Asset (highest ROI car) ─────────────────────────────
     let starAsset: {
       id: string; brand: string; model: string; plate: string;
-      roi: number; status: string; totalRevenue: number;
+      roi: number; status: string; totalRevenue: number; imageUrl: string | null;
     } | null = null;
 
     if (allCars.length > 0) {
-      const bestCar = allCars.reduce((best, car) =>
-        car.currentRoi > (best?.currentRoi ?? -Infinity) ? car : best,
-      allCars[0]);
+      // Best earner = most completed-rental value, not a ratio.
+      const earners = await this.prisma.booking.groupBy({
+        by: ['carId'],
+        where: { agencyId, status: 'COMPLETED' },
+        _sum: { totalPrice: true },
+        orderBy: { _sum: { totalPrice: 'desc' } },
+        take: 1,
+      });
+      const bestCar =
+        allCars.find((car) => car.id === earners?.[0]?.carId) ??
+        allCars.reduce((best, car) =>
+          car.currentRoi > (best?.currentRoi ?? -Infinity) ? car : best,
+        allCars[0]);
 
       // Calculate total revenue for this car
       const carRevenueAgg = await this.prisma.payment.aggregate({
@@ -754,6 +892,7 @@ export class AnalyticsService {
         roi: bestCar.currentRoi,
         status: bestCar.status,
         totalRevenue: carRevenue,
+        imageUrl: bestCar.imageUrl ?? null,
       };
     }
 
@@ -800,6 +939,8 @@ export class AnalyticsService {
         user: actor?.name || 'System',
         role: actor?.role || 'SYSTEM',
         action: actionLabels[log.action] || log.action.replace(/_/g, ' '),
+        code: log.action,
+        at: log.createdAt,
         entityType: log.entityType,
         entityId: log.entityId,
         time: timeLabel,
@@ -863,6 +1004,8 @@ export class AnalyticsService {
         count: refusalCount,
       },
       dailyIntensity,
+      agenda,
+      nextTwoWeeks,
       starAsset,
       liveActivity,
       availableCars,

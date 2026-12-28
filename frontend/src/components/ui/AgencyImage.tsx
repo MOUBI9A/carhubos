@@ -1,5 +1,8 @@
+"use client";
+
 import React from 'react';
 import { Car, Image as ImageIcon, MapPin, KeyRound } from 'lucide-react';
+import { photoSet, photoUrl, sizeFromClasses, type PhotoSize } from '@/lib/photo-size';
 import { cn } from '@/lib/utils';
 
 type Slot = 'hero' | 'car' | 'agency' | 'empty' | 'generic';
@@ -13,12 +16,9 @@ const SLOT_GLYPH: Record<Slot, React.ElementType> = {
 };
 
 /**
- * The single imagery swap-slot (Phase 12). Real agency/renter uploads win via
- * `src` (warm-graded so mixed sources cohere); otherwise a warm graphite
- * placeholder with a faint on-brand glyph is shown — never a blank grey box.
- * Every photographic surface in the product goes through this so real photos can
- * be dropped in later without touching layout. `overlay` renders chrome on top
- * (e.g. a plate/price scrim on car cards).
+ * Every picture in the product goes through here. A real photo wins; without one (or
+ * when it cannot load) a calm tile with an icon stands in, never a broken image.
+ * `overlay` renders chrome on top (e.g. a plate/price scrim on car cards).
  */
 export function AgencyImage({
   src,
@@ -29,6 +29,9 @@ export function AgencyImage({
   className,
   overlay,
   fill = false,
+  eager = false,
+  size,
+  sizes = '100vw',
 }: {
   src?: string | null;
   alt: string;
@@ -39,18 +42,37 @@ export function AgencyImage({
   overlay?: React.ReactNode;
   /** Fill the parent (h-full w-full) instead of using an aspect ratio. */
   fill?: boolean;
+  /** The first picture of a page: load it at once. */
+  eager?: boolean;
+  /** How big it is drawn. Left out: read from the width classes; a car without them is a card. */
+  size?: PhotoSize;
+  /** For a big picture: how wide it is drawn on the screen, in the words of the browser ("100vw"). */
+  sizes?: string;
 }) {
   const Glyph = SLOT_GLYPH[slot];
+  const [broken, setBroken] = React.useState<string[]>([]);
+  // The light copy first; a photo that has none yet falls back to the photo itself.
+  const drawn = size ?? (eager ? 'large' : sizeFromClasses(className) ?? (slot === 'car' ? 'card' : 'large'));
+  const light = photoUrl(src, drawn);
+  const shown = [light, src].find((url) => url && !broken.includes(url));
+  // A big picture: the phone takes the card, the wide screen the large copy.
+  const set = drawn === 'large' && shown === light ? photoSet(src) : undefined;
   return (
     <div
       className={cn('relative overflow-hidden bg-surface-raised', fill && 'h-full w-full', rounded, className)}
       style={fill ? undefined : { aspectRatio: ratio }}
     >
-      {src ? (
+      {shown ? (
         <>
           <img
-            src={src}
+            src={shown}
+            srcSet={set}
+            sizes={set ? sizes : undefined}
             alt={alt}
+            decoding="async"
+            loading={eager ? 'eager' : 'lazy'}
+            fetchPriority={eager ? 'high' : undefined}
+            onError={() => setBroken((before) => [...before, shown])}
             className="w-full h-full object-cover"
             style={{ filter: 'saturate(0.92) contrast(1.03) brightness(0.97)' }}
           />
@@ -59,15 +81,7 @@ export function AgencyImage({
         </>
       ) : (
         <div className="absolute inset-0 flex items-center justify-center">
-          {/* Warm mesh placeholder */}
-          <div
-            className="absolute inset-0"
-            style={{
-              backgroundImage:
-                'radial-gradient(120% 90% at 20% 0%, hsl(40 30% 22% / 0.5), transparent 55%), radial-gradient(120% 90% at 100% 100%, hsl(266 30% 22% / 0.35), transparent 55%)',
-            }}
-          />
-          <Glyph className="relative w-8 h-8 text-cream/20" strokeWidth={1.25} />
+          <Glyph className="h-7 w-7 max-h-[45%] text-text-faint" strokeWidth={1.5} aria-hidden />
         </div>
       )}
       {overlay}
@@ -86,6 +100,7 @@ export function CarPhoto({
   price,
   className,
   rounded = 'rounded-xl',
+  size,
 }: {
   src?: string | null;
   alt: string;
@@ -93,6 +108,7 @@ export function CarPhoto({
   price?: string;
   className?: string;
   rounded?: string;
+  size?: PhotoSize;
 }) {
   return (
     <AgencyImage
@@ -102,11 +118,12 @@ export function CarPhoto({
       ratio="3 / 2"
       rounded={rounded}
       className={className}
+      size={size}
       overlay={
         (plate || price) && (
           <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3 bg-gradient-to-t from-[hsl(30_12%_4%)]/85 to-transparent">
             {plate && (
-              <span className="font-mono text-[11px] font-medium text-cream/90 tracking-wider">
+              <span dir="ltr" className="font-mono text-xs font-medium text-cream/90 ">
                 {plate}
               </span>
             )}

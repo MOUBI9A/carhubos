@@ -1,184 +1,138 @@
 "use client";
 
-import React from 'react';
-import Link from 'next/link';
+import { useState } from 'react';
+import { IntentLink as Link } from '@/components/ui/IntentLink';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { 
-  LayoutDashboard, 
-  Car, 
-  Users, 
-  FileText, 
-  Settings, 
-  LogOut, 
-  ShieldCheck, 
-  TrendingUp,
-  History,
-  AlertTriangle,
-  Calendar,
-  Globe,
-  BarChart3,
-  Activity,
-  Plus,
-  Search,
-  Ban,
-  X,
-  UserCog,
-  CreditCard,
-  FolderOpen,
-  Wrench,
-} from 'lucide-react';
+import { CircleHelp, LogOut, Search, X } from 'lucide-react';
 import { useAuth } from '@/lib/contexts/AuthContext';
+import { AccountModal } from '@/components/AccountWindow';
 import { Avatar } from '@/components/ui/Avatar';
+import { BrandMark } from '@/components/BrandMark';
 import { LocaleSwitcher } from '@/components/LocaleSwitcher';
+import { NotificationBell } from '@/components/NotificationBell';
+import { TellUs } from '@/components/TellUs';
+import { ThemeSwitch } from '@/components/ThemeSwitch';
+import { openCommandPalette } from '@/lib/search-open';
+import { isDemoAccount } from '@/lib/demo';
+import { findNav, navFor } from '@/lib/nav';
+import { useTx } from '@/i18n/tx';
 import { cn } from '@/lib/utils';
 
-interface NavItem {
-  label: string;
-  href: string;
-  icon: React.ElementType;
-}
-
 export function Sidebar({ open = false, onClose }: { open?: boolean; onClose?: () => void }) {
-  const { role, logout, user } = useAuth();
+  const { role, viewer, logout, user } = useAuth();
   const pathname = usePathname();
   const t = useTranslations('nav');
   const tc = useTranslations('common');
+  const tx = useTx();
+  const [account, setAccount] = useState(false);
 
   if (!role) return null;
-
-  const roleConfigs: Record<string, NavItem[]> = {
-    ROOT_ADMIN: [
-      { label: t('admin.globalPulse'), href: '/admin', icon: LayoutDashboard },
-      { label: t('admin.infraPulse'), href: '/admin/pulse', icon: Activity },
-      { label: t('admin.provision'), href: '/admin/provision', icon: Plus },
-      { label: t('admin.agencies'), href: '/admin/agencies', icon: ShieldCheck },
-      { label: t('admin.auditLogs'), href: '/admin/logs', icon: FileText },
-      { label: t('admin.settings'), href: '/admin/settings', icon: Settings },
-    ],
-    OWNER: [
-      { label: 'Guardian Vision', href: '/dashboard/guardian', icon: ShieldCheck },
-      { label: t('owner.erp'), href: '/dashboard/erp', icon: BarChart3 },
-      { label: t('owner.command'), href: '/dashboard', icon: LayoutDashboard },
-      { label: t('owner.reports'), href: '/dashboard/reports', icon: FileText },
-      { label: t('owner.fleet'), href: '/dashboard/fleet', icon: Car },
-      { label: t('owner.bookings'), href: '/dashboard/bookings', icon: Calendar },
-      { label: t('owner.customers'), href: '/dashboard/customers', icon: Users },
-      { label: t('owner.vault'), href: '/dashboard/vault', icon: ShieldCheck },
-      { label: t('owner.vaultFiles'), href: '/dashboard/vault-files', icon: FolderOpen },
-      { label: t('owner.hub'), href: '/dashboard/hub', icon: Globe },
-      { label: t('owner.accidents'), href: '/dashboard/accidents', icon: AlertTriangle },
-      { label: t('owner.finance'), href: '/dashboard/finance', icon: TrendingUp },
-      { label: t('owner.waitlist'), href: '/dashboard/waitlist', icon: History },
-      { label: t('owner.blacklist'), href: '/dashboard/blacklist', icon: Ban },
-      { label: t('owner.search'), href: '/dashboard/search', icon: Search },
-      { label: t('owner.staff'), href: '/dashboard/staff', icon: UserCog },
-      { label: t('owner.billing'), href: '/dashboard/billing', icon: CreditCard },
-      { label: t('diagnostics'), href: '/dashboard/diagnostics', icon: Activity },
-      { label: t('workOrders'), href: '/dashboard/work-orders', icon: Wrench },
-      { label: t('owner.settings'), href: '/dashboard/settings', icon: Settings },
-    ],
-    MANAGER: [
-      { label: 'Guardian Vision', href: '/dashboard/guardian', icon: ShieldCheck },
-      { label: t('manager.command'), href: '/dashboard', icon: LayoutDashboard },
-      { label: t('manager.fleet'), href: '/dashboard/fleet', icon: Car },
-      { label: t('manager.bookings'), href: '/dashboard/bookings', icon: Calendar },
-      { label: t('manager.customers'), href: '/dashboard/customers', icon: Users },
-      { label: t('diagnostics'), href: '/dashboard/diagnostics', icon: Activity },
-      { label: t('workOrders'), href: '/dashboard/work-orders', icon: Wrench },
-      { label: t('manager.waitlist'), href: '/dashboard/waitlist', icon: History },
-      { label: t('manager.blacklist'), href: '/dashboard/blacklist', icon: Ban },
-      { label: t('manager.search'), href: '/dashboard/search', icon: Search },
-    ],
-    AGENT: [
-      { label: 'Guardian Vision', href: '/agent/guardian', icon: ShieldCheck },
-      { label: t('agent.operations'), href: '/agent', icon: LayoutDashboard },
-      { label: t('agent.tasks'), href: '/agent/tasks', icon: FileText },
-      { label: t('agent.inspections'), href: '/agent/inspections', icon: ShieldCheck },
-      { label: t('diagnostics'), href: '/agent/diagnostics', icon: Activity },
-      // Default AGENT lacks work_order.manage. Never link to the owner-only
-      // Work Orders page; its role gate redirects agents back to /agent.
-    ],
-    RENTER: [
-      { label: 'Guardian Vision', href: '/portal/inspections', icon: ShieldCheck },
-      { label: t('renter.vault'), href: '/portal', icon: ShieldCheck },
-      { label: t('renter.book'), href: '/portal/book', icon: Car },
-      { label: t('renter.history'), href: '/portal/history', icon: History },
-    ],
-  };
-
-  const navItems = roleConfigs[role] || [];
+  const active = findNav(viewer, pathname)?.section;
 
   return (
     <aside
       className={cn(
-        // Logical start edge + RTL-aware off-canvas slide (Phase 7)
-        "w-64 h-screen glass border-e border-hairline flex flex-col fixed start-0 top-0 z-50 transform transition-transform duration-300 lg:translate-x-0",
-        open ? "translate-x-0" : "-translate-x-full rtl:translate-x-full",
+        'fixed inset-y-0 start-0 z-50 flex w-64 flex-col border-e border-hairline bg-surface transition-transform duration-300 lg:transform-none',
+        !open && 'max-lg:-translate-x-full max-lg:rtl:translate-x-full',
       )}
     >
-      <div className="p-8 flex items-start justify-between">
-        <div>
-          <h1 className="font-display text-xl font-semibold tracking-tight text-foreground">
-            {tc('brand')}<span className="text-text-faint">OS</span>
-          </h1>
-          <p className="eyebrow mt-1">
-            {t('edition')}
-          </p>
+      <div className="flex items-start justify-between px-5 pb-4 pt-5">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2.5">
+            <BrandMark className="h-7 w-7 text-primary" />
+            <span className="font-display text-xl font-semibold tracking-tight text-foreground">{tc('brand')}</span>
+          </div>
+          <p dir="auto" className="mt-2 truncate text-sm text-text-muted">{user?.agencyName || t('edition')}</p>
+          {isDemoAccount(user?.email) && (
+            <span className="mt-1.5 inline-flex rounded-md bg-warning/10 px-2 py-0.5 text-xs font-medium text-warning">
+              {t('demoData')}
+            </span>
+          )}
         </div>
+        <NotificationBell className="-me-2 -mt-1.5 hidden lg:block" />
         <button
           onClick={onClose}
           aria-label={tc('closeMenu')}
-          className="lg:hidden -me-2 -mt-1 p-1.5 rounded-lg text-text-faint hover:text-foreground hover:bg-surface-raised transition-colors"
+          className="-me-2 -mt-1 flex h-11 w-11 items-center justify-center rounded-lg text-text-faint transition-colors hover:bg-surface-raised hover:text-foreground lg:hidden"
         >
-          <X className="w-5 h-5" />
+          <X className="h-5 w-5" />
         </button>
       </div>
 
-      <nav className="flex-1 px-4 space-y-1 overflow-y-auto">
-        {navItems.map((item) => {
-          const isActive = pathname === item.href;
+      <div className="px-3 pb-3">
+        <button
+          type="button"
+          onClick={() => {
+            onClose?.();
+            openCommandPalette();
+          }}
+          className="flex h-11 w-full items-center gap-3 rounded-xl border border-border bg-background px-3 text-sm text-text-muted transition-colors hover:border-primary/50 hover:text-foreground"
+        >
+          <Search className="h-4 w-4 shrink-0" />
+          {tx('Search')}
+        </button>
+      </div>
+
+      <nav aria-label={tx('Menu')} className="flex-1 space-y-1 overflow-y-auto px-3 pb-4">
+        {navFor(viewer).map((section) => {
+          const isActive = active?.label === section.label;
           return (
             <Link
-              key={item.href}
-              href={item.href}
+              key={section.label}
+              href={section.pages[0].href}
               onClick={onClose}
+              aria-current={isActive ? 'page' : undefined}
               className={cn(
-                "flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 group",
+                'flex h-11 items-center gap-3 rounded-xl px-3 text-[0.9375rem] font-medium transition-colors',
                 isActive
-                  ? "bg-primary text-primary-foreground"
-                  : "text-text-muted hover:bg-surface-raised hover:text-foreground"
+                  ? 'bg-primary text-primary-foreground'
+                  : 'text-text-muted hover:bg-surface-raised hover:text-foreground',
               )}
             >
-              <item.icon className={cn(
-                "w-5 h-5 transition-transform group-hover:scale-110",
-                isActive ? "text-primary-foreground" : "text-text-faint"
-              )} />
-              <span className="font-medium text-sm tracking-tight">{item.label}</span>
+              <section.icon className="h-5 w-5 shrink-0" strokeWidth={1.9} />
+              <span dir="auto" className="truncate">{tx(section.label)}</span>
             </Link>
           );
         })}
       </nav>
 
-      <div className="p-4 border-t border-hairline">
-        <div className="mb-3 px-1">
-          <LocaleSwitcher className="w-full justify-start text-xs" />
+      <div className="space-y-2 border-t border-hairline p-3">
+        {role !== 'ROOT_ADMIN' && (
+          <Link
+            href="/dashboard/help"
+            onClick={onClose}
+            aria-current={pathname === '/dashboard/help' ? 'page' : undefined}
+            className={cn('flex h-10 items-center gap-3 rounded-xl px-3 text-[0.9375rem] font-medium transition-colors', pathname === '/dashboard/help' ? 'bg-primary text-primary-foreground' : 'text-text-muted hover:bg-surface-raised hover:text-foreground')}
+          >
+            <CircleHelp className="h-5 w-5 shrink-0" strokeWidth={1.9} />
+            {tx('Help')}
+          </Link>
+        )}
+        {role !== 'ROOT_ADMIN' && <TellUs onOpen={onClose} />}
+        <div className="flex items-center justify-between gap-2 px-1">
+          <LocaleSwitcher className="min-w-0 text-sm" />
+          <ThemeSwitch />
         </div>
-        <div className="glass-card p-4 mb-4 flex items-center gap-3">
-          <Avatar name={user?.name} />
-          <div className="flex-1 min-w-0">
-            <p className="text-xs font-medium text-foreground truncate">{user?.name}</p>
-            <p className="eyebrow truncate">{role.replace('_', ' ')}</p>
-          </div>
+        <div className="flex items-center gap-3 px-1">
+          <button type="button" onClick={() => setAccount(true)} title={tx('My account')} className="-mx-1 flex min-w-0 flex-1 items-center gap-3 rounded-xl px-1 py-1.5 text-start transition-colors hover:bg-surface-raised">
+            <Avatar name={user?.name} size={36} />
+            <span className="min-w-0 flex-1">
+              <span dir="auto" className="block truncate text-sm font-medium text-foreground">{user?.name}</span>
+              <span dir="auto" className="block truncate text-xs text-text-faint">{t(`roles.${role}`)}</span>
+            </span>
+          </button>
+          <button
+            onClick={logout}
+            aria-label={tc('logout')}
+            title={tc('logout')}
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2.5 text-text-faint transition-colors hover:bg-danger/10 hover:text-danger"
+          >
+            <LogOut className="h-5 w-5 rtl:rotate-180" />
+          </button>
         </div>
-        <button
-          onClick={logout}
-          className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-danger hover:bg-danger/10 transition-colors"
-        >
-          <LogOut className="w-5 h-5" />
-          <span className="font-medium text-sm">{tc('logout')}</span>
-        </button>
       </div>
+      <AccountModal isOpen={account} onClose={() => setAccount(false)} />
     </aside>
   );
 }

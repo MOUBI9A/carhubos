@@ -1,21 +1,16 @@
 "use client";
 
-import React, { Suspense, useEffect, useMemo, useState } from 'react';
+import { NextRental } from './NextRental';
+import { useEffect, useMemo, useState } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { Skeleton, SkeletonRows } from '@/components/ui/Skeleton';
-import { EmptyState } from '@/components/ui/EmptyState';
-import { Avatar } from '@/components/ui/Avatar';
 import { TrustSeal } from '@/components/ui/Seal';
 import {
   ShieldCheck,
-  ShieldAlert,
   QrCode,
   Bell,
-  Check,
-  X,
-  Clock,
   Info,
   RefreshCw,
   AlertTriangle,
@@ -38,22 +33,22 @@ import {
   usePortalDocuments,
 } from './usePortalData';
 import { UploadDocumentModal } from './UploadDocumentModal';
-import { ClaimInviteCard } from './ClaimInviteCard';
+import { AccessAsk, AccessList } from './AccessRequests';
 import {
-  CONSENT_STATUS_STYLES,
-  CONSENT_STATUS_KEYS,
   RISK_LEVEL_STYLES,
   RISK_LEVEL_KEYS,
-  scopeLabel,
-  formatRelativeToNow,
   type ConsentGrant,
   type PortalNotification,
   type RenterDocument,
 } from './types';
+import { useTx } from '@/i18n/tx';
+import { useAuth } from '@/lib/contexts/AuthContext';
+import { PAPER, word } from '@/lib/words';
 
 export default function RenterPortal() {
+  const tx = useTx();
+  const { user } = useAuth();
   const t = useTranslations('renterPortal');
-  const { date } = useFormat();
   const { showToast } = useToast();
   const { me, isLoading: meLoading, error: meError, refetch: refetchMe } = usePortalMe();
   const {
@@ -106,7 +101,7 @@ export default function RenterPortal() {
       showToast(
         'success',
         t('accessApprovedTitle'),
-        `${grant.agencyName ?? t('unknownAgency')} ${t('canNowView')} ${grant.scope.map(scopeLabel).join(', ')} ${t('for7Days')}`,
+        `${grant.agencyName ?? t('unknownAgency')} ${t('canNowView')} ${grant.scope.map((s) => tx(word(PAPER, s))).join(', ')} ${t('for7Days')}`,
       );
       await refetchConsent();
     } catch (err: any) {
@@ -196,17 +191,17 @@ export default function RenterPortal() {
   };
 
   return (
-    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20">
+    <div className="space-y-8 pb-20">
       {/* ═══════ Header ═══════ */}
-      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight text-foreground">{t('title')}</h1>
-          <p className="mt-1.5 flex items-center gap-2 eyebrow">
+      <header className="flex items-center justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">{tx('Hello')}{user?.name ? `${tx(',')} ${user.name.split(' ')[0]}` : ''}</h1>
+          <p className="mt-1.5 flex items-center gap-2 text-sm text-text-muted">
             {meLoading ? (
               <span className="inline-block w-40 h-3 bg-surface rounded animate-pulse" />
             ) : me?.isVerified ? (
               <>
-                <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
+                <span className="h-2 w-2 shrink-0 rounded-full bg-success" />
                 {t('verified')}
               </>
             ) : (
@@ -218,7 +213,7 @@ export default function RenterPortal() {
           </p>
         </div>
 
-        <div className="flex items-center gap-3 self-end sm:self-auto">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           {/* Notification bell */}
           <div className="relative">
             <button
@@ -229,7 +224,7 @@ export default function RenterPortal() {
             >
               <Bell className="w-5 h-5" />
               {unreadCount > 0 && (
-                <span className="absolute -top-1 -end-1 min-w-[18px] h-[18px] px-1 rounded-full bg-danger text-foreground text-[9px] font-semibold flex items-center justify-center border-2 border-background">
+                <span className="absolute -top-1 -end-1 min-w-[18px] h-[18px] px-1 rounded-full bg-danger text-white text-xs font-semibold flex items-center justify-center border-2 border-background">
                   {unreadCount > 9 ? '9+' : unreadCount}
                 </span>
               )}
@@ -250,7 +245,7 @@ export default function RenterPortal() {
                   <div className="p-4 border-b border-hairline flex items-center justify-between sticky top-0 bg-surface-raised">
                     <p className="eyebrow">{t('notifications')}</p>
                     {unreadCount > 0 && (
-                      <span className="text-[10px] font-semibold text-primary">{unreadCount} {t('unread')}</span>
+                      <span className="text-xs font-semibold text-primary">{unreadCount} {t('unread')}</span>
                     )}
                   </div>
                   {notifLoading ? (
@@ -259,7 +254,7 @@ export default function RenterPortal() {
                     </div>
                   ) : notifError ? (
                     <div className="p-6 text-center">
-                      <p className="text-[11px] text-text-faint">{notifError}</p>
+                      <p className="text-xs text-text-faint">{notifError}</p>
                       <Button variant="ghost" size="sm" className="mt-2" onClick={refetchNotifications}>
                         <RefreshCw className="w-3 h-3 me-1.5" /> {t('retry')}
                       </Button>
@@ -295,13 +290,15 @@ export default function RenterPortal() {
         </div>
       </header>
 
-      <Suspense fallback={null}>
-        <ClaimInviteCard />
-      </Suspense>
+      {pendingGrants.map((g) => (
+        <AccessAsk key={g.id} grant={g} busy={actingId === g.id} onYes={() => handleApprove(g)} onNo={() => handleDenyOrRevoke(g)} />
+      ))}
+
+      <NextRental />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
         {/* ═══════ Column 1 — Profile / Trust / QR ═══════ */}
-        <div className="lg:col-span-1 space-y-8">
+        <div className="contents">
           {meLoading ? (
             <>
               <Card className="space-y-4">
@@ -318,9 +315,6 @@ export default function RenterPortal() {
                 <Skeleton className="w-2/3 h-8" />
                 <Skeleton className="w-full h-1.5 rounded-full" />
               </Card>
-              <Card>
-                <Skeleton className="w-full h-16 rounded-2xl" />
-              </Card>
             </>
           ) : meError ? (
             <Card>
@@ -328,35 +322,6 @@ export default function RenterPortal() {
             </Card>
           ) : (
             <>
-              {/* Profile card */}
-              <Card className="relative overflow-hidden">
-                <div className="flex items-center gap-4">
-                  <Avatar name={me?.name} verified={me?.isVerified} size={56} className="shrink-0" />
-                  <div className="min-w-0">
-                    <h2 className="text-lg font-semibold tracking-tight text-foreground truncate">{me?.name}</h2>
-                    <p className="text-xs text-text-faint font-medium truncate">{me?.email}</p>
-                  </div>
-                </div>
-                <div className="mt-6 pt-6 border-t border-hairline flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    {me?.isVerified ? (
-                      <>
-                        <ShieldCheck className="w-4 h-4 text-success shrink-0" />
-                        <span className="eyebrow text-success truncate">{t('identityVerified')}</span>
-                      </>
-                    ) : (
-                      <>
-                        <ShieldAlert className="w-4 h-4 text-text-faint shrink-0" />
-                        <span className="eyebrow truncate">{t('notVerifiedYet')}</span>
-                      </>
-                    )}
-                  </div>
-                  <span className="text-[10px] font-medium text-text-faint shrink-0">
-                    {t('since')} {date(me?.createdAt)}
-                  </span>
-                </div>
-              </Card>
-
               {/* Trust summary card */}
               <Card>
                 <CardHeader>
@@ -376,7 +341,7 @@ export default function RenterPortal() {
                       </div>
                       <span
                         className={cn(
-                          'shrink-0 px-3 py-1.5 rounded-full text-[10px] font-semibold uppercase tracking-wide border',
+                          'shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold  border',
                           RISK_LEVEL_STYLES[me.trustSummary.riskLevel].chip,
                         )}
                       >
@@ -401,45 +366,6 @@ export default function RenterPortal() {
                         {t('noNetworkHistoryDesc')}
                       </p>
                     </div>
-                  </div>
-                )}
-              </Card>
-
-              {/* My QR card — the physical-badge preview; opens the full ceremonial view */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>{t('myQr')}</CardTitle>
-                </CardHeader>
-                {me?.qrHash ? (
-                  <button onClick={() => setIsQrModalOpen(true)} className="w-full text-start group">
-                    <div className="document w-full p-5 rounded-2xl transition-transform duration-300 group-hover:-translate-y-0.5">
-                      <div className="flex items-center gap-2.5 opacity-60">
-                        <QrCode className="w-4 h-4" strokeWidth={1.75} />
-                        <span className="text-[10px] font-semibold uppercase tracking-wide">{t('trustVaultCode')}</span>
-                      </div>
-                      <p className="mt-4 font-mono tabular text-sm tracking-[0.08em] truncate">
-                        {me.qrHash.slice(0, 8)}…{me.qrHash.slice(-6)}
-                      </p>
-                      <p className="mt-3 text-[11px] font-medium opacity-50">
-                        {t('showAtCounter')}
-                      </p>
-                    </div>
-                  </button>
-                ) : (
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-3 text-text-faint">
-                      <QrCode className="w-5 h-5 shrink-0" />
-                      <p className="text-xs font-medium">{t('qrNotProvisioned')}</p>
-                    </div>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="w-full"
-                      isLoading={isGeneratingQr}
-                      onClick={handleGenerateQr}
-                    >
-                      {t('generateMyQr')}
-                    </Button>
                   </div>
                 )}
               </Card>
@@ -476,10 +402,8 @@ export default function RenterPortal() {
                       <FileText className="w-4 h-4 text-primary" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="text-xs font-semibold text-foreground truncate">
-                        {doc.label ?? scopeLabel(doc.type)}
-                      </p>
-                      <p className="eyebrow truncate mt-0.5">{scopeLabel(doc.type)}</p>
+                      <p className="truncate text-sm font-semibold text-foreground">{tx(word(PAPER, doc.type))}</p>
+                      {doc.label && doc.label !== word(PAPER, doc.type) && <p dir="auto" className="mt-0.5 truncate text-sm text-text-muted">{doc.label}</p>}
                     </div>
                     {doc.storagePath && (
                       <Button
@@ -488,7 +412,7 @@ export default function RenterPortal() {
                         className="w-8 h-8 p-0 shrink-0"
                         disabled={viewingDocId === doc.id}
                         onClick={() => handleViewDocument(doc)}
-                        aria-label={`View ${doc.label ?? scopeLabel(doc.type)} file`}
+                        aria-label={`${tx('Open')} ${doc.label ?? tx(word(PAPER, doc.type))}`}
                       >
                         {viewingDocId === doc.id ? (
                           <Loader2 className="w-3.5 h-3.5 animate-spin text-text-muted" />
@@ -498,11 +422,11 @@ export default function RenterPortal() {
                       </Button>
                     )}
                     {doc.verified ? (
-                      <span className="shrink-0 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-success">
+                      <span className="shrink-0 flex items-center gap-1 text-xs font-semibold text-success">
                         <ShieldCheck className="w-3.5 h-3.5" /> {t('docVerified')}
                       </span>
                     ) : (
-                      <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-text-faint">
+                      <span className="shrink-0 text-xs font-semibold text-text-faint">
                         {t('docPending')}
                       </span>
                     )}
@@ -510,7 +434,7 @@ export default function RenterPortal() {
                 ))}
                 <div className="flex items-center gap-2 pt-2 text-text-faint">
                   <Lock className="w-3 h-3 shrink-0" />
-                  <p className="text-[11px] font-medium leading-relaxed">
+                  <p className="text-xs font-medium leading-relaxed">
                     {t('privateDocsNote')}
                   </p>
                 </div>
@@ -519,69 +443,15 @@ export default function RenterPortal() {
           </Card>
         </div>
 
-        {/* ═══════ Column 2-3 — Consent Center ═══════ */}
-        <div className="lg:col-span-2">
-          <Card>
-            <CardHeader className="items-start">
-              <div>
-                <CardTitle className="flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 text-primary" />
-                  {t('consentRequests')}
-                </CardTitle>
-                <CardDescription className="mt-2 normal-case tracking-normal font-medium text-xs">
-                  {t('consentControlNote')}
-                </CardDescription>
-              </div>
-            </CardHeader>
-
-            {consentLoading ? (
-              <SkeletonRows rows={3} />
-            ) : consentError ? (
-              <SectionError message={consentError} onRetry={refetchConsent} />
-            ) : grants.length === 0 ? (
-              <EmptyState
-                icon={ShieldCheck}
-                title={t('noConsent')}
-                description="When an agency requests access to your documents, it will show up here for your approval — and only your approval."
-              />
-            ) : (
-              <div className="space-y-6">
-                {pendingGrants.length > 0 && (
-                  <div className="space-y-3">
-                    <p className="eyebrow text-warning flex items-center gap-2">
-                      <Clock className="w-3.5 h-3.5" /> Needs your review
-                    </p>
-                    {pendingGrants.map((g) => (
-                      <ConsentGrantCard
-                        key={g.id}
-                        grant={g}
-                        busy={actingId === g.id}
-                        onApprove={() => handleApprove(g)}
-                        onRevoke={() => handleDenyOrRevoke(g)}
-                      />
-                    ))}
-                  </div>
-                )}
-
-                {otherGrants.length > 0 && (
-                  <div className="space-y-3">
-                    {pendingGrants.length > 0 && (
-                      <p className="eyebrow pt-2 border-t border-hairline">{t('grantHistory')}</p>
-                    )}
-                    {otherGrants.map((g) => (
-                      <ConsentGrantCard
-                        key={g.id}
-                        grant={g}
-                        busy={actingId === g.id}
-                        onRevoke={() => handleDenyOrRevoke(g)}
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-          </Card>
-        </div>
+        <Card>
+          <CardHeader className="items-start">
+            <div>
+              <CardTitle>{tx('Who sees my documents')}</CardTitle>
+              {otherGrants.length > 0 && <CardDescription className="mt-1 text-sm">{t('consentControlNote')}</CardDescription>}
+            </div>
+          </CardHeader>
+          {consentLoading ? <SkeletonRows rows={2} /> : consentError ? <SectionError message={consentError} onRetry={refetchConsent} /> : <AccessList grants={otherGrants} actingId={actingId} onStop={handleDenyOrRevoke} />}
+        </Card>
       </div>
 
       {/* ═══════ QR Modal — the ceremonial, physical-badge reveal ═══════ */}
@@ -595,18 +465,18 @@ export default function RenterPortal() {
           <div className="space-y-6 flex flex-col items-center">
             <div className="document w-full p-8 rounded-[2rem] flex flex-col items-center gap-4 text-center">
               <div className="flex items-center justify-between w-full">
-                <span className="text-[10px] font-semibold uppercase tracking-wide opacity-50">{t('fiderTrustVault')}</span>
+                <span className="text-xs font-semibold">{t('brandTrustVault')}</span>
                 <TrustSeal size={32} label={t('identityVerified')} />
               </div>
               <QrCode className="w-16 h-16" strokeWidth={1.5} />
-              <p className="font-mono tabular text-sm tracking-[0.15em] break-all">{me.qrHash}</p>
+              <p className="font-mono tabular text-sm break-all">{me.qrHash}</p>
             </div>
             <Button variant="outline" className="w-full" onClick={handleCopyQr}>
               <Copy className="w-4 h-4 me-2" /> {copied ? t('copied') : t('copyCode')}
             </Button>
             <div className="w-full p-4 bg-surface border border-hairline rounded-2xl flex items-center gap-4">
               <Info className="w-5 h-5 text-text-faint shrink-0" />
-              <p className="text-[11px] font-medium text-text-muted leading-relaxed">
+              <p className="text-xs font-medium text-text-muted leading-relaxed">
                 {t('qrModalNote')}
               </p>
             </div>
@@ -653,100 +523,13 @@ function SectionError({ message, onRetry }: { message: string; onRetry: () => vo
   );
 }
 
-function ConsentGrantCard({
-  grant,
-  busy,
-  onApprove,
-  onRevoke,
-}: {
-  grant: ConsentGrant;
-  busy: boolean;
-  onApprove?: () => void;
-  onRevoke: () => void;
-}) {
-  const t = useTranslations('renterPortal');
-  const { date } = useFormat();
-  const style = CONSENT_STATUS_STYLES[grant.status];
-  const isPending = grant.status === 'PENDING';
-  const isApproved = grant.status === 'APPROVED';
-
-  return (
-    <Card
-      variant="outline"
-      className={cn('flex flex-col gap-4 border-hairline', isPending && 'border-warning/30 bg-warning/10')}
-    >
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex items-start gap-3 min-w-0">
-          <Avatar name={grant.agencyName ?? t('unknownAgency')} size={36} className="mt-0.5 shrink-0" />
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-foreground truncate">{grant.agencyName ?? t('unknownAgency')}</p>
-            <div className="flex flex-wrap gap-1.5 mt-2">
-              {grant.scope.map((s) => (
-                <span
-                  key={s}
-                  className="eyebrow rounded-md border border-hairline bg-surface px-2 py-1"
-                >
-                  {scopeLabel(s)}
-                </span>
-              ))}
-            </div>
-          </div>
-        </div>
-        <span
-          className={cn(
-            'shrink-0 flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-semibold uppercase tracking-wide border',
-            style.chip,
-          )}
-        >
-          <span className={cn('w-1.5 h-1.5 rounded-full', style.dot)} />
-          {t(CONSENT_STATUS_KEYS[grant.status])}
-        </span>
-      </div>
-
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-hairline">
-        <p className="eyebrow">
-          {grant.status === 'PENDING' && `${t('grantRequestedOn')} ${date(grant.requestedAt)}`}
-          {grant.status === 'APPROVED' &&
-            `${t('grantActiveUntil')} ${date(grant.expiresAt)} · ${formatRelativeToNow(grant.expiresAt, {
-              expired: t('relExpired'),
-              expiresToday: t('relExpiresToday'),
-              daysLeft: (days) => t('relDaysLeft', { days }),
-            })}`}
-          {grant.status === 'REVOKED' && `${t('grantRevokedOn')} ${date(grant.revokedAt)}`}
-          {grant.status === 'EXPIRED' && `${t('grantExpiredOn')} ${date(grant.expiresAt)}`}
-        </p>
-
-        {isPending && (
-          <div className="flex items-center gap-2 shrink-0">
-            <Button
-              variant="outline"
-              size="sm"
-              isLoading={busy}
-              onClick={onRevoke}
-              className="border-danger/20 text-danger hover:bg-danger/5"
-            >
-              <X className="w-3.5 h-3.5 me-1.5" /> {t('deny')}
-            </Button>
-            <Button size="sm" isLoading={busy} onClick={onApprove}>
-              <Check className="w-3.5 h-3.5 me-1.5" /> {t('approve')}
-            </Button>
-          </div>
-        )}
-        {isApproved && (
-          <Button
-            variant="outline"
-            size="sm"
-            isLoading={busy}
-            onClick={onRevoke}
-            className="shrink-0 border-danger/20 text-danger hover:bg-danger/5 self-start sm:self-auto"
-          >
-            {t('revoke')}
-          </Button>
-        )}
-      </div>
-    </Card>
-  );
-}
+/** The words of the bell, in the language of the page. */
+const NEWS: Record<string, string> = {
+  CONSENT_REQUESTED: 'An agency asks for your documents',
+  EXTENSION_ACCEPTED: 'You can keep the car longer',
+  EXTENSION_REFUSED: 'The agency cannot give you more days',
+  BOOKING_CHANGED: 'The agency changed your booking',
+};
 
 function NotificationRow({
   notification,
@@ -757,6 +540,7 @@ function NotificationRow({
   busy: boolean;
   onRead: () => void;
 }) {
+  const tx = useTx();
   const t = useTranslations('renterPortal');
   const { dateTime } = useFormat();
   return (
@@ -773,17 +557,17 @@ function NotificationRow({
       />
       <div className="flex-1 min-w-0">
         <p className={cn('text-xs font-semibold truncate', notification.read ? 'text-text-muted' : 'text-foreground')}>
-          {notification.title}
+          {tx(NEWS[notification.type] ?? notification.title)}
         </p>
         {notification.body && (
-          <p className="text-[11px] text-text-faint mt-0.5 line-clamp-2">{notification.body}</p>
+          <p className="text-xs text-text-faint mt-0.5 line-clamp-2">{notification.body}</p>
         )}
         <p className="eyebrow mt-1">
           {dateTime(notification.createdAt)}
         </p>
       </div>
       {!notification.read && !busy && (
-        <span className="text-[9px] font-semibold text-primary uppercase tracking-wide shrink-0 mt-1">
+        <span className="text-xs font-semibold text-primary shrink-0 mt-1">
           {t('markRead')}
         </span>
       )}

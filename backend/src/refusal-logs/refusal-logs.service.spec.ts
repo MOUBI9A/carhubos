@@ -1,4 +1,5 @@
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
 import { RefusalLogsService } from './refusal-logs.service';
@@ -29,7 +30,7 @@ describe('CreateRefusalLogDto — validation (F2)', () => {
   });
 
   it('accepts every real waitlist-form car type, including COMPACT (schema comment is stale)', async () => {
-    for (const requestedCarType of ['ECONOMY', 'COMPACT', 'SUV', 'LUXURY']) {
+    for (const requestedCarType of ['ANY', 'ECONOMY', 'COMPACT', 'SUV', 'VAN', 'LUXURY']) {
       const dto = plainToInstance(CreateRefusalLogDto, { ...validBody, requestedCarType });
       expect(await validate(dto)).toHaveLength(0);
     }
@@ -120,6 +121,40 @@ describe('RefusalLogsService', () => {
 
     expect(findMany.mock.calls[0][0].take).toBe(200);
     expect(findMany.mock.calls[0][0].where).toEqual({ agencyId: AGENCY_A });
+  });
+
+  describe('who can have a car now', () => {
+    const DAY = 86_400_000;
+    const on = (n: number) => new Date(Math.floor(Date.now() / DAY) * DAY + n * DAY);
+    const car = (id: string, brand: string, model: string, price = 300) => ({ id, brand, model, category: null, pricePerDay: new Prisma.Decimal(price) });
+    const wish = (id: string, requestedCarType: string, from: number, to: number, status = 'WAITING') => ({ id, requestedCarType, status, requestedStartDate: on(from), requestedEndDate: on(to) });
+    const make = (logs: unknown[], cars: unknown[], bookings: unknown[], create = jest.fn()) =>
+      new RefusalLogsService({
+        refusalLog: { findMany: jest.fn().mockResolvedValue(logs), create },
+        car: { findMany: jest.fn().mockResolvedValue(cars) },
+        booking: { findMany: jest.fn().mockResolvedValue(bookings) },
+      } as any);
+    const cars = [car('duster', 'Dacia', 'Duster', 450), car('logan', 'Dacia', 'Logan', 300), car('clio', 'Renault', 'Clio', 250)];
+
+    it('counts the cars that fit and are free on all the wanted days', async () => {
+      const bookings = [
+        { carId: 'duster', status: 'APPROVED', startDate: on(6), endDate: on(10) },
+        { carId: 'logan', status: 'OVERDUE', startDate: on(-9), endDate: on(-2) },
+      ];
+      const logs = [wish('suv-free', 'SUV', 3, 6), wish('suv-taken', 'SUV', 5, 8), wish('any', 'ANY', 0, 3), wish('brand', 'Dacia', 11, 12), wish('over', 'ANY', -5, -1), wish('won', 'ANY', 3, 6, 'RECOVERED')];
+      const list = await make(logs, cars, bookings).findAll(AGENCY_A);
+      // The late Logan is not here today, and the days of "over" are gone.
+      expect(Object.fromEntries(list.map((l: any) => [l.id, l.freeCars]))).toEqual({ 'suv-free': 1, 'suv-taken': 0, any: 2, brand: 2, over: null, won: null });
+      expect(await make(logs.slice(0, 4), cars, bookings).canBeCalled(AGENCY_A)).toBe(3);
+    });
+
+    it('counts what the rental could bring, and refuses days in the wrong order', async () => {
+      const create = jest.fn((args: any) => Promise.resolve(args.data));
+      const svc = make([], cars, [], create);
+      const dto = { customerName: 'Sara', customerPhone: '0612345678', requestedCarType: 'ANY', requestedStartDate: '2031-01-01', requestedEndDate: '2031-01-05' } as CreateRefusalLogDto;
+      expect((await svc.create(AGENCY_A, dto)).potentialRevenue.toString()).toBe('1000');
+      await expect(svc.create(AGENCY_A, { ...dto, requestedEndDate: '2031-01-01' })).rejects.toBeInstanceOf(BadRequestException);
+    });
   });
 
   it('updateStatus() 404s a cross-tenant log before any write', async () => {

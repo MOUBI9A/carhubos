@@ -62,7 +62,7 @@ export default function RenterVaultScreen() {
   const [consentGrants, setConsentGrants] = useState([
     {
       id: 'cg-1',
-      agencyName: 'Fider Casablanca Airport',
+      agencyName: 'CarHub Casablanca Airport',
       scope: 'LOCATION_EN_COURS',
       expiresAt: '15/10/2026',
       active: true,
@@ -144,11 +144,11 @@ export default function RenterVaultScreen() {
               <QrCode size={140} color={Colors.text} />
             </View>
             <Text style={styles.qrPassToken}>
-              FIDER-PASS-{user?.id ? user.id.slice(0, 8).toUpperCase() : 'AUTH8921'}
+              CARHUB-PASS-{user?.id ? user.id.slice(0, 8).toUpperCase() : 'AUTH8921'}
             </Text>
             <View style={styles.badgeRow}>
               <Badge label="Identité Validée" variant="success" size="sm" />
-              <Badge label="Réseau de Confiance Fider" variant="primary" size="sm" />
+              <Badge label="Réseau de Confiance CarHub" variant="primary" size="sm" />
             </View>
           </View>
         </Card>

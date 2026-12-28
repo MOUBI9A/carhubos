@@ -1,5 +1,8 @@
 # CLAUDE.md — Fider
 
+> **Name (decided by the owner, 24 Dec 2026): the public name is CarHub.** It replaces "Fider" on the site, in emails, PDFs and the phone app.
+> Older notes may still say Fider: do not bring that name back.
+
 Multi-tenant SaaS ERP for car-rental agencies, localized for **Morocco** (currency **MAD**, **20% VAT**).
 **Public brand = "Fider"** (tagline *"the trust layer for mobility"*) — rebranded from "Infinity"/"CarHub" across the frontend (nav, footer, login, `/signup`, metadata). The repo dir is still `carhubos`; internal-only CSS class names (`.btn-infinity`) are unchanged.
 Being taken from demo → market-ready. **Execution source of truth:** [AGENTS.md](AGENTS.md) → [master plan](docs/operations/PLATFORM_READINESS_MASTER_PLAN_20261117.md) → [execution board](docs/progress/EXECUTION_BOARD.md) → [.agents/state/CURRENT.md](.agents/state/CURRENT.md). This file documents technical conventions and architecture; its historical phase narrative must not be used to select new work when it disagrees with the execution board. [docs/AUDIT_BACKLOG.md](docs/AUDIT_BACKLOG.md), [docs/DESIGN_VISION.md](docs/DESIGN_VISION.md), and `PROGRESS.md` remain supporting context. Older docs (`docs/README.md`, `docs/PRODUCTION_READINESS_REPORT.md`, the dossiers) may be stale.
@@ -7,8 +10,6 @@ Being taken from demo → market-ready. **Execution source of truth:** [AGENTS.m
 **Never select, resume or mark a task complete from this file, `PROGRESS.md`, `docs/AUDIT_BACKLOG.md`, or a legacy roadmap.** Task intake, dependencies, ownership and acceptance status live only on the execution board; the exact handoff lives in `.agents/state/CURRENT.md`.
 
 > **Every AI must start with [the continuity protocol](docs/operations/AI_CONTINUITY_PROTOCOL.md).** Verify Git/live state, claim one board task, preserve unrelated work, and update the board plus `.agents/state/CURRENT.md` before pausing.
-
-**Local Guardian candidate (2026-11-12):** `feat/guardian-resumable-video-upload`, based on production `f950d92`, adds actor/revision-bound private signed TUS video uploads (6–45 MiB), streaming byte verification and replay-safe evidence attachment. Photos and renter permissions retain their existing workflows. Migration `20261112100000_guardian_resumable_upload_intents` is additive and **not applied to production**; no production deployment/merge. See [implementation, exact QA and release gates](docs/GUARDIAN_RESUMABLE_UPLOAD_QA.md), including dependency findings, non-revocable token cleanup and pending real nonproduction storage E2E.
 
 **Public surface:** `/landing` (marketing — hero, features, `#solutions` with an interactive client-side **Trust Console** demo, `#enterprise`, honest capability tiles, `#contact` with WhatsApp `+212616880653` + email `hamzamoadin37@gmail.com`), `/login`, `/signup` (agency onboarding → `POST /auth/register` creates OWNER + agency → auto-login). Note: `lib/api.ts`'s 401 interceptor exempts public routes (`/landing`,`/login`,`/signup`,`/`) so logged-out visitors aren't bounced.
 

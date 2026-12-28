@@ -1,6 +1,5 @@
 import { Logger } from '@nestjs/common';
 import { TransactionalEmailProvider, EmailPayload, EmailSendResult } from '../email.interface';
-import { redactEmail } from '../../common/redaction';
 
 export class DevelopmentEmailProvider implements TransactionalEmailProvider {
   readonly name = 'DEVELOPMENT_MOCK';
@@ -21,7 +20,7 @@ export class DevelopmentEmailProvider implements TransactionalEmailProvider {
     }
 
     this.logger.log(
-      `[DEV EMAIL DISPATCH] Mock delivery to "${redactEmail(payload.to)}" — Subject: [redacted-subject] subjectLength=${payload.subject.length}`,
+      `[DEV EMAIL DISPATCH] Mock delivery to "${payload.to}" — Subject: "${payload.subject}"`,
     );
 
     return {

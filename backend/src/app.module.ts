@@ -1,15 +1,23 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
-import { ConfigModule, ConfigService } from '@nestjs/config';
+import { ConfigModule } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
-import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
-import { ThrottlerStorageRedisService } from '@nest-lab/throttler-storage-redis';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { VisitorThrottlerGuard } from './common/guards/visitor-throttler.guard';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
 import { AgenciesModule } from './agencies/agencies.module';
+import { LocksModule } from './locks/locks.module';
+import { FinesModule } from './fines/fines.module';
+import { SafetyModule } from './safety/safety.module';
+import { PushModule } from './push/push.module';
+import { PricesModule } from './prices/prices.module';
+import { MarketModule } from './market/market.module';
+import { MediaModule } from './media/media.module';
+import { RemindersModule } from './reminders/reminders.module';
 import { CarsModule } from './cars/cars.module';
 import { BookingsModule } from './bookings/bookings.module';
 import { CustomersModule } from './customers/customers.module';
@@ -38,18 +46,24 @@ import { TrustModule } from './trust/trust.module';
 import { AgencyStaffModule } from './agency-staff/agency-staff.module';
 import { ConsentModule } from './consent/consent.module';
 import { PortalModule } from './portal/portal.module';
+import { BillingModule } from './billing/billing.module';
+import { DomainsModule } from './domains/domains.module';
 import { EntitlementsModule } from './entitlements/entitlements.module';
 import { AccidentsModule } from './accidents/accidents.module';
 import { PaymentGatewayModule } from './payment-gateway/payment-gateway.module';
 import { CheckoutModule } from './checkout/checkout.module';
 import { VaultModule } from './vault/vault.module';
-import { PricingModule } from './pricing/pricing.module';
 import { GuardianModule } from './guardian/guardian.module';
 import { EmailModule } from './email/email.module';
 import { OnboardingModule } from './onboarding/onboarding.module';
 import { DiagnosticsModule } from './diagnostics/diagnostics.module';
 import { WorkOrdersModule } from './work-orders/work-orders.module';
 import { PartsModule } from './parts/parts.module';
+import { BillsModule } from './bills/bills.module';
+import { ReviewsModule } from './reviews/reviews.module';
+import { FeedbackModule } from './feedback/feedback.module';
+import { ClientMessagesModule } from './client-messages/client-messages.module';
+import { CalendarModule } from './calendar/calendar.module';
 
 const throttleLimit = Number(process.env.THROTTLE_LIMIT ?? 100);
 
@@ -58,36 +72,31 @@ const throttleLimit = Number(process.env.THROTTLE_LIMIT ?? 100);
     ConfigModule.forRoot({
       isGlobal: true,
     }),
-    ThrottlerModule.forRootAsync({
-      inject: [ConfigService],
-      useFactory: (config: ConfigService) => {
-        const redisUrl = config.get<string>('REDIS_URL');
-        if (process.env.NODE_ENV === 'production' && !redisUrl) {
-          console.warn(
-            '[throttler] REDIS_URL not set — using in-memory rate limiting (per-process, not shared across replicas). Set REDIS_URL for multi-replica limiting.',
-          );
-        }
-        return {
-          throttlers: [
-            {
-              ttl: 60000,
-              limit: Number.isFinite(throttleLimit) && throttleLimit > 0 ? throttleLimit : 100,
-            },
-          ],
-          // P1-07: shared Redis store (ONE counter across replicas) when REDIS_URL
-          // is configured. When unset (local dev / e2e & Playwright CI, which run
-          // no Redis service) fall back to the in-memory store instead of crashing
-          // startup — those environments are single-process.
-          ...(redisUrl ? { storage: new ThrottlerStorageRedisService(redisUrl) } : {}),
-        };
+    ThrottlerModule.forRoot([
+      {
+        ttl: 60000,
+        limit: Number.isFinite(throttleLimit) && throttleLimit > 0 ? throttleLimit : 100,
       },
-    }),
+    ]),
     ScheduleModule.forRoot(),
     PrismaModule,
     AuthModule,
     UsersModule,
     AgenciesModule,
     CarsModule,
+    LocksModule,
+    RemindersModule,
+    MediaModule,
+    MarketModule,
+    PricesModule,
+    PushModule,
+    SafetyModule,
+    FinesModule,
+    BillsModule,
+    ReviewsModule,
+    FeedbackModule,
+    ClientMessagesModule,
+    CalendarModule,
     BookingsModule,
     CustomersModule,
     TasksModule,
@@ -116,11 +125,12 @@ const throttleLimit = Number(process.env.THROTTLE_LIMIT ?? 100);
     ConsentModule,
     PortalModule,
     EntitlementsModule,
+    BillingModule,
+    DomainsModule,
     AccidentsModule,
     PaymentGatewayModule,
     CheckoutModule,
     VaultModule,
-    PricingModule,
     GuardianModule,
     EmailModule,
     OnboardingModule,
@@ -133,7 +143,7 @@ const throttleLimit = Number(process.env.THROTTLE_LIMIT ?? 100);
     AppService,
     {
       provide: APP_GUARD,
-      useClass: ThrottlerGuard,
+      useClass: VisitorThrottlerGuard,
     },
   ],
 })

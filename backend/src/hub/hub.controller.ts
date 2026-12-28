@@ -29,6 +29,13 @@ export class HubController {
     return this.hubService.listAsset(user.agencyId, data.carId, data.b2bRate);
   }
 
+  /** This agency's own offers. */
+  @Get('mine')
+  @RequireCapabilities('fleet.view')
+  myListings(@CurrentUser() user: any) {
+    return this.hubService.myListings(user.agencyId);
+  }
+
   @Get('discover')
   @RequireCapabilities('fleet.view')
   discoverAssets(@CurrentUser() user: any) {

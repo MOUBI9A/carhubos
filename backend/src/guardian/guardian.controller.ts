@@ -3,9 +3,7 @@ import {
   Body,
   Controller,
   Get,
-  Header,
   Param,
-  ParseUUIDPipe,
   Post,
   UploadedFile,
   UseGuards,
@@ -26,7 +24,6 @@ import {
   GuardianFindingDto,
   GuardianRepairDto,
   GuardianRevisionDto,
-  GuardianVideoUploadDto,
 } from './guardian.dto';
 
 const UPLOAD_LIMIT = 32 * 1024 * 1024;
@@ -36,69 +33,15 @@ const UPLOAD_LIMIT = 32 * 1024 * 1024;
 export class GuardianStaffController {
   constructor(private service: GuardianService) {}
 
-  @Post('reports/:id/upload-intents')
-  @Header('Cache-Control', 'no-store')
-  @RequireCapabilities('inspection.perform')
-  initiateVideo(
-    @CurrentUser() user: any,
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: GuardianVideoUploadDto,
-  ) {
-    return this.service.initiateVideoUpload(user.id, user.agencyId, id, dto);
-  }
-
-  @Get('reports/:id/upload-intents')
-  @Header('Cache-Control', 'no-store')
-  @RequireCapabilities('inspection.perform')
-  videoUploads(
-    @CurrentUser() user: any,
-    @Param('id', ParseUUIDPipe) id: string,
-  ) {
-    return this.service.listVideoUploads(user.id, user.agencyId, id);
-  }
-
-  @Post('reports/:id/upload-intents/:intentId/resume')
-  @Header('Cache-Control', 'no-store')
-  @RequireCapabilities('inspection.perform')
-  resumeVideo(
-    @CurrentUser() user: any,
-    @Param('id', ParseUUIDPipe) id: string,
-    @Param('intentId', ParseUUIDPipe) intentId: string,
-  ) {
-    return this.service.resumeVideoUpload(user.id, user.agencyId, id, intentId);
-  }
-
-  @Post('reports/:id/upload-intents/:intentId/finalize')
-  @Header('Cache-Control', 'no-store')
-  @RequireCapabilities('inspection.perform')
-  finalizeVideo(
-    @CurrentUser() user: any,
-    @Param('id', ParseUUIDPipe) id: string,
-    @Param('intentId', ParseUUIDPipe) intentId: string,
-  ) {
-    return this.service.finalizeVideoUpload(
-      user.id,
-      user.agencyId,
-      id,
-      intentId,
-    );
-  }
-
-  @Post('reports/:id/upload-intents/:intentId/cancel')
-  @Header('Cache-Control', 'no-store')
-  @RequireCapabilities('inspection.perform')
-  cancelVideo(
-    @CurrentUser() user: any,
-    @Param('id', ParseUUIDPipe) id: string,
-    @Param('intentId', ParseUUIDPipe) intentId: string,
-  ) {
-    return this.service.cancelVideoUpload(user.id, user.agencyId, id, intentId);
-  }
-
   @Post('reports')
   @RequireCapabilities('inspection.perform')
   create(@CurrentUser() user: any, @Body() dto: CreateGuardianReportDto) {
     return this.service.create(user.agencyId, user.id, dto);
+  }
+  @Get('recent')
+  @RequireCapabilities('booking.view')
+  recent(@CurrentUser() user: any) {
+    return this.service.recentStaff(user.agencyId);
   }
   @Get('booking/:bookingId')
   @RequireCapabilities('booking.view')

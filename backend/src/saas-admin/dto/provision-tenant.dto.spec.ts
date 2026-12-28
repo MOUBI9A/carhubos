@@ -6,7 +6,7 @@ import { ProvisionTenantDto } from './provision-tenant.dto';
 /**
  * `subdomain` is public routing input — it becomes the `/agency/[subdomain]`
  * path segment, the lookup key for `GET /public/agency-by-subdomain/:subdomain`,
- * and (per the wizard's own summary step) a real `<subdomain>.fider.app` host.
+ * and (per the wizard's own summary step) a real `<subdomain>.carhub.codes` host.
  * These cases pin the constraint that keeps unroutable or colliding values out
  * of a unique, publicly-addressable column.
  */

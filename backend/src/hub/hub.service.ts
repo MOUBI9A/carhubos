@@ -1,5 +1,6 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, Optional, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { EntitlementsService } from '../entitlements/entitlements.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 // discoverAssets scans every OTHER agency's active listings — unlike most
@@ -11,12 +12,16 @@ const HUB_DISCOVER_CAP = 100;
 
 @Injectable()
 export class HubService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    @Optional() private entitlements?: EntitlementsService,
+  ) {}
 
   /**
    * Agencies list their idle cars for the network
    */
   async listAsset(agencyId: string, carId: string, b2bRate: number) {
+    await this.entitlements?.assertFeature(agencyId, 'hub');
     const car = await this.prisma.car.findFirst({
       where: { id: carId, agencyId },
       select: { id: true },
@@ -39,20 +44,33 @@ export class HubService {
     });
   }
 
+  /** The caller's own active offers, whatever the car is doing today. */
+  async myListings(agencyId: string) {
+    return this.prisma.hubListing.findMany({
+      where: { agencyId, status: 'ACTIVE' },
+      include: { car: true, agency: { select: { name: true, city: true, businessPhone: true } } },
+      orderBy: { createdAt: 'desc' },
+      take: HUB_DISCOVER_CAP,
+    });
+  }
+
   /**
    * Search for cars available from other agencies
    */
   async discoverAssets(myAgencyId: string) {
+    const me = await this.prisma.agency.findUnique({ where: { id: myAgencyId }, select: { isDemo: true } });
     return this.prisma.hubListing.findMany({
       where: {
         agencyId: { not: myAgencyId },
         status: 'ACTIVE',
         car: { status: 'AVAILABLE' },
+        // Anybody can open the demo: an example agency never sees the phone of a real one.
+        ...(me?.isDemo ? { agency: { isDemo: true } } : {}),
       },
       include: {
         car: true,
         agency: {
-          select: { name: true, city: true },
+          select: { name: true, city: true, businessPhone: true },
         },
       },
       orderBy: { createdAt: 'desc' },

@@ -37,3 +37,6 @@ yarn-error.log*
 .mcp.json
 access/
 skills-lock.json
+
+# Files for reading an ID with the camera: copied from npm at build (frontend/scripts/ocr-files.mjs)
+frontend/public/ocr/

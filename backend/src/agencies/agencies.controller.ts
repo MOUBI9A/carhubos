@@ -1,7 +1,9 @@
 import {
   Controller,
+  ForbiddenException,
   Get,
   Patch,
+  Post,
   Body,
   UseGuards,
 } from '@nestjs/common';
@@ -11,7 +13,7 @@ import { CapabilitiesGuard } from '../common/guards/capabilities.guard';
 import { RequireCapabilities } from '../common/decorators/require-capabilities.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { AllowIncompleteOnboarding } from '../common/decorators/allow-incomplete-onboarding.decorator';
-import { IsOptional, IsString, IsEmail, MaxLength } from 'class-validator';
+import { IsBoolean, IsIn, IsInt, IsOptional, IsString, IsEmail, IsUrl, Max, MaxLength, Min, ValidateIf } from 'class-validator';
 
 class UpdateAgencyDto {
   @IsOptional()
@@ -34,6 +36,59 @@ class UpdateAgencyDto {
   @IsOptional()
   @IsString()
   website?: string;
+
+  /** Language of the automatic emails. */
+  @IsOptional()
+  @IsIn(['fr', 'ar', 'en'])
+  emailLanguage?: string;
+
+  /** The website where this agency renews its car insurance; empty removes it. */
+  @IsOptional()
+  @ValidateIf((o: UpdateAgencyDto) => o.insuranceUrl !== '')
+  @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
+  @MaxLength(300)
+  insuranceUrl?: string;
+
+  /** Email the client two days before the car comes back. */
+  @IsOptional()
+  @IsBoolean()
+  remindClients?: boolean;
+
+  /** ICE or patent number, printed on the contract. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  taxId?: string;
+
+  /** The rules printed on the contract, one per line; empty = the standard rules. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(6000)
+  contractTerms?: string;
+
+  /** The VAT inside the prices; 0 = this agency charges none. */
+  @IsOptional()
+  @IsIn([0, 10, 14, 20])
+  vatRate?: number;
+
+  /** RC, IF, patente…: printed at the foot of every invoice. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(400)
+  billLine?: string;
+
+  /** The first invoice number, for an agency that already made some elsewhere. */
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(99999)
+  billStart?: number;
+}
+
+/** Clients and the CarHub team belong to no agency. */
+function ofAgency(user: { agencyId?: string | null }): string {
+  if (!user.agencyId) throw new ForbiddenException('You are not in an agency.');
+  return user.agencyId;
 }
 
 /**
@@ -52,7 +107,7 @@ export class AgenciesController {
 
   @Get('me')
   getMyAgency(@CurrentUser() user: any) {
-    return this.agenciesService.getMyAgency(user.agencyId);
+    return this.agenciesService.getMyAgency(ofAgency(user));
   }
 
   @Patch('me')
@@ -61,8 +116,20 @@ export class AgenciesController {
     return this.agenciesService.updateMyAgency(user.agencyId, dto);
   }
 
+  /** The guide of the first week, on the home page of a new agency. */
+  @Get('first-steps')
+  firstSteps(@CurrentUser() user: any) {
+    return this.agenciesService.firstSteps(ofAgency(user));
+  }
+
+  @Post('first-steps/close')
+  @RequireCapabilities('settings.manage')
+  closeGuide(@CurrentUser() user: any) {
+    return this.agenciesService.closeGuide(ofAgency(user));
+  }
+
   @Get('me/stats')
   getStats(@CurrentUser() user: any) {
-    return this.agenciesService.getStats(user.agencyId);
+    return this.agenciesService.getStats(ofAgency(user));
   }
 }

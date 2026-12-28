@@ -7,11 +7,11 @@ describe("app render recovery boundary", () => {
     const reset = vi.fn();
     const error = Object.assign(new Error("private token=do-not-display"), { digest: "route-digest-1" });
     render(<AppError error={error} reset={reset} />);
-    expect(screen.getByRole("heading", { name: "This page couldn't load" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "This page did not open" })).toBeVisible();
     expect(screen.queryByText(/do-not-display/)).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Retry page" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(reset).toHaveBeenCalledOnce();
-    expect(screen.getByRole("link", { name: "Go to home" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "Go to the first page" })).toHaveAttribute("href", "/");
     expect(screen.getByText(/route-digest-1/)).toBeVisible();
   });
 });

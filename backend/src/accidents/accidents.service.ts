@@ -1,8 +1,14 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { FinesService } from '../fines/fines.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { PdfEngineService } from '../pdf-engine/pdf-engine.service';
 import { CreateAccidentDto, UpdateAccidentDto } from './dto/accidents.dto';
+
+/** The car, and the client who had it. */
+const WITH = {
+  car: { select: { id: true, brand: true, model: true, licensePlate: true } },
+  booking: { select: { id: true, startDate: true, endDate: true, customer: { select: { id: true, firstName: true, lastName: true, phone: true } } } },
+} satisfies Prisma.AccidentInclude;
 
 /**
  * Fleet accident/incident dossiers. Every query is scoped by the caller's
@@ -16,7 +22,7 @@ import { CreateAccidentDto, UpdateAccidentDto } from './dto/accidents.dto';
 export class AccidentsService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly pdfEngine: PdfEngineService,
+    private readonly fines: FinesService,
   ) {}
 
   /** Verify a car belongs to the caller's agency before linking an accident to it. */
@@ -57,12 +63,16 @@ export class AccidentsService {
       await this.assertBookingOwnership(agencyId, dto.bookingId);
     }
 
+    const occurredAt = new Date(dto.occurredAt);
+    // Nobody has to look for the rental: one client had the car at that moment, so it is that one.
+    const drivers = dto.bookingId ? [] : await this.fines.whoAt(agencyId, dto.carId, occurredAt);
+
     return this.prisma.accident.create({
       data: {
         agencyId,
         carId: dto.carId,
-        bookingId: dto.bookingId ?? null,
-        occurredAt: new Date(dto.occurredAt),
+        bookingId: dto.bookingId ?? (drivers.length === 1 ? drivers[0].id : null),
+        occurredAt,
         severity: dto.severity,
         // schema default is REPORTED; honour an explicit status if provided
         ...(dto.status ? { status: dto.status } : {}),
@@ -77,7 +87,7 @@ export class AccidentsService {
   async findAll(agencyId: string) {
     return this.prisma.accident.findMany({
       where: { agencyId },
-      include: { car: { select: { id: true, brand: true, model: true, licensePlate: true } } },
+      include: WITH,
       orderBy: { occurredAt: 'desc' },
     });
   }
@@ -89,7 +99,7 @@ export class AccidentsService {
   async findOne(agencyId: string, id: string) {
     const accident = await this.prisma.accident.findFirst({
       where: { id, agencyId },
-      include: { car: { select: { id: true, brand: true, model: true, licensePlate: true } } },
+      include: WITH,
     });
     if (!accident) {
       throw new NotFoundException('Accident not found');
@@ -127,25 +137,5 @@ export class AccidentsService {
     }
 
     return this.prisma.accident.update({ where: { id }, data });
-  }
-
-  /**
-   * Render one dossier as a PDF (reuses the contract-PDF pipeline in
-   * `pdf-engine`, ported from PR #13). Tenant-scoped via the same
-   * `{ id, agencyId }` guard as every other read — a cross-tenant/unknown
-   * id 404s before Puppeteer ever launches.
-   */
-  async generateReportPdf(agencyId: string, id: string) {
-    const accident = await this.prisma.accident.findFirst({
-      where: { id, agencyId },
-      include: {
-        car: { select: { id: true, brand: true, model: true, licensePlate: true } },
-        agency: { select: { name: true, address: true } },
-      },
-    });
-    if (!accident) {
-      throw new NotFoundException('Accident not found');
-    }
-    return this.pdfEngine.generateAccidentReport(accident);
   }
 }

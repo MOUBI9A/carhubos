@@ -12,13 +12,13 @@ import {
 import { CustomersService } from './customers.service';
 import {
   CreateCustomerDto,
+  ImportCustomersDto,
   ListCustomersQueryDto,
   UpdateCustomerDto,
 } from './dto/customers.dto';
 import { BlacklistCustomerDto } from './dto/blacklist-customer.dto';
 import { AuthGuard } from '../auth/auth.guard';
 import { CapabilitiesGuard } from '../common/guards/capabilities.guard';
-import { AgencyContextGuard } from '../common/guards/agency-context.guard';
 import { RequireCapabilities } from '../common/decorators/require-capabilities.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 
@@ -27,7 +27,7 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 // `customer.manage`. This is DISTINCT from the renter's global RenterDocument
 // vault, which is reachable only via an active ConsentGrant (see ConsentService).
 @Controller('customers')
-@UseGuards(AuthGuard, CapabilitiesGuard, AgencyContextGuard)
+@UseGuards(AuthGuard, CapabilitiesGuard)
 export class CustomersController {
   constructor(private readonly customersService: CustomersService) {}
 
@@ -40,6 +40,13 @@ export class CustomersController {
     return this.customersService.create(user.agencyId, createCustomerDto);
   }
 
+  /** Clients from an Excel file, at most 200 in one message. */
+  @Post('import')
+  @RequireCapabilities('customer.manage')
+  importMany(@CurrentUser() user: any, @Body() dto: ImportCustomersDto) {
+    return this.customersService.importMany(user.agencyId, dto.rows, user.id);
+  }
+
   @Get()
   @RequireCapabilities('customer.view')
   findAll(@CurrentUser() user: any, @Query() query: ListCustomersQueryDto) {
@@ -50,6 +57,12 @@ export class CustomersController {
    * Must be declared BEFORE `/:id` so NestJS does not
    * swallow "blacklisted" as a dynamic :id segment.
    */
+  @Get('summary')
+  @RequireCapabilities('customer.view')
+  summary(@CurrentUser() user: any) {
+    return this.customersService.summary(user.agencyId);
+  }
+
   @Get('blacklisted')
   @RequireCapabilities('customer.view')
   getBlacklisted(@CurrentUser() user: any) {
@@ -97,18 +110,5 @@ export class CustomersController {
   @RequireCapabilities('customer.manage')
   remove(@CurrentUser() user: any, @Param('id') id: string) {
     return this.customersService.remove(user.agencyId, id);
-  }
-
-  /**
-   * Mint a claim invite for an unlinked customer in the caller's agency.
-   * `customer.manage`, same gate as every other customer write here (and
-   * the consent controller's writes are likewise capability-gated, never
-   * bare AuthGuard). The response carries the plaintext token exactly
-   * once — only its hash is stored.
-   */
-  @Post(':id/invite')
-  @RequireCapabilities('customer.manage')
-  createInvite(@CurrentUser() user: any, @Param('id') id: string) {
-    return this.customersService.createInvite(user.agencyId, id, user.id);
   }
 }

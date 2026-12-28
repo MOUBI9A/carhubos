@@ -5,23 +5,24 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  MaxLength,
   Min,
 } from 'class-validator';
 
 // requestedCarType/status are stored as String on the schema — DTO-constrained
-// per CLAUDE.md §5.6. The schema's own comment says "ECONOMY, SUV, LUXURY" but
-// that's stale: the live waitlist form (frontend/.../dashboard/waitlist/page.tsx)
-// offers a 4th option, COMPACT — matching the real UI, not the stale comment.
-export const REFUSAL_CAR_TYPES = ['ECONOMY', 'COMPACT', 'SUV', 'LUXURY'] as const;
+// per CLAUDE.md §5.6. These are the kinds of the waiting list form; ANY = "any car".
+export const REFUSAL_CAR_TYPES = ['ANY', 'ECONOMY', 'COMPACT', 'SUV', 'VAN', 'LUXURY'] as const;
 export const REFUSAL_STATUSES = ['WAITING', 'RECOVERED', 'LOST'] as const;
 
 export class CreateRefusalLogDto {
   @IsString()
   @IsNotEmpty()
+  @MaxLength(160)
   customerName: string;
 
   @IsString()
   @IsNotEmpty()
+  @MaxLength(40)
   customerPhone: string;
 
   @IsString()
@@ -40,10 +41,11 @@ export class CreateRefusalLogDto {
   // DecimalToNumberInterceptor also emits numbers); Prisma converts it to a
   // Decimal on write — no manual arithmetic on it here, so no Decimal-API
   // conversion is needed (unlike accidents' estimatedCost, this value is never
-  // recomputed).
+  // recomputed). Left out, the server counts it: the cheapest car that fits, for these days.
+  @IsOptional()
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
-  potentialRevenue: number;
+  potentialRevenue?: number;
 
   // Optional on create — schema defaults to WAITING. Accepting it lets a
   // future bulk-import mark a log already-resolved, but it must still be a

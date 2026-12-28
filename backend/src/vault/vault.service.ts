@@ -1,10 +1,11 @@
 import {
   BadRequestException,
-  Injectable,
+  Injectable, Optional,
   Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { randomUUID } from 'crypto';
+import { EntitlementsService } from '../entitlements/entitlements.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { VaultStorageService } from './vault-storage.service';
 import {
@@ -12,7 +13,6 @@ import {
   VAULT_ALLOWED_MIME_TYPES,
   VAULT_MAX_FILE_SIZE_BYTES,
 } from './dto/vault-file.dto';
-import { redactStoragePath, redactText } from '../common/redaction';
 
 /** Strips anything that isn't safe in a storage-object key/path segment. */
 function sanitizeFilename(name: string): string {
@@ -26,7 +26,7 @@ function sanitizeFilename(name: string): string {
  * signatures. Multipart MIME metadata is supplied by the client and is not a
  * security boundary by itself.
  */
-function matchesDeclaredMimeType(mimeType: string, buffer: Buffer): boolean {
+export function matchesDeclaredMimeType(mimeType: string, buffer: Buffer): boolean {
   if (mimeType === 'application/pdf') {
     return buffer.subarray(0, 5).toString('ascii') === '%PDF-';
   }
@@ -71,6 +71,7 @@ export class VaultService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly storage: VaultStorageService,
+    @Optional() private readonly entitlements?: EntitlementsService,
   ) {}
 
   async upload(
@@ -97,6 +98,7 @@ export class VaultService {
       );
     }
 
+    await this.entitlements?.assertSpace(agencyId, file.size);
     const storagePath = `${agencyId}/${randomUUID()}-${sanitizeFilename(file.originalname)}`;
 
     await this.storage.upload(storagePath, file.buffer, file.mimetype);
@@ -114,7 +116,7 @@ export class VaultService {
       });
     } catch (err) {
       this.logger.error(
-        `Metadata insert failed after a successful upload for ${redactStoragePath(storagePath)}; cleaning up. ${redactText((err as Error).message)}`,
+        `Metadata insert failed after a successful upload for ${storagePath}; cleaning up. ${(err as Error).message}`,
       );
       await this.storage.remove(storagePath);
       throw err;

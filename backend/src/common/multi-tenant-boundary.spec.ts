@@ -42,14 +42,14 @@ const AGENCY_A = 'agency-a';
 const AGENCY_B = 'agency-b';
 const RESOURCE_ID = 'resource-owned-by-b';
 
-function agencyScopedFindFirst() {
+function agencyScopedFindFirst(more: object = {}) {
   // Simulates a real Prisma findFirst({ where: { id, agencyId } }): only
   // returns a row when BOTH the id and the caller's agencyId match.
   return jest.fn(({ where }: any) => {
     const matches = where.id === RESOURCE_ID && where.agencyId === AGENCY_B;
     return Promise.resolve(
       matches
-        ? { id: RESOURCE_ID, agencyId: AGENCY_B, data: { events: [], dtcs: [] } }
+        ? { id: RESOURCE_ID, agencyId: AGENCY_B, data: { events: [], dtcs: [] }, ...more }
         : null,
     );
   });
@@ -73,7 +73,7 @@ describe('Multi-tenant boundary — agency A can never reach agency B resources'
 
   it('CustomersService.findOne 404s across tenants', async () => {
     const prisma = {
-      customer: { findFirst: agencyScopedFindFirst() },
+      customer: { findFirst: agencyScopedFindFirst({ oldRentals: [] }) },
       payment: { aggregate: jest.fn().mockResolvedValue({ _sum: { amount: null } }) },
     };
     const svc = new CustomersService(prisma as any, {} as any);
@@ -94,22 +94,19 @@ describe('Multi-tenant boundary — agency A can never reach agency B resources'
   });
 
   it('ContractsService.sign 404s across tenants', async () => {
+    const contract = { id: RESOURCE_ID, agencyId: AGENCY_B, bookingId: 'b', status: 'SENT', content: JSON.stringify({ v: 1, client: 'A B', sections: [] }) };
     const prisma = {
       contract: {
-        findFirst: jest.fn(({ where }: any) =>
-          Promise.resolve(
-            where.id === RESOURCE_ID && where.agencyId === AGENCY_B
-              ? { id: RESOURCE_ID, status: 'SENT' }
-              : null,
-          ),
-        ),
-        update: jest.fn().mockResolvedValue({}),
+        findFirst: jest.fn(({ where }: any) => Promise.resolve(where.id === RESOURCE_ID && where.agencyId === AGENCY_B ? contract : null)),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        findUniqueOrThrow: jest.fn().mockResolvedValue({ ...contract, status: 'SIGNED' }),
       },
     };
-    const svc = new ContractsService(prisma as any);
+    const svc = new ContractsService(prisma as any, {} as any, { log: jest.fn() } as any, { get: () => undefined } as any);
+    const drawing = `data:image/png;base64,${'A'.repeat(600)}`;
 
-    await expect(svc.sign(AGENCY_A, RESOURCE_ID, 'sig')).rejects.toBeInstanceOf(NotFoundException);
-    await expect(svc.sign(AGENCY_B, RESOURCE_ID, 'sig')).resolves.toBeDefined();
+    await expect(svc.sign(AGENCY_A, RESOURCE_ID, drawing)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(svc.sign(AGENCY_B, RESOURCE_ID, drawing)).resolves.toMatchObject({ status: 'SIGNED' });
   });
 
   it('HubService.listAsset 404s across tenants (car ownership check)', async () => {
@@ -275,7 +272,7 @@ describe('Multi-tenant boundary — agency A can never reach agency B resources'
 
     // Agency A searches a term that would match B's data on every field —
     // must come back empty, not leak B's rows.
-    await expect(svc.search(AGENCY_A, 'Dacia')).resolves.toEqual({
+    await expect(svc.search(AGENCY_A, 'Dacia', { cars: true, customers: true, bookings: true })).resolves.toEqual({
       cars: [],
       customers: [],
       bookings: [],
@@ -285,7 +282,7 @@ describe('Multi-tenant boundary — agency A can never reach agency B resources'
     // Sanity: the true owner (agency B) does find its own data with the
     // same query — proves the emptiness above is the tenant guard, not a
     // broken mock.
-    const resultForB = await svc.search(AGENCY_B, 'Dacia');
+    const resultForB = await svc.search(AGENCY_B, 'Dacia', { cars: true, customers: true, bookings: true });
     expect(resultForB.total).toBe(3);
   });
 

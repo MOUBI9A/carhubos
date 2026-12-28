@@ -30,7 +30,8 @@ export const VALID_WORK_ORDER_STATUSES: WorkOrderStatus[] = [
 ];
 
 export const WORK_ORDER_TRANSITIONS: Record<WorkOrderStatus, WorkOrderStatus[]> = {
-  DRAFT: ['AWAITING_APPROVAL', 'APPROVED', 'CANCELLED'],
+  // The agency's own car needs nobody's yes: the work can start at once.
+  DRAFT: ['AWAITING_APPROVAL', 'APPROVED', 'IN_PROGRESS', 'CANCELLED'],
   AWAITING_APPROVAL: ['APPROVED', 'DRAFT', 'CANCELLED'],
   APPROVED: ['SCHEDULED', 'IN_PROGRESS', 'CANCELLED'],
   SCHEDULED: ['IN_PROGRESS', 'CANCELLED'],
@@ -61,3 +62,8 @@ export function assertValidTransition(
     );
   }
 }
+
+/** The car is on the lift (or waits on it for a part): nobody can rent it. */
+export const IN_THE_WORKSHOP: WorkOrderStatus[] = ['IN_PROGRESS', 'WAITING_FOR_PARTS', 'BLOCKED', 'READY_FOR_QUALITY_CHECK', 'QUALITY_CHECK'];
+/** Nothing changes any more. */
+export const CLOSED: WorkOrderStatus[] = ['COMPLETED', 'INVOICED', 'CANCELLED'];

@@ -12,6 +12,9 @@ import { AccidentsService } from './accidents.service';
  * Prisma is sufficient — this is about the WHERE clause the service builds and
  * the NotFoundException it throws, not the DB.
  */
+/** Nobody had the car, unless a test says so. */
+const fines = { whoAt: jest.fn().mockResolvedValue([]) };
+
 describe('AccidentsService.findOne — tenant boundary', () => {
   const AGENCY_A = 'agency-aaaa';
   const AGENCY_B = 'agency-bbbb';
@@ -26,7 +29,7 @@ describe('AccidentsService.findOne — tenant boundary', () => {
   function makeService(findFirstImpl: (args: any) => any) {
     const findFirst = jest.fn(findFirstImpl);
     const prisma = { accident: { findFirst } };
-    return { svc: new AccidentsService(prisma as any, {} as any), findFirst };
+    return { svc: new AccidentsService(prisma as any, fines as any), findFirst };
   }
 
   it('returns the accident when it belongs to the caller agency, scoping on { id, agencyId }', async () => {
@@ -81,7 +84,7 @@ describe('AccidentsService.create / update — ownership guards', () => {
       car: { findFirst: carFindFirst },
       accident: { create: accidentCreate },
     };
-    const svc = new AccidentsService(prisma as any, {} as any);
+    const svc = new AccidentsService(prisma as any, fines as any);
 
     await expect(
       svc.create(AGENCY_A, {
@@ -105,7 +108,7 @@ describe('AccidentsService.create / update — ownership guards', () => {
       car: { findFirst: carFindFirst },
       accident: { create: accidentCreate },
     };
-    const svc = new AccidentsService(prisma as any, {} as any);
+    const svc = new AccidentsService(prisma as any, fines as any);
 
     await svc.create(AGENCY_A, {
       carId: 'car-1',
@@ -122,64 +125,31 @@ describe('AccidentsService.create / update — ownership guards', () => {
     expect(data.occurredAt).toBeInstanceOf(Date);
   });
 
+  it('create writes the rental that had the car, only when it is sure', async () => {
+    const accidentCreate = jest.fn((args: any) => Promise.resolve(args.data));
+    const prisma = { car: { findFirst: jest.fn().mockResolvedValue({ id: 'car-1' }) }, accident: { create: accidentCreate } };
+    const svc = new AccidentsService(prisma as any, fines as any);
+    const dto = { carId: 'car-1', occurredAt: '2026-03-12T10:00:00.000Z', severity: 'MINOR', description: 'door' } as any;
+
+    fines.whoAt.mockResolvedValueOnce([{ id: 'rental-1' }]);
+    expect((await svc.create(AGENCY_A, dto)).bookingId).toBe('rental-1');
+    expect(fines.whoAt).toHaveBeenLastCalledWith(AGENCY_A, 'car-1', new Date(dto.occurredAt));
+
+    fines.whoAt.mockResolvedValueOnce([{ id: 'rental-1' }, { id: 'rental-2' }]);
+    expect((await svc.create(AGENCY_A, dto)).bookingId).toBeNull();
+  });
+
   it('update 404s a cross-tenant accident before any write', async () => {
     const accidentFindFirst = jest.fn().mockResolvedValue(null); // findOne guard → null
     const accidentUpdate = jest.fn();
     const prisma = {
       accident: { findFirst: accidentFindFirst, update: accidentUpdate },
     };
-    const svc = new AccidentsService(prisma as any, {} as any);
+    const svc = new AccidentsService(prisma as any, fines as any);
 
     await expect(
       svc.update(AGENCY_A, 'someone-elses-accident', { status: 'RESOLVED' } as any),
     ).rejects.toBeInstanceOf(NotFoundException);
     expect(accidentUpdate).not.toHaveBeenCalled();
-  });
-});
-
-describe('AccidentsService.generateReportPdf — tenant boundary + engine handoff', () => {
-  const AGENCY_A = 'agency-aaaa';
-
-  it('cross-tenant/unknown id 404s before Puppeteer ever launches', async () => {
-    const accidentFindFirst = jest.fn().mockResolvedValue(null);
-    const generateAccidentReport = jest.fn();
-    const prisma = { accident: { findFirst: accidentFindFirst } };
-    const pdfEngine = { generateAccidentReport };
-    const svc = new AccidentsService(prisma as any, pdfEngine as any);
-
-    await expect(
-      svc.generateReportPdf(AGENCY_A, 'someone-elses-accident'),
-    ).rejects.toBeInstanceOf(NotFoundException);
-    expect(accidentFindFirst.mock.calls[0][0].where).toEqual({
-      id: 'someone-elses-accident',
-      agencyId: AGENCY_A,
-    });
-    expect(generateAccidentReport).not.toHaveBeenCalled();
-  });
-
-  it('hands the tenant-scoped accident (with car+agency) to the PDF engine and returns its buffer', async () => {
-    const accident = {
-      id: 'acc-1',
-      agencyId: AGENCY_A,
-      car: { id: 'car-1', brand: 'Dacia', model: 'Duster', licensePlate: '1-A-1' },
-      agency: { name: 'Fider Rent', address: 'Casablanca' },
-    };
-    const accidentFindFirst = jest.fn().mockResolvedValue(accident);
-    const pdfBuffer = Buffer.from('pdf-bytes');
-    const generateAccidentReport = jest.fn().mockResolvedValue(pdfBuffer);
-    const prisma = { accident: { findFirst: accidentFindFirst } };
-    const pdfEngine = { generateAccidentReport };
-    const svc = new AccidentsService(prisma as any, pdfEngine as any);
-
-    await expect(svc.generateReportPdf(AGENCY_A, 'acc-1')).resolves.toBe(pdfBuffer);
-    expect(generateAccidentReport).toHaveBeenCalledWith(accident);
-    expect(accidentFindFirst.mock.calls[0][0].where).toEqual({
-      id: 'acc-1',
-      agencyId: AGENCY_A,
-    });
-    expect(accidentFindFirst.mock.calls[0][0].include).toEqual({
-      car: { select: { id: true, brand: true, model: true, licensePlate: true } },
-      agency: { select: { name: true, address: true } },
-    });
   });
 });

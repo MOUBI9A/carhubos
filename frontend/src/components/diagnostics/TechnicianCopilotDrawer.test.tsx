@@ -1,5 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render as renderBare, screen, waitFor, fireEvent } from '@testing-library/react';
+import { NextIntlClientProvider } from 'next-intl';
+import type { ReactElement } from 'react';
 import { TechnicianCopilotDrawer } from './TechnicianCopilotDrawer';
 import api from '@/lib/api';
 
@@ -7,6 +9,9 @@ vi.mock('@/lib/api');
 vi.mock('@/lib/contexts/ToastContext', () => ({
   useToast: () => ({ showToast: vi.fn() }),
 }));
+
+const render = (ui: ReactElement) =>
+  renderBare(<NextIntlClientProvider locale="en" messages={{}}>{ui}</NextIntlClientProvider>);
 
 describe('TechnicianCopilotDrawer', () => {
   it('does not render when closed', () => {

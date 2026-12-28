@@ -77,7 +77,7 @@ export default function RenterSettingsScreen() {
               <ShieldCheck size={18} color={Colors.accentTeal} />
             </View>
             <View style={styles.rowTextCol}>
-              <Text style={styles.rowLabel}>Statut Réseau Fider</Text>
+              <Text style={styles.rowLabel}>Statut Réseau CarHub</Text>
               <Text style={styles.rowValue}>Conducteur Exemplaire · Score A+</Text>
               <Text style={styles.rowCaption}>
                 Vos données d'identité sont hachées et chiffrées (HMAC-SHA256).
@@ -208,9 +208,9 @@ export default function RenterSettingsScreen() {
 
         {/* App Version Footer */}
         <View style={styles.versionFooter}>
-          <Text style={styles.versionText}>Fider Mobile v1.0.0 (Build 1)</Text>
+          <Text style={styles.versionText}>CarHub Mobile v1.0.0 (Build 1)</Text>
           <Text style={styles.copyrightText}>
-            Plateforme certifiée Fider OS · Tous droits réservés
+            Plateforme certifiée CarHub · Tous droits réservés
           </Text>
         </View>
       </ScrollView>

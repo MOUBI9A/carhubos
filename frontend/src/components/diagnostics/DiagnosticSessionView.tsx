@@ -16,6 +16,7 @@ import { CustomerVehicleHealthCard } from './CustomerVehicleHealthCard';
 import { PartsCatalogMatcher, type PartItem } from './PartsCatalogMatcher';
 import { DiagnosticBayGauges } from './DiagnosticBayGauges';
 import { TechnicianCopilotDrawer } from './TechnicianCopilotDrawer';
+import { useTx } from '@/i18n/tx';
 
 type SessionMutation = UseMutationResult<DiagnosticSession, Error, { session: DiagnosticSession; command: DiagnosticAction }, unknown>;
 
@@ -27,6 +28,7 @@ export function DiagnosticSessionView({ session, scenarios, scenariosError, retr
   capabilities: string[];
   mutation: SessionMutation;
 }) {
+  const tx = useTx();
   const t = useTranslations('diagnostics');
   const { dateTime, number } = useFormat();
   const { showToast } = useToast();
@@ -108,12 +110,12 @@ export function DiagnosticSessionView({ session, scenarios, scenariosError, retr
               variant="outline"
               size="sm"
               onClick={() => setCopilotOpen(true)}
-              className="gap-1.5 border-amber-500/40 text-amber-300 hover:bg-amber-500/10 text-xs font-semibold"
+              className="gap-1.5 border-warning/40 text-warning hover:bg-warning/10 text-xs font-semibold"
             >
-              <Wrench className="w-3.5 h-3.5 text-amber-400" />
-              AI Copilot
+              <Wrench className="w-3.5 h-3.5 text-warning" />
+              {tx("AI Copilot")}
               {session.dtcs.length > 0 && (
-                <span className="ml-1 px-1.5 py-0.5 rounded-full bg-amber-500/20 text-[10px] font-mono">
+                <span className="ml-1 px-1.5 py-0.5 rounded-full bg-warning/20 text-xs font-mono">
                   {session.dtcs.length} DTC
                 </span>
               )}
@@ -246,6 +248,7 @@ function ConfirmationPanel({ session, canConfirm, busy, onSave }: { session: Dia
 }
 
 function EstimatePanel({ session, canEstimate, busy, onSave }: { session: DiagnosticSession; canEstimate: boolean; busy: boolean; onSave: (command: DiagnosticAction) => Promise<boolean> }) {
+  const tx = useTx();
   const t = useTranslations('diagnostics');
   const router = useRouter();
   const { money } = useFormat();
@@ -266,7 +269,7 @@ function EstimatePanel({ session, canEstimate, busy, onSave }: { session: Diagno
         unitPrice: part.price,
       },
     ]);
-    showToast('success', 'Part Added to Estimate', `${part.brand} ${part.name} appended to line items.`);
+    showToast('success', 'Part added', `${part.brand} ${part.name}`);
   };
 
   const handleCreateWorkOrder = async () => {
@@ -281,7 +284,7 @@ function EstimatePanel({ session, canEstimate, busy, onSave }: { session: Diagno
       const res = await api.post('/work-orders', {
         vehicleId: session.vehicleId,
         sessionId: session.id,
-        description: `Diagnostic repair: ${session.vehicle.brand} ${session.vehicle.model} (${session.dtcs.map((d) => d.code).join(', ') || 'Fault investigation'})`,
+        description: [tx('Repair after the check of the car'), session.dtcs.map((d) => d.code).join(', ')].filter(Boolean).join(': '),
         priority: session.dtcs.some((d) => d.code.startsWith('P03')) ? 'HIGH' : 'MEDIUM',
         laborHours,
         laborRate,
@@ -293,10 +296,10 @@ function EstimatePanel({ session, canEstimate, busy, onSave }: { session: Diagno
         })),
       });
 
-      showToast('success', 'Work Order Created', `Order ${res.data.orderNumber} initialized.`);
+      showToast('success', 'Repair saved', res.data.orderNumber);
       router.push('/dashboard/work-orders');
     } catch {
-      showToast('danger', 'Error', 'Failed to create work order from estimate');
+      showToast('danger', 'Not saved', 'Check your connection and try again.');
     } finally {
       setCreatingWorkOrder(false);
     }
@@ -372,7 +375,7 @@ function EstimatePanel({ session, canEstimate, busy, onSave }: { session: Diagno
             </dl>
 
             <div className="pt-2 border-t border-hairline flex flex-wrap items-center justify-between gap-3">
-              <span className="text-xs text-text-muted">Estimate approved and verified for work order conversion</span>
+              <span className="text-xs text-text-muted">{tx("Estimate approved and verified for work order conversion")}</span>
               <Button
                 variant="outline"
                 size="sm"
@@ -380,7 +383,7 @@ function EstimatePanel({ session, canEstimate, busy, onSave }: { session: Diagno
                 onClick={handleCreateWorkOrder}
               >
                 <Wrench className="h-4 w-4" />
-                {creatingWorkOrder ? 'Converting...' : 'Create Work Order from Estimate'}
+                {creatingWorkOrder ? tx("Converting...") : tx("Create Work Order from Estimate")}
               </Button>
             </div>
           </div>

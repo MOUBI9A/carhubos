@@ -4,9 +4,9 @@ import en from '../src/i18n/locales/en.json';
 
 describe('Internationalization & Moroccan Localization Suite', () => {
   it('contains mandatory brand identity across all supported languages', () => {
-    expect(fr.common.brand).toBe('Fider');
+    expect(fr.common.brand).toBe('CarHub');
     expect(ar.common.brand).toBe('فدّر');
-    expect(en.common.brand).toBe('Fider');
+    expect(en.common.brand).toBe('CarHub');
   });
 
   it('guarantees Moroccan Dirham (MAD) currency marker in all locales', () => {
