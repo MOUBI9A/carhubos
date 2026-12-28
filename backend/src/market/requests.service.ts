@@ -1,4 +1,5 @@
 import { phoneKey } from '../common/phone';
+import { whatsappNumber } from '../common/whatsapp';
 import { NO_ID_YET } from '../customers/id-number';
 import { ExtraKind, extraPrice, quote, readRules } from '../prices/price-rules';
 import { BadRequestException, ConflictException, HttpException, HttpStatus, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
@@ -29,13 +30,7 @@ const MAX_EMAILS_A_DAY_PER_AGENCY = 15;
 const CAR = { select: { id: true, brand: true, model: true, year: true, licensePlate: true, imageUrl: true, status: true } } as const;
 
 
-/** The number WhatsApp wants: country code first, no "+". A Moroccan number may be written without it. */
-export function whatsappNumber(phone: string | null | undefined): string | null {
-  const key = phoneKey(phone ?? '');
-  if (/^[5-8]\d{8}$/.test(key)) return `212${key}`;
-  return key.length >= 10 ? key : null;
-}
-
+export { whatsappNumber };
 const clean = (s: string | undefined, max: number) => (s ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 
 /** Requests from visitors without an account, and the answer of the agency. */
@@ -231,6 +226,8 @@ export class RequestsService {
         },
         actorId,
         extras,
+        false,
+        true,
       );
       await this.bookings.updateStatus(agencyId, booking.id, 'APPROVED', actorId);
       if (renterId) await this.prisma.booking.update({ where: { id: booking.id }, data: { renterId } });
@@ -286,6 +283,7 @@ export class RequestsService {
         identityType: number && mine ? mine.identityType : 'CIN',
         identityNumber: number ?? `${NO_ID_YET}${r.id.slice(0, 8).toUpperCase()}`,
         licenceNumber: mine?.licenceNumber ?? null,
+        birthDate: mine?.birthDate ?? null,
       },
       select: { id: true, phone: true },
     });

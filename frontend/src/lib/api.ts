@@ -24,6 +24,7 @@ const PUBLIC_PREFIXES = [
   '/sign/',
   '/review/',
   '/my/',
+  '/offers/',
   '/login',
   '/demo',
   '/signup',

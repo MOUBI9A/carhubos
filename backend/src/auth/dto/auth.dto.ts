@@ -6,6 +6,7 @@ import {
   MinLength,
   IsString,
   IsIn,
+  IsBoolean,
   Matches,
 } from 'class-validator';
 import { Transform } from 'class-transformer';
@@ -54,6 +55,11 @@ export class RegisterDto {
   @IsString()
   @MaxLength(140)
   space?: string;
+
+  /** With the link of an agency: yes to its wishes and offers. */
+  @IsOptional()
+  @IsBoolean()
+  offers?: boolean;
 }
 
 export class VerifyEmailDto {

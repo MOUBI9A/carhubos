@@ -7,6 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ClientAccountsService } from '../client-accounts/client-accounts.service';
 import { EmailService } from '../email/email.service';
 import { toEmailLocale } from '../email/verification-email';
+import { isRealAddress } from './real-address';
 import { buildPageEmail, buildPaperEmail, buildReturnEmail, buildServiceEmail } from './reminder-emails';
 
 const DAY_MS = 86_400_000;
@@ -22,12 +23,7 @@ const dayNumber = (d: Date) => Math.floor(d.getTime() / DAY_MS);
 const todayNumber = (now: Date) =>
   dayNumber(new Date(new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Casablanca' }).format(now)));
 
-/** Demo and example addresses do not exist; writing to them only hurts our domain. */
-export function isRealAddress(email: string | null | undefined): email is string {
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return false;
-  const host = email.split('@')[1].toLowerCase();
-  return !/(^|\.)(carhub\.os|example\.(com|net|org)|test|invalid|localhost|local)$/.test(host);
-}
+export { isRealAddress };
 
 /** The emails CarHub sends by itself: papers to the owner, the return date to the client. */
 @Injectable()

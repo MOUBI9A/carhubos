@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { useTx } from '@/i18n/tx';
 import api from '@/lib/api';
 import { useAuth } from '@/lib/contexts/AuthContext';
+import { fill } from '@/lib/site';
 import { cn } from '@/lib/utils';
 import { SPACE, VISITOR } from '@/lib/visitor';
 
@@ -20,12 +21,13 @@ const word = 'block text-sm font-medium text-foreground';
  * The account of somebody who rents cars. `space` is the key of the link an agency sent: then the phone is
  * known already, and the rental appears in the account.
  */
-export function ClientSignup({ space, first }: { space?: string; first?: { name: string; email: string } }) {
+export function ClientSignup({ space, first }: { space?: string; first?: { name: string; email: string; agency: string } }) {
   const tx = useTx();
   const router = useRouter();
   const { refreshUser } = useAuth();
   const [form, setForm] = useState({ name: first?.name ?? '', phone: '', email: first?.email ?? '', password: '' });
   const [visible, setVisible] = useState(false);
+  const [offers, setOffers] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   /** This email has an account: only its password is missing. */
@@ -71,7 +73,7 @@ export function ClientSignup({ space, first }: { space?: string; first?: { name:
     setProblem('');
     try {
       if (known) return await enter();
-      await api.post('/auth/register', { role: 'RENTER', name: form.name.trim(), email: form.email.trim(), password: form.password, ...(space ? { space } : { phone: form.phone.trim() }) });
+      await api.post('/auth/register', { role: 'RENTER', name: form.name.trim(), email: form.email.trim(), password: form.password, ...(space ? { space, ...(offers ? { offers: true } : {}) } : { phone: form.phone.trim() }) });
       if (space) sessionStorage.setItem(SPACE, space);
       else sessionStorage.removeItem(SPACE);
       await refreshUser();
@@ -119,6 +121,12 @@ export function ClientSignup({ space, first }: { space?: string; first?: { name:
         </div>
         {known ? <Link href="/forgot-password" className="inline-flex min-h-10 items-center text-sm font-medium text-primary hover:underline">{tx('Forgot your password?')}</Link> : <p className="text-sm text-text-muted">{tx('8 letters or numbers, or more.')}</p>}
       </div>
+      {space && first && !known && (
+        <label className="flex cursor-pointer items-start gap-3 text-sm text-foreground">
+          <input type="checkbox" checked={offers} onChange={(e) => setOffers(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-primary" />
+          <span>{fill(tx('I would like birthday wishes, holiday wishes and offers from {agency}. I can stop at any time.'), { agency: first.agency })} <span className="text-text-muted">({tx('not required')})</span></span>
+        </label>
+      )}
       {problem && <p role="alert" className="rounded-xl bg-danger/10 px-4 py-3 text-sm font-medium text-danger">{tx(problem)}</p>}
       <Button type="submit" size="lg" className="w-full" isLoading={busy}>{tx(known ? 'Log in' : 'Create my account')}</Button>
       <p className="text-sm text-text-muted">{tx('Free for clients. An agency sees your information only when you ask for its car.')} <Link href="/privacy" className="font-medium text-primary hover:underline">{tx('Privacy')}</Link></p>

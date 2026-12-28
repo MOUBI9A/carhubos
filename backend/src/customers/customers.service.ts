@@ -21,6 +21,9 @@ import { showOldRental } from './old-rentals.service';
 import { phoneKey } from '../common/phone';
 import { TrustService } from '../trust/trust.service';
 
+/** undefined = nothing said, null = take it away. */
+const bornOn = (day: string | null | undefined) => (day ? new Date(`${day}T00:00:00.000Z`) : day === null ? null : undefined);
+
 @Injectable()
 export class CustomersService {
   constructor(
@@ -41,6 +44,7 @@ export class CustomersService {
     return this.prisma.customer.create({
       data: {
         ...createCustomerDto,
+        birthDate: bornOn(createCustomerDto.birthDate),
         agencyId,
       },
     });
@@ -203,7 +207,7 @@ export class CustomersService {
     }
     const saved = await this.prisma.customer.update({
       where: { id },
-      data: { ...updateCustomerDto, ...(number ? { identityNumber: number } : {}) },
+      data: { ...updateCustomerDto, birthDate: bornOn(updateCustomerDto.birthDate), ...(number ? { identityNumber: number } : {}) },
     });
     // The shared score follows the person, so it follows the new number too.
     if (newId && existing.renterIdentityId) {

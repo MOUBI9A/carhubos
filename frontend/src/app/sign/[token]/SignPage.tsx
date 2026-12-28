@@ -20,6 +20,7 @@ export function SignPage({ token, first }: { token: string; first: ContractView 
   const [contract, setContract] = useState<ContractView>(first);
   const [name, setName] = useState(first.data.client);
   const [drawn, setDrawn] = useState(false);
+  const [offers, setOffers] = useState(false);
   const [busy, setBusy] = useState<'sign' | 'pdf' | null>(null);
   const [problem, setProblem] = useState('');
   const { data } = contract;
@@ -33,7 +34,7 @@ export function SignPage({ token, first }: { token: string; first: ContractView 
     setBusy('sign');
     setProblem('');
     try {
-      const { data: done } = await api.post<ContractView>(`/public/contracts/${token}/sign`, { signatureData, name: name.trim() });
+      const { data: done } = await api.post<ContractView>(`/public/contracts/${token}/sign`, { signatureData, name: name.trim(), ...(offers ? { offers: true } : {}) });
       setContract(done);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
@@ -100,6 +101,10 @@ export function SignPage({ token, first }: { token: string; first: ContractView 
             </label>
             <p className="mb-1.5 mt-5 text-sm font-medium">{tx('Your signature')}</p>
             <SignaturePad ref={pad} onChange={setDrawn} />
+            <label className="mb-3 mt-4 flex cursor-pointer items-start gap-3 text-sm">
+              <input type="checkbox" checked={offers} onChange={(e) => setOffers(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-primary" />
+              <span>{fill(tx('I would like birthday wishes, holiday wishes and offers from {agency}. I can stop at any time.'), { agency: data.agency.name })} <span className="text-text-muted">({tx('not required')})</span></span>
+            </label>
             {problem && <p role="alert" className="mb-3 rounded-xl bg-danger/10 px-4 py-3 text-sm font-medium text-danger">{problem}</p>}
             <button type="submit" disabled={!!busy} className={`mt-2 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 text-lg font-semibold text-primary-foreground transition-opacity hover:bg-primary/90 disabled:opacity-60 ${drawn ? '' : 'opacity-60'}`}>
               {busy === 'sign' && <Loader2 className="h-5 w-5 animate-spin" />}{tx('I agree and I sign')}

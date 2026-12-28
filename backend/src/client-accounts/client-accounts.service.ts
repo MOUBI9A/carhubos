@@ -80,18 +80,20 @@ export class ClientAccountsService {
 
   async profile(userId: string) {
     const [saved, last] = await Promise.all([
-      this.prisma.clientProfile.findUnique({ where: { userId }, select: { phone: true, identityType: true, identityNumber: true, licenceNumber: true } }),
+      this.prisma.clientProfile.findUnique({ where: { userId }, select: { phone: true, identityType: true, identityNumber: true, licenceNumber: true, birthDate: true } }),
       this.prisma.customer.findFirst({ where: { userId }, orderBy: { createdAt: 'desc' }, select: { phone: true } }),
     ]);
-    return saved ?? { phone: last?.phone ?? '', identityType: 'CIN', identityNumber: null, licenceNumber: null };
+    return saved ? { ...saved, birthDate: saved.birthDate?.toISOString().slice(0, 10) ?? null } : { phone: last?.phone ?? '', identityType: 'CIN', identityNumber: null, licenceNumber: null, birthDate: null };
   }
 
-  async saveProfile(userId: string, dto: { phone: string; identityType?: string; identityNumber?: string; licenceNumber?: string }) {
+  async saveProfile(userId: string, dto: { phone: string; identityType?: string; identityNumber?: string; licenceNumber?: string; birthDate?: string }) {
     const tidy = (s?: string) => s?.replace(/\s+/g, ' ').trim() || null;
     const phone = tidy(dto.phone);
     if (!phone) throw new BadRequestException('Write your phone number.');
-    const data = { phone, identityType: dto.identityType ?? 'CIN', identityNumber: tidy(dto.identityNumber)?.toUpperCase() ?? null, licenceNumber: tidy(dto.licenceNumber) };
+    const data = { phone, identityType: dto.identityType ?? 'CIN', identityNumber: tidy(dto.identityNumber)?.toUpperCase() ?? null, licenceNumber: tidy(dto.licenceNumber), birthDate: dto.birthDate ? new Date(`${dto.birthDate}T00:00:00.000Z`) : null };
     await this.prisma.clientProfile.upsert({ where: { userId }, create: { userId, ...data }, update: data });
+    // Agencies where this client said yes to wishes learn the day of the birthday.
+    if (data.birthDate) await this.prisma.customer.updateMany({ where: { userId, offersOk: true, birthDate: null }, data: { birthDate: data.birthDate } });
     return this.profile(userId);
   }
 }

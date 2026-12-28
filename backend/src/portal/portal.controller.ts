@@ -22,6 +22,8 @@ import { ExtensionsService } from '../bookings/extensions.service';
 import { AskExtensionDto } from '../bookings/dto/extension.dto';
 import { RequestBookingDto } from './dto/request-booking.dto';
 import { ClientProfileDto } from './dto/client-profile.dto';
+import { CareService } from '../care/care.service';
+import { ClientYesNoDto } from '../care/dto/care.dto';
 import { SpaceKeyDto } from '../client-accounts/client-accounts.controller';
 import { ClientAccountsService } from '../client-accounts/client-accounts.service';
 import { ConsentService } from '../consent/consent.service';
@@ -49,6 +51,7 @@ export class PortalController {
     private readonly requests: RequestsService,
     private readonly extensions: ExtensionsService,
     private readonly accounts: ClientAccountsService,
+    private readonly care: CareService,
   ) {}
 
   @Get('me')
@@ -115,6 +118,17 @@ export class PortalController {
   @Put('profile')
   saveProfile(@CurrentUser() user: any, @Body() dto: ClientProfileDto) {
     return this.accounts.saveProfile(user.id, dto);
+  }
+
+  /** What this client pays less at each agency, and who may write to them. */
+  @Get('benefits')
+  benefits(@CurrentUser() user: any) {
+    return this.care.forClient(user.id);
+  }
+
+  @Put('offers')
+  offers(@CurrentUser() user: any, @Body() dto: ClientYesNoDto) {
+    return this.care.clientSays(user.id, dto.customerId, dto.ok);
   }
 
   /** The link of one more agency, opened by somebody who has an account already. */

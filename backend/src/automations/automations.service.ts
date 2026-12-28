@@ -1,3 +1,4 @@
+import { CareService } from '../care/care.service';
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { RemindersService } from '../reminders/reminders.service';
 import { Cron, CronExpression } from '@nestjs/schedule';
@@ -41,6 +42,7 @@ export class AutomationsService {
     private reminders?: RemindersService,
     private entitlements?: EntitlementsService,
     private demo?: DemoService,
+    private care?: CareService,
   ) {}
 
   /** One WhatsApp message by itself: only while the plan of the agency has some left. */
@@ -71,6 +73,7 @@ export class AutomationsService {
     }
     // Emails can be slow; the page does not wait for them.
     void this.reminders?.run(agencyId);
+    void this.care?.run(agencyId);
   }
 
   private lastDaily = 0;
@@ -80,19 +83,21 @@ export class AutomationsService {
    * every morning by the hosting timer, which also wakes the server up. Calling it
    * again does no harm: every task and every email is made once.
    */
-  async daily(): Promise<{ ran: boolean; papers: number; returns: number }> {
+  async daily(): Promise<{ ran: boolean; papers: number; returns: number; care?: number }> {
     if (Date.now() - this.lastDaily < CATCH_UP_EVERY_MS) return { ran: false, papers: 0, returns: 0 };
     this.lastDaily = Date.now();
     await this.handleOverdueReturns();
     await this.handleDocumentExpiryChecks();
     await this.handleBlacklistExpiry();
     const sent = (await this.reminders?.run()) ?? { papers: 0, returns: 0 };
-    return { ran: true, ...sent };
+    const care = (await this.care?.run()) ?? { planned: 0, sent: 0 };
+    return { ran: true, ...sent, care: care.sent };
   }
 
   @Cron(CronExpression.EVERY_HOUR)
-  runReminders() {
-    return this.reminders?.run();
+  async runReminders() {
+    await this.reminders?.run();
+    await this.care?.run();
   }
 
   // ── Agency-configurable rules (CRUD) ──────────────────────────────────────

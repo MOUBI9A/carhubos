@@ -11,6 +11,8 @@ import api from '@/lib/api';
 import { useToast } from '@/lib/contexts/ToastContext';
 import { EXTRA_WORD, extraTitle, type BookingExtra } from '@/lib/extras';
 import { extraPrice, type ExtraKind, type PriceRules } from '@/lib/price';
+import { fill } from '@/lib/site';
+import { WHY } from '@/lib/care';
 import { cn } from '@/lib/utils';
 import { firstDay, lastDay } from './calendar';
 import type { Booking } from './types';
@@ -99,7 +101,7 @@ export function BillLines({ booking, rules, onChanged }: { booking: Booking; rul
           </div>
         ))}
         <div className="flex justify-between gap-4 pt-1">
-          <dt className="font-semibold text-foreground">{tx('Total price')}</dt>
+          <dt className="font-semibold text-foreground">{tx('Total price')}{!!booking.offPercent && <span className="block font-normal text-success">{fill(tx('{n}% less'), { n: booking.offPercent })} ({tx(WHY[booking.offWhy ?? ''] ?? 'gift')})</span>}</dt>
           <dd className="text-base font-semibold text-foreground">{money(booking.totalPrice)}</dd>
         </div>
       </dl>

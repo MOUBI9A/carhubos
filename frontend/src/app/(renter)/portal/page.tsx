@@ -1,5 +1,6 @@
 "use client";
 
+import { MyAdvantages } from './MyAdvantages';
 import { MyInfo } from './MyInfo';
 import { NextRental } from './NextRental';
 import { useEffect, useMemo, useState } from 'react';
@@ -296,6 +297,7 @@ export default function RenterPortal() {
       ))}
 
       <NextRental />
+      <MyAdvantages />
       <MyInfo />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">

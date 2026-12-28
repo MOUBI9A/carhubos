@@ -77,7 +77,7 @@ export function MyPage({ space }: { space: string }) {
       ) : (
         <>
           <p className="mb-5 text-text-muted">{tx('Choose a password. Then you see your dates and your contract, and you can ask for more days.')}</p>
-          <ClientSignup space={space} first={{ name: page.name, email: page.email ?? '' }} />
+          <ClientSignup space={space} first={{ name: page.name, email: page.email ?? '', agency: page.agency }} />
         </>
       )}
     </AuthShell>

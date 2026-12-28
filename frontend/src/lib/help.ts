@@ -321,6 +321,25 @@ export const HELP: HelpItem[] = [
     ],
   },
   {
+    id: 'care', topic: 'Clients', href: '/dashboard/care', needs: 'customer.view',
+    q: ['How do I send birthday wishes and offers to my clients?', 'Comment envoyer des vœux d’anniversaire et des offres à mes clients ?', 'كيف أرسل تهاني عيد الميلاد والعروض إلى زبنائي؟'],
+    steps: [
+      ['Open {{Clients}}, then {{Loyalty and offers}}, and press {{Turn everything on}}.', 'Ouvrez {{Clients}}, puis {{Loyalty and offers}}, et appuyez sur {{Turn everything on}}.', 'افتح {{Clients}} ثم {{Loyalty and offers}} واضغط على {{Turn everything on}}.'],
+      ['Only clients who said yes get wishes and offers. They say yes when they sign the contract, in their page, or to you.', 'Seuls les clients qui ont dit oui reçoivent vœux et offres. Ils disent oui en signant le contrat, dans leur page, ou à vous.', 'تصل التهاني والعروض فقط لمن وافق، عند توقيع العقد أو في صفحته أو لديك.'],
+      ['Emails go out by themselves. WhatsApp messages wait in {{Messages for clients}}, and you press send.', 'Les e-mails partent tout seuls. Les messages WhatsApp attendent dans {{Messages for clients}}, et vous appuyez sur envoyer.', 'البريد يُرسل وحده. رسائل واتساب تنتظر في {{Messages for clients}} وأنت تضغط إرسال.'],
+      ['For an offer, press {{New offer}}, choose who gets it, and write one sentence.', 'Pour une offre, appuyez sur {{New offer}}, choisissez qui la reçoit, et écrivez une phrase.', 'للعرض اضغط على {{New offer}}، اختر لمن، واكتب جملة واحدة.'],
+    ],
+  },
+  {
+    id: 'loyalty', topic: 'Clients', href: '/dashboard/care', needs: 'customer.view',
+    q: ['How do I give a discount to a loyal client?', 'Comment faire une remise à un client fidèle ?', 'كيف أمنح تخفيضا لزبون وفي؟'],
+    steps: [
+      ['In {{Loyalty and offers}}, turn on {{Loyalty levels}} and choose the number of rentals and the discount.', 'Dans {{Loyalty and offers}}, activez {{Loyalty levels}}, puis choisissez le nombre de locations et la remise.', 'في {{Loyalty and offers}} فعّل {{Loyalty levels}} واختر عدد الكراءات والتخفيض.'],
+      ['The price of a new booking changes by itself. The best discount counts, never two together.', 'Le prix d’une nouvelle réservation change tout seul. La meilleure remise compte, jamais deux ensemble.', 'يتغير ثمن الحجز الجديد وحده. يُحسب أفضل تخفيض، وليس اثنان معا.'],
+      ['For one client only, open the client and press {{Give a gift}}.', 'Pour un seul client, ouvrez sa fiche et appuyez sur {{Give a gift}}.', 'لزبون واحد فقط، افتح صفحته واضغط على {{Give a gift}}.'],
+    ],
+  },
+  {
     id: 'client-page', topic: 'Clients', href: '/dashboard/bookings', needs: 'customer.view',
     q: ['How does my client get an account?', 'Comment mon client obtient-il un compte ?', 'كيف يحصل زبوني على حساب؟'],
     steps: [

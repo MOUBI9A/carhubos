@@ -1,3 +1,5 @@
+import { BenefitsService } from '../care/benefits.service';
+import { lessOff } from '../care/rules';
 import { accountOf } from '../client-accounts/join';
 import {
   Injectable,
@@ -37,6 +39,7 @@ export class BookingsService {
     // BookingsModule imports AutomationsModule.
     private automationEngine?: AutomationEngine,
     @Optional() private prices?: PricesService,
+    @Optional() private benefits?: BenefitsService,
   ) {}
 
   private async rules(agencyId: string) {
@@ -67,6 +70,8 @@ export class BookingsService {
     agreedExtras?: { kind: ExtraKind; amount: number }[],
     /** The team writes it at the desk: nobody has to accept it again. */
     confirmed = false,
+    /** `price` is what the website showed, not a price somebody agreed on: a loyal client still pays less. */
+    websitePrice = false,
   ) {
     // SaaS gates: block suspended tenants, then enforce the plan's monthly
     // booking quota (no-op on unlimited/BETA plans).
@@ -213,7 +218,11 @@ export class BookingsService {
     // whole cents; from there the price/VAT chain stays in Decimal space.
     const rules = await this.rules(agencyId);
     const normal = quote(Number(car.pricePerDay), start.toISOString().slice(0, 10), end.toISOString().slice(0, 10), rules);
-    const totalPrice = new Prisma.Decimal(createBookingDto.price ?? normal.total).toDecimalPlaces(2);
+    // A loyal client, or a gift. A price that a person agreed on already is the last word.
+    const special = createBookingDto.price !== undefined && !websitePrice;
+    const benefit = special ? undefined : await this.benefits?.of(agencyId, customerId);
+    const off = benefit?.percent ?? 0;
+    const totalPrice = new Prisma.Decimal(lessOff(createBookingDto.price ?? normal.total, off)).toDecimalPlaces(2);
     const extras =
       agreedExtras ??
       [...new Set(createBookingDto.extras ?? [])].flatMap((kind) => {
@@ -255,6 +264,7 @@ export class BookingsService {
           customerId,
           renterId,
           status: confirmed ? 'APPROVED' : 'REQUESTED',
+          ...(off ? { offPercent: off, offWhy: benefit?.why } : {}),
           ...handoverData(createBookingDto),
         },
       });
@@ -274,6 +284,8 @@ export class BookingsService {
         },
       });
 
+      if (benefit?.giftId && !(await this.benefits?.use(tx, benefit.giftId, b.id))) throw new ConflictException('This gift was used a moment ago. Try again.');
+
       let full = b;
       for (const line of extras) {
         await addToBill(tx, { agencyId, bookingId: b.id, actorId, ...line });
@@ -282,7 +294,7 @@ export class BookingsService {
       return full;
     });
 
-    if (createBookingDto.price !== undefined && createBookingDto.price !== normal.total) {
+    if (special && createBookingDto.price !== normal.total) {
       await this.auditLogs.log(agencyId, actorId, 'SPECIAL_PRICE', 'BOOKING', booking.id, { price: normal.total }, { price: createBookingDto.price });
     }
 

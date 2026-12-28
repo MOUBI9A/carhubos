@@ -8,8 +8,9 @@ import { Modal } from '@/components/ui/Modal';
 import { useTx } from '@/i18n/tx';
 import api from '@/lib/api';
 import { justExplained } from '@/lib/demo';
+import { todayInMorocco } from '@/lib/site';
 
-type Info = { phone: string; identityType: string; identityNumber: string | null; licenceNumber: string | null };
+type Info = { phone: string; identityType: string; identityNumber: string | null; licenceNumber: string | null; birthDate?: string | null };
 const field = 'mt-1.5 h-12 w-full min-w-0 rounded-xl border border-border bg-surface px-4 text-base text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/30';
 
 /** Phone and paper numbers, written one time. With them, asking for a car is one button. */
@@ -36,7 +37,7 @@ export function MyInfo() {
 
 function InfoForm({ first, onClose, onSaved }: { first: Info; onClose: () => void; onSaved: (i: Info) => void }) {
   const tx = useTx();
-  const [form, setForm] = useState({ phone: first.phone, identityType: first.identityType, identityNumber: first.identityNumber ?? '', licenceNumber: first.licenceNumber ?? '' });
+  const [form, setForm] = useState({ phone: first.phone, identityType: first.identityType, identityNumber: first.identityNumber ?? '', licenceNumber: first.licenceNumber ?? '', birthDate: first.birthDate ?? '' });
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
@@ -59,7 +60,7 @@ function InfoForm({ first, onClose, onSaved }: { first: Info; onClose: () => voi
   return (
     <Modal isOpen onClose={onClose} title={tx('My information')} description={tx('An agency gets it only when it says yes to your request.')}>
       <form onSubmit={save} noValidate className="space-y-5">
-        <ReadIdButton onNumber={(identityNumber) => setForm((f) => ({ ...f, identityNumber }))} onRead={(doc) => setForm((f) => ({ ...f, identityType: doc.kind, identityNumber: doc.number }))} />
+        <ReadIdButton onNumber={(identityNumber) => setForm((f) => ({ ...f, identityNumber }))} onRead={(doc) => setForm((f) => ({ ...f, identityType: doc.kind, identityNumber: doc.number, birthDate: doc.birth ?? f.birthDate }))} />
         <label className="block text-sm text-text-muted">{tx('Your phone')}<input value={form.phone} onChange={set('phone')} type="tel" autoComplete="tel" dir="ltr" maxLength={24} placeholder="06 12 34 56 78" className={`${field} rtl:text-right`} /></label>
         <div className="grid grid-cols-[10.5rem_minmax(0,1fr)] gap-2">
           <label className="block text-sm text-text-muted">
@@ -72,6 +73,7 @@ function InfoForm({ first, onClose, onSaved }: { first: Info; onClose: () => voi
           <label className="block text-sm text-text-muted">{tx('Its number')}<input value={form.identityNumber} onChange={set('identityNumber')} autoComplete="off" autoCapitalize="characters" dir="ltr" maxLength={30} placeholder="AB123456" className={field} /></label>
         </div>
         <label className="block text-sm text-text-muted">{tx('Driving licence number')}<input value={form.licenceNumber} onChange={set('licenceNumber')} autoComplete="off" dir="ltr" maxLength={30} placeholder="12/345678" className={field} /></label>
+        <label className="block text-sm text-text-muted">{tx('Date of birth')} ({tx('not required')})<input value={form.birthDate} onChange={set('birthDate')} type="date" min="1920-01-01" max={todayInMorocco()} autoComplete="bday" className={field} /></label>
         {problem && <p role="alert" className="rounded-xl bg-danger/10 px-4 py-3 text-sm font-medium text-danger">{tx(problem)}</p>}
         <Button type="submit" size="lg" className="w-full" isLoading={busy}>{tx('Save')}</Button>
       </form>

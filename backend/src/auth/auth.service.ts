@@ -117,7 +117,10 @@ export class AuthService {
       });
 
       if (phone) await tx.clientProfile.create({ data: { userId: user.id, phone } });
-      if (waiting) await joinClient(tx, waiting.id, user.id);
+      if (waiting) {
+        await joinClient(tx, waiting.id, user.id);
+        if (registerDto.offers) await tx.customer.update({ where: { id: waiting.id }, data: { offersOk: true, offersAt: new Date(), offersBy: 'CLIENT' } });
+      }
 
       // Seed OWNER membership if agency was created
       if (agencyId) {
