@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/Button';
 import { LocaleSwitcher } from '@/components/LocaleSwitcher';
 import { BrandMark } from '@/components/BrandMark';
 import { useTx } from '@/i18n/tx';
+import { SPACE } from '@/lib/visitor';
 
 function VerifyEmailContent() {
   const router = useRouter();
@@ -27,6 +28,10 @@ function VerifyEmailContent() {
   const { user, refreshUser, logout } = useAuth();
   const { showToast } = useToast();
   const tx = useTx();
+  /** A client has no agency to set up. The answer to the link knows it before the session does. */
+  const [client, setClient] = useState(false);
+  const isClient = client || user?.role === 'RENTER';
+  const home = user?.role === 'OWNER' ? '/onboarding' : isClient ? '/portal' : '/dashboard';
 
   const [status, setStatus] = useState<
     'IDLE' | 'VERIFYING' | 'SUCCESS' | 'ALREADY_VERIFIED' | 'EXPIRED' | 'INVALID'
@@ -64,12 +69,16 @@ function VerifyEmailContent() {
         const { data } = await api.post('/auth/verify-email', { token });
 
         if (data.verified || data.alreadyVerified) {
+          const forClient = data.nextStep === 'PORTAL';
+          setClient(forClient);
           setStatus(data.alreadyVerified ? 'ALREADY_VERIFIED' : 'SUCCESS');
-          showToast('success', tx("Email confirmed"), tx("You can now set up your agency."));
-          await refreshUser();
+          if (!forClient) showToast('success', tx("Email confirmed"), tx("You can now set up your agency."));
+          const fresh = await refreshUser();
           setTimeout(() => {
             if (data.nextStep === 'ONBOARDING' || user?.role === 'OWNER') {
               router.push('/onboarding');
+            } else if (forClient || fresh?.role === 'RENTER') {
+              router.push('/portal');
             } else {
               router.push('/dashboard');
             }
@@ -100,7 +109,7 @@ function VerifyEmailContent() {
       router.push(
         fresh.role === 'OWNER' && fresh.onboardingStatus !== 'COMPLETED'
           ? '/onboarding'
-          : '/dashboard',
+          : fresh.role === 'RENTER' ? '/portal' : '/dashboard',
       );
     } else if (!quiet) {
       showToast('info', tx("Not confirmed yet"), tx("Open the email and click the button first."));
@@ -118,8 +127,11 @@ function VerifyEmailContent() {
 
   // A typing mistake in the email: leave this account and open the form again.
   const startAgain = async () => {
+    // The account came from the link of an agency: that link still works, so go back to it.
+    const space = isClient ? sessionStorage.getItem(SPACE) : null;
+    const again = space ? `/my/${space}` : isClient ? '/signup/client' : '/signup';
     await logout();
-    router.push('/signup');
+    router.push(again);
   };
 
   // Handle resend verification link
@@ -207,13 +219,13 @@ function VerifyEmailContent() {
               {tx("Your email is confirmed")}
             </h1>
             <p className="text-sm text-text-muted mt-3 max-w-md mx-auto leading-relaxed">
-              {tx("Next: tell us about your agency. It takes about 3 minutes.")}
+              {tx(isClient ? "Your page is ready." : "Next: tell us about your agency. It takes about 3 minutes.")}
             </p>
             <div className="mt-8">
               <Button
                 variant="primary"
                 className="w-full justify-center py-3.5 rounded-xl font-medium"
-                onClick={() => router.push(user?.role === 'OWNER' ? '/onboarding' : '/dashboard')}
+                onClick={() => router.push(home)}
               >
                 <span>{tx("Continue")}</span>
                 <ArrowRight className="w-4 h-4 ms-2 rtl:rotate-180" />
@@ -238,7 +250,7 @@ function VerifyEmailContent() {
               <Button
                 variant="primary"
                 className="w-full justify-center py-3.5 rounded-xl font-medium"
-                onClick={() => router.push(user?.role === 'OWNER' ? '/onboarding' : '/dashboard')}
+                onClick={() => router.push(home)}
               >
                 <span>{tx("Continue")}</span>
                 <ArrowRight className="w-4 h-4 ms-2 rtl:rotate-180" />
@@ -331,7 +343,7 @@ function VerifyEmailContent() {
 
             <div className="space-y-4">
               <div className="p-4 rounded-2xl bg-surface-raised/70 border border-hairline text-sm text-text-muted leading-relaxed space-y-2">
-                <p>{tx("Open the email and click the button. Then you can set up your agency.")}</p>
+                <p>{tx(isClient ? "Open the email and click the button. Then your page opens." : "Open the email and click the button. Then you can set up your agency.")}</p>
                 <p className="font-medium text-foreground">{tx("You do not see it? Look in your spam folder.")}</p>
                 <p>{tx("The link works for 24 hours.")}</p>
               </div>

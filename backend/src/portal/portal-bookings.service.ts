@@ -107,11 +107,13 @@ export class PortalBookingsService {
    * it calls, says yes, and the rental appears in the account.
    */
   private async firstRental(userId: string, dto: RequestBookingDto, takesRequests: boolean) {
-    const [user, last] = await Promise.all([
+    const [user, profile, last] = await Promise.all([
       this.prisma.user.findUnique({ where: { id: userId }, select: { name: true, email: true, isVerified: true } }),
+      this.prisma.clientProfile.findUnique({ where: { userId }, select: { phone: true } }),
       this.prisma.customer.findFirst({ where: { userId }, orderBy: { createdAt: 'desc' }, select: { phone: true } }),
     ]);
-    if (!takesRequests || !user || !dto.phone) {
+    const phone = dto.phone ?? profile?.phone;
+    if (!takesRequests || !user || !phone) {
       throw new ConflictException({
         statusCode: 409,
         code: takesRequests ? 'FIRST_RENTAL_PHONE' : 'FIRST_RENTAL_IN_PERSON',
@@ -120,10 +122,10 @@ export class PortalBookingsService {
       });
     }
     await this.requests.ask(
-      { carId: dto.carId, from: dto.startDate.slice(0, 10), to: dto.endDate.slice(0, 10), name: user.name, phone: dto.phone, email: user.isVerified ? user.email : undefined, locale: dto.locale, source: 'MARKET' },
+      { carId: dto.carId, from: dto.startDate.slice(0, 10), to: dto.endDate.slice(0, 10), name: user.name, phone, email: user.isVerified ? user.email : undefined, locale: dto.locale, source: 'MARKET' },
       userId,
     );
-    return { asked: true };
+    return { asked: true, phone };
   }
 
   /** Puts "new request" in the bell of everyone who can answer it. The request stands even if this fails. */

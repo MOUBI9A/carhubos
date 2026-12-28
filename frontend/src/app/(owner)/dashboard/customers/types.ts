@@ -14,6 +14,8 @@ export interface Customer {
   nationality: string;
   licenceNumber?: string | null;
   address?: string | null;
+  birthDate?: string | null;
+  offersOk?: boolean | null;
   status: CustomerStatus;
   createdAt: string;
   updatedAt: string;

@@ -15,6 +15,7 @@ import { SkeletonCard } from '@/components/ui/Skeleton';
 import { useFormatter } from '@/i18n/format';
 import { useTx } from '@/i18n/tx';
 import api from '@/lib/api';
+import { lessOff } from '@/lib/care';
 import { addDays, fill, todayInMorocco, type MarketCar, type MarketResult } from '@/lib/site';
 import { useDates } from '@/lib/useDates';
 
@@ -116,6 +117,11 @@ function Ask({ car, stay, onClose, onSee }: { car: MarketCar; stay: { from: stri
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState<'booked' | 'asked' | null>(null);
   const today = todayInMorocco();
+  /** What this agency takes off for this client. */
+  const [less, setLess] = useState(0);
+  useEffect(() => {
+    api.get<{ slug: string | null; percent: number }[]>('/portal/benefits').then((r) => setLess(r.data.find((b) => b.slug === car.agency.slug)?.percent ?? 0), () => {});
+  }, [car.agency.slug]);
 
   useEffect(() => {
     let on = true;
@@ -136,7 +142,8 @@ function Ask({ car, stay, onClose, onSee }: { car: MarketCar; stay: { from: stri
     setBusy(true);
     setProblem('');
     try {
-      const { data } = await api.post<{ asked?: boolean }>('/portal/bookings', { carId: car.id, startDate: `${days.from}T10:00:00.000Z`, endDate: `${days.to}T10:00:00.000Z`, locale, ...(phone !== null && { phone: phone.trim() }) });
+      const { data } = await api.post<{ asked?: boolean; phone?: string }>('/portal/bookings', { carId: car.id, startDate: `${days.from}T10:00:00.000Z`, endDate: `${days.to}T10:00:00.000Z`, locale, ...(phone !== null && { phone: phone.trim() }) });
+      if (data.phone) setPhone(data.phone);
       setSent(data.asked ? 'asked' : 'booked');
     } catch (err) {
       const answer = (err as { response?: { status?: number; data?: { code?: string; phone?: string; message?: string } } }).response;
@@ -176,8 +183,8 @@ function Ask({ car, stay, onClose, onSee }: { car: MarketCar; stay: { from: stri
               <span className="text-sm text-text-muted">…</span>
             ) : offer.free ? (
               <>
-                <span className="text-sm text-text-muted">{fill(tx(offer.days === 1 ? 'for 1 day' : 'for {n} days'), { n: offer.days })}{!!offer.off && <>, <span className="font-semibold text-success">{fill(tx('{n}% less'), { n: offer.off })}</span></>}</span>
-                <span className="text-xl font-semibold text-foreground">{format.number(offer.total)} {tx('MAD')}</span>
+                <span className="text-sm text-text-muted">{fill(tx(offer.days === 1 ? 'for 1 day' : 'for {n} days'), { n: offer.days })}{!!offer.off && <>, <span className="font-semibold text-success">{fill(tx('{n}% less'), { n: offer.off })}</span></>}{less > 0 && <>, <span className="font-semibold text-success">{fill(tx('{n}% less for you'), { n: less })}</span></>}</span>
+                <span className="text-xl font-semibold text-foreground">{format.number(lessOff(offer.total, less))} {tx('MAD')}</span>
               </>
             ) : (
               <span className="text-sm font-medium text-danger">{tx('This car is taken on these days. Press other days.')}</span>

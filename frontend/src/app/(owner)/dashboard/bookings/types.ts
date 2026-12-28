@@ -54,6 +54,9 @@ export interface Booking {
   invoices?: { id: string; status: 'DUE' | 'PARTIAL' | 'PAID' | 'CANCELLED' }[];
   /** Costs added to the rental price: child seat, fuel, late days… */
   extras?: BookingExtra[];
+  /** The discount of a loyal client or of a gift; it is inside totalPrice. */
+  offPercent?: number;
+  offWhy?: string | null;
   secondDriver?: string | null;
   secondLicence?: string | null;
   /** Where and at what hour ("14:30") the car is given and taken back. An empty place = at the agency. */

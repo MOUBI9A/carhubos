@@ -53,6 +53,7 @@ import { fill, telLink, whatsappLink } from '@/lib/site';
 import { countryName } from '@/lib/countries';
 import { count } from '@/lib/numbers';
 import { ClientForm } from '../ClientForm';
+import { ClientCareCard, ContactHistory, useClientCare } from '@/components/care/ClientCareCard';
 import { ClientPapers } from '../ClientPapers';
 import { OldRentalForm } from '../OldRentalForm';
 import { OldRentalRow } from '../OldRentalRow';
@@ -105,6 +106,7 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
   const locale = useLocale();
   const { showToast } = useToast();
   const { data: customer, isLoading, error, refetch } = useCustomerDetail(id);
+  const care = useClientCare(id);
 
   /** A good client has many rentals: the last five first, so the papers below are not far away. */
   const [allRentals, setAllRentals] = useState(false);
@@ -359,6 +361,8 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
             </div>
           )}
 
+          <ContactHistory id={customer.id} state={care} />
+
           {/* The years before CarHub: from Excel or from an old paper contract. */}
           <section>
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -379,6 +383,7 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
 
         {/* Sidebar */}
         <div className="space-y-6">
+          <ClientCareCard id={customer.id} state={care} />
           <Card>
             <div id="papers" className="scroll-mt-24" />
             <CardHeader className="mb-2 p-0">
@@ -434,7 +439,7 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
 
       <OldRentalForm isOpen={addingOld} client={customer} onClose={() => setAddingOld(false)} onSaved={() => refetch()} />
 
-      <ClientForm isOpen={isEditModalOpen} onClose={() => setIsEditModalOpen(false)} client={customer} onSaved={() => refetch()} />
+      <ClientForm isOpen={isEditModalOpen} onClose={() => setIsEditModalOpen(false)} client={customer} onSaved={() => { refetch(); care.load(); }} />
 
       {/* ═══════ Blacklist Confirmation ═══════ */}
       <Modal

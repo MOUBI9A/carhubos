@@ -11,8 +11,10 @@ import { useToast } from '@/lib/contexts/ToastContext';
 import { cn } from '@/lib/utils';
 
 type Lang = 'fr' | 'ar' | 'en';
-type Kind = 'LATE' | 'RETURN' | 'PICKUP' | 'CONFIRM' | 'THANKS';
+type Kind = 'LATE' | 'RETURN' | 'PICKUP' | 'CONFIRM' | 'THANKS' | 'CHECK_IN' | 'BIRTHDAY' | 'SPECIAL_DAY' | 'LEVEL' | 'COME_BACK' | 'OFFER';
 interface Message {
+  /** A wish or an offer (Loyalty and offers), not a message about one rental. */
+  careId?: string;
   bookingId: string;
   kind: Kind;
   client: string;
@@ -29,10 +31,16 @@ const GROUPS: { kind: Kind; title: string }[] = [
   { kind: 'RETURN', title: 'The car comes back today or tomorrow' },
   { kind: 'PICKUP', title: 'The car is given today or tomorrow' },
   { kind: 'CONFIRM', title: 'New bookings to confirm' },
+  { kind: 'CHECK_IN', title: 'Is everything OK with the car?' },
   { kind: 'THANKS', title: 'Say thank you' },
+  { kind: 'BIRTHDAY', title: 'Birthdays' },
+  { kind: 'SPECIAL_DAY', title: 'Special day' },
+  { kind: 'LEVEL', title: 'New loyalty level' },
+  { kind: 'COME_BACK', title: 'Come back' },
+  { kind: 'OFFER', title: 'Offers' },
 ];
 const LANGS: Lang[] = ['fr', 'ar', 'en'];
-const idOf = (m: Message) => `${m.bookingId}:${m.kind}`;
+const idOf = (m: Message) => m.careId ?? `${m.bookingId}:${m.kind}`;
 
 /** One message, ready to send. The text can be read, and its language changed, before WhatsApp opens. */
 function Row({ message: m, onMark }: { message: Message; onMark: (m: Message, sent: boolean) => void }) {
@@ -42,10 +50,10 @@ function Row({ message: m, onMark }: { message: Message; onMark: (m: Message, se
     <li className="flex flex-col gap-3 py-4 sm:flex-row sm:items-start sm:gap-6">
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold text-foreground"><span dir="auto">{m.client}</span></p>
-        <p dir="auto" className="text-sm text-text-muted">{m.car}, <span dir="ltr">{m.plate}</span></p>
+        {m.car && <p dir="auto" className="text-sm text-text-muted">{m.car}{m.plate && <>, <span dir="ltr">{m.plate}</span></>}</p>}
         {!m.sentAt && (
           <>
-            <p dir={lang === 'ar' ? 'rtl' : 'ltr'} lang={lang} className="mt-2 rounded-xl bg-surface-raised px-3 py-2 text-sm text-foreground">{m.texts[lang]}</p>
+            <p dir={lang === 'ar' ? 'rtl' : 'ltr'} lang={lang} className="mt-2 whitespace-pre-line rounded-xl bg-surface-raised px-3 py-2 text-sm text-foreground [overflow-wrap:anywhere]">{m.texts[lang]}</p>
             <div role="group" aria-label={tx('Language of the message')} className="mt-2 inline-flex rounded-lg border border-border p-0.5">
               {LANGS.map((l) => (
                 <button key={l} type="button" aria-pressed={l === lang} onClick={() => setLang(l)} className={cn('min-h-10 min-w-11 rounded-md px-2 text-xs font-semibold uppercase', l === lang ? 'bg-primary/10 text-primary' : 'text-text-muted hover:text-foreground')}>{l}</button>
@@ -96,7 +104,8 @@ export default function MessagesPage() {
     const put = (sentAt: string | null) => setList((now) => now?.map((x) => (idOf(x) === idOf(m) ? { ...x, sentAt } : x)) ?? null);
     put(sent ? new Date().toISOString() : null);
     try {
-      await api.post('/client-messages/mark', { bookingId: m.bookingId, kind: m.kind, sent });
+      if (m.careId) await api.post(`/care/waiting/${m.careId}`, { sent });
+      else await api.post('/client-messages/mark', { bookingId: m.bookingId, kind: m.kind, sent });
     } catch {
       put(m.sentAt);
       showToast('danger', tx('Not saved'), tx('Please try again.'));

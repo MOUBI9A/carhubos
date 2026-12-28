@@ -18,6 +18,11 @@ const BY_AGENCY: Record<string, string[]> = {
   ExtensionRequest: ['oldEndDate', 'newEndDate', 'decidedAt', 'createdAt'],
   ConsentGrant: ['requestedAt', 'approvedAt', 'revokedAt', 'expiresAt', 'createdAt'],
   AuditLog: ['createdAt'],
+  // Client care: there is always somebody with a birthday in the next days.
+  Customer: ['birthDate'],
+  Campaign: ['until', 'createdAt'],
+  ClientGift: ['until', 'createdAt'],
+  ClientContact: ['ends', 'doneAt', 'createdAt'],
 };
 const BY_CAR: Record<string, string[]> = {
   CarDocument: ['issueDate', 'expiryDate'],

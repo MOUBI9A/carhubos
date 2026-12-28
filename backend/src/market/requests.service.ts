@@ -1,8 +1,10 @@
 import { phoneKey } from '../common/phone';
+import { whatsappNumber } from '../common/whatsapp';
 import { NO_ID_YET } from '../customers/id-number';
 import { ExtraKind, extraPrice, quote, readRules } from '../prices/price-rules';
 import { BadRequestException, ConflictException, HttpException, HttpStatus, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { JwtService } from '@nestjs/jwt';
 import { Prisma } from '@prisma/client';
 import { BookingsService } from '../bookings/bookings.service';
 import { EmailService } from '../email/email.service';
@@ -12,6 +14,8 @@ import { tell } from '../push/tell';
 import { EntitlementsService } from '../entitlements/entitlements.service';
 import { DEMO_SLUG } from '../auth/demo';
 import { PrismaService } from '../prisma/prisma.service';
+import { ClientAccountsService } from '../client-accounts/client-accounts.service';
+import { joinClient } from '../client-accounts/join';
 import { isRealAddress } from '../reminders/reminders.service';
 import { checkStay, DAY_MS, today, toDate } from './days';
 import type { AskForCarDto } from './dto/market.dto';
@@ -26,13 +30,7 @@ const MAX_EMAILS_A_DAY_PER_AGENCY = 15;
 const CAR = { select: { id: true, brand: true, model: true, year: true, licensePlate: true, imageUrl: true, status: true } } as const;
 
 
-/** The number WhatsApp wants: country code first, no "+". A Moroccan number may be written without it. */
-export function whatsappNumber(phone: string | null | undefined): string | null {
-  const key = phoneKey(phone ?? '');
-  if (/^[5-8]\d{8}$/.test(key)) return `212${key}`;
-  return key.length >= 10 ? key : null;
-}
-
+export { whatsappNumber };
 const clean = (s: string | undefined, max: number) => (s ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 
 /** Requests from visitors without an account, and the answer of the agency. */
@@ -47,11 +45,21 @@ export class RequestsService {
     private readonly email: EmailService,
     private readonly config: ConfigService,
     private readonly entitlements: EntitlementsService,
+    private readonly accounts: ClientAccountsService,
+    private readonly jwt: JwtService,
     @Optional() private readonly push?: PushService,
   ) {}
 
   private get site() {
     return (this.config.get<string>('PUBLIC_APP_URL') || 'http://localhost:3002').replace(/\/$/, '');
+  }
+
+  /** The client account of the person who asks from the public pages, when they are logged in. */
+  async whoAsks(session?: string): Promise<{ id: string; email: string } | null> {
+    const claims = session ? await this.jwt.verifyAsync<{ sub: string; tv?: number; role: string; demo?: boolean }>(session).catch(() => null) : null;
+    if (claims?.role !== 'RENTER' || claims.demo) return null;
+    const user = await this.prisma.user.findUnique({ where: { id: claims.sub }, select: { id: true, email: true, isVerified: true, tokenVersion: true, closedAt: true } });
+    return user?.isVerified && !user.closedAt && user.tokenVersion === (claims.tv ?? 0) ? { id: user.id, email: user.email } : null;
   }
 
   // ── Visitor ────────────────────────────────────────────────────────────────
@@ -199,7 +207,7 @@ export class RequestsService {
     const request = await this.take(agencyId, id, 'ACCEPTED', actorId);
     try {
       const customer = await this.clientFor(agencyId, request);
-      const renterId = await this.linkAccount(customer, request.userId);
+      const renterId = await this.linkAccount(customer, request);
       const extras = request.extras.map((line) => {
         const [kind, amount] = line.split(':');
         return { kind: kind as ExtraKind, amount: Number(amount) };
@@ -218,6 +226,8 @@ export class RequestsService {
         },
         actorId,
         extras,
+        false,
+        true,
       );
       await this.bookings.updateStatus(agencyId, booking.id, 'APPROVED', actorId);
       if (renterId) await this.prisma.booking.update({ where: { id: booking.id }, data: { renterId } });
@@ -249,7 +259,7 @@ export class RequestsService {
   }
 
   /** The client with this phone, or a new one. The ID number is asked when the car leaves. */
-  private async clientFor(agencyId: string, r: { id: string; name: string; phone: string; email: string | null }) {
+  private async clientFor(agencyId: string, r: { id: string; name: string; phone: string; email: string | null; userId: string | null }) {
     const key = phoneKey(r.phone);
     // People write a phone in many ways, so only the digits are compared.
     const same = await this.prisma.$queryRaw<{ id: string; phone: string }[]>`
@@ -259,6 +269,10 @@ export class RequestsService {
     const known = same.find((c) => phoneKey(c.phone) === key);
     if (known) return known;
     const [firstName, ...rest] = r.name.split(' ');
+    // Somebody with an account wrote the numbers of their papers one time, for this moment.
+    const mine = r.userId ? await this.prisma.clientProfile.findUnique({ where: { userId: r.userId } }) : null;
+    const taken = mine?.identityNumber && (await this.prisma.customer.count({ where: { agencyId, identityNumber: mine.identityNumber } }));
+    const number = taken ? null : mine?.identityNumber;
     return this.prisma.customer.create({
       data: {
         agencyId,
@@ -266,26 +280,28 @@ export class RequestsService {
         lastName: rest.join(' ') || '-',
         phone: r.phone,
         email: r.email,
-        identityType: 'CIN',
-        identityNumber: `${NO_ID_YET}${r.id.slice(0, 8).toUpperCase()}`,
+        identityType: number && mine ? mine.identityType : 'CIN',
+        identityNumber: number ?? `${NO_ID_YET}${r.id.slice(0, 8).toUpperCase()}`,
+        licenceNumber: mine?.licenceNumber ?? null,
+        birthDate: mine?.birthDate ?? null,
       },
       select: { id: true, phone: true },
     });
   }
 
   /**
-   * The rental appears in the account of the person who asked. A phone number alone proves
-   * nothing: a client the agency already had is only joined to the account with the same email.
+   * The rental appears in the account of the person who asked for it. Their older rentals do so only
+   * when the email is the same: a phone number alone proves nothing.
    */
-  private async linkAccount(customer: { id: string }, userId: string | null): Promise<string | null> {
+  private async linkAccount(customer: { id: string }, { userId }: { userId: string | null }): Promise<string | null> {
     if (!userId) return null;
     const [row, user] = await Promise.all([
       this.prisma.customer.findUnique({ where: { id: customer.id }, select: { userId: true, email: true } }),
       this.prisma.user.findUnique({ where: { id: userId }, select: { email: true, isVerified: true } }),
     ]);
     if (row?.userId) return row.userId === userId ? userId : null;
-    if (!user?.isVerified || row?.email?.toLowerCase() !== user.email.toLowerCase()) return null;
-    await this.prisma.customer.update({ where: { id: customer.id }, data: { userId } });
+    if (!user?.isVerified) return null;
+    if (row?.email?.toLowerCase() === user.email.toLowerCase()) await joinClient(this.prisma, customer.id, userId);
     return userId;
   }
 
@@ -301,7 +317,7 @@ export class RequestsService {
 
   private async tellTheVisitor(id: string) {
     try {
-      const r = await this.prisma.webRequest.findUnique({ where: { id }, include: { car: CAR, agency: true } });
+      const r = await this.prisma.webRequest.findUnique({ where: { id }, include: { car: CAR, agency: true, booking: { select: { customer: { select: { id: true, phone: true } } } } } });
       if (!r || !isRealAddress(r.email) || !(await this.entitlements.take(r.agencyId, 'emails'))) return;
       const phone = whatsappNumber(r.agency.businessPhone);
       await this.email.send(
@@ -316,6 +332,7 @@ export class RequestsService {
             price: `${r.price.toNumber()} MAD`,
             whatsapp: phone ? `https://wa.me/${phone}` : null,
             site: `${this.site}/agency/${r.agency.subdomain ?? r.agencyId}`,
+            page: r.userId ? `${this.site}/portal/history` : r.booking ? this.accounts.linkFor(r.booking.customer) : null,
           },
           toEmailLocale(r.locale),
         ),

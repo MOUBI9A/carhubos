@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useLocale } from 'next-intl';
 import { useFormatter } from '@/i18n/format';
 import { CheckCircle2, MessageCircle, Phone } from 'lucide-react';
@@ -10,12 +11,14 @@ import { daysBetween, fill, isBusy, telLink, whatsappLink, type CarPageData } fr
 import { EXTRA_WORD } from '@/lib/extras';
 import { extraPrice, OFFERED, quote, type ExtraKind } from '@/lib/price';
 import { useDates } from '@/lib/useDates';
+import { VISITOR } from '@/lib/visitor';
+import { mainSite } from '@/lib/hosts';
+import { useAuth } from '@/lib/contexts/AuthContext';
 import { DayPicker } from './DayPicker';
 import { PricePlate } from './PricePlate';
 
 const field =
   'h-12 w-full rounded-xl border border-border bg-surface px-4 text-base text-foreground outline-none placeholder:text-text-faint focus:border-primary focus:ring-2 focus:ring-primary/30 aria-[invalid=true]:border-danger';
-const PERSON = 'carhub_visitor';
 
 /** Days, name, phone, send. The agency calls back; nothing is paid here. */
 export function RequestBox({ car, own }: { car: CarPageData; own: boolean }) {
@@ -44,12 +47,21 @@ export function RequestBox({ car, own }: { car: CarPageData; own: boolean }) {
   // The second time, the visitor does not write the same things again. Only this browser keeps them.
   useEffect(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem(PERSON) ?? '{}');
+      const saved = JSON.parse(localStorage.getItem(VISITOR) ?? '{}');
       setForm((f) => ({ ...f, name: String(saved.name ?? ''), phone: String(saved.phone ?? ''), email: String(saved.email ?? '') }));
     } catch {
       // A private window: the fields stay empty.
     }
   }, []);
+
+  // Logged in as a client: nothing to write again, and the request appears in their page.
+  const { user } = useAuth();
+  const client = user?.role === 'RENTER' && !user.demo ? user : null;
+  useEffect(() => {
+    if (!client) return;
+    setForm((f) => ({ ...f, name: client.name, email: client.email }));
+    api.get<{ phone: string }>('/portal/profile').then((r) => r.data.phone && setForm((f) => ({ ...f, phone: r.data.phone })), () => {});
+  }, [client]);
 
   const days = daysBetween(stay.from, stay.to);
   const price = quote(car.pricePerDay, stay.from, stay.to, car.rules);
@@ -105,7 +117,7 @@ export function RequestBox({ car, own }: { car: CarPageData; own: boolean }) {
         source: own ? 'SITE' : 'MARKET',
       });
       try {
-        localStorage.setItem(PERSON, JSON.stringify({ name: form.name.trim(), phone: form.phone.trim(), email: form.email.trim() }));
+        localStorage.setItem(VISITOR, JSON.stringify({ name: form.name.trim(), phone: form.phone.trim(), email: form.email.trim() }));
       } catch {
         // Not saved for next time, that is all.
       }
@@ -146,7 +158,15 @@ export function RequestBox({ car, own }: { car: CarPageData; own: boolean }) {
         </dl>
         {!agency.isDemo && (
           <div className="mt-6 grid gap-3">
-            {chat && <a href={chat} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary font-semibold text-primary-foreground hover:bg-primary/90"><MessageCircle className="h-5 w-5" />{tx('Write on WhatsApp too')}</a>}
+            {client ? (
+              <Link href="/portal/history" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-primary font-semibold text-primary-foreground hover:bg-primary/90">{tx('Follow it in my page')}</Link>
+            ) : (
+              <a href={mainSite('/signup/client')} className="rounded-xl bg-primary/10 px-4 py-3 text-sm text-foreground hover:bg-primary/15">
+                <span className="block font-semibold text-primary">{tx('Create a client account')}</span>
+                {tx('See the answer online, and do not write your name and phone again.')}
+              </a>
+            )}
+            {chat && <a href={chat} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-border font-semibold hover:border-primary"><MessageCircle className="h-5 w-5" />{tx('Write on WhatsApp too')}</a>}
             {agency.businessPhone && <a href={telLink(agency.businessPhone)} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-border font-semibold hover:border-primary"><Phone className="h-4 w-4" />{tx('Call the agency')}</a>}
           </div>
         )}
@@ -213,10 +233,11 @@ export function RequestBox({ car, own }: { car: CarPageData; own: boolean }) {
           <input id="ask-phone" value={form.phone} onChange={set('phone')} type="tel" autoComplete="tel" inputMode="tel" dir="ltr" maxLength={24} placeholder="06 12 34 56 78" aria-invalid={wrong === 'phone'} className={`${field} rtl:text-right`} />
           {wrong === 'phone' && <span className="text-danger">{tx('Write a phone number the agency can call.')}</span>}
         </label>
+        {client && <p className="text-sm text-text-muted">{fill(tx('You are logged in as {email}.'), { email: client.email })}</p>}
         <details className="group" open={wrong === 'email' || undefined}>
-          <summary className="w-fit cursor-pointer text-sm font-semibold text-primary">{tx('Add an email or a message')}</summary>
+          <summary className="w-fit cursor-pointer text-sm font-semibold text-primary">{tx(client ? 'Add a message' : 'Add an email or a message')}</summary>
           <div className="mt-3 grid gap-4">
-            <label className="grid gap-1.5 text-sm font-medium">
+            <label className={client ? 'hidden' : 'grid gap-1.5 text-sm font-medium'}>
               {tx('Email (you get the answer there too)')}
               <input id="ask-email" value={form.email} onChange={set('email')} type="email" autoComplete="email" dir="ltr" maxLength={160} aria-invalid={wrong === 'email'} className={`${field} rtl:text-right`} />
               {wrong === 'email' && <span className="text-danger">{tx('This email is not complete.')}</span>}

@@ -1,5 +1,6 @@
 import {
   Injectable,
+  Logger,
   UnauthorizedException,
   ConflictException,
   BadRequestException,
@@ -27,6 +28,8 @@ import { ROLE_PRESETS } from '../common/capabilities';
 import { startSubscription } from '../billing/start';
 import { DEFAULT_PLAN_KEY } from '../common/plans';
 import { slugForAgency } from '../market/slug';
+import { ClientAccountsService } from '../client-accounts/client-accounts.service';
+import { joinByEmail, joinClient } from '../client-accounts/join';
 
 /** How long a "new password" link works. */
 const RESET_LINK_MS = 60 * 60 * 1000;
@@ -36,6 +39,7 @@ const NOBODY = bcrypt.hashSync(crypto.randomBytes(24).toString('hex'), 10);
 @Injectable()
 export class AuthService {
   private readonly wrongPasswords = new WrongPasswords();
+  private readonly logger = new Logger(AuthService.name);
 
   constructor(
     private usersService: UsersService,
@@ -44,6 +48,7 @@ export class AuthService {
     @Optional() private emailService?: EmailService,
     @Optional() private auditLogs?: AuditLogsService,
     @Optional() private files?: VaultStorageService,
+    @Optional() private clientAccounts?: ClientAccountsService,
   ) {}
 
   /**
@@ -62,6 +67,11 @@ export class AuthService {
       throw new ConflictException('Email already exists');
     }
 
+    // A client has no agency; the link of an agency says which rentals are theirs.
+    const isClient = registerDto.role === 'RENTER';
+    const waiting = isClient && registerDto.space ? await this.clientAccounts?.waiting(registerDto.space) : undefined;
+    const phone = isClient ? registerDto.phone?.trim() || waiting?.phone : undefined;
+
     const hashedPassword = await bcrypt.hash(registerDto.password, 10);
 
     // Cryptographically secure verification token
@@ -75,7 +85,7 @@ export class AuthService {
       // only create a fresh agency (via agencyName) or a user with no agency.
       let agencyId: string | undefined;
 
-      if (registerDto.agencyName) {
+      if (registerDto.agencyName && !isClient) {
         const agency = await tx.agency.create({
           data: {
             name: registerDto.agencyName,
@@ -105,6 +115,12 @@ export class AuthService {
           isVerified: false,
         },
       });
+
+      if (phone) await tx.clientProfile.create({ data: { userId: user.id, phone } });
+      if (waiting) {
+        await joinClient(tx, waiting.id, user.id);
+        if (registerDto.offers) await tx.customer.update({ where: { id: waiting.id }, data: { offersOk: true, offersAt: new Date(), offersBy: 'CLIENT' } });
+      }
 
       // Seed OWNER membership if agency was created
       if (agencyId) {
@@ -166,6 +182,7 @@ export class AuthService {
           registerDto.name,
           rawVerificationToken,
           locale,
+          isClient,
         );
         emailSent = sent?.success !== false;
       } catch (err: any) {
@@ -231,9 +248,16 @@ export class AuthService {
         ...(user.isVerified ? {} : { isVerified: true, emailVerifiedAt: new Date() }),
       },
     });
+    if (!user.isVerified) await this.welcomeClient(user);
     forgetSession(user.id);
     this.wrongPasswords.clear(user.email);
     return { message: 'Your password was changed.' };
+  }
+
+  /** The mailbox is theirs: the rentals that agencies wrote with this email appear in the account. */
+  private async welcomeClient(user: { id: string; email: string; role: string }): Promise<void> {
+    if (user.role !== 'RENTER') return;
+    await joinByEmail(this.prisma, user).catch((err: Error) => this.logger.error(`Could not join the rentals of ${user.id}: ${err.message}`));
   }
 
   private resetSignature(userId: string, expires: number, passwordHash: string): string {
@@ -310,6 +334,8 @@ export class AuthService {
       });
     });
 
+    await this.welcomeClient(tokenRecord.user);
+
     // Mint updated session carrying isVerified: true
     // With the second step on, a link in an email is not enough to sign in.
     const session = tokenRecord.user.twoStepOn ? {} : await this.issueSessionForUser(tokenRecord.userId);
@@ -320,7 +346,7 @@ export class AuthService {
     return {
       message: 'Email verified successfully.',
       verified: true,
-      nextStep: agencyOnboardingIncomplete ? 'ONBOARDING' : 'DASHBOARD',
+      nextStep: agencyOnboardingIncomplete ? 'ONBOARDING' : tokenRecord.user.role === 'RENTER' ? 'PORTAL' : 'DASHBOARD',
       ...session,
     };
   }
@@ -404,6 +430,7 @@ export class AuthService {
         user.name,
         rawVerificationToken,
         locale,
+        user.role === 'RENTER',
       );
       // Never tell someone to look for an email that did not leave.
       if (sent?.success === false) {
@@ -692,6 +719,10 @@ export class AuthService {
       await tx.renterDocument.deleteMany({
         where: { ownerUserId: user.id },
       });
+
+      // The numbers of their papers go, and the agencies keep their own books without the account.
+      await tx.clientProfile?.deleteMany({ where: { userId: user.id } });
+      await tx.customer?.updateMany({ where: { userId: user.id }, data: { userId: null } });
 
       // 4. Soft-delete agency if user was the agency OWNER
       if (user.role === 'OWNER' && user.agencyId) {

@@ -94,8 +94,15 @@ export function safeFirstName(fullName: string): string {
   return /^[\p{L}\p{M}'’-]{1,40}$/u.test(first) ? first : '';
 }
 
-export function buildVerificationEmail(fullName: string, url: string, locale: EmailLocale) {
-  return buildLinkEmail(COPY[locale], fullName, url, locale);
+/** The same message for somebody who rents cars: they have no agency. */
+const CLIENT_BODY: Record<EmailLocale, string> = {
+  fr: 'Merci d’avoir créé votre compte sur CarHub. Cliquez sur le bouton pour confirmer votre e-mail et ouvrir votre page.',
+  en: 'Thank you for creating your account on CarHub. Click the button to confirm your email and open your page.',
+  ar: 'شكرًا لإنشاء حسابك على CarHub. اضغط على الزر لتأكيد بريدك الإلكتروني وفتح صفحتك.',
+};
+
+export function buildVerificationEmail(fullName: string, url: string, locale: EmailLocale, forClient = false) {
+  return buildLinkEmail(forClient ? { ...COPY[locale], body: CLIENT_BODY[locale] } : COPY[locale], fullName, url, locale);
 }
 
 export function buildResetEmail(fullName: string, url: string, locale: EmailLocale) {

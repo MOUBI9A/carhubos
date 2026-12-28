@@ -129,6 +129,10 @@ export default function SignupPage() {
           {t('alreadyOnBrand')}{' '}
           <Link href="/login" className="text-primary font-semibold hover:underline">{t('signIn')}</Link>
         </p>
+        <p className="mt-2 text-center text-sm text-text-muted">
+          {tx('Do you want to rent a car?')}{' '}
+          <Link href="/signup/client" className="inline-flex min-h-10 items-center font-semibold text-primary hover:underline">{tx('Create a client account')}</Link>
+        </p>
         </motion.div>
       </div>
     </div>

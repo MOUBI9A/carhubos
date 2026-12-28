@@ -1,7 +1,7 @@
 import type { ElementType } from 'react';
 import {
   Activity, AlertTriangle, Ban, Building2, CalendarDays, Car, ClipboardCheck, CreditCard, FileText, FolderOpen,
-  FileWarning, Globe, Handshake, History, Home, Inbox, LayoutDashboard, LayoutGrid, MessageCircle, MessageSquareText, ListChecks, Plug, Plus, ReceiptText, Settings, ShieldCheck, Star, Tag, TrendingUp, UserCog, Users,
+  FileWarning, Globe, Handshake, HeartHandshake, History, Home, Inbox, LayoutDashboard, LayoutGrid, MessageCircle, MessageSquareText, ListChecks, Plug, Plus, ReceiptText, Settings, ShieldCheck, Star, Tag, TrendingUp, UserCog, Users,
   Wallet, Wrench, Zap,
 } from 'lucide-react';
 
@@ -57,6 +57,7 @@ const TEAM: NavSection[] = [
     icon: Users,
     pages: [
       page('All clients', '/dashboard/customers', Users, 'customer.view'),
+      page('Loyalty and offers', '/dashboard/care', HeartHandshake, 'customer.view'),
       page('Old rentals', '/dashboard/old-rentals', History, 'customer.view'),
       page('Blacklist', '/dashboard/blacklist', Ban, 'customer.view'),
     ],

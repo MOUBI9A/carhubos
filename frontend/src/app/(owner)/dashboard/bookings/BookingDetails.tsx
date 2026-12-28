@@ -29,6 +29,7 @@ import { ChangeBox } from './ChangeBox';
 import { MoneyBox } from './MoneyBox';
 import { ContractBox } from './ContractBox';
 import { HandoverBox } from './HandoverBox';
+import { ClientPageBox } from './ClientPageBox';
 import { ReviewAsk } from './ReviewAsk';
 import { DepositBox } from './DepositBox';
 import { hasPhotos, PhotosBox } from './PhotosBox';
@@ -319,6 +320,7 @@ export function BookingDetails({
                 <DepositBox booking={b} onChanged={changed} />
                 <PhotosBox booking={b} />
                 <BillBox booking={b} />
+                <ClientPageBox booking={b} />
                 <ReviewAsk booking={b} />
               </div>
             </OpenPart.Provider>

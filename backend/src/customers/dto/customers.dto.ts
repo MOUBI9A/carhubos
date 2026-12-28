@@ -62,6 +62,11 @@ export class CreateCustomerDto {
   @MaxLength(200)
   @IsOptional()
   address?: string | null;
+
+  /** "1990-04-23", for the birthday wish. */
+  @Matches(/^(19|20)\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/, { message: 'Write the date of birth like 1990-04-23.' })
+  @IsOptional()
+  birthDate?: string | null;
 }
 
 export class UpdateCustomerDto extends PartialType(CreateCustomerDto) {

@@ -22,6 +22,8 @@ export function useDates() {
       full: make({ day: 'numeric', month: 'short', year: 'numeric' }),
       month: make({ month: 'long', year: 'numeric' }),
       monthShort: make({ month: 'short' }),
+      /** "04-23": a birthday, without the year. */
+      dayMonth: (md: string) => make({ day: 'numeric', month: 'long' })(`2028-${md}`),
       /** "20–24 déc. 2026", "28 déc. 2026 – 3 janv. 2027": the month and the year only once. */
       range: (from: string, to: string) => {
         const at = (day: string) => new Date(`${day.slice(0, 10)}T12:00:00Z`);

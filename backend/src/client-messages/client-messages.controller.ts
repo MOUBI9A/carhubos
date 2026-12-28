@@ -1,5 +1,6 @@
 import { Body, Controller, Get, HttpCode, Post, UseGuards } from '@nestjs/common';
 import { IsBoolean, IsIn, IsString, MaxLength } from 'class-validator';
+import { CareService } from '../care/care.service';
 import { AuthGuard } from '../auth/auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { RequireCapabilities } from '../common/decorators/require-capabilities.decorator';
@@ -18,16 +19,21 @@ class MarkDto {
 @UseGuards(AuthGuard, CapabilitiesGuard)
 @RequireCapabilities('booking.manage')
 export class ClientMessagesController {
-  constructor(private readonly messages: ClientMessagesService) {}
+  constructor(
+    private readonly messages: ClientMessagesService,
+    private readonly care: CareService,
+  ) {}
 
   @Get()
-  today(@CurrentUser() user: { agencyId: string }) {
-    return this.messages.today(user.agencyId);
+  async today(@CurrentUser() user: { agencyId: string }) {
+    const [rentals, care] = await Promise.all([this.messages.today(user.agencyId), this.care.waiting(user.agencyId)]);
+    return [...rentals, ...care];
   }
 
   @Get('count')
-  count(@CurrentUser() user: { agencyId: string }) {
-    return this.messages.count(user.agencyId);
+  async count(@CurrentUser() user: { agencyId: string }) {
+    const [{ count }, care] = await Promise.all([this.messages.count(user.agencyId), this.care.waiting(user.agencyId)]);
+    return { count: count + care.filter((m) => !m.sentAt).length };
   }
 
   @HttpCode(200)

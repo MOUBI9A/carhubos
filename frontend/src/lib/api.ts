@@ -23,6 +23,8 @@ const PUBLIC_PREFIXES = [
   '/landing',
   '/sign/',
   '/review/',
+  '/my/',
+  '/offers/',
   '/login',
   '/demo',
   '/signup',
