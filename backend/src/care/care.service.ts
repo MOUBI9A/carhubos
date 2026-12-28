@@ -164,10 +164,11 @@ export class CareService {
       const to = plus(today, -care.comeBackDays + 1);
       const gone = await this.prisma.customer.findMany({
         where: { ...friends, bookings: { some: { status: 'COMPLETED', endDate: { gte: from, lt: to } }, none: { status: { not: 'CANCELLED' }, endDate: { gte: to } } } },
-        select: pick,
+        select: { ...pick, bookings: { where: { status: 'COMPLETED' }, orderBy: [{ endDate: 'desc' }, { id: 'asc' }], take: 1, select: { id: true } } },
         take: MAX_PEOPLE,
       });
-      n += await this.queue(agencyId, 'COME_BACK', gone.map((c) => ({ ...c, key: `back:${c.id}:${from.toISOString().slice(0, 7)}` })), plus(today, 7), { percent: care.comeBackOff, until: plus(today, care.giftDays) });
+      // One message for one absence: the last rental is the key, whatever the day or the month.
+      n += await this.queue(agencyId, 'COME_BACK', gone.map(({ bookings, ...c }) => ({ ...c, key: `back:${bookings[0]?.id ?? c.id}` })), plus(today, 7), { percent: care.comeBackOff, until: plus(today, care.giftDays) });
     }
     if (care.auto.LEVEL && care.loyalty) {
       const back = await this.prisma.customer.findMany({ where: { ...friends, bookings: { some: { status: 'COMPLETED', updatedAt: { gte: new Date(now.getTime() - 3 * DAY) } } } }, select: { ...pick, _count: { select: { oldRentals: true, bookings: { where: { status: 'COMPLETED' } } } } }, take: MAX_PEOPLE });

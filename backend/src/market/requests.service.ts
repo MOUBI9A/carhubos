@@ -317,7 +317,7 @@ export class RequestsService {
 
   private async tellTheVisitor(id: string) {
     try {
-      const r = await this.prisma.webRequest.findUnique({ where: { id }, include: { car: CAR, agency: true, booking: { select: { customer: { select: { id: true, phone: true } } } } } });
+      const r = await this.prisma.webRequest.findUnique({ where: { id }, include: { car: CAR, agency: true, booking: { select: { totalPrice: true, customer: { select: { id: true, phone: true } } } } } });
       if (!r || !isRealAddress(r.email) || !(await this.entitlements.take(r.agencyId, 'emails'))) return;
       const phone = whatsappNumber(r.agency.businessPhone);
       await this.email.send(
@@ -329,7 +329,8 @@ export class RequestsService {
             car: `${r.car.brand} ${r.car.model}`,
             from: r.startDate,
             to: r.endDate,
-            price: `${r.price.toNumber()} MAD`,
+            // What the client really pays: a loyal client or a gift made it lower than the website showed.
+            price: `${(r.booking?.totalPrice ?? r.price).toNumber()} MAD`,
             whatsapp: phone ? `https://wa.me/${phone}` : null,
             site: `${this.site}/agency/${r.agency.subdomain ?? r.agencyId}`,
             page: r.userId ? `${this.site}/portal/history` : r.booking ? this.accounts.linkFor(r.booking.customer) : null,
