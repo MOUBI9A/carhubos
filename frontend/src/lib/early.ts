@@ -1,7 +1,7 @@
 /**
  * Answers a page asked for while its code was still on the way.
- * The first script of an app page (app/layout.tsx) asks the server "who is it?" at once, and the first
- * page also asks for its numbers. When the code is ready the answers are often already there.
+ * The first script of an app page (app/layout.tsx) asks the server "who is it?" at once.
+ * When the code is ready the answer is often already there.
  */
 type Shelf = Record<string, Promise<unknown> | undefined>;
 
@@ -33,7 +33,7 @@ export const APP_PATH = /^\/(dashboard|agent|admin|portal)(\/|$)/;
 export const earlyScript = (api: string) =>
   `(function(){try{var p=location.pathname;if(!${APP_PATH}.test(p))return;` +
   `var get=function(u){var a=fetch(${JSON.stringify(api)}+u,{credentials:'include',headers:{Accept:'application/json'}}).then(function(r){if(!r.ok)throw r.status;return r.json()});a.catch(function(){});return a};` +
-  `var e=window.__CARHUB_EARLY={me:get('/auth/me')};if(p==='/dashboard')e.home=get('/analytics/command-centre')}catch(_){}})()`;
+  `window.__CARHUB_EARLY={me:get('/auth/me')}}catch(_){}})()`;
 
 /**
  * Who was here last time, kept by this browser (lib/contexts/AuthContext.tsx). A person who comes back

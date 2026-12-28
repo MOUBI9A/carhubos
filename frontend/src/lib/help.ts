@@ -312,6 +312,15 @@ export const HELP: HelpItem[] = [
     ],
   },
   {
+    id: 'client-messages', topic: 'Bookings', href: '/dashboard/messages', needs: 'booking.manage',
+    q: ['How do I send WhatsApp messages to my clients?', 'Comment envoyer des messages WhatsApp à mes clients ?', 'كيف أرسل رسائل واتساب إلى زبنائي؟'],
+    steps: [
+      ['Open {{Bookings}}, then {{Messages for clients}}. The messages of today are written already.', 'Ouvrez {{Bookings}}, puis {{Messages for clients}}. Les messages du jour sont déjà écrits.', 'افتح {{Bookings}} ثم {{Messages for clients}}. رسائل اليوم مكتوبة.'],
+      ['Choose French, Arabic or English, and press {{Open in WhatsApp}}.', 'Choisissez français, arabe ou anglais, et appuyez sur {{Open in WhatsApp}}.', 'اختر الفرنسية أو العربية أو الإنجليزية، واضغط على {{Open in WhatsApp}}.'],
+      ['WhatsApp opens with the text. You press send yourself, from your own number.', 'WhatsApp s’ouvre avec le texte. Vous l’envoyez vous-même, de votre numéro.', 'يفتح واتساب مع النص. ترسله بنفسك من رقمك.'],
+    ],
+  },
+  {
     id: 'where-car', topic: 'Bookings', href: '/dashboard/bookings', needs: 'booking.manage',
     q: ['How do I write that I give the car at the airport, and at what hour?', 'Comment écrire que je remets la voiture à l’aéroport, et à quelle heure ?', 'كيف أكتب أنني أسلّم السيارة في المطار، وفي أي ساعة؟'],
     steps: [

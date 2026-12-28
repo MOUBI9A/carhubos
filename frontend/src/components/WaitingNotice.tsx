@@ -8,14 +8,14 @@ import { useAuth } from '@/lib/contexts/AuthContext';
 import { fill } from '@/lib/site';
 import { useTx } from '@/i18n/tx';
 
-/** On the first page: a car became free for somebody on the waiting list. */
-export function WaitingNotice() {
+/** On the first page: a car became free for somebody on the waiting list. `first`: the number that came with the page, so nothing is asked again. */
+export function WaitingNotice({ first = null }: { first?: number | null }) {
   const { can } = useAuth();
   const tx = useTx();
-  const [count, setCount] = useState(0);
+  const [count, setCount] = useState(first ?? 0);
   const allowed = can('customer.view');
   useEffect(() => {
-    if (!allowed) return;
+    if (!allowed || first !== null) return;
     let live = true;
     api
       .get<{ count: number }>('/refusal-logs/ready')
@@ -24,7 +24,7 @@ export function WaitingNotice() {
     return () => {
       live = false;
     };
-  }, [allowed]);
+  }, [allowed, first]);
   if (!count) return null;
   return (
     <Link href="/dashboard/waitlist" className="flex items-center gap-3 rounded-2xl border border-hairline bg-surface px-4 py-3 text-sm text-foreground transition-colors hover:border-primary/50 sm:gap-4 sm:px-5 sm:py-4 sm:text-base">

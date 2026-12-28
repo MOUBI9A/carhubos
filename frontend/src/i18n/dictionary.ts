@@ -3139,6 +3139,21 @@ const TX: Record<string, [en: string, fr: string, ar: string]> = {
   "The person who runs the agency: cars, bookings, money and team.": ["The person who runs the agency: cars, bookings, money and team.", "La personne qui dirige l’agence : voitures, réservations, argent et équipe.", "الشخص الذي يدير الوكالة: السيارات والحجوزات والمال والفريق."],
   "The person at the desk: gives the cars and takes them back.": ["The person at the desk: gives the cars and takes them back.", "La personne à l’accueil : elle remet les voitures et les reprend.", "الشخص في مكتب الاستقبال: يسلّم السيارات ويسترجعها."],
   "The person who rents: their cars, papers and invoices.": ["The person who rents: their cars, papers and invoices.", "La personne qui loue : ses voitures, ses papiers et ses factures.", "الشخص الذي يكتري: سياراته ووثائقه وفواتيره."],
+  "The car is late": ["The car is late", "La voiture est en retard", "السيارة متأخرة"],
+  "The car comes back today or tomorrow": ["The car comes back today or tomorrow", "La voiture revient aujourd’hui ou demain", "السيارة تعود اليوم أو غدا"],
+  "The car is given today or tomorrow": ["The car is given today or tomorrow", "La voiture est remise aujourd’hui ou demain", "السيارة تُسلَّم اليوم أو غدا"],
+  "New bookings to confirm": ["New bookings to confirm", "Nouvelles réservations à confirmer", "حجوزات جديدة للتأكيد"],
+  "Say thank you": ["Say thank you", "Dire merci", "قل شكرا"],
+  "Language of the message": ["Language of the message", "Langue du message", "لغة الرسالة"],
+  "Not sent": ["Not sent", "Pas envoyé", "لم تُرسل"],
+  "Open in WhatsApp": ["Open in WhatsApp", "Ouvrir dans WhatsApp", "افتح في واتساب"],
+  "Opened in WhatsApp": ["Opened in WhatsApp", "Ouverts dans WhatsApp", "فُتحت في واتساب"],
+  "Messages for clients": ["Messages for clients", "Messages aux clients", "رسائل للزبناء"],
+  "CarHub writes the message. You press the button, and WhatsApp opens with the text. You send it yourself.": ["CarHub writes the message. You press the button, and WhatsApp opens with the text. You send it yourself.", "CarHub écrit le message. Vous appuyez sur le bouton et WhatsApp s’ouvre avec le texte. Vous l’envoyez vous-même.", "كارهاب يكتب الرسالة. تضغط على الزر ويفتح واتساب مع النص، ثم ترسلها بنفسك."],
+  "No message to send now": ["No message to send now", "Aucun message à envoyer maintenant", "لا توجد رسالة للإرسال الآن"],
+  "New messages come here when a car is given, comes back or is late.": ["New messages come here when a car is given, comes back or is late.", "De nouveaux messages arrivent ici quand une voiture est remise, revient ou est en retard.", "تأتي رسائل جديدة هنا عندما تُسلَّم سيارة أو تعود أو تتأخر."],
+  "1 WhatsApp message is ready for a client": ["1 WhatsApp message is ready for a client", "1 message WhatsApp est prêt pour un client", "رسالة واتساب واحدة جاهزة لزبون"],
+  "{n} WhatsApp messages are ready for clients": ["{n} WhatsApp messages are ready for clients", "{n} messages WhatsApp sont prêts pour des clients", "{n} رسائل واتساب جاهزة للزبناء"],
 };
 
 export type { Tx } from './store';

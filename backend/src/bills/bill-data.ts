@@ -1,12 +1,13 @@
 import type { Prisma } from '@prisma/client';
 import { TEXT } from '../contracts/contract-text';
 import { toEmailLocale, type EmailLocale } from '../email/verification-email';
-import { daysOf } from '../prices/price-rules';
+import { NO_VAT } from '../bookings/extras.service';
+import { daysOf, type ExtraKind } from '../prices/price-rules';
 
 export interface BillLine {
   text: string;
   amount: number;
-  /** A traffic fine is money the agency paid for the client: no VAT on it. */
+  /** A traffic fine or a repaired damage gives money back: no VAT on it. */
   vat: boolean;
 }
 export interface Buyer {
@@ -55,7 +56,7 @@ export function splitVat(lines: BillLine[], rate: number) {
 
 export function linesOf(b: BillBooking): BillLine[] {
   const t = TEXT[toEmailLocale(b.agency.emailLanguage)];
-  const extras = b.extras.map((e) => ({ text: (e.kind === 'OTHER' && e.label) || (t.extra[e.kind] ?? t.extra.OTHER), amount: Number(e.amount), vat: e.kind !== 'FINE' }));
+  const extras = b.extras.map((e) => ({ text: (e.kind === 'OTHER' && e.label) || (t.extra[e.kind] ?? t.extra.OTHER), amount: Number(e.amount), vat: !NO_VAT.includes(e.kind as ExtraKind) }));
   const rental = cents(Number(b.totalPrice) - extras.reduce((n, e) => n + e.amount, 0));
   return [{ text: RENTAL[toEmailLocale(b.agency.emailLanguage)], amount: rental, vat: true }, ...extras];
 }
