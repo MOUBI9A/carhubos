@@ -3345,6 +3345,7 @@ const TX: Record<string, [en: string, fr: string, ar: string]> = {
   "Is everything OK with the car?": ["Is everything OK with the car?", "Tout va bien avec la voiture ?", "هل كل شيء على ما يرام مع السيارة؟"],
   "I would like birthday wishes, holiday wishes and offers from {agency}. I can stop at any time.": ["I would like birthday wishes, holiday wishes and offers from {agency}. I can stop at any time.", "Je veux bien recevoir les vœux d’anniversaire, de fêtes et les offres de {agency}. Je peux arrêter à tout moment.", "أود التوصل بتهاني عيد الميلاد والأعياد وعروض {agency}. يمكنني التوقف في أي وقت."],
   "not required": ["not required", "facultatif", "اختياري"],
+  "Only the owner or a manager can book this client. Ask them.": ["Only the owner or a manager can book this client. Ask them.", "Seul le propriétaire ou un responsable peut réserver pour ce client. Demandez-lui.", "فقط المالك أو المدير يمكنه الحجز لهذا الزبون. اسأله."],
 };
 
 export type { Tx } from './store';

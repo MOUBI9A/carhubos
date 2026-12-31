@@ -88,75 +88,43 @@ describe('ConsentService', () => {
     });
   });
 
-  describe('approve / revoke — grantor-only', () => {
-    it('approve → 404 when the caller is not the grantor', async () => {
+  describe('approve / revoke: grantor-only, one step', () => {
+    const make = (grant: any, count: number) => {
       const prisma = makePrisma();
-      prisma.consentGrant.findUnique.mockResolvedValue({
-        id: 'g1',
-        grantorUserId: 'other-renter',
-        status: 'PENDING',
+      prisma.consentGrant.updateMany.mockImplementation(({ data }: any) => {
+        if (count) Object.assign(grant, data);
+        return Promise.resolve({ count });
       });
-      const svc = new ConsentService(prisma as any, {} as any);
+      prisma.consentGrant.findUnique.mockImplementation(() => Promise.resolve(grant));
+      return { prisma, svc: new ConsentService(prisma as any, {} as any) };
+    };
 
-      await expect(svc.approve('renter-1', 'g1')).rejects.toBeInstanceOf(
-        NotFoundException,
-      );
-      expect(prisma.consentGrant.update).not.toHaveBeenCalled();
+    it.each(['approve', 'revoke'] as const)('%s → 404 when the caller is not the grantor', async (what) => {
+      const { svc, prisma } = make({ id: 'g1', grantorUserId: 'other-renter', status: 'PENDING' }, 0);
+      await expect(svc[what]('renter-1', 'g1')).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.consentGrant.updateMany.mock.calls[0][0].where).toMatchObject({ id: 'g1', grantorUserId: 'renter-1' });
     });
 
-    it('revoke → 404 when the caller is not the grantor', async () => {
-      const prisma = makePrisma();
-      prisma.consentGrant.findUnique.mockResolvedValue({
-        id: 'g1',
-        grantorUserId: 'other-renter',
-        status: 'APPROVED',
-      });
-      const svc = new ConsentService(prisma as any, {} as any);
-
-      await expect(svc.revoke('renter-1', 'g1')).rejects.toBeInstanceOf(
-        NotFoundException,
-      );
-      expect(prisma.consentGrant.update).not.toHaveBeenCalled();
+    it('a "yes" cannot undo a "no" of the same moment', async () => {
+      const { svc, prisma } = make({ id: 'g1', grantorUserId: 'renter-1', status: 'REVOKED' }, 0);
+      await expect(svc.approve('renter-1', 'g1')).rejects.toThrow('Only a pending grant can be approved.');
+      expect(prisma.consentGrant.updateMany.mock.calls[0][0].where.status).toEqual({ in: ['PENDING'] });
     });
 
     it('approve sets APPROVED with a 7-day window and notifies the requester', async () => {
-      const prisma = makePrisma();
-      prisma.consentGrant.findUnique.mockResolvedValue({
-        id: 'g1',
-        grantorUserId: 'renter-1',
-        status: 'PENDING',
-      });
-      prisma.consentGrant.update.mockImplementation(({ data }: any) =>
-        Promise.resolve({ id: 'g1', requestedByUserId: 'staff-1', ...data }),
-      );
-      const svc = new ConsentService(prisma as any, {} as any);
-
+      const { svc, prisma } = make({ id: 'g1', grantorUserId: 'renter-1', requestedByUserId: 'staff-1', status: 'PENDING' }, 1);
       const res: any = await svc.approve('renter-1', 'g1');
-
       expect(res.status).toBe('APPROVED');
-      const days = Math.round(
-        (res.expiresAt.getTime() - res.approvedAt.getTime()) /
-          (24 * 3600 * 1000),
-      );
-      expect(days).toBe(7);
+      expect(Math.round((res.expiresAt.getTime() - res.approvedAt.getTime()) / 86_400_000)).toBe(7);
       expect(prisma.notification.createMany).toHaveBeenCalledTimes(1);
     });
 
     it('revoke works from APPROVED and stamps revokedAt', async () => {
-      const prisma = makePrisma();
-      prisma.consentGrant.findUnique.mockResolvedValue({
-        id: 'g1',
-        grantorUserId: 'renter-1',
-        status: 'APPROVED',
-      });
-      prisma.consentGrant.update.mockImplementation(({ data }: any) =>
-        Promise.resolve({ id: 'g1', requestedByUserId: 'staff-1', ...data }),
-      );
-      const svc = new ConsentService(prisma as any, {} as any);
-
+      const { svc, prisma } = make({ id: 'g1', grantorUserId: 'renter-1', status: 'APPROVED' }, 1);
       const res: any = await svc.revoke('renter-1', 'g1');
       expect(res.status).toBe('REVOKED');
       expect(res.revokedAt).toBeInstanceOf(Date);
+      expect(prisma.consentGrant.updateMany.mock.calls[0][0].where.status).toEqual({ in: ['PENDING', 'APPROVED'] });
     });
   });
 
@@ -301,7 +269,7 @@ describe('ConsentService', () => {
 
       const result = await svc.getConsentedDocumentDownloadUrl('agency-1', 'renter-1', 'cin-doc');
 
-      expect(storage.createSignedUrl).toHaveBeenCalledWith('renter-documents/renter-1/cin.jpg');
+      expect(storage.createSignedUrl).toHaveBeenCalledWith('renter-documents/renter-1/cin.jpg', 60);
       expect(result.url).toBe('https://signed.example/x');
     });
   });

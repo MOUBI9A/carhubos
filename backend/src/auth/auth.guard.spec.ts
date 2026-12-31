@@ -112,3 +112,16 @@ describe('AuthGuard: a session that must end', () => {
     expect((await enter('old', undefined, { ...open, tokenVersion: 0 })).result).toBe(true);
   });
 });
+
+describe('AuthGuard: a founder inside an agency', () => {
+  const enter = (founderVersion: number, impTv: number | undefined) => {
+    const payload = { sub: 'target-9', role: 'ROOT_ADMIN', isImpersonated: true, impersonatorId: 'founder-' + founderVersion, tv: 0, impTv };
+    const findUnique = jest.fn(({ where }: any) => Promise.resolve({ tokenVersion: where.id === 'target-9' ? 0 : founderVersion, closedAt: null, isVerified: true, agency: null }));
+    const guard = new AuthGuard({ verifyAsync: jest.fn().mockResolvedValue(payload) } as any, undefined, { user: { findUnique } } as any);
+    return guard.canActivate(makeContext({ cookies: { infinity_token: 't' }, headers: {} }));
+  };
+  it('goes on while the founder is logged in', async () => expect(await enter(5, 5)).toBe(true));
+  it('ends when the founder is logged out everywhere', async () => {
+    await expect(enter(6, 5)).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+});

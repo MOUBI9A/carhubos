@@ -24,12 +24,15 @@ export function RiskAssessmentPanel({
   assessment,
   isLoading,
   isError,
+  mayDecide,
   overrideReason,
   onOverrideChange,
 }: {
   assessment?: RiskAssessment;
   isLoading: boolean;
   isError?: boolean;
+  /** The owner or a manager: an agent cannot open a blocked client. */
+  mayDecide: boolean;
   overrideReason: string;
   onOverrideChange: (v: string) => void;
 }) {
@@ -93,7 +96,11 @@ export function RiskAssessmentPanel({
         </figure>
       )}
 
-      {assessment.blocked && (
+      {assessment.blocked && !mayDecide && (
+        <p className="mt-4 border-t border-hairline pt-4 text-sm font-medium text-foreground">{tx('Only the owner or a manager can book this client. Ask them.')}</p>
+      )}
+
+      {assessment.blocked && mayDecide && (
         <label className="mt-4 block border-t border-hairline pt-4 text-sm font-medium text-foreground">
           {tx('A manager must decide')}
           <input

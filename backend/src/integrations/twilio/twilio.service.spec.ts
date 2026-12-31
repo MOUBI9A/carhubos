@@ -181,3 +181,15 @@ describe('Twilio Guardian controlled notification delivery states', () => {
     expect(create).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('sendWhatsAppMessage without a WhatsApp account', () => {
+  const before = process.env.NODE_ENV;
+  afterEach(() => { process.env.NODE_ENV = before; });
+  it('never says "sent" on the live site, and keeps the number out of the logs', async () => {
+    const { service } = setup({ TWILIO_ACCOUNT_SID: undefined });
+    const log = jest.spyOn((service as any).logger, 'warn');
+    process.env.NODE_ENV = 'production';
+    await expect(service.sendWhatsAppMessage('+212600000001', 'Bonjour')).resolves.toEqual({ success: false, error: 'WhatsApp is not connected.' });
+    expect(JSON.stringify(log.mock.calls)).not.toMatch(/212600000001|Bonjour/);
+  });
+});

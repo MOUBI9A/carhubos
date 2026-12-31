@@ -35,6 +35,7 @@ export class BookingsController {
   @RequireCapabilities('booking.create')
   async create(@CurrentUser() user: any, @Body() createBookingDto: CreateBookingDto) {
     if (createBookingDto.price !== undefined) await this.bookingsService.assertMayChangePrice(user);
+    if (createBookingDto.overrideReason) await this.bookingsService.assertMayUnblock(user);
     // While a colleague is booking this car, nobody else can take it.
     await this.locks.assertFree(user, createBookingDto.carId, 'booking');
     const booking = await this.bookingsService.create(

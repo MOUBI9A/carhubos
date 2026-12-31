@@ -15,7 +15,8 @@ export interface RiskFlag {
   id: string;
   reason: string;
   severity: string;
-  details: string;
+  /** Only when your own agency wrote it. */
+  details: string | null;
   agencyName: string;
   agencyCity: string;
   createdAt: string;

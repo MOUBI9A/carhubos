@@ -65,6 +65,8 @@ export class AuthGuard implements CanActivate {
     const user = request['user'];
     if (user.demo) assertDemoMay(request);
     const state = await this.stillWanted(user);
+    // A founder inside an agency: when the founder is logged out everywhere, this ends too.
+    if (user.isImpersonated && typeof user.impTv === 'number') await this.stillWanted({ id: user.impersonatorId, tv: user.impTv });
 
     // If no reflector is provided (e.g. legacy unit tests without Nest DI context), allow
     if (!this.reflector) {
