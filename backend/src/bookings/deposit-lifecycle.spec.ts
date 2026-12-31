@@ -180,7 +180,7 @@ describe('BookingsService.updateDeposit — HOLD', () => {
 });
 
 describe('BookingsService.updateDeposit — RETURN', () => {
-  function makeSvc(booking: any) {
+  function makeSvc(booking: any, won = 1) {
     const findFirst = jest.fn(({ where }: any) =>
       Promise.resolve(
         where.id === booking.id && where.agencyId === booking.agencyId
@@ -188,8 +188,8 @@ describe('BookingsService.updateDeposit — RETURN', () => {
           : null,
       ),
     );
-    const update = jest.fn((args: any) => Promise.resolve({ ...booking, ...args.data }));
-    const prisma = { booking: { findFirst, update } };
+    const update = jest.fn((_args: any) => Promise.resolve({ count: won }));
+    const prisma = { booking: { findFirst, updateMany: update } };
     const services = makeServices();
     const svc = new BookingsService(
       prisma as any,
@@ -211,7 +211,15 @@ describe('BookingsService.updateDeposit — RETURN', () => {
     } as any);
 
     expect(update.mock.calls[0][0].data).toEqual({ depositStatus: 'RETURNED' });
+    expect(update.mock.calls[0][0].where).toMatchObject({ id: 'booking-1', depositStatus: 'HELD' });
     expect(result.depositStatus).toBe('RETURNED');
+  });
+
+  it('loses against a CLAIM of the same moment instead of giving the money back', async () => {
+    const { svc } = makeSvc(makeBooking({ depositStatus: 'HELD', depositAmount: money(500) }), 0);
+    await expect(
+      svc.updateDeposit('agency-a', 'booking-1', 'actor-1', { action: 'RETURN' } as any),
+    ).rejects.toBeInstanceOf(ConflictException);
   });
 
   it('rejects RETURN when depositStatus is not HELD', async () => {

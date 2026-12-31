@@ -62,6 +62,13 @@ export class BookingsService {
     }
   }
 
+  /** A client that an agency blocked for something serious: the owner or a manager decides, with a reason. */
+  async assertMayUnblock(user: { id: string; agencyId: string; role?: string }) {
+    if (!(await this.may(user, 'payment.verify'))) {
+      throw new ForbiddenException('Only the owner or a manager can book a blocked client.');
+    }
+  }
+
   async create(
     agencyId: string,
     createBookingDto: CreateBookingDto,
@@ -150,7 +157,7 @@ export class BookingsService {
         });
         throw new ForbiddenException(
           `Renter Hard-Locked by the Trust Network: ${blockingFlag.reason} ` +
-            `(flagged by ${(blockingFlag as any).agency?.name ?? 'another agency'}). ` +
+            `(flagged by ${blockingFlag.agency?.name ?? 'another agency'}). ` +
             `Manager override required.`,
         );
       }
@@ -452,13 +459,21 @@ export class BookingsService {
     }
     const rules = comesBack && desk.km !== undefined && desk.chargeKm !== false ? await this.rules(agencyId) : NO_RULES;
 
-    const { updated: updatedBooking, lateFee } = await this.prisma.$transaction(async (tx) => {
+    const { updated: updatedBooking, lateFee, already } = await this.prisma.$transaction(async (tx) => {
+      // One at a time: the car first, then the booking. Two people can press the same button at
+      // the same moment, and the client must pay the late days only once.
+      await tx.$queryRaw`SELECT "id" FROM "Car" WHERE "id" = ${booking.carId} FOR UPDATE`;
+      const [now] = (await tx.$queryRaw<{ status: string }[]>`SELECT "status"::text AS "status" FROM "Booking" WHERE "id" = ${id} FOR UPDATE`) ?? [];
+      if (now?.status && now.status !== booking.status) {
+        if (now.status !== status) throw new ConflictException('This rental was just changed by a colleague. Open it again.');
+        return { updated: await tx.booking.findUniqueOrThrow({ where: { id } }), lateFee: null, already: true };
+      }
+
       // Re-check for a conflicting booking INSIDE the transaction before
       // flipping to APPROVED/ACTIVE. Closes the check-then-act race where
       // two overlapping REQUESTED bookings for the same car both get
       // approved concurrently.
       if (status === 'APPROVED' || status === 'ACTIVE') {
-        await tx.$queryRaw`SELECT "id" FROM "Car" WHERE "id" = ${booking.carId} FOR UPDATE`;
         const conflictingBooking = await tx.booking.findFirst({
           where: {
             carId: booking.carId,
@@ -538,8 +553,10 @@ export class BookingsService {
         if (over.price > 0) await addToBill(tx, { agencyId, bookingId: id, kind: 'KM', label: String(over.km), amount: over.price, actorId });
       }
 
-      return { updated, lateFee };
+      return { updated, lateFee, already: false };
     });
+    // The colleague's click did everything already: no second message, no second line in the history.
+    if (already) return updatedBooking;
 
     // BP Pillar C: Forensic audit of status change
     await this.auditLogs.log(
@@ -688,10 +705,16 @@ export class BookingsService {
           `RETURN requires depositStatus HELD (got ${booking.depositStatus}).`,
         );
       }
-      const updated = await this.prisma.booking.update({
-        where: { id: bookingId },
+      // Only the first of two requests wins: a deposit that was just kept for a damage
+      // cannot be given back at the same moment.
+      const given = await this.prisma.booking.updateMany({
+        where: { id: bookingId, agencyId, depositStatus: 'HELD' },
         data: { depositStatus: 'RETURNED' },
       });
+      if (given.count === 0) {
+        throw new ConflictException('RETURN requires depositStatus HELD — this deposit was already updated by another request.');
+      }
+      const updated = { ...booking, depositStatus: 'RETURNED' as const };
       await this.auditLogs.log(
         agencyId,
         actorId,

@@ -1,4 +1,5 @@
 import { NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
 import { ExpensesService } from './expenses.service';
@@ -136,5 +137,13 @@ describe('ExpensesService', () => {
       NotFoundException,
     );
     expect(del).not.toHaveBeenCalled();
+  });
+});
+
+describe('ExpensesService.getSummary', () => {
+  it('adds money exactly: 0.10 + 0.20 is 0.30', async () => {
+    const row = (category: string, n: string) => ({ category, amount: new Prisma.Decimal(n) });
+    const svc = new ExpensesService({ expense: { findMany: jest.fn().mockResolvedValue([row('RENT', '0.1'), row('RENT', '0.2'), row('TAX', '5')]) } } as any);
+    await expect(svc.getSummary('a')).resolves.toEqual({ total: 5.3, byCategory: { RENT: 0.3, TAX: 5 }, count: 3 });
   });
 });

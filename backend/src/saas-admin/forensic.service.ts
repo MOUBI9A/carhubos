@@ -83,6 +83,8 @@ export class ForensicService {
       { impersonatedAt: new Date().toISOString() },
     );
 
+    const founder = await this.prisma.user.findUnique({ where: { id: rootAdminId }, select: { tokenVersion: true } });
+
     const access_token = await this.jwtService.signAsync(
       {
         sub: target.id,
@@ -92,6 +94,8 @@ export class ForensicService {
         agencyId: target.agencyId,
         isImpersonated: true,
         impersonatorId: rootAdminId,
+        // Ends with the session of the founder.
+        impTv: founder?.tokenVersion ?? 0,
       },
       { expiresIn: IMPERSONATION_TTL },
     );

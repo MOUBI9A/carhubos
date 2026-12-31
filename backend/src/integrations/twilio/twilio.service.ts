@@ -167,6 +167,10 @@ export class TwilioService {
         this.logger.error(`[TWILIO ERROR] Failed to send message: ${redactText(message)}`);
         return { success: false, error: message };
       }
+    } else if (process.env.NODE_ENV === 'production') {
+      // Never say "sent" when nothing was sent, and keep the number and the text out of the logs.
+      this.logger.warn('WhatsApp is not connected: the message was not sent.');
+      return { success: false, error: 'WhatsApp is not connected.' };
     } else {
       this.logger.log(
         `[TWILIO MOCK] WhatsApp message to ${formattedTo}: ${message}`,

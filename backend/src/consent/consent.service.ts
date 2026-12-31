@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import {
   BadRequestException,
   ConflictException,
@@ -222,8 +223,9 @@ export class ConsentService {
       throw new NotFoundException('Document not found.');
     }
 
-    const url = await this.vaultStorage.createSignedUrl(doc.storagePath);
-    return { url, expiresInSeconds: 300 };
+    const url = await this.vaultStorage.createSignedUrl(doc.storagePath, 60);
+    // The page opens it at once, so one minute is enough for an identity paper.
+    return { url, expiresInSeconds: 60 };
   }
 
   /** A renter's own grants (pending + active + past), with agency name. */
@@ -253,34 +255,14 @@ export class ConsentService {
    * approvedAt + a 7-day expiry, then notifies the requesting staff member.
    */
   async approve(renterUserId: string, grantId: string) {
-    const grant = await this.prisma.consentGrant.findUnique({
-      where: { id: grantId },
-    });
-    if (!grant || grant.grantorUserId !== renterUserId) {
-      throw new NotFoundException('Consent grant not found.');
-    }
-    if (grant.status !== 'PENDING') {
-      throw new ConflictException('Only a pending grant can be approved.');
-    }
-
     const now = new Date();
-    const updated = await this.prisma.consentGrant.update({
-      where: { id: grantId },
-      data: {
-        status: 'APPROVED',
-        approvedAt: now,
-        expiresAt: new Date(now.getTime() + APPROVAL_WINDOW_MS),
-        revokedAt: null,
-      },
+    const updated = await this.move(renterUserId, grantId, ['PENDING'], 'Only a pending grant can be approved.', {
+      status: 'APPROVED',
+      approvedAt: now,
+      expiresAt: new Date(now.getTime() + APPROVAL_WINDOW_MS),
+      revokedAt: null,
     });
-
-    await this.notifyRequester(
-      updated,
-      'CONSENT_APPROVED',
-      'Consent approved',
-      'The renter approved your document access request.',
-    );
-
+    await this.notifyRequester(updated, 'CONSENT_APPROVED', 'Consent approved', 'The renter approved your document access request.');
     return updated;
   }
 
@@ -289,31 +271,18 @@ export class ConsentService {
    * check → 404 for a non-grantor. Sets REVOKED + revokedAt.
    */
   async revoke(renterUserId: string, grantId: string) {
-    const grant = await this.prisma.consentGrant.findUnique({
-      where: { id: grantId },
-    });
-    if (!grant || grant.grantorUserId !== renterUserId) {
-      throw new NotFoundException('Consent grant not found.');
-    }
-    if (grant.status !== 'PENDING' && grant.status !== 'APPROVED') {
-      throw new ConflictException(
-        'Only a pending or approved grant can be revoked.',
-      );
-    }
-
-    const updated = await this.prisma.consentGrant.update({
-      where: { id: grantId },
-      data: { status: 'REVOKED', revokedAt: new Date() },
-    });
-
-    await this.notifyRequester(
-      updated,
-      'CONSENT_REVOKED',
-      'Consent revoked',
-      'The renter revoked your document access.',
-    );
-
+    const updated = await this.move(renterUserId, grantId, ['PENDING', 'APPROVED'], 'Only a pending or approved grant can be revoked.', { status: 'REVOKED', revokedAt: new Date() });
+    await this.notifyRequester(updated, 'CONSENT_REVOKED', 'Consent revoked', 'The renter revoked your document access.');
     return updated;
+  }
+
+  /** One step in the database, so a "no" can never be undone by a "yes" of the same moment. */
+  private async move(renterUserId: string, id: string, from: string[], refused: string, data: Prisma.ConsentGrantUpdateManyMutationInput) {
+    const { count } = await this.prisma.consentGrant.updateMany({ where: { id, grantorUserId: renterUserId, status: { in: from } }, data });
+    const grant = await this.prisma.consentGrant.findUnique({ where: { id } });
+    if (!grant || grant.grantorUserId !== renterUserId) throw new NotFoundException('Consent grant not found.');
+    if (!count) throw new ConflictException(refused);
+    return grant;
   }
 
   /** Notify the agency staff member who requested the grant (if recorded). */

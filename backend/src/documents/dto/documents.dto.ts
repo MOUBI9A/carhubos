@@ -6,7 +6,11 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
 } from 'class-validator';
+
+/** The team opens this address with one press, so it can never be a script (`javascript:`, `data:`). */
+const WEB_FILE = /^https?:\/\/[^\s]+$/i;
 
 export class CreateCarDocumentDto {
   @IsUUID(undefined, { message: 'A valid vehicle must be provided' })
@@ -30,7 +34,7 @@ export class CreateCarDocumentDto {
   issueDate?: string;
 
   @IsOptional()
-  @IsString()
+  @Matches(WEB_FILE, { message: 'fileUrl must be a web address' })
   fileUrl?: string;
 
   @IsOptional()
@@ -56,7 +60,7 @@ export class RenewCarDocumentDto {
   issueDate?: string;
 
   @IsOptional()
-  @IsString()
+  @Matches(WEB_FILE, { message: 'fileUrl must be a web address' })
   fileUrl?: string;
 
   @IsOptional()

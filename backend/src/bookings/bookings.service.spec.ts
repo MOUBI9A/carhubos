@@ -13,6 +13,7 @@ import { NO_RULES } from '../prices/price-rules';
  */
 function makeTx() {
   return {
+    $queryRaw: jest.fn().mockResolvedValue([]), // the locks: nobody else is here
     booking: {
       findFirst: jest.fn().mockResolvedValue(null), // no conflicting booking
       update: jest.fn().mockResolvedValue({ id: 'b1', status: 'COMPLETED' }),
@@ -105,6 +106,22 @@ describe('BookingsService.updateStatus — late fee', () => {
     const auditActions = services.auditLogs.log.mock.calls.map((c) => c[2]);
     expect(auditActions).toContain('LATE_FEE_CHARGE');
     expect(auditActions).toContain('UPDATE_BOOKING_STATUS');
+  });
+
+  it('charges the late days once when two people press the button together', async () => {
+    const tx = makeTx() as any;
+    // The colleague was first: under the lock the rental is already closed.
+    tx.$queryRaw = jest.fn().mockResolvedValue([{ status: 'COMPLETED' }]);
+    tx.booking.findUniqueOrThrow = jest.fn().mockResolvedValue({ id: 'b1', status: 'COMPLETED' });
+    const services = makeServices();
+    const svc = new BookingsService(makePrisma(tx) as any, services.auditLogs as any, services.webhooks as any, services.pdfEngine as any, services.trust as any, services.entitlements as any);
+    jest.spyOn(svc, 'findOne').mockResolvedValue(makeOverdueBooking(3) as any);
+
+    await expect(svc.updateStatus('agency-1', 'b1', 'COMPLETED', 'actor-1')).resolves.toMatchObject({ status: 'COMPLETED' });
+    expect(tx.invoice.create).not.toHaveBeenCalled();
+    expect(tx.booking.update).not.toHaveBeenCalled();
+    expect(services.auditLogs.log).not.toHaveBeenCalled();
+    expect(services.webhooks.trigger).not.toHaveBeenCalled();
   });
 
   it('does not charge a late fee when there is no invoice to attach it to', async () => {

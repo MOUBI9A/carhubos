@@ -18,6 +18,21 @@ import { CreateSubscriptionCheckoutDto } from './dto/checkout-subscription.dto';
  * gateway is the caller) but is authenticated by the adapter's signature check
  * and keyed by the unique providerRef.
  */
+/** After a payment the client comes back to our own site only, never to an address from a stranger. */
+export function backToUs(wanted: string | undefined, base: string, fallback: string): string {
+  let url: URL;
+  try {
+    url = new URL(wanted || fallback, base);
+  } catch {
+    throw new BadRequestException('Invalid redirect URL.');
+  }
+  if (url.origin !== new URL(base).origin) throw new BadRequestException('Redirect URL must point to this site.');
+  return url.toString();
+}
+
+/** The bank closes a payment page that nobody used after one day. */
+const PAGE_LIFE_MS = 24 * 3_600_000;
+
 @Injectable()
 export class CheckoutService {
   constructor(
@@ -45,16 +60,28 @@ export class CheckoutService {
       throw new ConflictException('Invoice is cancelled.');
     }
 
+    // Two open payment pages for one bill could take the money two times.
+    const open = await this.prisma.checkoutSession.findFirst({
+      where: { invoiceId, status: 'PENDING', createdAt: { gt: new Date(Date.now() - PAGE_LIFE_MS) } },
+      select: { id: true },
+    });
+    if (open) throw new ConflictException('A payment page is already open for this bill.');
+
+    // Only what is still missing is asked, not the full bill again.
+    const paid = await this.prisma.payment.aggregate({ where: { invoiceId, status: 'VERIFIED', type: 'INCOME' }, _sum: { amount: true } });
+    const missing = invoice.amount.minus(paid._sum.amount ?? 0);
+    if (missing.lte(0)) throw new ConflictException('Invoice is already paid.');
+
     const sessionId = randomUUID();
     const base = process.env.PUBLIC_APP_URL ?? 'http://localhost:3002';
-    const successUrl = urls.successUrl ?? `${base}/portal/bookings`;
-    const cancelUrl = urls.cancelUrl ?? `${base}/portal/bookings`;
+    const successUrl = backToUs(urls.successUrl, base, '/portal/bookings');
+    const cancelUrl = backToUs(urls.cancelUrl, base, '/portal/bookings');
 
     const { providerRef, redirectUrl } = await this.gateway.createCheckout({
       sessionId,
       // Informational to the gateway; the money OF RECORD is the Decimal stored
       // on the session below and used at settlement.
-      amount: invoice.amount.toNumber(),
+      amount: missing.toNumber(),
       currency: 'MAD',
       description: `Invoice ${invoice.id.slice(0, 8)}`,
       successUrl,
@@ -67,7 +94,7 @@ export class CheckoutService {
         provider: this.gateway.activeProvider,
         providerRef,
         status: 'PENDING',
-        amount: invoice.amount, // Prisma.Decimal — money of record
+        amount: missing, // Prisma.Decimal — money of record
         currency: 'MAD',
         purpose: 'BOOKING_INVOICE',
         agencyId,
@@ -126,8 +153,8 @@ export class CheckoutService {
 
     const sessionId = randomUUID();
     const base = process.env.PUBLIC_APP_URL ?? 'http://localhost:3002';
-    const successUrl = dto.successUrl ?? `${base}/dashboard/billing`;
-    const cancelUrl = dto.cancelUrl ?? `${base}/dashboard/billing`;
+    const successUrl = backToUs(dto.successUrl, base, '/dashboard/billing');
+    const cancelUrl = backToUs(dto.cancelUrl, base, '/dashboard/billing');
 
     const { providerRef, redirectUrl } = await this.gateway.createCheckout({
       sessionId,
