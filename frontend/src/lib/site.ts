@@ -1,5 +1,6 @@
 /** Shared by the marketplace (/cars) and the websites of the agencies (/agency/…). */
 
+import { rightCount } from '@/i18n/count';
 import type { PriceRules } from './price';
 
 export type CarKind = 'CITY' | 'SEDAN' | 'SUV' | 'VAN' | 'LUXURY';
@@ -145,9 +146,12 @@ export function showPhone(phone: string): string {
 }
 export const telLink = (phone: string) => `tel:${phone.replace(/[^\d+]/g, '')}`;
 
+const isNumber = (v: string | number | undefined) => typeof v === 'number' || (typeof v === 'string' && v.length < 16 && /^\d[\d.,\s]*$/.test(v));
 /** Fills "{name} rents cars in {city}". */
 export const fill = (text: string, values: Record<string, string | number>) =>
-  text.replace(/\{(\w+)\}/g, (all, key: string) => String(values[key] ?? all));
+  // Numbers first, then names: a name that a person wrote is never read or changed by rightCount.
+  rightCount(text.replace(/\{(\w+)\}/g, (all, key: string) => (isNumber(values[key]) ? String(values[key]) : all)))
+    .replace(/\{(\w+)\}/g, (all, key: string) => String(values[key] ?? all));
 
 /** The words an agency did not write yet are written for it, in the language of the visitor. */
 export const autoTagline = 'Rent a car in {city}';

@@ -1,5 +1,6 @@
 "use client";
 
+import { listed } from '@/i18n/count';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useLocale } from 'next-intl';
@@ -149,7 +150,7 @@ export function RequestBox({ car, own }: { car: CarPageData; own: boolean }) {
             [tx('Car'), name],
             [tx('The car leaves'), dates.long(stay.from)],
             [tx('The car comes back'), dates.long(stay.to)],
-            ...(extras.length ? [[tx('Extras'), offered.filter((e) => extras.includes(e.kind)).map((e) => tx(EXTRA_WORD[e.kind])).join(', ')]] : []),
+            ...(extras.length ? [[tx('Extras'), listed(offered.filter((e) => extras.includes(e.kind)).map((e) => tx(EXTRA_WORD[e.kind])))]] : []),
             ...(away && (form.place.trim() || form.time) ? [[tx('Where and when'), [form.time, form.place.trim()].filter(Boolean).join(', ')]] : []),
             [tx('Price'), `${format.number(total)} ${tx('MAD')}`],
           ].map(([k, v]) => (

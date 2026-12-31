@@ -102,10 +102,10 @@ export default function SignupPage() {
 
         <form onSubmit={handleSignup} className="bg-surface border border-hairline rounded-2xl shadow-soft p-8 space-y-5">
           <Field label={t('agencyName')} icon={Building2}>
-            <input required value={agencyName} onChange={(e) => setAgencyName(e.target.value)} className={INPUT_CLASS} placeholder={t('agencyPlaceholder')} autoComplete="organization" />
+            <input required maxLength={120} value={agencyName} onChange={(e) => setAgencyName(e.target.value)} className={INPUT_CLASS} placeholder={t('agencyPlaceholder')} autoComplete="organization" />
           </Field>
           <Field label={t('yourName')} icon={User}>
-            <input required value={name} onChange={(e) => setName(e.target.value)} className={INPUT_CLASS} placeholder={t('fullNamePlaceholder')} autoComplete="name" />
+            <input required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} className={INPUT_CLASS} placeholder={t('fullNamePlaceholder')} autoComplete="name" />
           </Field>
           <Field label={t('workEmail')} icon={Mail}>
             <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={INPUT_CLASS} placeholder={t('workEmailPlaceholder')} autoComplete="email" />

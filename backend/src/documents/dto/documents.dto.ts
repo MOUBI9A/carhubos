@@ -7,6 +7,7 @@ import {
   IsString,
   IsUUID,
   Matches,
+  MaxLength,
 } from 'class-validator';
 
 /** The team opens this address with one press, so it can never be a script (`javascript:`, `data:`). */
@@ -47,6 +48,7 @@ export class CreateCarDocumentDto {
   // trust that a caller-supplied id belongs to them just because it parses).
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   vaultFileId?: string;
 }
 
@@ -65,5 +67,6 @@ export class RenewCarDocumentDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   vaultFileId?: string;
 }

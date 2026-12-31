@@ -27,14 +27,17 @@ class UpdateAgencyDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(60)
   businessPhone?: string;
 
   @IsOptional()
   @IsString()
+  @MaxLength(400)
   address?: string;
 
   @IsOptional()
   @IsString()
+  @MaxLength(400)
   website?: string;
 
   /** Language of the automatic emails. */

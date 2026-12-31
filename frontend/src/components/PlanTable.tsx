@@ -44,7 +44,7 @@ export function PlanTable({ plans, soon, months, current, action, first }: { pla
   const price = (p: PlanInfo) => (
     <span className="flex flex-wrap items-baseline gap-x-1.5 lg:flex-col">
       <span className="text-3xl font-semibold tracking-tight text-foreground tabular-nums">{format.number(priceOf(p.priceMonthly, months))}</span>
-      <span className="text-sm text-text-muted">{p.currency} / {tx(months === 12 && p.priceMonthly > 0 ? 'year' : 'month')}</span>
+      <span className="text-sm text-text-muted">{tx(p.currency)} / {tx(months === 12 && p.priceMonthly > 0 ? 'year' : 'month')}</span>
     </span>
   );
   const label = (r: PlanRow) => (

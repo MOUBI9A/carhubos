@@ -7,6 +7,7 @@ import { LockNotice } from '@/components/LockNotice';
 import { addDays, isCarFree, todayIso } from '@/components/booking/availability';
 import { bookingErrorText } from '@/components/booking/booking-errors';
 import { Button } from '@/components/ui/Button';
+import { counted } from '@/i18n/count';
 import { useTx } from '@/i18n/tx';
 import api from '@/lib/api';
 import { useAuth } from '@/lib/contexts/AuthContext';
@@ -201,7 +202,7 @@ export function ChangeBox({ booking, onChanged, onOpen }: { booking: Booking; on
           )}
           {datesOk && !problem && total !== null && (
             <p aria-live="polite" className="flex flex-wrap items-baseline justify-between gap-x-4 rounded-xl bg-surface p-3.5 text-sm text-text-muted">
-              <span>{look!.days} {tx(look!.days === 1 ? 'day' : 'days')}{Number(look!.before) !== total && <>, {fill(tx('before: {n} MAD'), { n: count(look!.before, cents) })}</>}</span>
+              <span>{counted(look!.days, tx(look!.days === 1 ? 'day' : 'days'))}{Number(look!.before) !== total && <>, {fill(tx('before: {n} MAD'), { n: count(look!.before, cents) })}</>}</span>
               <strong className="text-lg font-semibold tabular text-foreground">{count(total, cents)} {tx('MAD')}</strong>
             </p>
           )}

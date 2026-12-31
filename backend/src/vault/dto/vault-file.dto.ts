@@ -1,4 +1,4 @@
-import { IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
+import { IsInt, IsOptional, IsString, Max, Min, MaxLength } from 'class-validator';
 import { Type } from 'class-transformer';
 
 /**
@@ -43,5 +43,6 @@ export class ListVaultFilesQueryDto {
   /** Case-insensitive substring match on filename. */
   @IsString()
   @IsOptional()
+  @MaxLength(200)
   search?: string;
 }

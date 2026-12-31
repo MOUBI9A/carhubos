@@ -13,6 +13,7 @@ import {
   Min,
   Max,
   ValidateNested,
+  MaxLength,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { CATEGORIES } from '../../market/category';
@@ -31,10 +32,12 @@ export const CAR_STATUSES = [
 export class CreateCarDto {
   @IsString()
   @IsNotEmpty()
+  @MaxLength(80)
   brand: string;
 
   @IsString()
   @IsNotEmpty()
+  @MaxLength(80)
   model: string;
 
   @IsInt()
@@ -44,6 +47,7 @@ export class CreateCarDto {
 
   @IsString()
   @IsNotEmpty()
+  @MaxLength(40)
   licensePlate: string;
 
   @IsOptional()
@@ -56,10 +60,12 @@ export class CreateCarDto {
 
   @IsString()
   @IsOptional()
+  @MaxLength(40)
   fuelType?: string;
 
   @IsString()
   @IsOptional()
+  @MaxLength(40)
   gearbox?: string;
 
   /** The kind of car people look for. Without it we guess it from the model. */
@@ -137,5 +143,6 @@ export class ListCarsQueryDto {
 
   @IsString()
   @IsOptional()
+  @MaxLength(200)
   search?: string;
 }

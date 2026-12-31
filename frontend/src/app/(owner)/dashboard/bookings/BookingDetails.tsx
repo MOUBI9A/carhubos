@@ -11,6 +11,7 @@ import { CarPhoto } from '@/components/ui/AgencyImage';
 import { useToast } from '@/lib/contexts/ToastContext';
 import { bookingDays } from '@/components/booking/availability';
 import { useDates } from '@/lib/useDates';
+import { counted } from '@/i18n/count';
 import { useTx } from '@/i18n/tx';
 import api from '@/lib/api';
 import { useAuth } from '@/lib/contexts/AuthContext';
@@ -294,7 +295,7 @@ export function BookingDetails({
                 <dd className="flex flex-wrap items-center justify-end gap-x-2 text-end font-medium text-foreground">
                   {dates.medium(firstDay(b))} <ArrowRight className="h-3.5 w-3.5 text-text-faint rtl:rotate-180" /> {dates.medium(lastDay(b))}
                   <span className="font-normal text-text-muted">
-                    ({days} {tx(days === 1 ? 'day' : 'days')})
+                    ({counted(days, tx(days === 1 ? 'day' : 'days'))})
                   </span>
                 </dd>
               </div>

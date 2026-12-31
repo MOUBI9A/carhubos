@@ -81,7 +81,7 @@ export function buildPaperEmail(p: PaperReminder, locale: EmailLocale) {
     },
     ar: {
       subject: late ? `انتهت صلاحية ${paper}: ${car}` : `جدّد ${paper}: ${car}`,
-      title: late ? `انتهت صلاحية ${paper}` : `تنتهي صلاحية ${paper} بعد ${p.daysLeft} ${p.daysLeft === 1 ? 'يوم' : 'أيام'}`,
+      title: late ? `انتهت صلاحية ${paper}` : `تنتهي صلاحية ${paper} بعد ${p.daysLeft} ${p.daysLeft === 1 ? 'يوم' : p.daysLeft > 10 ? 'يومًا' : 'أيام'}`,
       hello: name ? `مرحبًا ${name}،` : 'مرحبًا،',
       body: 'جدّد هذه الوثيقة الآن لتستمر في كراء هذه السيارة.',
       facts: ['السيارة', 'الوثيقة', 'آخر يوم'],
@@ -201,10 +201,10 @@ export function buildPageEmail(r: { clientName: string; agencyName: string; car:
     ar: {
       subject: `كراؤك لدى ${agency}`,
       title: 'كراؤك له صفحته الخاصة',
-      lines: [name ? `مرحبا ${name}،` : 'مرحبا،', 'شاهد التواريخ والعقد، أو اطلب أياما إضافية. يكفي أن تختار كلمة سر.'],
+      lines: [name ? `مرحبًا ${name}،` : 'مرحبًا،', 'شاهد التواريخ والعقد، أو اطلب أيامًا إضافية. يكفي أن تختار كلمة سر.'],
       facts: ['السيارة', 'من', 'إلى', 'الوكالة'],
       button: 'فتح صفحتي',
-      footer: `وصلتك هذه الرسالة لأن ${agency} سجلت كراء ببريدك الإلكتروني. إذا لم تكن أنت، فلا تفعل شيئا.`,
+      footer: `وصلتك هذه الرسالة لأن ${agency} سجلت كراء ببريدك الإلكتروني. إذا لم تكن أنت، فلا تفعل شيئًا.`,
     },
   }[locale];
   return renderEmail(locale, {

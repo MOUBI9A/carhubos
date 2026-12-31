@@ -102,12 +102,14 @@ export class CreateBookingDto {
 
   @IsString()
   @IsOptional()
+  @MaxLength(5000)
   notes?: string;
 
   // Manager override for a Trust Network hard-lock. When present, the booking
   // is allowed despite an active blacklist flag and the reason is audit-logged.
   @IsString()
   @IsOptional()
+  @MaxLength(5000)
   overrideReason?: string;
 
   /** Security deposit captured at booking/contract time (MAD). Defaults to 0. */

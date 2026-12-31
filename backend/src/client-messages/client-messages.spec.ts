@@ -28,7 +28,7 @@ describe('the words', () => {
   it('say when and where in each language', () => {
     expect(messageText('PICKUP', 'fr', facts)).toContain('demain à 14:30, lieu : Aéroport');
     expect(messageText('PICKUP', 'en', facts)).toContain('tomorrow at 14:30, place: Aéroport');
-    expect(messageText('PICKUP', 'ar', facts)).toContain('غدا على الساعة 14:30');
+    expect(messageText('PICKUP', 'ar', facts)).toContain('غدًا على الساعة 14:30');
     expect(messageText('LATE', 'fr', facts)).toContain('samedi 2 janvier');
   });
   it('choose the language by the number', () => {

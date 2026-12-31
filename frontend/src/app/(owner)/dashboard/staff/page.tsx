@@ -1,5 +1,6 @@
 "use client";
 
+import { listed } from '@/i18n/count';
 import { useTranslations } from 'next-intl';
 import React, { useMemo, useState } from 'react';
 import {
@@ -289,7 +290,7 @@ export default function StaffPage() {
                         <Badge
                           variant="outline"
                           className="font-normal text-text-faint"
-                          title={overflowCaps.map((cap) => tx(CAPABILITY_LABELS[cap] ?? cap)).join(', ')}
+                          title={listed(overflowCaps.map((cap) => tx(CAPABILITY_LABELS[cap] ?? cap)))}
                         >
                           +{overflowCaps.length} {tx("more")}
                         </Badge>

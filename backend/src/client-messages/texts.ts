@@ -24,13 +24,13 @@ export function messageText(kind: MessageKind, locale: MessageLocale, f: Message
   const { firstName: name, agency, car } = f;
   if (locale === 'ar') {
     const at = `${f.time ? ` على الساعة ${f.time}` : ''}${f.place ? `، المكان: ${f.place}` : ''}`;
-    const when = f.today ? 'اليوم' : 'غدا';
+    const when = f.today ? 'اليوم' : 'غدًا';
     return {
-      CONFIRM: `مرحبا ${name}، حجزك مؤكد لدى ${agency}: ${car}، من ${day(f.from, 'ar')} إلى ${day(f.to, 'ar')}. المرجو إحضار البطاقة الوطنية أو جواز السفر ورخصة السياقة. شكرا!${f.page ? `\nتابع كراءك هنا: ${f.page}` : ''}`,
-      PICKUP: `مرحبا ${name}، سيارتك ${car} ستكون جاهزة ${when}${at}. المرجو إحضار البطاقة الوطنية أو جواز السفر ورخصة السياقة. ${agency}`,
-      RETURN: `مرحبا ${name}، نذكرك أن السيارة ${car} تعود ${when}${at}. إذا أردت تمديد الكراء، أجبنا هنا. ${agency}`,
-      LATE: `مرحبا ${name}، كان من المقرر أن تعود السيارة ${car} يوم ${day(f.to, 'ar')}. متى يمكنك إرجاعها؟ شكرا. ${agency}`,
-      THANKS: `مرحبا ${name}، شكرا على ثقتك في ${agency}. نتمنى أن تكون رحلتك مع ${car} قد أعجبتك. إلى اللقاء!`,
+      CONFIRM: `مرحبًا ${name}، حجزك مؤكد لدى ${agency}: ${car}، من ${day(f.from, 'ar')} إلى ${day(f.to, 'ar')}. المرجو إحضار البطاقة الوطنية أو جواز السفر ورخصة السياقة. شكرًا!${f.page ? `\nتابع كراءك هنا: ${f.page}` : ''}`,
+      PICKUP: `مرحبًا ${name}، سيارتك ${car} ستكون جاهزة ${when}${at}. المرجو إحضار البطاقة الوطنية أو جواز السفر ورخصة السياقة. ${agency}`,
+      RETURN: `مرحبًا ${name}، نذكرك أن السيارة ${car} تعود ${when}${at}. إذا أردت تمديد الكراء، أجبنا هنا. ${agency}`,
+      LATE: `مرحبًا ${name}، كان من المقرر أن تعود السيارة ${car} يوم ${day(f.to, 'ar')}. متى يمكنك إرجاعها؟ شكرًا. ${agency}`,
+      THANKS: `مرحبًا ${name}، شكرًا على ثقتك في ${agency}. نتمنى أن تكون رحلتك مع ${car} قد أعجبتك. إلى اللقاء!`,
     }[kind];
   }
   if (locale === 'en') {

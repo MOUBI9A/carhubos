@@ -26,10 +26,12 @@ export const IDENTITY_TYPES = ['CIN', 'PASSPORT'] as const;
 export class CreateCustomerDto {
   @IsString()
   @IsNotEmpty()
+  @MaxLength(120)
   firstName: string;
 
   @IsString()
   @IsNotEmpty()
+  @MaxLength(120)
   lastName: string;
 
   @IsEmail()
@@ -38,6 +40,7 @@ export class CreateCustomerDto {
 
   @IsString()
   @IsNotEmpty()
+  @MaxLength(60)
   phone: string;
 
   @IsString()
@@ -47,10 +50,12 @@ export class CreateCustomerDto {
 
   @IsString()
   @IsNotEmpty()
+  @MaxLength(80)
   identityNumber: string;
 
   @IsString()
   @IsOptional()
+  @MaxLength(80)
   nationality?: string;
 
   @IsString()
