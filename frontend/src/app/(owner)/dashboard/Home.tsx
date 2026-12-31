@@ -272,7 +272,7 @@ export default function HomePage({ first, counts }: { first: CommandCentreData |
             <ColumnChart data={plan} series={[{ name: tx('Cars with clients') }]} unit={`${tx('of')} ${data.fleet.total}`} height={200} whole label={tx('Next 14 days')} />
           </ChartCard>}
 
-          {!quiet && <AutomotiveOperationalPulse />}
+          <AutomotiveOperationalPulse quiet={quiet} />
         </div>
 
         <div className="min-w-0 space-y-6 lg:space-y-8">

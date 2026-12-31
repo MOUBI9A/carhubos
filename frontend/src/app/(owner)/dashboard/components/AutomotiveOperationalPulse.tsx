@@ -38,7 +38,8 @@ function isPredictiveOverview(value: unknown): value is PredictiveOverview {
   );
 }
 
-export function AutomotiveOperationalPulse() {
+/** `quiet`: a new agency. The card is there only when something waits in the workshop. */
+export function AutomotiveOperationalPulse({ quiet = false }: { quiet?: boolean }) {
   const tx = useTx();
   const [metrics, setMetrics] = useState<OperationalMetrics | null>(null);
   const [predictive, setPredictive] = useState<PredictiveOverview | null>(null);
@@ -69,6 +70,7 @@ export function AutomotiveOperationalPulse() {
   }, []);
 
   if (loading) {
+    if (quiet) return null;
     return (
       <Card className="p-6 animate-pulse">
         <div className="h-4 w-48 bg-surface-raised rounded mb-4" />
@@ -91,6 +93,9 @@ export function AutomotiveOperationalPulse() {
     completedThisMonth: 0,
     criticalIssuesCount: 0,
   };
+
+  const nothing = !!metrics && Object.values(metrics).every((n) => !n) && !predictive?.criticalCount && !predictive?.attentionCount;
+  if (quiet && nothing) return null;
 
   const steps = [
     { label: 'Planned', value: m.waitingVehicles, alert: false },

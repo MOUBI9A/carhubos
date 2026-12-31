@@ -358,10 +358,11 @@ export class BookingsService {
 
   async findAll(
     agencyId: string,
-    query?: { status?: string; from?: string; to?: string; page?: number; pageSize?: number },
+    query?: { status?: string; depositStatus?: string; from?: string; to?: string; page?: number; pageSize?: number },
   ) {
     const where: Prisma.BookingWhereInput = { agencyId };
     if (query?.status) where.status = query.status;
+    if (query?.depositStatus) where.depositStatus = query.depositStatus;
     // Overlap window: keep every booking that intersects [from, to], including
     // ones that started before `from` and are still running (endDate >= from).
     if (query?.to) where.startDate = { lte: new Date(query.to) };
