@@ -18,6 +18,18 @@ import { CreateSubscriptionCheckoutDto } from './dto/checkout-subscription.dto';
  * gateway is the caller) but is authenticated by the adapter's signature check
  * and keyed by the unique providerRef.
  */
+/** After a payment the client comes back to our own site only, never to an address from a stranger. */
+export function backToUs(wanted: string | undefined, base: string, fallback: string): string {
+  let url: URL;
+  try {
+    url = new URL(wanted || fallback, base);
+  } catch {
+    throw new BadRequestException('Invalid redirect URL.');
+  }
+  if (url.origin !== new URL(base).origin) throw new BadRequestException('Redirect URL must point to this site.');
+  return url.toString();
+}
+
 @Injectable()
 export class CheckoutService {
   constructor(
@@ -47,8 +59,8 @@ export class CheckoutService {
 
     const sessionId = randomUUID();
     const base = process.env.PUBLIC_APP_URL ?? 'http://localhost:3002';
-    const successUrl = urls.successUrl ?? `${base}/portal/bookings`;
-    const cancelUrl = urls.cancelUrl ?? `${base}/portal/bookings`;
+    const successUrl = backToUs(urls.successUrl, base, '/portal/bookings');
+    const cancelUrl = backToUs(urls.cancelUrl, base, '/portal/bookings');
 
     const { providerRef, redirectUrl } = await this.gateway.createCheckout({
       sessionId,
@@ -126,8 +138,8 @@ export class CheckoutService {
 
     const sessionId = randomUUID();
     const base = process.env.PUBLIC_APP_URL ?? 'http://localhost:3002';
-    const successUrl = dto.successUrl ?? `${base}/dashboard/billing`;
-    const cancelUrl = dto.cancelUrl ?? `${base}/dashboard/billing`;
+    const successUrl = backToUs(dto.successUrl, base, '/dashboard/billing');
+    const cancelUrl = backToUs(dto.cancelUrl, base, '/dashboard/billing');
 
     const { providerRef, redirectUrl } = await this.gateway.createCheckout({
       sessionId,

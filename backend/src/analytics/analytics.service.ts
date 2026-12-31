@@ -2,6 +2,9 @@ import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { carsOutPerDay, dayKey, dayRange, lastTwelveMonths, shiftDay } from './day';
 
+/** Sums stay exact to the centime: 0.1 + 0.2 is 0.3 and not 0.30000000000000004. */
+const cents = (n: number) => Math.round(n * 100) / 100;
+
 @Injectable()
 export class AnalyticsService {
   private readonly logger = new Logger(AnalyticsService.name);
@@ -162,9 +165,9 @@ export class AnalyticsService {
 
     const monthlyData = payments.reduce((acc, payment) => {
       const month = months[new Date(payment.date).getMonth()];
-      acc[month] = (acc[month] || 0) + payment.amount.toNumber();
+      acc[month] = cents((acc[month] || 0) + payment.amount.toNumber());
       return acc;
-    }, {} as Record<string, number>);
+    }, {});
 
     return Object.entries(monthlyData).map(([name, revenue]) => ({
       name,
@@ -330,7 +333,7 @@ export class AnalyticsService {
     const monthlyExpenses = new Map<string, number>();
     const costsByCategory = new Map<string, number>();
     const add = (map: Map<string, number>, key: string, amount: number) =>
-      map.set(key, (map.get(key) ?? 0) + amount);
+      map.set(key, cents((map.get(key) ?? 0) + amount));
     const monthOf = (date: Date) => dayKey(new Date(date)).slice(0, 7);
 
     // Money given back to a client is not earned.
@@ -800,7 +803,7 @@ export class AnalyticsService {
     });
     recentPayments.forEach((p) => {
       const day = daily.get(dayKey(new Date(p.date)));
-      if (day) day.revenue += p.amount.toNumber();
+      if (day) day.revenue = cents(day.revenue + p.amount.toNumber());
     });
     const dailyIntensity = [...daily.entries()].map(([date, val]) => ({ date, ...val }));
 

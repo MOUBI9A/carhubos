@@ -222,8 +222,9 @@ export class ConsentService {
       throw new NotFoundException('Document not found.');
     }
 
-    const url = await this.vaultStorage.createSignedUrl(doc.storagePath);
-    return { url, expiresInSeconds: 300 };
+    const url = await this.vaultStorage.createSignedUrl(doc.storagePath, 60);
+    // The page opens it at once, so one minute is enough for an identity paper.
+    return { url, expiresInSeconds: 60 };
   }
 
   /** A renter's own grants (pending + active + past), with agency name. */

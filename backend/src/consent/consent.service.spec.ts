@@ -301,7 +301,7 @@ describe('ConsentService', () => {
 
       const result = await svc.getConsentedDocumentDownloadUrl('agency-1', 'renter-1', 'cin-doc');
 
-      expect(storage.createSignedUrl).toHaveBeenCalledWith('renter-documents/renter-1/cin.jpg');
+      expect(storage.createSignedUrl).toHaveBeenCalledWith('renter-documents/renter-1/cin.jpg', 60);
       expect(result.url).toBe('https://signed.example/x');
     });
   });

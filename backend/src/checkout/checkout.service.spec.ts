@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { CheckoutService } from './checkout.service';
+import { backToUs, CheckoutService } from './checkout.service';
 
 /**
  * Webhook orchestration for online payment settlement. The money-critical
@@ -179,5 +179,16 @@ describe('CheckoutService.createSubscriptionCheckout', () => {
     await expect(
       svc.createSubscriptionCheckout('ag-1', { planKey: 'PRO' }),
     ).rejects.toBeInstanceOf(NotFoundException);
+  });
+});
+
+describe('backToUs', () => {
+  const base = 'https://www.carhub.codes';
+  it('keeps our own pages', () => {
+    expect(backToUs(undefined, base, '/portal/bookings')).toBe('https://www.carhub.codes/portal/bookings');
+    expect(backToUs('/dashboard/billing?paid=1', base, '/x')).toBe('https://www.carhub.codes/dashboard/billing?paid=1');
+  });
+  it.each(['https://evil.example/x', '//evil.example', 'https://www.carhub.codes.evil.example', 'javascript:alert(1)', 'https://www.carhub.codes@evil.example'])('refuses %s', (url) => {
+    expect(() => backToUs(url, base, '/x')).toThrow(BadRequestException);
   });
 });
