@@ -58,10 +58,12 @@ export class IssueInvoiceDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(60)
   periodStart?: string; // ISO date
 
   @IsOptional()
   @IsString()
+  @MaxLength(60)
   periodEnd?: string;
 
   @IsOptional()

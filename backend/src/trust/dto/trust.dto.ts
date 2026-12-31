@@ -7,6 +7,7 @@ import {
   IsOptional,
   IsArray,
   IsIn,
+  MaxLength,
 } from 'class-validator';
 
 export const REVIEW_TAGS = [
@@ -39,12 +40,14 @@ export const BLACKLIST_SEVERITIES = ['MEDIUM', 'HIGH', 'CRITICAL'] as const;
 export class AssessDto {
   @IsString()
   @IsNotEmpty()
+  @MaxLength(100)
   customerId: string;
 }
 
 export class CreateReviewDto {
   @IsString()
   @IsNotEmpty()
+  @MaxLength(100)
   bookingId: string;
 
   @IsInt()
@@ -59,12 +62,14 @@ export class CreateReviewDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(5000)
   comment?: string;
 }
 
 export class CreateBlacklistDto {
   @IsString()
   @IsNotEmpty()
+  @MaxLength(100)
   customerId: string;
 
   @IsIn([...BLACKLIST_REASONS])
@@ -75,6 +80,7 @@ export class CreateBlacklistDto {
 
   @IsString()
   @IsNotEmpty()
+  @MaxLength(5000)
   details: string;
 
   @IsOptional()
@@ -84,11 +90,13 @@ export class CreateBlacklistDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   bookingId?: string;
 }
 
 export class LiftBlacklistDto {
   @IsOptional()
   @IsString()
+  @MaxLength(5000)
   note?: string;
 }

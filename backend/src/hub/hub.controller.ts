@@ -1,5 +1,5 @@
 import { Controller, Get, Post, Body, UseGuards } from '@nestjs/common';
-import { IsNumber, IsString, Min } from 'class-validator';
+import { IsNumber, IsString, Min, MaxLength } from 'class-validator';
 import { HubService } from './hub.service';
 import { AuthGuard } from '../auth/auth.guard';
 import { CapabilitiesGuard } from '../common/guards/capabilities.guard';
@@ -8,6 +8,7 @@ import { RequireCapabilities } from '../common/decorators/require-capabilities.d
 
 class ListAssetDto {
   @IsString()
+  @MaxLength(100)
   carId!: string;
 
   @IsNumber()

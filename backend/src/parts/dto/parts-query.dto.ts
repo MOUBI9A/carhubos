@@ -1,17 +1,20 @@
-import { IsOptional, IsString, IsNumber } from 'class-validator';
+import { IsOptional, IsString, IsNumber, MaxLength } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class SearchPartsDto {
   @IsOptional()
   @IsString()
+  @MaxLength(200)
   query?: string;
 
   @IsOptional()
   @IsString()
+  @MaxLength(80)
   make?: string;
 
   @IsOptional()
   @IsString()
+  @MaxLength(80)
   model?: string;
 
   @IsOptional()
@@ -21,23 +24,28 @@ export class SearchPartsDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(80)
   engine?: string;
 
   @IsOptional()
   @IsString()
+  @MaxLength(80)
   vin?: string;
 }
 
 export class DtcPartsQueryDto {
   @IsOptional()
   @IsString()
+  @MaxLength(80)
   engine?: string;
 
   @IsOptional()
   @IsString()
+  @MaxLength(80)
   make?: string;
 
   @IsOptional()
   @IsString()
+  @MaxLength(80)
   model?: string;
 }

@@ -1,5 +1,5 @@
 import { Controller, Post, Get, Param, Body, UseGuards } from '@nestjs/common';
-import { IsIn, IsInt, IsOptional, IsString, Min, MinLength } from 'class-validator';
+import { IsIn, IsInt, IsOptional, IsString, Min, MinLength, MaxLength } from 'class-validator';
 import { InspectionsService } from './inspections.service';
 import { AuthGuard } from '../auth/auth.guard';
 import { CapabilitiesGuard } from '../common/guards/capabilities.guard';
@@ -28,14 +28,17 @@ class CreateInspectionDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(5000)
   notes?: string;
 
   @IsString()
   @MinLength(1)
+  @MaxLength(100)
   carId!: string;
 
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   bookingId?: string;
 }
 

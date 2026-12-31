@@ -14,6 +14,7 @@ import {
   IsOptional,
   IsString,
   MinLength,
+  MaxLength,
 } from 'class-validator';
 import { TasksService } from './tasks.service';
 import { AuthGuard } from '../auth/auth.guard';
@@ -24,14 +25,17 @@ import { RequireCapabilities } from '../common/decorators/require-capabilities.d
 class CreateTaskDto {
   @IsString()
   @MinLength(1)
+  @MaxLength(200)
   title!: string;
 
   @IsOptional()
   @IsString()
+  @MaxLength(5000)
   description?: string;
 
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   assigneeId?: string;
 
   @IsOptional()

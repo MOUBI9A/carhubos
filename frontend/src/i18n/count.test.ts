@@ -24,6 +24,17 @@ describe('rightCount', () => {
   });
 });
 
+describe('a name written by a person', () => {
+  it('is never changed', () => expect(fill('{name}: {n} أيام', { name: 'وكالة 15 أيام', n: 20 })).toBe('وكالة 15 أيام: 20 يومًا'));
+
+  it('cannot keep the server busy', () => {
+    const start = performance.now();
+    rightCount(`وكالة ${'1'.repeat(100_000)}`);
+    rightCount(`وكالة ${'1 '.repeat(50_000)}`);
+    expect(performance.now() - start).toBeLessThan(500);
+  });
+});
+
 describe('listed', () => {
   it('uses the comma of the language', () => {
     expect(listed(['Carte', 'Permis'])).toBe('Carte, Permis');

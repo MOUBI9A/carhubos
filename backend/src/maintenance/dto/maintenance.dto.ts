@@ -7,6 +7,7 @@ import {
   IsString,
   IsUUID,
   Min,
+  MaxLength,
 } from 'class-validator';
 
 export class CreateMaintenanceDto {
@@ -23,6 +24,7 @@ export class CreateMaintenanceDto {
 
   @IsString()
   @IsNotEmpty()
+  @MaxLength(5000)
   description: string;
 
   @IsNumber()
@@ -36,6 +38,7 @@ export class CreateMaintenanceDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(120)
   garageName?: string;
 
   @IsOptional()

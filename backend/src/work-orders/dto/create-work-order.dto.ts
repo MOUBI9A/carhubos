@@ -37,18 +37,22 @@ export class WorkOrderItemDto {
 export class CreateWorkOrderDto {
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   vehicleId?: string;
 
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   fleetCarId?: string;
 
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   sessionId?: string;
 
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   assignedTechnicianId?: string;
 
   @IsOptional()
@@ -62,10 +66,12 @@ export class CreateWorkOrderDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(5000)
   customerNotes?: string;
 
   @IsOptional()
   @IsString()
+  @MaxLength(5000)
   internalNotes?: string;
 
   @IsOptional()
@@ -87,6 +93,7 @@ export class CreateWorkOrderDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(60)
   scheduledAt?: string;
 }
 
