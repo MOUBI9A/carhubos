@@ -5,6 +5,8 @@ export interface EmailPayload {
   text: string;
   /** Wishes and offers: the mailbox shows its own "unsubscribe" button with this link. */
   stop?: string;
+  /** "Answer" in the mailbox writes to this person. */
+  replyTo?: string;
 }
 
 export interface EmailSendResult {

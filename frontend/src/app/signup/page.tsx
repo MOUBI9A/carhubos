@@ -1,5 +1,6 @@
 "use client";
 
+import { AcceptTerms } from '@/components/AcceptTerms';
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
@@ -10,7 +11,7 @@ import { AgencyImage } from '@/components/ui/AgencyImage';
 import { LocaleSwitcher } from '@/components/LocaleSwitcher';
 import { useTx } from '@/i18n/tx';
 import api from '@/lib/api';
-import { Building2, User, Mail, Lock, ArrowRight, ShieldCheck } from 'lucide-react';
+import { Building2, User, Mail, Lock, ArrowRight } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 const INPUT_CLASS =
@@ -119,10 +120,7 @@ export default function SignupPage() {
             {!isLoading && <ArrowRight className="w-4 h-4 group-hover:translate-x-1 rtl:group-hover:-translate-x-1 rtl:rotate-180 transition-transform" />}
           </Button>
 
-          <p className="flex items-center justify-center gap-2 text-xs text-text-faint pt-1 text-center">
-            <ShieldCheck className="w-3 h-3 shrink-0" />
-            {t('ownerNote')}
-          </p>
+          <AcceptTerms />
         </form>
 
         <p className="text-center mt-8 text-text-faint text-xs">

@@ -27,8 +27,8 @@ export default function PublicLayout({
 
       <footer className="border-t border-hairline bg-surface py-14">
         <div className="mx-auto max-w-6xl px-6">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-10 mb-14">
-            <div className="sm:col-span-2">
+          <div className="mb-10 grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-5">
+            <div className="col-span-2">
               <Link href="/landing" className="mb-4 flex min-h-11 w-fit items-center gap-2 text-lg font-semibold text-foreground">
                 <BrandMark className="h-8 w-8 text-primary" />
                 {tc('brand')}

@@ -31,7 +31,7 @@ export function LegalPage({ text }: { text: Record<Locale, LegalText> }) {
         </section>
       ))}
       <p className="mt-12 border-t border-hairline pt-6 text-sm text-text-faint">
-        CarHub, Boulevard de la Corniche, Casablanca. {tx('Last change:')} {dates.full(LEGAL_UPDATED)}
+        CarHub, Casablanca. {tx('Last change:')} {dates.full(LEGAL_UPDATED)}
       </p>
     </article>
   );

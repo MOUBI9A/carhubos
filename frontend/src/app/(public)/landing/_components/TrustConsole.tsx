@@ -441,10 +441,10 @@ function Verdict({
             />
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-end pb-0.5">
-            <span className="font-mono tabular text-lg font-semibold text-foreground leading-none">
+            <span className="font-mono tabular text-base font-semibold text-foreground leading-none">
               {persona.score === null ? '—' : displayScore.toFixed(1)}
             </span>
-            <span className="text-[0.75rem] font-medium text-text-faint tracking-wide">{persona.score === null ? tx('No score') : '/ 5'}</span>
+            <span className="text-[0.7rem] font-medium leading-none text-text-muted">{persona.score === null ? tx('No score') : '/ 5'}</span>
           </div>
         </div>
         <div className="min-w-0">
@@ -503,8 +503,8 @@ function Verdict({
       {/* Network response strip — the one-spine proof */}
       <div className="grid grid-cols-3 gap-2">
         {persona.response.map((r) => (
-          <div key={tx(r.label)} className="rounded-lg bg-surface-raised border border-hairline px-2.5 py-2">
-            <p className="text-[0.75rem] font-semibold uppercase tracking-widest text-text-faint mb-0.5">{tx(r.label)}</p>
+          <div key={tx(r.label)} className="rounded-lg bg-surface-raised border border-hairline px-2 py-2">
+            <p className="mb-0.5 text-[0.7rem] font-medium text-text-muted">{tx(r.label)}</p>
             <p className={cn('text-xs font-semibold', persona.blocked && r.value === 'Blocked' ? 'text-danger' : 'text-foreground')}>{tx(r.value)}</p>
           </div>
         ))}

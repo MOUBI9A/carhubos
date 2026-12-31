@@ -10,7 +10,7 @@ import { useTx } from '@/i18n/tx';
 import api from '@/lib/api';
 import { useAuth } from '@/lib/contexts/AuthContext';
 
-const MAIL = 'privacy@carhub.codes';
+const MAIL = 'support@carhub.codes';
 
 interface Words {
   title: string; intro: string;
