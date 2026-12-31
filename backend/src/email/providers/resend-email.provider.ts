@@ -25,6 +25,7 @@ export class ResendEmailProvider implements TransactionalEmailProvider {
           subject: payload.subject,
           html: payload.html,
           text: payload.text,
+          ...(payload.replyTo ? { reply_to: payload.replyTo } : {}),
           ...(payload.stop ? { headers: { 'List-Unsubscribe': `<${payload.stop}>` } } : {}),
         }),
       });

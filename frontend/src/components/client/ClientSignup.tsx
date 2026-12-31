@@ -1,5 +1,6 @@
 "use client";
 
+import { AcceptTerms } from '@/components/AcceptTerms';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -129,6 +130,7 @@ export function ClientSignup({ space, first }: { space?: string; first?: { name:
       )}
       {problem && <p role="alert" className="rounded-xl bg-danger/10 px-4 py-3 text-sm font-medium text-danger">{tx(problem)}</p>}
       <Button type="submit" size="lg" className="w-full" isLoading={busy}>{tx(known ? 'Log in' : 'Create my account')}</Button>
+      {known ? null : <AcceptTerms className="text-sm leading-relaxed text-text-muted" />}
       <p className="text-sm text-text-muted">{tx('Free for clients. An agency sees your information only when you ask for its car.')} <Link href="/privacy" className="font-medium text-primary hover:underline">{tx('Privacy')}</Link></p>
     </form>
   );
