@@ -21,6 +21,7 @@ import { NewBookingModal } from '@/components/booking/NewBookingWindow';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { useToast } from '@/lib/contexts/ToastContext';
 import { useDates } from '@/lib/useDates';
+import { counted } from '@/i18n/count';
 import { useTx } from '@/i18n/tx';
 import api from '@/lib/api';
 import { cn } from '@/lib/utils';
@@ -64,7 +65,7 @@ function MoneyCard({ data }: { data: CommandCentreData }) {
     <ChartCard
       empty={tx('No payments in these days.')}
       title={tx('Money received')}
-      subtitle={`${format.number(Math.round(total))} ${tx('MAD')} ${tx('in the last')} ${days} ${tx('days')}`}
+      subtitle={`${format.number(Math.round(total))} ${tx('MAD')} ${tx('in the last')} ${counted(days, tx('days'))}`}
       series={[{ name: tx('Money received') }]}
       data={points}
       unit={tx('MAD')}
@@ -79,7 +80,7 @@ function MoneyCard({ data }: { data: CommandCentreData }) {
               onClick={() => setDays(n)}
               className={cn('h-10 rounded-md px-3 text-sm font-medium', days === n ? 'bg-primary/10 text-primary' : 'text-text-muted hover:text-foreground')}
             >
-              {n} {tx('days')}
+              {counted(n, tx('days'))}
             </button>
           ))}
         </div>
@@ -172,7 +173,7 @@ export default function HomePage({ first, counts }: { first: CommandCentreData |
   const owner = role === 'OWNER';
   const greeting = hour === null ? 'Hello' : hour < 5 ? 'Good evening' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   const plan: ChartPoint[] = data.nextTwoWeeks.map((d) => ({ label: dates.dayNumber(d.date), title: dates.long(d.date), values: [d.carsOut] }));
-  const daysLeft = (p: Paper) => (/^\d+ DAYS LEFT$/.test(p.risk) ? `${parseInt(p.risk, 10)} ${tx('days left')}` : tx('expired'));
+  const daysLeft = (p: Paper) => (/^\d+ DAYS LEFT$/.test(p.risk) ? counted(parseInt(p.risk, 10), tx('days left')) : tx('expired'));
 
   const addRenewalTask = async (p: Paper) => {
     try {

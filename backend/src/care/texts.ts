@@ -44,7 +44,7 @@ export function careSentence(f: CareFacts, l: EmailLocale): string {
       return {
         fr: `Merci pour votre fidélité ! À partir de maintenant, vous payez ${f.off} % de moins sur chaque location chez ${agency}.`,
         en: `Thank you for being a loyal client! From now on you pay ${f.off}% less on every rental with ${agency}.`,
-        ar: `شكرا على وفائك! من الآن تدفع أقل بنسبة ${f.off}% في كل كراء لدى ${agency}.`,
+        ar: `شكرًا على وفائك! من الآن تدفع أقل بنسبة ${f.off}% في كل كراء لدى ${agency}.`,
       }[l];
     default:
       return f.text ?? '';
@@ -57,13 +57,13 @@ export function giftSentence(gift: CareFacts['gift'], l: EmailLocale): string {
   return {
     fr: `Notre cadeau : ${gift.percent} % de moins sur votre prochaine location, jusqu’au ${day}. Rien à écrire, la remise est à votre nom.`,
     en: `Our gift: ${gift.percent}% less on your next rental, until ${day}. Nothing to write, the discount is on your name.`,
-    ar: `هديتنا: تخفيض ${gift.percent}% على كرائك القادم، حتى ${day}. لا تكتب شيئا، التخفيض باسمك.`,
+    ar: `هديتنا: تخفيض ${gift.percent}% على كرائك القادم، حتى ${day}. لا تكتب شيئًا، التخفيض باسمك.`,
   }[l];
 }
 
 export function careWhatsapp(f: CareFacts, l: EmailLocale, stop: string | null): string {
   const name = safeFirstName(f.firstName);
-  const hello = { fr: name ? `Bonjour ${name},\n` : 'Bonjour,\n', en: name ? `Hello ${name},\n` : 'Hello,\n', ar: name ? `مرحبا ${name}،\n` : 'مرحبا،\n' }[l];
+  const hello = { fr: name ? `Bonjour ${name},\n` : 'Bonjour,\n', en: name ? `Hello ${name},\n` : 'Hello,\n', ar: name ? `مرحبًا ${name}،\n` : 'مرحبًا،\n' }[l];
   const end = stop ? { fr: `\nNe plus recevoir nos messages : ${stop}`, en: `\nNo more messages from us: ${stop}`, ar: `\nلعدم استقبال رسائلنا: ${stop}` }[l] : '';
   return `${hello}${[careSentence(f, l), giftSentence(f.gift, l)].filter(Boolean).join('\n')}\n${plainName(f.agency)}${end}`;
 }
@@ -76,13 +76,13 @@ export function careEmail(f: CareFacts, l: EmailLocale, links: { button: string;
     BIRTHDAY: { fr: 'Joyeux anniversaire !', en: 'Happy birthday!', ar: 'عيد ميلاد سعيد!' },
     SPECIAL_DAY: { fr: `Un mot de ${agency}`, en: `A word from ${agency}`, ar: `كلمة من ${agency}` },
     COME_BACK: { fr: 'Vous nous manquez', en: 'We miss you', ar: 'اشتقنا إليك' },
-    LEVEL: { fr: 'Merci pour votre fidélité', en: 'Thank you for your loyalty', ar: 'شكرا على وفائك' },
+    LEVEL: { fr: 'Merci pour votre fidélité', en: 'Thank you for your loyalty', ar: 'شكرًا على وفائك' },
     OFFER: { fr: `Une offre de ${agency}`, en: `An offer from ${agency}`, ar: `عرض من ${agency}` },
   }[f.kind] ?? { fr: agency, en: agency, ar: agency };
   const c = {
     fr: { hello: name ? `Bonjour ${name},` : 'Bonjour,', button: links.whatsapp ? 'Écrire à l’agence' : 'Voir les voitures', stop: 'Vous ne voulez plus ces messages ? Appuyez ici :', why: links.stop ? `Vous recevez ce message car vous avez dit oui aux messages de ${agency}.` : `Vous recevez ce message car vous louez une voiture chez ${agency}.` },
     en: { hello: name ? `Hello ${name},` : 'Hello,', button: links.whatsapp ? 'Write to the agency' : 'See the cars', stop: 'You do not want these messages any more? Press here:', why: links.stop ? `You get this message because you said yes to messages from ${agency}.` : `You get this message because you rent a car from ${agency}.` },
-    ar: { hello: name ? `مرحبا ${name}،` : 'مرحبا،', button: links.whatsapp ? 'مراسلة الوكالة' : 'مشاهدة السيارات', stop: 'لا تريد هذه الرسائل؟ اضغط هنا:', why: links.stop ? `وصلتك هذه الرسالة لأنك وافقت على رسائل ${agency}.` : `وصلتك هذه الرسالة لأنك تكتري سيارة من ${agency}.` },
+    ar: { hello: name ? `مرحبًا ${name}،` : 'مرحبًا،', button: links.whatsapp ? 'مراسلة الوكالة' : 'مشاهدة السيارات', stop: 'لا تريد هذه الرسائل؟ اضغط هنا:', why: links.stop ? `وصلتك هذه الرسالة لأنك وافقت على رسائل ${agency}.` : `وصلتك هذه الرسالة لأنك تكتري سيارة من ${agency}.` },
   }[l];
   return renderEmail(l, {
     subject: f.kind === 'SPECIAL_DAY' || f.kind === 'OFFER' ? title[l] : `${agency}${l === 'fr' ? '\u00a0' : ''}: ${title[l]}`,

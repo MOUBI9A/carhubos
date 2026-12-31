@@ -17,6 +17,7 @@ import { LockNotice } from '@/components/LockNotice';
 import { useCarLock } from '@/lib/useCarLock';
 import { ReadIdButton } from '@/components/ReadIdButton';
 import { countryCode } from '@/lib/mrz';
+import { counted } from '@/i18n/count';
 import { useTx } from '@/i18n/tx';
 import { useClientSearch } from './useClientSearch';
 import api from '@/lib/api';
@@ -397,7 +398,7 @@ export function NewBookingModal({
                   days === n ? 'border-primary bg-primary/10 text-primary' : 'border-border text-text-muted hover:text-foreground',
                 )}
               >
-                {n} {tx(n === 1 ? 'day' : 'days')}
+                {counted(n, tx(n === 1 ? 'day' : 'days'))}
               </button>
             ))}
           </div>
@@ -427,7 +428,7 @@ export function NewBookingModal({
         <Step n={3} title={tx('Which car?')} done={!!car && !lock.by}>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-text-muted">
-              {offers ? `${offers.length} ${tx(offers.length === 1 ? 'car is free on these days' : 'cars are free on these days')}` : tx('Looking for free cars…')}
+              {offers ? counted(offers.length, tx(offers.length === 1 ? 'car is free on these days' : 'cars are free on these days')) : tx('Looking for free cars…')}
             </p>
             <label className="relative w-full sm:w-60">
               <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-faint" />
@@ -538,7 +539,7 @@ export function NewBookingModal({
                 <p className="text-sm text-text-muted">
                   {agreed !== null
                     ? tx('Price agreed with the client')
-                    : <>{days} {tx(days === 1 ? 'day' : 'days')} × {format.number(car.pricePerDay)} {tx('MAD')}{price?.off ? <span className="font-medium text-success">, {fill(tx('{n}% less'), { n: price.off })}</span> : null}{benefit?.percent ? <span className="font-medium text-success">, {fill(tx('{n}% less'), { n: benefit.percent })} ({tx(WHY[benefit.why ?? ''] ?? 'gift')})</span> : null}{price && price.busy > 0 ? `, ${tx('busy days')}` : ''}</>}, {tx('VAT included')}
+                    : <>{counted(days, tx(days === 1 ? 'day' : 'days'))} × {format.number(car.pricePerDay)} {tx('MAD')}{price?.off ? <span className="font-medium text-success">, {fill(tx('{n}% less'), { n: price.off })}</span> : null}{benefit?.percent ? <span className="font-medium text-success">, {fill(tx('{n}% less'), { n: benefit.percent })} ({tx(WHY[benefit.why ?? ''] ?? 'gift')})</span> : null}{price && price.busy > 0 ? `, ${tx('busy days')}` : ''}</>}, {tx('VAT included')}
                 </p>
                 {can('payment.verify') &&
                   (special === null ? (

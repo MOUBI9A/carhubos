@@ -1,5 +1,6 @@
 "use client";
 
+import { listed } from '@/i18n/count';
 import { Check, X } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -12,7 +13,7 @@ import type { ConsentGrant } from './types';
 
 const usePapers = () => {
   const tx = useTx();
-  return (g: ConsentGrant) => g.scope.map((s) => tx(word(PAPER, s))).join(', ');
+  return (g: ConsentGrant) => listed(g.scope.map((s) => tx(word(PAPER, s))));
 };
 
 /** An agency waits for a yes or a no. It is the first thing on the page, with two big buttons. */

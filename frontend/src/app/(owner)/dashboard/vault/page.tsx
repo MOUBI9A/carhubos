@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils';
 import { Modal } from '@/components/ui/Modal';
 import { useToast } from '@/lib/contexts/ToastContext';
 import api from '@/lib/api';
+import { counted } from '@/i18n/count';
 import { useTx, type Tx } from '@/i18n/tx';
 import { getVaultDownloadUrl } from '@/lib/vault';
 import { VaultFileAttachment, type AttachedVaultFile } from '../fleet/[id]/VaultFileAttachment';
@@ -54,7 +55,7 @@ function daysUntil(iso: string): number {
 function expiryLabel(doc: VaultDocument, tx: Tx): string {
   const days = daysUntil(doc.expiryDate);
   if (doc.status === 'EXPIRED' || days <= 0) return tx('Out of date');
-  return `${days} ${tx(days === 1 ? 'day' : 'days')}`;
+  return counted(days, tx(days === 1 ? 'day' : 'days'));
 }
 
 const STATUS_STYLES: Record<DocStatus, { icon: string; text: string; label: string }> = {

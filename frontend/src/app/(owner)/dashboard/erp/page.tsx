@@ -14,6 +14,7 @@ import { AreaChart, ChartCard, ColumnChart, RankBars, type ChartPoint } from '@/
 import { useToast } from '@/lib/contexts/ToastContext';
 import { downloadExcel } from '@/lib/excel';
 import { useDates } from '@/lib/useDates';
+import { counted } from '@/i18n/count';
 import { useTx } from '@/i18n/tx';
 import { cn } from '@/lib/utils';
 import { CATEGORY_LABEL } from '../finance/categories';
@@ -53,7 +54,7 @@ function flowText(source: string, tx: (text: string) => string): string {
   let m = source.match(/^Recoverable Demand \((\d+) leads\)$/);
   if (m) return `${tx('Clients on the waiting list')} (${m[1]})`;
   m = source.match(/^Estimated Maintenance \((\d+) vehicles\)$/);
-  if (m) return `${tx('Services to do soon')} (${m[1]} ${tx('cars')})`;
+  if (m) return `${tx('Services to do soon')} (${counted(m[1], tx('cars'))})`;
   return source;
 }
 
@@ -157,7 +158,7 @@ export default function MoneyOverviewPage() {
       <ChartCard
         empty={tx('Your money appears here with the first payment.')}
         title={mode === 'both' ? tx('Money in and costs') : tx('Profit')}
-        subtitle={`${tx('Last')} ${months.length} ${tx('months')}: ${money(totals.revenue - totals.expenses)} ${tx('MAD')} ${tx('profit')}`}
+        subtitle={`${tx('Last')} ${counted(months.length, tx('months'))}: ${money(totals.revenue - totals.expenses)} ${tx('MAD')} ${tx('profit')}`}
         series={mode === 'both' ? [{ name: tx('Money in') }, { name: tx('Costs') }] : [{ name: tx('Profit') }]}
         data={mode === 'both' ? both : months.map((m, i) => ({ ...gain[i], values: [m.revenue - m.expenses] }))}
         unit={tx('MAD')}

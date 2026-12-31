@@ -29,7 +29,7 @@ export interface InvoicePaper {
 const T = {
   fr: { title: 'Facture', date: 'Date', ref: 'Référence', from: 'Vendeur', to: 'Client', what: 'Description', price: 'Prix', line: 'Abonnement CarHub, offre', month: '1 mois', year: '12 mois', period: 'Du {a} au {b}', net: 'Total HT', vat: 'TVA', total: 'Total', paid: 'Payé par virement bancaire le', ice: 'ICE' },
   en: { title: 'Invoice', date: 'Date', ref: 'Reference', from: 'Seller', to: 'Client', what: 'Description', price: 'Price', line: 'CarHub subscription, plan', month: '1 month', year: '12 months', period: 'From {a} to {b}', net: 'Total without VAT', vat: 'VAT', total: 'Total', paid: 'Paid by bank transfer on', ice: 'ICE' },
-  ar: { title: 'فاتورة', date: 'التاريخ', ref: 'المرجع', from: 'البائع', to: 'الزبون', what: 'الوصف', price: 'السعر', line: 'اشتراك CarHub، عرض', month: 'شهر واحد', year: '12 شهرا', period: 'من {a} إلى {b}', net: 'المجموع دون الضريبة', vat: 'الضريبة', total: 'المجموع', paid: 'دفع بتحويل بنكي يوم', ice: 'ICE' },
+  ar: { title: 'فاتورة', date: 'التاريخ', ref: 'المرجع', from: 'البائع', to: 'الزبون', what: 'الوصف', price: 'السعر', line: 'اشتراك CarHub، باقة', month: 'شهر واحد', year: '12 شهرًا', period: 'من {a} إلى {b}', net: 'المجموع دون الضريبة', vat: 'الضريبة', total: 'المجموع', paid: 'دفع بتحويل بنكي يوم', ice: 'ICE' },
 };
 
 const esc = (value: string | number | null | undefined) => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
