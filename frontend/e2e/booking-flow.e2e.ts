@@ -63,6 +63,8 @@ test.describe('New booking', () => {
     await part('Contract').getByRole('button', { name: 'Add the driving licence and the address' }).click();
     await part('Contract').getByLabel('Driving licence number').fill('12/345678');
     await part('Contract').getByLabel('Address of the client').fill('12 rue Atlas, Casablanca');
+    // Not before it is saved: the contract would open without the address.
+    await expect(part('Contract').getByRole('button', { name: 'Sign on this screen' })).toBeDisabled();
     await part('Contract').getByRole('button', { name: 'Save', exact: true }).click();
     await part('Contract').getByRole('button', { name: 'Sign on this screen' }).click();
     const paper = page.getByRole('dialog', { name: 'Sign the contract' });

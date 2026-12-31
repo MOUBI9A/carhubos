@@ -75,8 +75,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       {children}
       <div
         aria-live="polite"
-        // On a phone at the top, one at a time: the buttons to press next are at the bottom.
-        className="pointer-events-none fixed inset-x-3 top-[max(0.75rem,env(safe-area-inset-top))] z-[200] flex flex-col gap-3 max-sm:[&>*:not(:last-child)]:hidden sm:inset-x-auto sm:bottom-20 sm:end-6 sm:top-auto sm:w-96 lg:bottom-6"
+        // At the top, in the middle: the buttons to press next are at the bottom, or at the end of a title. On a phone one at a time.
+        className="pointer-events-none fixed inset-x-3 top-[max(0.75rem,env(safe-area-inset-top))] z-[200] flex flex-col gap-3 max-sm:[&>*:not(:last-child)]:hidden sm:mx-auto sm:max-w-96"
       >
           {/* Plain CSS for the small movement: no animation library on every page for this. */}
           {toasts.map((toast) => (

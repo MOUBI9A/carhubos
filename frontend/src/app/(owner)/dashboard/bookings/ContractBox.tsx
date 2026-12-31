@@ -28,6 +28,8 @@ export function ContractBox({ booking, onSigned, onChanged }: { booking: Booking
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState<'open' | 'send' | 'sign' | 'pdf' | null>(null);
   const [problem, setProblem] = useState('');
+  // While the address is being written, a contract would open without it.
+  const [editing, setEditing] = useState(false);
   const signed = booking.contracts?.[0];
   const { customer } = booking;
 
@@ -117,7 +119,7 @@ export function ContractBox({ booking, onSigned, onChanged }: { booking: Booking
   };
 
   const pdf = (
-    <Button variant="outline" onClick={download} isLoading={busy === 'pdf'} className="w-full">
+    <Button variant="outline" onClick={download} disabled={editing} isLoading={busy === 'pdf'} className="w-full">
       <Download className="h-4 w-4" /> {tx(signed ? 'Download the contract' : 'Print it on paper (PDF)')}
     </Button>
   );
@@ -136,11 +138,12 @@ export function ContractBox({ booking, onSigned, onChanged }: { booking: Booking
       ) : (
         <div className="grid gap-2">
           <Can right="contract.manage">
-            <WhoDrives booking={booking} onSaved={onChanged} />
+            <WhoDrives booking={booking} onSaved={onChanged} onEditing={setEditing} />
             <div className="grid gap-2 sm:grid-cols-2">
-              <Can right="contract.sign"><Button variant="outline" onClick={show} isLoading={busy === 'open'}><PenLine className="h-4 w-4" /> {tx('Sign on this screen')}</Button></Can>
-              <Button variant="outline" onClick={() => send('whatsapp')} isLoading={busy === 'send'}><MessageCircle className="h-4 w-4" /> {tx('Send to sign')}</Button>
+              <Can right="contract.sign"><Button variant="outline" onClick={show} disabled={editing} isLoading={busy === 'open'}><PenLine className="h-4 w-4" /> {tx('Sign on this screen')}</Button></Can>
+              <Button variant="outline" onClick={() => send('whatsapp')} disabled={editing} isLoading={busy === 'send'}><MessageCircle className="h-4 w-4" /> {tx('Send to sign')}</Button>
             </div>
+            {editing && <p className="text-sm text-text-muted">{tx('Save these details first. Then you can sign.')}</p>}
           </Can>
           {pdf}
         </div>

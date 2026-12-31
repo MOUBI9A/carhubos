@@ -14,7 +14,7 @@ type Papers = { licenceNumber: string | null; address: string | null; secondDriv
 const field = 'mt-1 h-11 w-full rounded-xl border border-border bg-surface px-3 text-base text-foreground outline-none focus:border-primary sm:text-sm';
 
 /** The licence, the address and the second driver. They are printed on the contract; empty ones stay a line to fill in by hand. */
-export function WhoDrives({ booking, onSaved }: { booking: Booking; onSaved: (part: Partial<Booking>) => void }) {
+export function WhoDrives({ booking, onSaved, onEditing }: { booking: Booking; onSaved: (part: Partial<Booking>) => void; onEditing: (open: boolean) => void }) {
   const tx = useTx();
   const { showToast } = useToast();
   const { customer } = booking;
@@ -25,7 +25,11 @@ export function WhoDrives({ booking, onSaved }: { booking: Booking; onSaved: (pa
     secondDriver: booking.secondDriver ?? '',
     secondLicence: booking.secondLicence ?? '',
   };
-  const [form, setForm] = useState<typeof now | null>(null);
+  const [form, setFormOnly] = useState<typeof now | null>(null);
+  const setForm = (next: typeof now | null) => {
+    setFormOnly(next);
+    onEditing(!!next);
+  };
   const [busy, setBusy] = useState(false);
 
   const words: [keyof typeof now, string, string][] = [
