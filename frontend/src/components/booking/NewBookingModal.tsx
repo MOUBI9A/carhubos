@@ -347,6 +347,7 @@ export function NewBookingModal({
                 assessment={risk.data}
                 isLoading={risk.isPending}
                 isError={risk.isError}
+                mayDecide={can('payment.verify')}
                 overrideReason={reason}
                 onOverrideChange={setReason}
               />

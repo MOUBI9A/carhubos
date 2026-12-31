@@ -30,6 +30,9 @@ export function backToUs(wanted: string | undefined, base: string, fallback: str
   return url.toString();
 }
 
+/** The bank closes a payment page that nobody used after one day. */
+const PAGE_LIFE_MS = 24 * 3_600_000;
+
 @Injectable()
 export class CheckoutService {
   constructor(
@@ -57,6 +60,18 @@ export class CheckoutService {
       throw new ConflictException('Invoice is cancelled.');
     }
 
+    // Two open payment pages for one bill could take the money two times.
+    const open = await this.prisma.checkoutSession.findFirst({
+      where: { invoiceId, status: 'PENDING', createdAt: { gt: new Date(Date.now() - PAGE_LIFE_MS) } },
+      select: { id: true },
+    });
+    if (open) throw new ConflictException('A payment page is already open for this bill.');
+
+    // Only what is still missing is asked, not the full bill again.
+    const paid = await this.prisma.payment.aggregate({ where: { invoiceId, status: 'VERIFIED', type: 'INCOME' }, _sum: { amount: true } });
+    const missing = invoice.amount.minus(paid._sum.amount ?? 0);
+    if (missing.lte(0)) throw new ConflictException('Invoice is already paid.');
+
     const sessionId = randomUUID();
     const base = process.env.PUBLIC_APP_URL ?? 'http://localhost:3002';
     const successUrl = backToUs(urls.successUrl, base, '/portal/bookings');
@@ -66,7 +81,7 @@ export class CheckoutService {
       sessionId,
       // Informational to the gateway; the money OF RECORD is the Decimal stored
       // on the session below and used at settlement.
-      amount: invoice.amount.toNumber(),
+      amount: missing.toNumber(),
       currency: 'MAD',
       description: `Invoice ${invoice.id.slice(0, 8)}`,
       successUrl,
@@ -79,7 +94,7 @@ export class CheckoutService {
         provider: this.gateway.activeProvider,
         providerRef,
         status: 'PENDING',
-        amount: invoice.amount, // Prisma.Decimal — money of record
+        amount: missing, // Prisma.Decimal — money of record
         currency: 'MAD',
         purpose: 'BOOKING_INVOICE',
         agencyId,

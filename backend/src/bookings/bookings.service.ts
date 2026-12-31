@@ -62,6 +62,13 @@ export class BookingsService {
     }
   }
 
+  /** A client that an agency blocked for something serious: the owner or a manager decides, with a reason. */
+  async assertMayUnblock(user: { id: string; agencyId: string; role?: string }) {
+    if (!(await this.may(user, 'payment.verify'))) {
+      throw new ForbiddenException('Only the owner or a manager can book a blocked client.');
+    }
+  }
+
   async create(
     agencyId: string,
     createBookingDto: CreateBookingDto,

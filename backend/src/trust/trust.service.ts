@@ -18,6 +18,9 @@ const POSITIVE_TAGS = new Set([
   'CLEAN_RETURN',
 ]);
 
+/** A block with an end date stops on that day, not when the daily cleaning runs. */
+const stillOn = () => ({ status: 'ACTIVE', OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] });
+
 // The four booking-flow states the Risk Assessment panel renders.
 export type RiskStatus = 'TRUSTED' | 'CAUTION' | 'BLACKLISTED' | 'NEW';
 
@@ -147,7 +150,7 @@ export class TrustService {
           where: { identityId, status: 'PUBLISHED' },
         }),
         tx.blacklistEntry.findMany({
-          where: { identityId, status: 'ACTIVE' },
+          where: { identityId, ...stillOn() },
         }),
       ]);
 
@@ -236,7 +239,7 @@ export class TrustService {
         orderBy: { createdAt: 'desc' },
       }),
       this.prisma.blacklistEntry.findMany({
-        where: { identityId: identity.id, status: 'ACTIVE' },
+        where: { identityId: identity.id, ...stillOn() },
         include: { agency: { select: { name: true, city: true } } },
         orderBy: { createdAt: 'desc' },
       }),
@@ -248,10 +251,8 @@ export class TrustService {
     // The cached aggregates on `identity` are kept fresh by recompute() calls
     // triggered from every mutation that can change them (review create,
     // blacklist add/lift, expiry) — no need to recompute on every read.
-    const status = this.statusFromRisk(
-      identity.riskLevel,
-      identity.reviewCount,
-    );
+    const riskLevel = this.deriveRiskLevel(identity.reviewCount, identity.globalScore, activeFlags);
+    const status = this.statusFromRisk(riskLevel, identity.reviewCount);
     const hardBlock = this.isHardBlock(activeFlags);
 
     // Tag histogram across all reviews.
@@ -293,7 +294,7 @@ export class TrustService {
         type: identity.identityType,
       },
       status,
-      riskLevel: identity.riskLevel,
+      riskLevel,
       blocked: hardBlock,
       globalScore: identity.globalScore,
       reviewCount: identity.reviewCount,
@@ -308,7 +309,8 @@ export class TrustService {
         id: f.id,
         reason: f.reason,
         severity: f.severity,
-        details: f.details,
+        // Free words can name people: only the agency that wrote them reads them.
+        details: f.agencyId === agencyId ? f.details : null,
         agencyName: f.agency?.name ?? 'Unknown agency',
         agencyCity: f.agency?.city ?? '',
         createdAt: f.createdAt,
@@ -357,7 +359,7 @@ export class TrustService {
     if (!customer) return null;
     const identity = await this.resolveIdentityForCustomer(customer);
     const flags = await this.prisma.blacklistEntry.findMany({
-      where: { identityId: identity.id, status: 'ACTIVE' },
+      where: { identityId: identity.id, ...stillOn() },
       include: { agency: { select: { name: true, city: true } } },
     });
     if (!this.isHardBlock(flags)) return null;
@@ -453,7 +455,7 @@ export class TrustService {
     const me = await this.prisma.agency.findUnique({ where: { id: agencyId }, select: { isDemo: true } });
     const entries = await this.prisma.blacklistEntry.findMany({
       // Anybody can open the demo: an example agency reads only what other example agencies wrote.
-      where: { status: 'ACTIVE', ...(me?.isDemo ? { agency: { isDemo: true } } : {}) },
+      where: { ...stillOn(), ...(me?.isDemo ? { agency: { isDemo: true } } : {}) },
       include: {
         agency: { select: { name: true, city: true } },
         identity: {
@@ -467,7 +469,7 @@ export class TrustService {
       id: e.id,
       reason: e.reason,
       severity: e.severity,
-      details: e.details,
+      details: e.agencyId === agencyId ? e.details : null,
       status: e.status,
       identity: `${e.identity.identityType} ${e.identity.identityMasked}`,
       reportedBy: e.agency?.name ?? 'Agency',

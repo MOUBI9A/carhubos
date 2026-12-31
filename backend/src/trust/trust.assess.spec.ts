@@ -89,4 +89,22 @@ describe('TrustService.assess', () => {
     );
     expect(prisma.renterIdentity.findUnique).not.toHaveBeenCalled();
   });
+
+  it('shows the words of a block only to the agency that wrote them, and forgets a block that has ended', async () => {
+    const prisma = makePrisma();
+    prisma.customer.findFirst.mockResolvedValue({ id: 'cust-1', agencyId: 'agency-1', identityType: 'CIN', identityNumber: 'AB123456', renterIdentityId: 'identity-1' });
+    prisma.renterIdentity.findUnique.mockResolvedValue({ ...IDENTITY, riskLevel: 'CRITICAL' });
+    prisma.renterReview.findMany.mockResolvedValue([]);
+    const flag = (agencyId: string) => ({ id: agencyId, agencyId, reason: 'NON_PAYMENT', severity: 'HIGH', details: 'His brother Karim paid', createdAt: new Date(), evidenceUrls: null });
+    prisma.blacklistEntry.findMany.mockResolvedValueOnce([flag('agency-1'), flag('agency-2')]);
+    const svc = new TrustService(prisma as any);
+
+    const now = await svc.assess('agency-1', 'cust-1');
+    expect(now.flags.map((f) => f.details)).toEqual(['His brother Karim paid', null]);
+    expect(now.blocked).toBe(true);
+    expect(prisma.blacklistEntry.findMany.mock.calls[0][0].where.OR).toEqual([{ expiresAt: null }, { expiresAt: { gt: expect.any(Date) } }]);
+
+    prisma.blacklistEntry.findMany.mockResolvedValueOnce([]);
+    await expect(svc.assess('agency-1', 'cust-1')).resolves.toMatchObject({ blocked: false, status: 'TRUSTED' });
+  });
 });
