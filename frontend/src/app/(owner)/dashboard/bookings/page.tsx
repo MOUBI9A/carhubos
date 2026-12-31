@@ -12,6 +12,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { NewBookingModal } from '@/components/booking/NewBookingWindow';
 import { addDays, todayIso } from '@/components/booking/availability';
 import { useDates } from '@/lib/useDates';
+import { counted } from '@/i18n/count';
 import { useTx } from '@/i18n/tx';
 import api from '@/lib/api';
 import { useBookings } from './useBookings';
@@ -230,7 +231,7 @@ export default function BookingsPage() {
                       span === n ? 'bg-primary/10 text-primary' : 'text-text-muted hover:text-foreground',
                     )}
                   >
-                    {n} {tx('days')}
+                    {counted(n, tx('days'))}
                   </button>
                 ))}
               </div>

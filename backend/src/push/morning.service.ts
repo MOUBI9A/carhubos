@@ -21,7 +21,7 @@ export function dayText(d: Day, locale: EmailLocale): string {
   const some = (n: number, one: string, many: string) => (n ? [`${n} ${n === 1 ? one : many}`] : []);
   if (locale === 'ar') {
     const line = (n: number, word: string) => (n ? [`${word}: ${n}`] : []);
-    return [...line(d.leaving, 'سيارات تخرج'), ...line(d.back, 'سيارات تعود'), ...line(d.late, 'سيارات متأخرة'), ...line(d.requests, 'طلبات تنتظر'), ...line(waiting, 'زبناء ينتظرون وتوجد سيارة'), ...line(d.unpaid, 'زبناء لم يدفعوا')].join('، ');
+    return [...line(d.leaving, 'سيارات تخرج'), ...line(d.back, 'سيارات تعود'), ...line(d.late, 'سيارات متأخرة'), ...line(d.requests, 'طلبات تنتظر'), ...line(waiting, 'زبائن ينتظرون وتوجد سيارة'), ...line(d.unpaid, 'زبائن لم يدفعوا')].join('، ');
   }
   if (locale === 'fr') {
     return [...some(d.leaving, 'départ', 'départs'), ...some(d.back, 'retour', 'retours'), ...some(d.late, 'voiture en retard', 'voitures en retard'), ...some(d.requests, 'demande attend', 'demandes attendent'), ...some(waiting, 'client en attente peut avoir une voiture', 'clients en attente peuvent avoir une voiture'), ...some(d.unpaid, 'client doit payer', 'clients doivent payer')].join(', ');

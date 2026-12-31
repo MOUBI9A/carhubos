@@ -94,7 +94,7 @@ export function TodayCard({ agenda }: { agenda: Agenda }) {
         <>
           <h3 className="text-sm font-semibold text-danger">{tx('Late: call the client')}</h3>
           <ul className="divide-y divide-hairline">
-            {agenda.late.map((v) => <VisitRow key={v.id} visit={v} day={`${tx('Planned')}: ${dates.medium(v.endDate)}`} />)}
+            {agenda.late.map((v) => <VisitRow key={v.id} visit={v} day={`${tx('Should be back')}: ${dates.medium(v.endDate)}`} />)}
           </ul>
         </>
       )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { listed } from '@/i18n/count';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -363,7 +364,7 @@ export default function PaymentsAndCostsPage() {
           <Card padding="none" className={cn('overflow-hidden transition-opacity', !ready && 'opacity-40')}>
             <ul className="divide-y divide-hairline">
               {rows.slice(0, visible).map((r) => {
-                const detail = [r.car, r.label && extraTitle({ kind: r.label }, tx), kindOf(r)].filter(Boolean).join(', ');
+                const detail = listed([r.car, r.label && extraTitle({ kind: r.label }, tx), kindOf(r)].filter((w): w is string => !!w));
                 const title = r.title || tx(r.kind === 'COST' ? 'Other' : 'Payment');
                 return (
                   <li key={`${r.kind}-${r.id}`} className="flex items-center gap-3 px-4 py-3 sm:gap-4 sm:px-5">

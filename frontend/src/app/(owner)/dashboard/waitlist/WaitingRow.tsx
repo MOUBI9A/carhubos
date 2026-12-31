@@ -8,6 +8,7 @@ import { count } from '@/lib/numbers';
 import { fill, showPhone, telLink, whatsappLink } from '@/lib/site';
 import { useDates } from '@/lib/useDates';
 import { CAR_KIND, word } from '@/lib/words';
+import { counted } from '@/i18n/count';
 import { useTx } from '@/i18n/tx';
 import type { Waiting } from './types';
 
@@ -37,7 +38,7 @@ export function WaitingRow({ item, busy, onBook, onLost }: { item: Waiting; busy
           <p className="text-sm text-text-muted"><bdi dir="ltr">{showPhone(item.customerPhone)}</bdi></p>
           {free > 0 ? (
             <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-success">
-              <Check className="h-4 w-4 shrink-0" />{free} {tx(free === 1 ? 'car is free on these days' : 'cars are free on these days')}
+              <Check className="h-4 w-4 shrink-0" />{counted(free, tx(free === 1 ? 'car is free on these days' : 'cars are free on these days'))}
             </p>
           ) : (
             <p className="mt-1 text-sm text-text-muted">{tx(over ? 'These days are over' : 'No car is free on these days yet')}</p>

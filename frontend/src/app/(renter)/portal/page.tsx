@@ -1,5 +1,6 @@
 "use client";
 
+import { listed } from '@/i18n/count';
 import { MyAdvantages } from './MyAdvantages';
 import { MyInfo } from './MyInfo';
 import { NextRental } from './NextRental';
@@ -103,7 +104,7 @@ export default function RenterPortal() {
       showToast(
         'success',
         t('accessApprovedTitle'),
-        `${grant.agencyName ?? t('unknownAgency')} ${t('canNowView')} ${grant.scope.map((s) => tx(word(PAPER, s))).join(', ')} ${t('for7Days')}`,
+        `${grant.agencyName ?? t('unknownAgency')} ${t('canNowView')} ${listed(grant.scope.map((s) => tx(word(PAPER, s))))} ${t('for7Days')}`,
       );
       await refetchConsent();
     } catch (err: any) {

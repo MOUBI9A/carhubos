@@ -1,5 +1,6 @@
 /** Shared by the marketplace (/cars) and the websites of the agencies (/agency/…). */
 
+import { rightCount } from '@/i18n/count';
 import type { PriceRules } from './price';
 
 export type CarKind = 'CITY' | 'SEDAN' | 'SUV' | 'VAN' | 'LUXURY';
@@ -147,7 +148,7 @@ export const telLink = (phone: string) => `tel:${phone.replace(/[^\d+]/g, '')}`;
 
 /** Fills "{name} rents cars in {city}". */
 export const fill = (text: string, values: Record<string, string | number>) =>
-  text.replace(/\{(\w+)\}/g, (all, key: string) => String(values[key] ?? all));
+  rightCount(text.replace(/\{(\w+)\}/g, (all, key: string) => String(values[key] ?? all)));
 
 /** The words an agency did not write yet are written for it, in the language of the visitor. */
 export const autoTagline = 'Rent a car in {city}';

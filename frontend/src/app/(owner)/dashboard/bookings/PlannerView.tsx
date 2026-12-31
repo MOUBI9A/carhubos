@@ -6,6 +6,7 @@ import { Plus } from 'lucide-react';
 import { CarPhoto } from '@/components/ui/AgencyImage';
 import { todayIso } from '@/components/booking/availability';
 import { useDates } from '@/lib/useDates';
+import { counted } from '@/i18n/count';
 import { useTx } from '@/i18n/tx';
 import { cn } from '@/lib/utils';
 import type { FleetCar } from '../fleet/types';
@@ -70,7 +71,7 @@ export function PlannerView({
           {/* Days */}
           <div className="sticky top-0 z-30 flex border-b border-hairline bg-surface">
             <div className="sticky start-0 z-10 flex w-36 shrink-0 items-end border-e border-hairline bg-surface px-3 pb-2 text-sm text-text-muted sm:w-56 sm:px-4">
-              {cars.length} {tx('cars')}
+              {counted(cars.length, tx('cars'))}
             </div>
             <div className="grid flex-1" style={{ gridTemplateColumns: columns }}>
               {days.map((day, i) => {

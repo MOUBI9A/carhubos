@@ -19,7 +19,7 @@ export const LINK_DAYS = 90;
 const MAIL = {
   fr: { subject: 'Votre facture {n} de {a}', title: 'Votre facture', line: 'Bonjour {c}, voici votre facture pour la location de la voiture {v}.', number: 'Numéro', total: 'Total', button: 'Ouvrir la facture', footer: 'Le lien marche 90 jours. Une question ? Répondez à l’agence : {p}' },
   en: { subject: 'Your invoice {n} from {a}', title: 'Your invoice', line: 'Hello {c}, here is your invoice for the rental of the {v}.', number: 'Number', total: 'Total', button: 'Open the invoice', footer: 'The link works for 90 days. A question? Ask the agency: {p}' },
-  ar: { subject: 'فاتورتك {n} من {a}', title: 'فاتورتك', line: 'مرحبا {c}، هذه فاتورتك عن كراء السيارة {v}.', number: 'الرقم', total: 'المجموع', button: 'فتح الفاتورة', footer: 'الرابط صالح 90 يوما. سؤال؟ اتصل بالوكالة: {p}' },
+  ar: { subject: 'فاتورتك {n} من {a}', title: 'فاتورتك', line: 'مرحبًا {c}، هذه فاتورتك عن كراء السيارة {v}.', number: 'الرقم', total: 'المجموع', button: 'فتح الفاتورة', footer: 'الرابط صالح 90 يومًا. سؤال؟ اتصل بالوكالة: {p}' },
 };
 
 /** The invoices an agency gives to its clients. */
