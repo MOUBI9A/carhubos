@@ -16,7 +16,7 @@ import { useToast } from '@/lib/contexts/ToastContext';
 import { fill, whatsappLink } from '@/lib/site';
 import { Part } from './Part';
 import type { Booking } from './types';
-import { WhoDrives } from './WhoDrives';
+import { emptyLines, WhoDrives } from './WhoDrives';
 
 /** The contract of a booking: sign it here, send it to the client, or print it. */
 export function ContractBox({ booking, onSigned, onChanged }: { booking: Booking; onSigned: (signed: NonNullable<Booking['contracts']>) => void; onChanged: (part: Partial<Booking>) => void }) {
@@ -30,6 +30,9 @@ export function ContractBox({ booking, onSigned, onChanged }: { booking: Booking
   const [problem, setProblem] = useState('');
   // While the address is being written, a contract would open without it.
   const [editing, setEditing] = useState(false);
+  /** Lines of the contract are empty: said one time before the client signs. */
+  const [asking, setAsking] = useState(false);
+  const empty = emptyLines(booking, tx);
   const signed = booking.contracts?.[0];
   const { customer } = booking;
 
@@ -40,6 +43,7 @@ export function ContractBox({ booking, onSigned, onChanged }: { booking: Booking
   };
 
   const show = async () => {
+    setAsking(false);
     setBusy('open');
     setProblem('');
     try {
@@ -138,11 +142,22 @@ export function ContractBox({ booking, onSigned, onChanged }: { booking: Booking
       ) : (
         <div className="grid gap-2">
           <Can right="contract.manage">
-            <WhoDrives booking={booking} onSaved={onChanged} onEditing={setEditing} />
+            <WhoDrives booking={booking} writing={editing} onWriting={setEditing} onSaved={onChanged} />
             <div className="grid gap-2 sm:grid-cols-2">
-              <Can right="contract.sign"><Button variant="outline" onClick={show} disabled={editing} isLoading={busy === 'open'}><PenLine className="h-4 w-4" /> {tx('Sign on this screen')}</Button></Can>
+              <Can right="contract.sign"><Button variant="outline" onClick={() => (empty.length ? setAsking(true) : void show())} disabled={editing} isLoading={busy === 'open'}><PenLine className="h-4 w-4" /> {tx('Sign on this screen')}</Button></Can>
               <Button variant="outline" onClick={() => send('whatsapp')} disabled={editing} isLoading={busy === 'send'}><MessageCircle className="h-4 w-4" /> {tx('Send to sign')}</Button>
             </div>
+            {asking && !editing && empty.length > 0 && (
+              <div role="alert" className="rounded-xl bg-warning/10 p-4 text-sm text-foreground">
+                <p className="font-semibold">{tx('These lines of the contract are empty:')}</p>
+                <p className="mt-0.5">{empty.join(tx(',') + ' ')}</p>
+                <p className="mt-1 text-text-muted">{tx('After the signature they cannot be filled in.')}</p>
+                <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                  <Button onClick={() => { setAsking(false); setEditing(true); }}>{tx('Fill them in now')}</Button>
+                  <Button variant="outline" onClick={show} isLoading={busy === 'open'}>{tx('Sign without them')}</Button>
+                </div>
+              </div>
+            )}
             {editing && <p className="text-sm text-text-muted">{tx('Save these details first. Then you can sign.')}</p>}
           </Can>
           {pdf}

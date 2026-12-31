@@ -97,7 +97,9 @@ export function BookingDetails({
   const [desk, setDesk] = useState(false);
   const [changing, setChanging] = useState(false);
   const rules = usePrices(!!booking);
-  const [stars, setStars] = useState(5);
+  /** The car came back in this window: the rating of the client is asked when the window closes. */
+  const [justBack, setJustBack] = useState<Booking | null>(null);
+  const [stars, setStars] = useState(0);
   const [comment, setComment] = useState('');
 
   /** After a change the server knows best: new lines on the bill, what is paid, who signed. */
@@ -143,13 +145,25 @@ export function BookingDetails({
         await refresh(b.id);
         return;
       }
-      onClose();
       if (to === 'COMPLETED') {
-        setStars(5);
-        setComment('');
-        setReview(b);
+        // The client is still at the desk: the window stays for the money and the deposit.
+        setDesk(false);
+        setPart(undefined);
+        setJustBack(b);
+        await refresh(b.id);
+        return;
       }
+      onClose();
     }, 'The booking was not changed');
+
+  const close = () => {
+    onClose();
+    if (!justBack) return;
+    setStars(0);
+    setComment('');
+    setReview(justBack);
+    setJustBack(null);
+  };
 
   const answerMoreDays = (b: Booking, accept: boolean) =>
     run(async () => {
@@ -189,7 +203,6 @@ export function BookingDetails({
     ? [
         ...(b.contracts?.length ? [] : [tx('The contract is not signed')]),
         ...(left ? [fill(tx('{n} MAD left to pay'), { n: format.number(left, { maximumFractionDigits: 2 }) })] : []),
-        ...(b.depositStatus === 'PENDING' && b.depositAmount > 0 ? [tx('The deposit is not received')] : []),
         ...(b.guardianReports && can('inspection.perform') && next?.to === 'ACTIVE' && !hasPhotos(b, 'OUT') ? [tx('There are no photos of the car')] : []),
       ]
     : [];
@@ -206,7 +219,7 @@ export function BookingDetails({
 
   return (
     <>
-      <Modal isOpen={!!booking && !!b} onClose={onClose} title={tx('Booking')} description={b ? tx(BOOKING_STATUS_STYLES[b.status].help) : undefined}
+      <Modal isOpen={!!booking && !!b} onClose={close} title={tx('Booking')} description={b ? tx(BOOKING_STATUS_STYLES[b.status].help) : undefined}
         footer={
           b && next && !atDesk && !changing && can('booking.manage') ? (
             <Button size="lg" className="w-full" disabled={needsId && next.to === 'ACTIVE'} isLoading={busy} onClick={() => (next.to === 'ACTIVE' || next.to === 'COMPLETED' ? setDesk(true) : move(b, next.to))}>
@@ -288,6 +301,16 @@ export function BookingDetails({
               />
             )}
 
+            {b.status === 'COMPLETED' && (!!left || b.depositStatus === 'HELD') && (
+              <section className="rounded-2xl bg-warning/10 p-4 text-sm text-foreground">
+                <h3 className="font-semibold">{tx('Before the client goes')}</h3>
+                <ul className="mt-1.5 list-disc space-y-1 ps-5">
+                  {!!left && <li>{fill(tx('The client still pays {n} MAD'), { n: format.number(left, { maximumFractionDigits: 2 }) })}</li>}
+                  {b.depositStatus === 'HELD' && <li>{fill(tx('Give the deposit back: {n} MAD'), { n: format.number(b.depositAmount) })}</li>}
+                </ul>
+              </section>
+            )}
+
             <div>
             <dl className="divide-y divide-hairline text-sm">
               <div className="flex items-center justify-between gap-4 pb-3">
@@ -363,7 +386,7 @@ export function BookingDetails({
             <div role="radiogroup" aria-label={tx('Rating (1–5)')} className="flex gap-1">
               {[1, 2, 3, 4, 5].map((n) => (
                 <button key={n} type="button" role="radio" aria-checked={stars === n} aria-label={`${n}/5`} onClick={() => setStars(n)} className="rounded-lg p-1.5">
-                  <Star className={cn('h-9 w-9', n <= stars ? 'fill-warning text-warning' : 'text-border')} />
+                  <Star aria-hidden className={cn('h-9 w-9', n <= stars ? 'fill-warning text-warning' : 'text-border')} />
                 </button>
               ))}
             </div>
@@ -380,7 +403,7 @@ export function BookingDetails({
               <Button type="button" variant="outline" className="flex-1" onClick={() => setReview(null)}>
                 {tx('Skip')}
               </Button>
-              <Button type="submit" className="flex-1" isLoading={busy}>
+              <Button type="submit" className="flex-1" disabled={!stars} isLoading={busy}>
                 {tx('Send review')}
               </Button>
             </div>

@@ -61,19 +61,28 @@ test.describe('New booking', () => {
     const booking = page.getByRole('dialog', { name: 'Booking', exact: true });
     const part = (name: string) => booking.getByRole('region', { name });
     // Folding the part in the middle of the writing does not leave the buttons closed.
-    await part('Contract').getByRole('button', { name: 'Add the driving licence and the address' }).click();
+    await part('Contract').getByRole('button', { name: 'Fill in the contract' }).click();
     const fold = part('Contract').getByRole('button', { name: /^Contract/ });
     await fold.click();
     await fold.click();
     await expect(part('Contract').getByRole('button', { name: 'Sign on this screen' })).toBeEnabled();
-    await part('Contract').getByRole('button', { name: 'Add the driving licence and the address' }).click();
+    await part('Contract').getByRole('button', { name: 'Fill in the contract' }).click();
     await part('Contract').getByLabel('Driving licence number').fill('12/345678');
     await part('Contract').getByLabel('Address of the client').fill('12 rue Atlas, Casablanca');
     // Not before it is saved: the contract would open without the address.
     await expect(part('Contract').getByRole('button', { name: 'Sign on this screen' })).toBeDisabled();
+    await part('Contract').getByLabel('Kilometers now').fill('30100');
+    await part('Contract').getByRole('button', { name: 'Save', exact: true }).click();
+    // The fuel is still empty: it is said one time, before the client signs.
+    await part('Contract').getByRole('button', { name: 'Sign on this screen' }).click();
+    await expect(part('Contract').getByRole('alert')).toContainText('Fuel');
+    await part('Contract').getByRole('button', { name: 'Fill them in now' }).click();
+    await part('Contract').getByRole('button', { name: '¾' }).click();
     await part('Contract').getByRole('button', { name: 'Save', exact: true }).click();
     await part('Contract').getByRole('button', { name: 'Sign on this screen' }).click();
     const paper = page.getByRole('dialog', { name: 'Sign the contract' });
+    await expect(paper.getByText(/3.000 MAD \((cash|espèces)\)/)).toBeVisible();
+    await expect(paper.getByText('3/4')).toBeVisible();
     await expect(paper.getByText('12 rue Atlas, Casablanca')).toBeVisible();
     const pad = paper.locator('canvas');
     await pad.scrollIntoViewIfNeeded();
@@ -89,8 +98,10 @@ test.describe('New booking', () => {
     await part('Payment').getByRole('button', { name: 'The client pays' }).click();
     await part('Payment').getByRole('button', { name: 'Save the payment' }).click();
     await expect(part('Payment').getByText('Everything is paid')).toBeVisible();
+    // The deposit is received only when somebody says so, with how it was given.
+    await part('Deposit').getByRole('radio', { name: 'Cheque' }).click();
     await part('Deposit').getByRole('button', { name: 'I received the deposit' }).click();
-    await expect(part('Deposit').getByText('You have 3,000 MAD')).toBeVisible();
+    await expect(part('Deposit').getByText('You have 3,000 MAD (cheque)')).toBeVisible();
 
     await booking.getByRole('button', { name: 'Give the car to the client' }).click();
     // Only the photos are missing: the paper and the money are done.
@@ -104,7 +115,15 @@ test.describe('New booking', () => {
     await booking.getByRole('button', { name: 'The car is back' }).click();
     await booking.getByLabel('Kilometers').fill('30250');
     await booking.getByRole('button', { name: 'The car is back' }).click();
-    await expect(page.getByRole('dialog', { name: 'How was this client?' })).toBeVisible();
+    // The client is still at the desk: first the deposit, then the rating when the window closes.
+    await expect(booking.getByText('Give the deposit back: 3,000 MAD')).toBeVisible();
+    await part('Deposit').getByRole('button', { name: 'Give the deposit back' }).click();
+    await expect(booking.getByText('Before the client goes')).toBeHidden();
+    await booking.getByRole('button', { name: 'Close' }).click();
+    const rating = page.getByRole('dialog', { name: 'How was this client?' });
+    await expect(rating.getByRole('button', { name: 'Send review' })).toBeDisabled();
+    await rating.getByRole('radio', { name: '4/5' }).click();
+    await expect(rating.getByRole('button', { name: 'Send review' })).toBeEnabled();
   });
 
   test('the car is given at the airport at an hour, and the team can change it later', async ({ page }) => {

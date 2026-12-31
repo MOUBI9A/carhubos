@@ -60,6 +60,11 @@ export class UpdateBookingStatusDto {
   @IsOptional()
   @IsBoolean()
   chargeKm?: boolean;
+
+  /** The car leaves: the agency has the deposit in the hand. */
+  @IsOptional()
+  @IsBoolean()
+  depositReceived?: boolean;
 }
 
 export class AddExtraDto {

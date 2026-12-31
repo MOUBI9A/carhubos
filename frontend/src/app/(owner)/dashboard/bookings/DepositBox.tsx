@@ -8,6 +8,7 @@ import { useTx } from '@/i18n/tx';
 import api from '@/lib/api';
 import { useToast } from '@/lib/contexts/ToastContext';
 import { fill } from '@/lib/site';
+import { METHOD_WORD, MethodPick } from './MethodPick';
 import { Part } from './Part';
 import type { Booking } from './types';
 
@@ -19,6 +20,7 @@ export function DepositBox({ booking: b, onChanged }: { booking: Booking; onChan
   const format = useFormatter();
   const { showToast } = useToast();
   const [amount, setAmount] = useState('');
+  const [method, setMethod] = useState(b.depositMethod || 'CASH');
   const [keeping, setKeeping] = useState(false);
   const [busy, setBusy] = useState(false);
   const money = `${format.number(b.depositAmount)} ${tx('MAD')}`;
@@ -41,37 +43,47 @@ export function DepositBox({ booking: b, onChanged }: { booking: Booking; onChan
   const step = (action: 'HOLD' | 'RETURN' | 'CLAIM') => {
     const extra = Number(amount);
     void run(
-      () => api.patch(`/bookings/${b.id}/deposit`, { action, ...(action === 'CLAIM' ? { note: 'Kept from the booking page', ...(extra > 0 ? { claimAmount: extra } : {}) } : {}) }),
+      () => api.patch(`/bookings/${b.id}/deposit`, { action, ...(action === 'HOLD' ? { method } : {}), ...(action === 'CLAIM' ? { note: 'Kept from the booking page', ...(extra > 0 ? { claimAmount: extra } : {}) } : {}) }),
       tx(action === 'HOLD' ? 'You have it' : action === 'RETURN' ? 'Given back' : 'Kept'),
     );
   };
 
-  const take = (e: React.FormEvent) => {
-    e.preventDefault();
+  /** `got`: it is in the hand of the agency already; if not, only the amount is written. */
+  const take = (got: boolean) => {
     const value = Number(amount);
     if (!(value > 0)) {
       showToast('danger', tx('Check the deposit'), tx('Write an amount in dirhams, for example 5000.'));
       return;
     }
-    void run(() => api.post(`/bookings/${b.id}/deposit`, { amount: value, method: 'CASH' }), `${format.number(value)} ${tx('MAD')}`);
+    void run(async () => {
+      const written = await api.post<Partial<Booking>>(`/bookings/${b.id}/deposit`, { amount: value, method });
+      return got ? api.patch<Partial<Booking>>(`/bookings/${b.id}/deposit`, { action: 'HOLD', method }) : written;
+    }, tx(got ? 'You have it' : 'Not received yet'));
   };
 
   const closed = b.status === 'CANCELLED' || b.status === 'COMPLETED';
   if (b.depositStatus === 'PENDING' && (closed || b.status === 'REQUESTED') && b.depositAmount <= 0) return null;
   const waiting = b.depositStatus === 'PENDING';
-  const status = waiting ? (b.depositAmount > 0 ? fill(tx('{n} not received'), { n: money }) : tx('None')) : b.depositStatus === 'HELD' ? fill(tx('You have {n}'), { n: money }) : `${money}, ${tx(b.depositStatus === 'RETURNED' ? 'given back' : 'kept')}`;
+  const status = waiting ? (b.depositAmount > 0 ? fill(tx('{n} not received'), { n: money }) : tx('None')) : b.depositStatus === 'HELD' ? fill(tx('You have {n}'), { n: `${money} (${tx(METHOD_WORD[b.depositMethod] ?? 'Cash').toLowerCase()})` }) : `${money}, ${tx(b.depositStatus === 'RETURNED' ? 'given back' : 'kept')}`;
 
   return (
     <Part name="deposit" title="Deposit" status={status} tone={waiting && b.depositAmount > 0 && !closed && b.status !== 'REQUESTED' ? 'todo' : b.depositStatus === 'HELD' && closed ? 'todo' : waiting ? 'plain' : 'done'}>
       <Can right="deposit.manage" fallback={<p className="text-sm text-text-muted">{status}</p>}>
         {waiting && b.depositAmount <= 0 && !closed && (
-          <form onSubmit={take} noValidate className="flex gap-2">
-            <input type="number" min="0" inputMode="numeric" placeholder="5000" aria-label={tx('Deposit in dirhams')} value={amount} onChange={(e) => setAmount(e.target.value)} className={`${field} min-w-0 flex-1`} />
-            <Button type="submit" variant="outline" disabled={busy}>{tx('Add deposit')}</Button>
+          <form onSubmit={(e) => { e.preventDefault(); take(true); }} noValidate className="space-y-3">
+            <input type="number" min="0" inputMode="numeric" placeholder="5000" aria-label={tx('Deposit in dirhams')} value={amount} onChange={(e) => setAmount(e.target.value)} className={field} />
+            <MethodPick value={method} onChange={setMethod} />
+            <div className="grid gap-2 sm:grid-cols-2">
+              <Button type="submit" isLoading={busy}>{tx('I received the deposit')}</Button>
+              <Button type="button" variant="outline" disabled={busy} onClick={() => take(false)}>{tx('The client gives it later')}</Button>
+            </div>
           </form>
         )}
         {waiting && b.depositAmount > 0 && !closed && (
-          <Button variant="outline" className="w-full" disabled={busy} onClick={() => step('HOLD')}>{tx('I received the deposit')}</Button>
+          <div className="space-y-3">
+            <MethodPick value={method} onChange={setMethod} />
+            <Button className="w-full" isLoading={busy} onClick={() => step('HOLD')}>{tx('I received the deposit')}</Button>
+          </div>
         )}
         {b.depositStatus === 'HELD' && !keeping && (
           <div className="grid gap-2 sm:grid-cols-2">

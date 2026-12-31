@@ -11,6 +11,7 @@ import { count } from '@/lib/numbers';
 import { fill } from '@/lib/site';
 import { useDates } from '@/lib/useDates';
 import { cn } from '@/lib/utils';
+import { METHOD_WORD, MethodPick } from './MethodPick';
 import { Part } from './Part';
 import type { Booking } from './types';
 
@@ -22,8 +23,6 @@ interface Money {
   left: number;
   payments: { id: string; ids: string[]; amount: number; type: 'INCOME' | 'REFUND'; method: string; status: 'VERIFIED' | 'PENDING'; date: string }[];
 }
-export const METHODS: [string, string][] = [['CASH', 'Cash'], ['CARD', 'Card'], ['TRANSFER', 'Bank transfer'], ['CHEQUE', 'Cheque']];
-const WORD = Object.fromEntries(METHODS);
 const cents = { maximumFractionDigits: 2 };
 
 /** Did the client pay? What is left, and one button to write what the client gives now. */
@@ -113,7 +112,7 @@ export function MoneyBox({ booking, onChanged, onLeft }: { booking: Booking; onC
           {money.payments.map((p) => (
             <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
               <span className="text-text-muted">
-                {dates.short(p.date)}, {tx(p.type === 'REFUND' ? 'Money given back' : (WORD[p.method] ?? 'Cash'))}
+                {dates.short(p.date)}, {tx(p.type === 'REFUND' ? 'Money given back' : (METHOD_WORD[p.method] ?? 'Cash'))}
                 {p.status === 'PENDING' && <span className="ms-2 whitespace-nowrap rounded-full bg-warning/10 px-2 py-0.5 text-xs font-medium text-warning">{tx('To check')}</span>}
               </span>
               <span className="shrink-0 tabular text-foreground">{p.type === 'REFUND' ? '−' : ''}{count(p.amount, cents)} {tx('MAD')}</span>
@@ -135,13 +134,7 @@ export function MoneyBox({ booking, onChanged, onLeft }: { booking: Booking; onC
                 {tx('How much? (MAD)')}
                 <input autoFocus type="number" min={0.01} step="0.01" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className="mt-1 h-12 w-full rounded-xl border border-border bg-surface px-4 text-lg font-semibold tabular text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" />
               </label>
-              <div role="radiogroup" aria-label={tx('How?')} className="grid grid-cols-2 gap-2">
-                {METHODS.map(([key, word]) => (
-                  <button key={key} type="button" role="radio" aria-checked={method === key} onClick={() => setMethod(key)} className={cn('min-h-11 rounded-xl border px-3 text-sm font-medium', method === key ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-surface text-foreground hover:border-primary')}>
-                    {tx(word)}
-                  </button>
-                ))}
-              </div>
+              <MethodPick value={method} onChange={setMethod} />
               <div className="grid grid-cols-2 gap-2">
                 <Button type="button" variant="outline" onClick={() => setOpen(false)}>{tx('Back')}</Button>
                 <Button type="submit" isLoading={busy}>{tx(cancelled ? 'I gave it back' : 'Save the payment')}</Button>

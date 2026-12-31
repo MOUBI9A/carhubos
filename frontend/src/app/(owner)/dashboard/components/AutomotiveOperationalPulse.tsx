@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Card } from '@/components/ui/Card';
+import { counted } from '@/i18n/count';
 import { useTx } from '@/i18n/tx';
 import api from '@/lib/api';
 import { count } from '@/lib/numbers';
@@ -125,7 +126,7 @@ export function AutomotiveOperationalPulse() {
           <p className="text-text-muted">
             <span className="font-medium text-foreground">{tx('Service due in the next 30 days')}</span>
             <br />
-            {predictive.totalVehicles} {tx('cars checked')}, {predictive.criticalCount} {tx('to service now')}, {predictive.attentionCount} {tx('soon')}
+            {counted(predictive.totalVehicles, tx(predictive.totalVehicles === 1 ? 'car checked' : 'cars checked'))}, {predictive.criticalCount} {tx('to service now')}, {predictive.attentionCount} {tx('soon')}
           </p>
           <p className="text-text-muted">
             <span>{tx('Estimated budget')}</span>

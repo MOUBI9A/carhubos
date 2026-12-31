@@ -1,4 +1,4 @@
-import { buildContract, hideSecrets, readContract } from './contract-data';
+import { buildContract, closeLines, hideSecrets, readContract } from './contract-data';
 import { contractHtml, isSignature } from './contract-html';
 
 const drawing = `data:image/png;base64,${'iVBORw0KGgo'.repeat(60)}`;
@@ -39,6 +39,15 @@ describe('the contract', () => {
     const open = values(hideSecrets(buildContract(booking())));
     expect(open).toContain('••••812');
     expect(open).not.toContain('BE778812');
+  });
+
+  it('closes the empty lines when the client signs, so nobody fills them in later', () => {
+    const open = buildContract(booking({ fuelOut: null, depositAmount: 0, customer: { ...booking().customer, address: null } }));
+    expect(values(open)).toContain('____');
+    const signed = values(closeLines(open));
+    expect(signed).not.toContain('____');
+    expect(signed).toContain('Aucune');
+    expect(values(closeLines(buildContract(booking({ depositAmount: 3000, depositMethod: 'CHEQUE' }))))).toContain('MAD (chèque)');
   });
 
   it('keeps old contracts readable: an old text is not data', () => {
