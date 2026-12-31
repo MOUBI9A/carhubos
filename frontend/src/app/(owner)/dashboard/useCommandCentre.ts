@@ -11,6 +11,8 @@ export interface CommandCentreData {
     id: string; car: string; plate: string; risk: string;
     type: string; severity: string; carId: string;
   }>;
+  /** Cars with no paper in CarHub: nobody can be warned about them. */
+  carsWithoutPapers?: number;
   refusal: { recoverable: number; count: number };
   /** Money received and new bookings, last 30 days. */
   dailyIntensity: Array<{ date: string; bookings: number; revenue: number }>;
@@ -19,6 +21,8 @@ export interface CommandCentreData {
     paymentsToCheck: { count: number; amount: number };
     /** Clients who have the car, or gave it back, and did not pay everything. */
     owing: { count: number; amount: number };
+    /** The car is back and the agency still has the deposit. */
+    depositsBack?: number;
   };
   nextTwoWeeks: Array<{ date: string; carsOut: number }>;
   starAsset: {

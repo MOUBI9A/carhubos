@@ -224,7 +224,7 @@ test.describe('Guardian Vault — car document upload', () => {
       mimeType: 'application/pdf',
       buffer: Buffer.from('%PDF-1.4 fake pdf content'),
     });
-    expect(calls.vaultPost).toBe(1);
+    await expect.poll(() => calls.vaultPost).toBe(1);
     await expect(page.getByText('insurance-scan.pdf', { exact: true })).toBeVisible();
 
     await page.locator('input[name="expiryDate"]').fill('2027-01-01');

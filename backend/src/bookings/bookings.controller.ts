@@ -147,12 +147,15 @@ export class BookingsController {
   /** Set deposit amount while still PENDING (contract-time capture). */
   @Post(':id/deposit')
   @RequireCapabilities('deposit.manage')
-  captureDeposit(
+  async captureDeposit(
     @CurrentUser() user: any,
     @Param('id') id: string,
     @Body() dto: CaptureDepositDto,
   ) {
-    return this.bookingsService.captureDeposit(user.agencyId, id, user.id, dto);
+    const saved = await this.bookingsService.captureDeposit(user.agencyId, id, user.id, dto);
+    // A contract that waits for the client says the new deposit.
+    await this.contracts.renew(user.agencyId, id, false);
+    return saved;
   }
 
   /** HOLD / RETURN / CLAIM deposit transitions. */

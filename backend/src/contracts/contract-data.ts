@@ -10,6 +10,8 @@ export interface Row {
   value: string;
   secret?: boolean;
   strong?: boolean;
+  /** What an empty line says on a screen and after the signature: "None", or a dash. */
+  empty?: string;
 }
 
 /**
@@ -38,8 +40,9 @@ export type ContractBooking = Prisma.BookingGetPayload<{ include: typeof CONTRAC
 
 const TAG: Record<EmailLocale, string> = { fr: 'fr-FR', en: 'en-GB', ar: 'ar-MA' };
 const BLANK = '____________________';
+const DASH = '—';
 /** What the agency wrote, or an empty line to fill in by hand on the paper. */
-const written = (label: string, value?: string | null, secret = false): Row => (value?.trim() ? { label, value: value.trim(), secret } : { label, value: BLANK });
+const written = (label: string, value?: string | null, secret = false): Row => (value?.trim() ? { label, value: value.trim(), secret } : { label, value: BLANK, empty: DASH });
 
 export function buildContract(b: ContractBooking, now = new Date()): ContractData {
   const { agency, customer, car } = b;
@@ -81,7 +84,7 @@ export function buildContract(b: ContractBooking, now = new Date()): ContractDat
           { label: t.model, value: `${car.brand} ${car.model} (${car.year})`, strong: true },
           { label: t.plate, value: car.licensePlate },
           { label: t.km, value: `${number(b.kmOut ?? car.mileage)} km` },
-          { label: t.fuel, value: b.fuelOut == null ? BLANK : t.tank[Math.round(b.fuelOut / 2)] },
+          b.fuelOut == null ? { label: t.fuel, value: BLANK, empty: DASH } : { label: t.fuel, value: t.tank[Math.round(b.fuelOut / 2)] },
         ],
       },
       {
@@ -101,7 +104,7 @@ export function buildContract(b: ContractBooking, now = new Date()): ContractDat
           { label: t.rentalPrice, value: money(rental) },
           ...extras.map((e) => ({ label: e.kind === 'OTHER' && e.label ? e.label : (t.extra[e.kind] ?? t.extra.OTHER), value: money(e.amount) })),
           { label: t.total, value: money(total), strong: true },
-          { label: t.deposit, value: Number(b.depositAmount) > 0 ? `${money(Number(b.depositAmount))} (${t.method[b.depositMethod] ?? b.depositMethod})` : BLANK },
+          Number(b.depositAmount) > 0 ? { label: t.deposit, value: `${money(Number(b.depositAmount))} (${t.method[b.depositMethod] ?? b.depositMethod})` } : { label: t.deposit, value: BLANK, empty: t.none },
           { label: t.kmLimit, value: rules.kmPerDay ? `${number(rules.kmPerDay)} km ${t.perDay}` : t.noLimit },
           ...(rules.kmPerDay && rules.kmPrice ? [{ label: t.moreKm, value: money(rules.kmPrice) }] : []),
         ],
@@ -121,6 +124,12 @@ export function readContract(content: string): ContractData | null {
     return null;
   }
 }
+
+/** The contract as it is signed: no empty line stays open. */
+export const closeLines = (data: ContractData): ContractData => ({
+  ...data,
+  sections: data.sections.map((s) => ({ ...s, rows: s.rows.map(({ empty, ...r }) => (/^_+$/.test(r.value) ? { ...r, value: empty ?? DASH } : r)) })),
+});
 
 /** On the public page an ID number shows only its end: "••••812". */
 export const hideSecrets = (data: ContractData): ContractData => ({

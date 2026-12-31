@@ -50,7 +50,7 @@ export class BillsService {
       total: now,
       changed: !!bill && Number(bill.total) !== now,
       // The company of this client was typed once; nobody types it again.
-      buyer: known ? { name: known.name, address: known.address ?? '', ice: known.ice ?? '' } : { name: clientName(booking.customer), address: '', ice: '' },
+      buyer: known ? { name: known.name, address: known.address ?? '', ice: known.ice ?? '' } : { name: clientName(booking.customer), address: booking.customer.address ?? '', ice: '' },
       ready: !!booking.agency.taxId,
       cancelled: booking.status === 'CANCELLED',
     };

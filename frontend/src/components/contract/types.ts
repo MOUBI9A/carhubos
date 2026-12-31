@@ -6,7 +6,7 @@ export interface ContractData {
   agency: { name: string; address: string | null; phone: string | null; ice: string | null; logoUrl: string | null };
   client: string;
   car: string;
-  sections: { title: string; rows: { label: string; value: string; strong?: boolean }[] }[];
+  sections: { title: string; rows: { label: string; value: string; strong?: boolean; empty?: string }[] }[];
   terms: string[];
 }
 

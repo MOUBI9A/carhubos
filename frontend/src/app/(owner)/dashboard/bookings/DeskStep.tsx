@@ -18,6 +18,8 @@ export interface DeskAnswer {
   chargeKm?: boolean;
   /** MAD for the missing fuel. */
   fuelCost?: number;
+  /** The agency has the deposit in the hand. */
+  depositReceived?: boolean;
 }
 
 /** Two quick questions when a car leaves or comes back: the kilometers and the fuel. */
@@ -26,9 +28,11 @@ export function DeskStep({ booking, back, rules, busy, missing, onDone, onCancel
   const format = useFormatter();
   // Somebody filmed the car already: the kilometers and the fuel are known.
   const filmed = booking.guardianReports?.find((r) => r.phase === (back ? 'IN' : 'OUT'));
-  const known = filmed?.mileage ?? (back ? undefined : booking.car.mileage);
+  const known = filmed?.mileage ?? (back ? undefined : (booking.kmOut ?? booking.car.mileage));
   const [km, setKm] = useState(known ? String(known) : '');
-  const [fuel, setFuel] = useState<number | null>(filmed?.fuelLevel ?? null);
+  const [fuel, setFuel] = useState<number | null>(filmed?.fuelLevel ?? (back ? null : (booking.fuelOut ?? null)));
+  const waitsDeposit = !back && booking.depositStatus === 'PENDING' && booking.depositAmount > 0;
+  const [gotDeposit, setGotDeposit] = useState(false);
   const [chargeKm, setChargeKm] = useState(true);
   const [fuelCost, setFuelCost] = useState('');
   const [problem, setProblem] = useState('');
@@ -44,7 +48,7 @@ export function DeskStep({ booking, back, rules, busy, missing, onDone, onCancel
     if (now !== undefined && (!Number.isInteger(now) || now < 0 || now > 2_000_000)) return setProblem(tx('Write the kilometers as a number, for example 45200.'));
     if (out != null && now !== undefined && now < out) return setProblem(fill(tx('The car left with {km} km. It cannot come back with less.'), { km: format.number(out) }));
     setProblem('');
-    onDone({ km: now, fuel: fuel ?? undefined, chargeKm: over.price > 0 ? chargeKm : undefined, fuelCost: lessFuel && Number(fuelCost) > 0 ? Number(fuelCost) : undefined });
+    onDone({ km: now, fuel: fuel ?? undefined, chargeKm: over.price > 0 ? chargeKm : undefined, fuelCost: lessFuel && Number(fuelCost) > 0 ? Number(fuelCost) : undefined, depositReceived: waitsDeposit && gotDeposit ? true : undefined });
   };
 
   return (
@@ -90,6 +94,13 @@ export function DeskStep({ booking, back, rules, busy, missing, onDone, onCancel
         <label className="block rounded-xl bg-surface p-3.5 text-sm text-foreground">
           {tx('There is less fuel than before. What does it cost? (MAD, optional)')}
           <input value={fuelCost} onChange={(e) => setFuelCost(e.target.value)} type="number" min={1} inputMode="decimal" placeholder="200" className="mt-1.5 h-11 w-full rounded-xl border border-border bg-surface px-4 text-foreground outline-none focus:border-primary" />
+        </label>
+      )}
+
+      {waitsDeposit && (
+        <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl bg-surface p-3.5 text-sm font-medium text-foreground">
+          <input type="checkbox" checked={gotDeposit} onChange={(e) => setGotDeposit(e.target.checked)} className="h-5 w-5 shrink-0 accent-primary" />
+          {fill(tx('I have the deposit: {n} MAD'), { n: format.number(booking.depositAmount) })}
         </label>
       )}
 

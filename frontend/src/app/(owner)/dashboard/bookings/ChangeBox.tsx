@@ -18,7 +18,7 @@ import { useCarLock } from '@/lib/useCarLock';
 import { useDates } from '@/lib/useDates';
 import type { FleetCar } from '../fleet/types';
 import { firstDay, lastDay } from './calendar';
-import { METHODS } from './MoneyBox';
+import { METHODS } from './MethodPick';
 import type { Booking } from './types';
 
 interface Look {

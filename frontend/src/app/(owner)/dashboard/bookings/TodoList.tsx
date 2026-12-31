@@ -12,7 +12,7 @@ import { BookingRow } from './BookingRow';
 import { firstDay, lastDay } from './calendar';
 import type { Booking, BookingStatus } from './types';
 
-export type Todo = 'accept' | 'out' | 'back' | 'late';
+export type Todo = 'accept' | 'out' | 'back' | 'late' | 'deposit';
 
 /** The squares of the first page open the bookings they count, whatever the month. */
 const TODO: Record<Todo, { title: string; status: BookingStatus; keep: (b: Booking, today: string) => boolean }> = {
@@ -20,6 +20,7 @@ const TODO: Record<Todo, { title: string; status: BookingStatus; keep: (b: Booki
   out: { title: 'Cars leave today', status: 'APPROVED', keep: (b, today) => firstDay(b) <= today },
   back: { title: 'Cars come back today', status: 'ACTIVE', keep: (b, today) => lastDay(b) === today },
   late: { title: 'Cars are late', status: 'OVERDUE', keep: () => true },
+  deposit: { title: 'Deposits to give back', status: 'COMPLETED', keep: (b) => b.depositStatus === 'HELD' },
 };
 export const isTodo = (value: string | null): value is Todo => !!value && value in TODO;
 
