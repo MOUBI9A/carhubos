@@ -77,4 +77,11 @@ describe("AutomotiveOperationalPulse production API response", () => {
     expect(await screen.findByText("Estimated budget")).toBeVisible();
     expect(screen.getByText(/^0 MAD$/)).toBeVisible();
   });
+
+  it("in a new agency it is there only when something waits", async () => {
+    mockPulse({ totalVehicles: 1, attentionCount: 0, criticalCount: 1, projected30DayCostMad: 500 });
+    const { unmount } = render(<AutomotiveOperationalPulse quiet />);
+    expect(await screen.findByText("Workshop")).toBeVisible();
+    unmount();
+  });
 });

@@ -328,3 +328,25 @@ describe('BookingsService.getPricingQuote', () => {
     ).rejects.toThrow(NotFoundException);
   });
 });
+
+describe('BookingsService.updateStatus: the deposit when the car leaves', () => {
+  const leave = async (desk: object) => {
+    const tx = makeTx() as any;
+    tx.booking.findFirst = jest.fn().mockResolvedValue(null);
+    const s = makeServices();
+    const svc = new BookingsService(makePrisma(tx) as any, s.auditLogs as any, s.webhooks as any, s.pdfEngine as any, s.trust as any, s.entitlements as any);
+    jest.spyOn(svc, 'findOne').mockResolvedValue({ ...makeOverdueBooking(0), status: 'APPROVED', depositStatus: 'PENDING', depositAmount: { gt: () => true }, kmOut: 45_200, fuelOut: 6 } as any);
+    await svc.updateStatus('agency-1', 'b1', 'ACTIVE', 'actor-1', desk);
+    return tx.booking.update.mock.calls[0][0].data;
+  };
+
+  it('is never "received" by itself', async () => {
+    expect((await leave({})).depositStatus).toBeUndefined();
+    expect((await leave({ depositReceived: true })).depositStatus).toBe('HELD');
+  });
+
+  it('keeps the kilometers and the fuel of the contract when nothing new is written', async () => {
+    expect(await leave({})).toMatchObject({ kmOut: 45_200, fuelOut: 6 });
+    expect(await leave({ km: 45_210, fuel: 8 })).toMatchObject({ kmOut: 45_210, fuelOut: 8 });
+  });
+});

@@ -742,7 +742,7 @@ export class AnalyticsService {
     const nextDays = dayRange(today, 14);
     const planUntil = new Date(`${shiftDay(today, 15)}T00:00:00Z`);
 
-    const [recentBookings, recentPayments, openRentals, requests, pendingAgg, owingRows] = await Promise.all([
+    const [recentBookings, recentPayments, openRentals, requests, pendingAgg, owingRows, depositsBack] = await Promise.all([
       this.prisma.booking.findMany({
         where: { agencyId, createdAt: { gte: chartFrom } },
         select: { createdAt: true },
@@ -794,6 +794,8 @@ export class AnalyticsService {
           FROM "Payment" WHERE "invoiceId" = i."id" AND "status" IN ('VERIFIED', 'PENDING')
         ) p ON true
         WHERE i."agencyId" = ${agencyId} AND i."status" IN ('DUE', 'PARTIAL') AND i."amount" > COALESCE(p."got", 0)`,
+      // The car is back, and the agency still has the deposit of the client.
+      this.prisma.booking.count({ where: { agencyId, status: 'COMPLETED', depositStatus: 'HELD' } }),
     ]);
 
     const daily = new Map(chartDays.map((d) => [d, { bookings: 0, revenue: 0 }]));
@@ -851,6 +853,7 @@ export class AnalyticsService {
         amount: pendingAgg?._sum?.amount?.toNumber() ?? 0,
       },
       owing: owingRows?.[0] ?? { count: 0, amount: 0 },
+      depositsBack: depositsBack ?? 0,
     };
     const planned = carsOutPerDay(nextDays, rentals);
     const nextTwoWeeks = nextDays.map((date, i) => ({ date, carsOut: planned[i] }));
@@ -1002,6 +1005,7 @@ export class AnalyticsService {
         percent: Math.round(utilMetrics.utilizationRate * 10) / 10,
       },
       guardianBlocks,
+      carsWithoutPapers: allCars.filter((c) => c.documents.length === 0).length,
       refusal: {
         recoverable: refusalRecoverable,
         count: refusalCount,

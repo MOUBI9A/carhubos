@@ -358,10 +358,11 @@ export class BookingsService {
 
   async findAll(
     agencyId: string,
-    query?: { status?: string; from?: string; to?: string; page?: number; pageSize?: number },
+    query?: { status?: string; depositStatus?: string; from?: string; to?: string; page?: number; pageSize?: number },
   ) {
     const where: Prisma.BookingWhereInput = { agencyId };
     if (query?.status) where.status = query.status;
+    if (query?.depositStatus) where.depositStatus = query.depositStatus;
     // Overlap window: keep every booking that intersects [from, to], including
     // ones that started before `from` and are still running (endDate >= from).
     if (query?.to) where.startDate = { lte: new Date(query.to) };
@@ -439,7 +440,7 @@ export class BookingsService {
     id: string,
     status: string,
     actorId: string,
-    desk: { km?: number; fuel?: number; chargeKm?: boolean } = {},
+    desk: { km?: number; fuel?: number; chargeKm?: boolean; depositReceived?: boolean } = {},
   ) {
     const booking = await this.findOne(agencyId, id);
 
@@ -513,16 +514,17 @@ export class BookingsService {
         });
       }
 
-      // Hand-over: auto-hold any captured security deposit (PENDING → HELD).
       const depositPatch: Prisma.BookingUpdateInput = { status };
-      if (leaves) Object.assign(depositPatch, { leftAt: new Date(), kmOut: desk.km ?? booking.car.mileage ?? null, fuelOut: desk.fuel ?? null });
+      if (leaves) Object.assign(depositPatch, { leftAt: new Date(), kmOut: desk.km ?? booking.kmOut ?? booking.car.mileage ?? null, fuelOut: desk.fuel ?? booking.fuelOut ?? null });
       if (comesBack) Object.assign(depositPatch, { backAt: new Date(), kmIn: desk.km ?? null, fuelIn: desk.fuel ?? null });
       if ((leaves || comesBack) && desk.km !== undefined) {
         // The papers, the service reminder and the next contract all read this number.
         await tx.car.update({ where: { id: booking.carId }, data: { mileage: desk.km } });
       }
+      // The deposit is in the hand of the agency only when somebody says so, never by itself.
       if (
-        status === 'ACTIVE' &&
+        leaves &&
+        desk.depositReceived &&
         booking.depositStatus === 'PENDING' &&
         booking.depositAmount.gt(0)
       ) {

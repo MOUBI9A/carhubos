@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Card } from '@/components/ui/Card';
+import { counted } from '@/i18n/count';
 import { useTx } from '@/i18n/tx';
 import api from '@/lib/api';
 import { count } from '@/lib/numbers';
@@ -37,7 +38,8 @@ function isPredictiveOverview(value: unknown): value is PredictiveOverview {
   );
 }
 
-export function AutomotiveOperationalPulse() {
+/** `quiet`: a new agency. The card is there only when something waits in the workshop. */
+export function AutomotiveOperationalPulse({ quiet = false }: { quiet?: boolean }) {
   const tx = useTx();
   const [metrics, setMetrics] = useState<OperationalMetrics | null>(null);
   const [predictive, setPredictive] = useState<PredictiveOverview | null>(null);
@@ -68,6 +70,7 @@ export function AutomotiveOperationalPulse() {
   }, []);
 
   if (loading) {
+    if (quiet) return null;
     return (
       <Card className="p-6 animate-pulse">
         <div className="h-4 w-48 bg-surface-raised rounded mb-4" />
@@ -90,6 +93,9 @@ export function AutomotiveOperationalPulse() {
     completedThisMonth: 0,
     criticalIssuesCount: 0,
   };
+
+  const nothing = !!metrics && Object.values(metrics).every((n) => !n) && !predictive?.criticalCount && !predictive?.attentionCount;
+  if (quiet && nothing) return null;
 
   const steps = [
     { label: 'Planned', value: m.waitingVehicles, alert: false },
@@ -125,7 +131,7 @@ export function AutomotiveOperationalPulse() {
           <p className="text-text-muted">
             <span className="font-medium text-foreground">{tx('Service due in the next 30 days')}</span>
             <br />
-            {predictive.totalVehicles} {tx('cars checked')}, {predictive.criticalCount} {tx('to service now')}, {predictive.attentionCount} {tx('soon')}
+            {counted(predictive.totalVehicles, tx(predictive.totalVehicles === 1 ? 'car checked' : 'cars checked'))}, {predictive.criticalCount} {tx('to service now')}, {predictive.attentionCount} {tx('soon')}
           </p>
           <p className="text-text-muted">
             <span>{tx('Estimated budget')}</span>

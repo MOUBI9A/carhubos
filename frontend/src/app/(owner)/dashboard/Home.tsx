@@ -8,7 +8,7 @@ import { useFormatter } from '@/i18n/format';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle, ArrowDownLeft, ArrowUpRight, BellRing, Car, CheckCircle2, ChevronRight, Clock, FileWarning, Phone, Plus,
-  RefreshCw, UserPlus, Wallet,
+  RefreshCw, UserPlus, Wallet, ArrowRight,
 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -22,6 +22,7 @@ import { useAuth } from '@/lib/contexts/AuthContext';
 import { useToast } from '@/lib/contexts/ToastContext';
 import { useDates } from '@/lib/useDates';
 import { counted } from '@/i18n/count';
+import { fill } from '@/lib/site';
 import { useTx } from '@/i18n/tx';
 import api from '@/lib/api';
 import { cn } from '@/lib/utils';
@@ -169,6 +170,9 @@ export default function HomePage({ first, counts }: { first: CommandCentreData |
   }
 
   const { agenda } = data;
+  const noPapers = data.carsWithoutPapers ?? 0;
+  // A new agency: no money, no booking and no car on the road yet. Empty charts teach nothing.
+  const quiet = data.fleet.rented === 0 && data.revenue.mtd === 0 && agenda.requests === 0 && agenda.pickups.length === 0 && agenda.next.length === 0 && data.dailyIntensity.every((d) => !d.bookings && !d.revenue) && data.nextTwoWeeks.every((d) => !d.carsOut);
   const today = data.dailyIntensity[data.dailyIntensity.length - 1]?.date ?? '';
   const owner = role === 'OWNER';
   const greeting = hour === null ? 'Hello' : hour < 5 ? 'Good evening' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
@@ -222,6 +226,13 @@ export default function HomePage({ first, counts }: { first: CommandCentreData |
       <WebRequestsNotice first={counts.requests} />
       <MessagesNotice first={counts.messages} />
       <WaitingNotice first={counts.waiting} />
+      {!!agenda.depositsBack && (
+        <Link href="/dashboard/bookings?show=deposit" className="flex items-center gap-3 rounded-2xl border border-hairline bg-surface px-4 py-3 text-sm text-foreground transition-colors hover:border-primary/50 sm:gap-4 sm:px-5 sm:py-4 sm:text-base">
+          <Wallet className="h-6 w-6 shrink-0 text-warning" />
+          <span className="flex-1 font-semibold">{agenda.depositsBack === 1 ? tx('1 deposit to give back: the car is back') : fill(tx('{n} deposits to give back: the cars are back'), { n: agenda.depositsBack })}</span>
+          <ArrowRight className="h-4 w-4 text-primary rtl:rotate-180" />
+        </Link>
+      )}
 
       <FirstWeek owner={owner} onBook={() => setBooking({})} />
 
@@ -248,9 +259,9 @@ export default function HomePage({ first, counts }: { first: CommandCentreData |
         <div className="min-w-0 space-y-6 lg:col-span-2 lg:space-y-8">
           <TodayCard agenda={agenda} />
 
-          <MoneyCard data={data} />
+          {!quiet && <MoneyCard data={data} />}
 
-          <ChartCard
+          {!quiet && <ChartCard
             empty={tx('No car is booked in these days yet.')}
             title={tx('Next 14 days')}
             subtitle={tx('Cars with clients, day by day. The low days are the ones to fill.')}
@@ -259,13 +270,13 @@ export default function HomePage({ first, counts }: { first: CommandCentreData |
             firstColumn={tx('Day')}
           >
             <ColumnChart data={plan} series={[{ name: tx('Cars with clients') }]} unit={`${tx('of')} ${data.fleet.total}`} height={200} whole label={tx('Next 14 days')} />
-          </ChartCard>
+          </ChartCard>}
 
-          <AutomotiveOperationalPulse />
+          <AutomotiveOperationalPulse quiet={quiet} />
         </div>
 
         <div className="min-w-0 space-y-6 lg:space-y-8">
-          <Card className="p-5 sm:p-6">
+          {!quiet && <Card className="p-5 sm:p-6">
             <h2 className="text-sm font-medium text-text-muted">{tx('Money received this month')}</h2>
             <p className="mt-2 text-4xl font-semibold tracking-tight text-foreground">
               {format.number(Math.round(data.revenue.mtd))} <span className="text-lg font-normal text-text-muted">{tx('MAD')}</span>
@@ -276,7 +287,7 @@ export default function HomePage({ first, counts }: { first: CommandCentreData |
                 <span className="font-normal text-text-muted">{tx('than the same days last month')}</span>
               </p>
             )}
-          </Card>
+          </Card>}
 
           <FleetNow data={data} />
 
@@ -285,7 +296,7 @@ export default function HomePage({ first, counts }: { first: CommandCentreData |
               {owner && data.guardianBlocks.length > 0 && <Link href="/dashboard/vault" className={link}>{tx('See all')}</Link>}
             </Heading>
             {data.guardianBlocks.length === 0 ? (
-              <p className="flex items-center gap-2 text-sm text-text-muted"><CheckCircle2 className="h-4 w-4 text-success" />{tx('All car papers are valid')}</p>
+              noPapers === 0 && <p className="flex items-center gap-2 text-sm text-text-muted"><CheckCircle2 className="h-4 w-4 text-success" />{tx('All car papers are valid')}</p>
             ) : (
               <ul className="-mx-2">
                 {data.guardianBlocks.slice(0, 5).map((p) => (
@@ -301,6 +312,15 @@ export default function HomePage({ first, counts }: { first: CommandCentreData |
                   </li>
                 ))}
               </ul>
+            )}
+            {noPapers > 0 && (
+              <Link href={owner ? '/dashboard/vault' : '/dashboard/fleet'} className={cn('flex items-start gap-3 rounded-xl bg-warning/10 p-4 text-sm text-foreground hover:bg-warning/15', data.guardianBlocks.length > 0 && 'mt-4')}>
+                <FileWarning className="mt-0.5 h-5 w-5 shrink-0 text-warning" />
+                <span>
+                  <span className="block font-semibold">{noPapers === 1 ? tx('1 car has no papers here yet') : fill(tx('{n} cars have no papers here yet'), { n: noPapers })}</span>
+                  <span className="mt-0.5 block text-text-muted">{tx('Add the insurance and the inspection. CarHub warns you before they end.')}</span>
+                </span>
+              </Link>
             )}
           </Card>
 

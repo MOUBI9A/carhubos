@@ -9,7 +9,7 @@ import { PdfEngineService } from '../pdf-engine/pdf-engine.service';
 import { PushService } from '../push/push.service';
 import { tell } from '../push/tell';
 import { PrismaService } from '../prisma/prisma.service';
-import { buildContract, CONTRACT_BOOKING, hideSecrets, readContract, type ContractData } from './contract-data';
+import { buildContract, closeLines, CONTRACT_BOOKING, hideSecrets, readContract, type ContractData } from './contract-data';
 import { contractHtml, isSignature } from './contract-html';
 import { TEXT } from './contract-text';
 import type { WhoDrivesDto } from './who-drives.dto';
@@ -77,10 +77,12 @@ export class ContractsService {
     const booking = await this.prisma.booking.findFirst({ where: { id: bookingId, agencyId }, select: { customerId: true, status: true } });
     if (!booking) throw new NotFoundException('Booking not found');
     if (booking.status === 'CANCELLED') throw new ConflictException('This booking is cancelled.');
+    // After the car left, these numbers belong to the hand-over.
+    const before = booking.status === 'REQUESTED' || booking.status === 'APPROVED';
     const text = (v: string | undefined) => (v === undefined ? undefined : v.trim() || null);
     const [customer, saved] = await this.prisma.$transaction([
       this.prisma.customer.update({ where: { id: booking.customerId }, data: { licenceNumber: text(dto.licenceNumber), address: text(dto.address) }, select: { licenceNumber: true, address: true } }),
-      this.prisma.booking.update({ where: { id: bookingId }, data: { secondDriver: text(dto.secondDriver), secondLicence: text(dto.secondLicence) }, select: { secondDriver: true, secondLicence: true } }),
+      this.prisma.booking.update({ where: { id: bookingId }, data: { secondDriver: text(dto.secondDriver), secondLicence: text(dto.secondLicence), ...(before ? { kmOut: dto.km, fuelOut: dto.fuel } : {}) }, select: { secondDriver: true, secondLicence: true, kmOut: true, fuelOut: true } }),
     ]);
     await this.renew(agencyId, bookingId, false);
     return { ...customer, ...saved };
@@ -167,7 +169,8 @@ export class ContractsService {
     if (!isSignature(signatureData)) throw new BadRequestException('Draw the signature in the box.');
     if (contract.status === 'SIGNED') throw new ConflictException('Contract is already signed');
     // What was on the screen is what is signed: the text saved when the contract was opened.
-    const data = await this.dataOf(contract);
+    // An empty line is closed, so nobody can fill it in after the signature.
+    const data = closeLines(await this.dataOf(contract));
     const { count } = await this.prisma.contract.updateMany({
       where: { id: contract.id, status: { not: 'SIGNED' } },
       data: { status: 'SIGNED', signedAt: new Date(), signatureData, signerName: name?.trim().slice(0, 80) || data.client, signedFrom: from, content: JSON.stringify(data) },
