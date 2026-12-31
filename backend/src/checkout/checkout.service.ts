@@ -68,8 +68,9 @@ export class CheckoutService {
     if (open) throw new ConflictException('A payment page is already open for this bill.');
 
     // Only what is still missing is asked, not the full bill again.
-    const paid = await this.prisma.payment.aggregate({ where: { invoiceId, status: 'VERIFIED', type: 'INCOME' }, _sum: { amount: true } });
-    const missing = invoice.amount.minus(paid._sum.amount ?? 0);
+    // Money given back to the client counts as not paid.
+    const paid = await this.prisma.payment.findMany({ where: { invoiceId, status: 'VERIFIED' }, select: { amount: true, type: true } });
+    const missing = paid.reduce((left, p) => (p.type === 'REFUND' ? left.plus(p.amount) : left.minus(p.amount)), invoice.amount);
     if (missing.lte(0)) throw new ConflictException('Invoice is already paid.');
 
     const sessionId = randomUUID();
