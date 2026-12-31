@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Camera, Pencil } from 'lucide-react';
 import { Can } from '@/components/Can';
@@ -14,7 +14,7 @@ type Papers = { licenceNumber: string | null; address: string | null; secondDriv
 const field = 'mt-1 h-11 w-full rounded-xl border border-border bg-surface px-3 text-base text-foreground outline-none focus:border-primary sm:text-sm';
 
 /** The licence, the address and the second driver. They are printed on the contract; empty ones stay a line to fill in by hand. */
-export function WhoDrives({ booking, onSaved }: { booking: Booking; onSaved: (part: Partial<Booking>) => void }) {
+export function WhoDrives({ booking, onSaved, onEditing }: { booking: Booking; onSaved: (part: Partial<Booking>) => void; onEditing: (open: boolean) => void }) {
   const tx = useTx();
   const { showToast } = useToast();
   const { customer } = booking;
@@ -26,6 +26,12 @@ export function WhoDrives({ booking, onSaved }: { booking: Booking; onSaved: (pa
     secondLicence: booking.secondLicence ?? '',
   };
   const [form, setForm] = useState<typeof now | null>(null);
+  const writing = !!form;
+  useEffect(() => {
+    onEditing(writing);
+    // This part can be folded in the middle of the writing: then nothing is being written any more.
+    return () => onEditing(false);
+  }, [writing, onEditing]);
   const [busy, setBusy] = useState(false);
 
   const words: [keyof typeof now, string, string][] = [

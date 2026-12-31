@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/Button';
 import { LocaleSwitcher } from '@/components/LocaleSwitcher';
 import { BrandMark } from '@/components/BrandMark';
 import { useTx } from '@/i18n/tx';
+import { mailboxFor } from '@/lib/mailbox';
 import { SPACE } from '@/lib/visitor';
 
 function VerifyEmailContent() {
@@ -37,6 +38,7 @@ function VerifyEmailContent() {
     'IDLE' | 'VERIFYING' | 'SUCCESS' | 'ALREADY_VERIFIED' | 'EXPIRED' | 'INVALID'
   >('IDLE');
   const [emailInput, setEmailInput] = useState(user?.email || '');
+  const mailbox = mailboxFor(user?.email || emailInput);
   const [cooldown, setCooldown] = useState(0);
   const [isResending, setIsResending] = useState(false);
   const [resendSuccess, setResendSuccess] = useState(false);
@@ -355,9 +357,14 @@ function VerifyEmailContent() {
                 </div>
               )}
 
-              <div className="pt-2">
+              <div className="space-y-2 pt-2">
+                {mailbox && (
+                  <a href={mailbox.url} target="_blank" rel="noreferrer" className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-action px-5 py-3 text-sm font-semibold text-action-foreground shadow-sm transition-colors hover:bg-action-hover">
+                    <MailCheck className="w-4 h-4" /> {tx("Open my email")} ({mailbox.name})
+                  </a>
+                )}
                 <Button
-                  variant="primary"
+                  variant={mailbox ? 'outline' : 'primary'}
                   onClick={handleResend}
                   disabled={cooldown > 0 || isResending}
                   className="w-full justify-center py-3.5 rounded-xl font-medium"

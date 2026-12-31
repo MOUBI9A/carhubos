@@ -17,4 +17,9 @@ describe('Button Component', () => {
     render(<Button disabled>Disabled</Button>);
     expect(screen.getByRole('button')).toBeDisabled();
   });
+
+  it('stays closed while it is working, also when "disabled" says no', () => {
+    render(<Button isLoading disabled={false}>Save</Button>);
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+  });
 });
