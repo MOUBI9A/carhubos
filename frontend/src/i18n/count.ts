@@ -24,7 +24,8 @@ const WORDS: [few: string, many: string, hundred: string][] = [
 ];
 const FORMS = new Map(WORDS.flatMap((w) => w.map((form) => [form, w] as const)));
 const END = '(?![\\u0621-\\u0652])';
-const AFTER_A_NUMBER = new RegExp(`(\\d[\\d.,\\u00a0\\u202f]*)([ \\u00a0])(${[...FORMS.keys()].sort((a, b) => b.length - a.length).join('|')})${END}`, 'g');
+// At most 15 signs in a number: with no limit, a name made of 50,000 digits kept the server busy for seconds.
+const AFTER_A_NUMBER = new RegExp(`(\\d[\\d.,\\u00a0\\u202f]{0,14})([ \\u00a0])(${[...FORMS.keys()].sort((a, b) => b.length - a.length).join('|')})${END}`, 'g');
 
 export function rightCount(text: string): string {
   if (!/[\u0621-\u064A]/.test(text)) return text;

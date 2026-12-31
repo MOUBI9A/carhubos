@@ -18,6 +18,7 @@ import { NormalizeEmail } from '../../common/decorators/normalize-email.decorato
 export class ProvisionTenantDto {
   @IsString()
   @IsNotEmpty()
+  @MaxLength(120)
   agencyName: string;
 
   /**
@@ -44,6 +45,7 @@ export class ProvisionTenantDto {
 
   @IsString()
   @IsNotEmpty()
+  @MaxLength(120)
   ownerName: string;
 
   @NormalizeEmail()
@@ -52,5 +54,6 @@ export class ProvisionTenantDto {
 
   @IsString()
   @MinLength(8, { message: 'initialPassword must be at least 8 characters' })
+  @MaxLength(200)
   initialPassword: string;
 }

@@ -20,6 +20,7 @@ export class LoginDto {
 
   @IsNotEmpty()
   @MinLength(8)
+  @MaxLength(200)
   password: string;
 }
 
@@ -31,10 +32,12 @@ export class RegisterDto {
 
   @IsNotEmpty()
   @MinLength(8)
+  @MaxLength(200)
   password: string;
 
   @IsString()
   @IsNotEmpty()
+  @MaxLength(120)
   name: string;
 
   @IsOptional()
@@ -43,6 +46,7 @@ export class RegisterDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(120)
   agencyName?: string;
 
   /** Only for a client: the number an agency calls to confirm a rental. */
@@ -65,6 +69,7 @@ export class RegisterDto {
 export class VerifyEmailDto {
   @IsString()
   @IsNotEmpty()
+  @MaxLength(4000)
   token: string;
 }
 
@@ -97,10 +102,12 @@ export class ResetPasswordDto {
 export class DeleteAccountDto {
   @IsNotEmpty()
   @IsString()
+  @MaxLength(200)
   password: string;
 
   @IsOptional()
   @IsString()
+  @MaxLength(5000)
   reason?: string;
 }
 

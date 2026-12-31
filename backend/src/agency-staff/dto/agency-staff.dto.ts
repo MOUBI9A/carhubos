@@ -5,6 +5,7 @@ import {
   IsNotEmpty,
   IsString,
   MinLength,
+  MaxLength,
 } from 'class-validator';
 import {
   AGENCY_CAPABILITIES,
@@ -27,6 +28,7 @@ const ALLOWED_PRESETS: string[] = [
 export class CreateStaffDto {
   @IsString()
   @IsNotEmpty()
+  @MaxLength(120)
   name: string;
 
   /**
@@ -49,6 +51,7 @@ export class CreateStaffDto {
   @IsString()
   @IsNotEmpty()
   @MinLength(8)
+  @MaxLength(200)
   password: string;
 
   @IsString()

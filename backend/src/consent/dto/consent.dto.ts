@@ -4,6 +4,7 @@ import {
   IsIn,
   IsOptional,
   IsString,
+  MaxLength,
 } from 'class-validator';
 
 /**
@@ -28,10 +29,12 @@ export const CONSENT_DOC_TYPES = [
 export class RequestConsentDto {
   @IsString()
   @IsOptional()
+  @MaxLength(100)
   renterUserId?: string;
 
   @IsString()
   @IsOptional()
+  @MaxLength(300)
   qrHash?: string;
 
   @IsArray()
