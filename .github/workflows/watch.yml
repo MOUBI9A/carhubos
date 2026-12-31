@@ -1,0 +1,43 @@
+name: Is CarHub open?
+
+# Looks at the live site from outside, several times an hour. When it stays closed for
+# about four minutes this run fails, and GitHub sends an email to the owner.
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+    inputs:
+      test_alarm:
+        description: 'Send a test alarm (the site is not touched)'
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: watch
+  cancel-in-progress: false
+
+jobs:
+  look:
+    name: Look at the live site
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Site, server and database
+        env:
+          TEST: ${{ inputs.test_alarm }}
+        run: |
+          if [ "$TEST" = "true" ]; then echo "::error::This is only a test of the alarm. CarHub is fine."; exit 1; fi
+          look() {
+            page=$(curl -sL -m 30 -o /dev/null -w '%{http_code}' https://www.carhub.codes/login) || true
+            ready=$(curl -s -m 30 https://www.carhub.codes/api/ready) || true
+            [ "$page" = "200" ] && echo "$ready" | grep -q '"database":"reachable"'
+          }
+          for try in 1 2 3 4; do
+            if look; then echo "CarHub is open (try $try)."; exit 0; fi
+            echo "Try $try: page $page, server ${ready:0:200}"
+            [ "$try" = 4 ] || sleep 60
+          done
+          echo "::error::CarHub does not answer. Login page: $page. Server: ${ready:0:200}"
+          exit 1
