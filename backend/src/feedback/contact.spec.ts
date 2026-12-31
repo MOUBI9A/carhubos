@@ -44,6 +44,6 @@ describe('Write to us on the first page', () => {
     await busy.contact.write(sara);
     expect(busy.prisma.feedback.create).toHaveBeenCalled();
     expect(busy.email.send).not.toHaveBeenCalled();
-    await expect(make(200).contact.write(sara)).rejects.toBeInstanceOf(BadRequestException);
+    await expect(make(1000).contact.write(sara)).rejects.toBeInstanceOf(BadRequestException);
   });
 });

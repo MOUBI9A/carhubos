@@ -65,7 +65,8 @@ export class ContactDto {
 export class ContactController {
   constructor(private readonly contact: ContactService) {}
 
-  @Throttle({ default: { limit: 4, ttl: 60_000 } })
+  // Five in six hours for one visitor: nobody can use up the day of everybody else.
+  @Throttle({ default: { limit: 5, ttl: 6 * 3_600_000 } })
   @HttpCode(200)
   @Post()
   write(@Body() dto: ContactDto) {

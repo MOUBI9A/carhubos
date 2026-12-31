@@ -1,7 +1,7 @@
 import axios from 'axios';
 import { demoStop, inDemo } from './demo';
 import { sayServer } from './server-says';
-import { CHANGES_PERSON, keepPerson } from './early';
+import { APP_PATH, CHANGES_PERSON, keepPerson } from './early';
 
 // In local development the Nest API listens on :5406. In production the
 // frontend and backend share one origin and Vercel routes /api/* directly to
@@ -16,35 +16,11 @@ const api = axios.create({
   timeout: 15000,
 });
 
-// Public routes that must never be hijacked by the 401 redirect — a logged-out
-// visitor is EXPECTED on these pages (the marketing site, auth screens). The root
-// "/" runs its own role-based redirect, so leave it alone too.
-const PUBLIC_PREFIXES = [
-  '/landing',
-  '/sign/',
-  '/review/',
-  '/my/',
-  '/offers/',
-  '/login',
-  '/demo',
-  '/signup',
-  '/forgot-password',
-  '/reset-password',
-  '/verify-email',
-  '/onboarding',
-  '/privacy',
-  '/terms',
-  '/support',
-  '/account-deletion',
-  // Pages opened from a link by people without an account.
-  '/agency/',
-  '/cars',
-  '/estimate-approval/',
-];
+// Only these pages need somebody logged in. Everywhere else (the first page, the websites of the agencies,
+// a wrong address) a visitor without an account is expected and is never sent to the login.
 function isPublicPath(pathname: string): boolean {
   // At the address of an agency everything is public.
-  if (document.documentElement.dataset.site === '1') return true;
-  return pathname === '/' || PUBLIC_PREFIXES.some((p) => pathname.startsWith(p));
+  return document.documentElement.dataset.site === '1' || !APP_PATH.test(pathname);
 }
 
 // ── Response interceptor ──────────────────────────────────────────────────────

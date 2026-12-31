@@ -46,9 +46,9 @@ export default function ForgotPasswordPage() {
   return (
     <AuthShell title={tx('Forgot your password?')} subtitle={tx('Write your email. We send you a link to choose a new password.')}>
       <form onSubmit={send} className="space-y-5">
-        <label className="block space-y-2">
-          <span className="text-sm font-medium text-foreground">{tx('Email')}</span>
-          <input required type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={authInput} placeholder="name@agency.com" />
+        <label className="block">
+          <span className="mb-2 block text-sm font-medium text-foreground">{tx('Email')}</span>
+          <input required type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={authInput} placeholder="nom@agence.ma" />
         </label>
         {state === 'failed' && <p role="alert" className="text-sm font-medium text-danger">{tx('It did not work. Wait one minute and try again.')}</p>}
         <Button type="submit" size="lg" className="w-full" isLoading={state === 'sending'}>{tx('Send me the link')}</Button>
