@@ -41,8 +41,10 @@ export default function ContactSection({ email, whatsapp }: { email: string; wha
       setState('sent');
     } catch (err) {
       // What the person wrote stays in the form.
-      const said = (err as { response?: { data?: { message?: unknown } } }).response?.data?.message;
-      setProblem(typeof said === 'string' ? tx(said) : tx('Your message did not go out. Try again, or write to us on WhatsApp.'));
+      const answer = (err as { response?: { status?: number; data?: { message?: unknown } } }).response;
+      const said = answer?.data?.message;
+      if (answer?.status === 429) setProblem(tx('Too many messages today. Please write to us on WhatsApp.'));
+      else setProblem(typeof said === 'string' ? tx(said) : tx('Your message did not go out. Try again, or write to us on WhatsApp.'));
       setState('write');
     }
   };

@@ -6,8 +6,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { PushService } from '../push/push.service';
 import { tell } from '../push/tell';
 
-/** The door is open to everybody: more than this in a day is not people. */
-const MESSAGES_A_DAY = 200;
+/** One visitor is already held by the controller; this only keeps the database from being filled by many machines. */
+const MESSAGES_A_DAY = 1000;
 /** After this many the messages are kept in CarHub only, so other emails still go out. */
 const EMAILS_A_DAY = 20;
 

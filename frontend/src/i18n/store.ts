@@ -35,11 +35,11 @@ const coming: Record<string, Promise<void> | undefined> = {};
  * Brings one more language to the browser: for a message written for somebody else (a client who wrote
  * in Arabic, a picture for Instagram in French), or just before the reader changes language.
  */
-export function loadTexts(locale: string): Promise<void> {
+export function loadTexts(locale: string, version = home.__CARHUB_TEXTS_V ?? ''): Promise<void> {
   if (shelf()[locale] || typeof document === 'undefined') return Promise.resolve();
   return (coming[locale] ??= new Promise<void>((done) => {
     const script = document.createElement('script');
-    script.src = `/dict/${locale}.js?v=${home.__CARHUB_TEXTS_V ?? ''}`;
+    script.src = `/dict/${locale}.js?v=${version}`;
     script.onload = script.onerror = () => done();
     document.head.appendChild(script);
   }));

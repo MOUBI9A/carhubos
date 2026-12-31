@@ -67,7 +67,7 @@ export default function RequestsPage() {
     try {
       const { data } = await api.get<WebRequest[]>('/web-requests');
       // The first message to a visitor is in the language the visitor used.
-      await Promise.all([...new Set(data.map((r) => r.locale))].map(loadTexts));
+      await Promise.all([...new Set(data.map((r) => r.locale))].map((l) => loadTexts(l)));
       setItems(data);
       setFailed(false);
     } catch {

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Fraunces, Hanken_Grotesk, IBM_Plex_Mono, Noto_Sans_Arabic } from "next/font/google";
 import { headers } from "next/headers";
 import { NextIntlClientProvider } from "next-intl";
-import { textsFile } from '@/i18n/dict-server';
+import { fillTexts, textsFile } from '@/i18n/dict-server';
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import "./globals.css";
 import { AuthProvider } from "@/lib/contexts/AuthContext";
@@ -87,7 +87,7 @@ export default async function RootLayout({
         {/* The short texts of this language. They come beside the page, so the page is seen before them (i18n/TextsReady.tsx). */}
         <script dangerouslySetInnerHTML={{ __html: `window.__CARHUB_TEXTS_COMING=new Promise(function(r){var s=document.createElement('script');s.src=${JSON.stringify(textsFile(locale))};s.onload=s.onerror=function(){r()};document.head.appendChild(s)})` }} />
         <NextIntlClientProvider messages={messages}>
-          <TextsReady>
+          <TextsReady version={fillTexts()}>
           <ThemeSync />
           <PageCount />
           <QueryProvider>
