@@ -58,6 +58,7 @@ export class BookingsController {
     @Query('to') to?: string,
     @Query('page') page?: string,
     @Query('pageSize') pageSize?: string,
+    @Query('depositStatus') depositStatus?: string,
   ) {
     // Late cars must show as late, even if the server slept through its timer.
     await this.automations.catchUp(user.agencyId);
@@ -65,6 +66,7 @@ export class BookingsController {
     // same flat array as before (see BookingsService.findAll's doc comment).
     return this.bookingsService.findAll(user.agencyId, {
       status,
+      depositStatus,
       from,
       to,
       page: page ? Number(page) : undefined,
@@ -161,12 +163,15 @@ export class BookingsController {
   /** HOLD / RETURN / CLAIM deposit transitions. */
   @Patch(':id/deposit')
   @RequireCapabilities('deposit.manage')
-  updateDeposit(
+  async updateDeposit(
     @CurrentUser() user: any,
     @Param('id') id: string,
     @Body() dto: UpdateDepositDto,
   ) {
-    return this.bookingsService.updateDeposit(user.agencyId, id, user.id, dto);
+    const saved = await this.bookingsService.updateDeposit(user.agencyId, id, user.id, dto);
+    // It can be received another way than planned: a contract that waits for the client says it.
+    if (dto.action === 'HOLD' && !['COMPLETED', 'CANCELLED'].includes(saved.status)) await this.contracts.renew(user.agencyId, id, false);
+    return saved;
   }
 
   @Get(':id/contract')
