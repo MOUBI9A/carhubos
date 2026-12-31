@@ -3,6 +3,8 @@ export interface EmailPayload {
   subject: string;
   html: string;
   text: string;
+  /** Wishes and offers: the mailbox shows its own "unsubscribe" button with this link. */
+  stop?: string;
 }
 
 export interface EmailSendResult {

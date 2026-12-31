@@ -3347,6 +3347,7 @@ const TX: Record<string, [en: string, fr: string, ar: string]> = {
   "not required": ["not required", "facultatif", "اختياري"],
   "Only the owner or a manager can book this client. Ask them.": ["Only the owner or a manager can book this client. Ask them.", "Seul le propriétaire ou un responsable peut réserver pour ce client. Demandez-lui.", "فقط المالك أو المدير يمكنه الحجز لهذا الزبون. اسأله."],
   "Save these details first. Then you can sign.": ["Save these details first. Then you can sign.", "Enregistrez d’abord ces informations. Ensuite, vous pouvez signer.", "احفظ هذه المعلومات أولًا، ثم يمكنك التوقيع."],
+  "Open my email": ["Open my email", "Ouvrir ma boîte mail", "افتح بريدي"],
 };
 
 export type { Tx } from './store';

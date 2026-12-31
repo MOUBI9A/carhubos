@@ -76,7 +76,7 @@ export class EmailService {
   }
 
   /** Sends a message that is already written. */
-  send(to: string, mail: { subject: string; html: string; text: string }): Promise<EmailSendResult> {
+  send(to: string, mail: { subject: string; html: string; text: string; stop?: string }): Promise<EmailSendResult> {
     return this.provider.sendEmail({ to, ...mail });
   }
 

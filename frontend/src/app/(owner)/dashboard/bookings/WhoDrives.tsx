@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Camera, Pencil } from 'lucide-react';
 import { Can } from '@/components/Can';
@@ -25,11 +25,13 @@ export function WhoDrives({ booking, onSaved, onEditing }: { booking: Booking; o
     secondDriver: booking.secondDriver ?? '',
     secondLicence: booking.secondLicence ?? '',
   };
-  const [form, setFormOnly] = useState<typeof now | null>(null);
-  const setForm = (next: typeof now | null) => {
-    setFormOnly(next);
-    onEditing(!!next);
-  };
+  const [form, setForm] = useState<typeof now | null>(null);
+  const writing = !!form;
+  useEffect(() => {
+    onEditing(writing);
+    // This part can be folded in the middle of the writing: then nothing is being written any more.
+    return () => onEditing(false);
+  }, [writing, onEditing]);
   const [busy, setBusy] = useState(false);
 
   const words: [keyof typeof now, string, string][] = [
