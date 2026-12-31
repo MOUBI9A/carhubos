@@ -194,12 +194,12 @@ describe('backToUs', () => {
 });
 
 describe('CheckoutService.createCheckout: one bill, one payment', () => {
-  function make(open: any, paid: number) {
+  function make(open: any, paid: number, back = 0) {
     const create = jest.fn().mockResolvedValue({});
     const prisma = {
       invoice: { findFirst: jest.fn().mockResolvedValue({ id: 'inv-12345678', status: 'DUE', amount: new Prisma.Decimal(900) }) },
       checkoutSession: { findFirst: jest.fn().mockResolvedValue(open), create },
-      payment: { aggregate: jest.fn().mockResolvedValue({ _sum: { amount: paid ? new Prisma.Decimal(paid) : null } }) },
+      payment: { findMany: jest.fn().mockResolvedValue([{ type: 'INCOME', amount: new Prisma.Decimal(paid) }, { type: 'REFUND', amount: new Prisma.Decimal(back) }]) },
     };
     const gateway = { activeProvider: 'MOCK', createCheckout: jest.fn().mockResolvedValue({ providerRef: 'r', redirectUrl: 'u' }) };
     return { svc: new CheckoutService(prisma as any, gateway as any, {} as any), create, gateway };
@@ -209,6 +209,11 @@ describe('CheckoutService.createCheckout: one bill, one payment', () => {
     await svc.createCheckout('ag-1', 'inv-12345678', {});
     expect(gateway.createCheckout).toHaveBeenCalledWith(expect.objectContaining({ amount: 500 }));
     expect(create.mock.calls[0][0].data.amount.toNumber()).toBe(500);
+  });
+  it('asks again for money that was given back', async () => {
+    const { svc, create } = make(null, 900, 300);
+    await svc.createCheckout('ag-1', 'inv-12345678', {});
+    expect(create.mock.calls[0][0].data.amount.toNumber()).toBe(300);
   });
   it.each([['a page is already open', { id: 's' }, 0], ['nothing is missing', null, 900]])('refuses when %s', async (_why, open, paid) => {
     const { svc, create } = make(open, paid);
