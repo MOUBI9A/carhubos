@@ -46,8 +46,9 @@ export function Button({
         sizes[size],
         className,
       )}
-      disabled={isLoading || props.disabled}
       {...props}
+      // Last, so a button that is working can never be pressed a second time.
+      disabled={isLoading || props.disabled}
     >
       {isLoading && (
         <div className="w-3.5 h-3.5 border-2 border-current/30 border-t-current rounded-full animate-spin" />

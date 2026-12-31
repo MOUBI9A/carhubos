@@ -248,8 +248,9 @@ export class CareService {
           const chat = whatsappNumber(r.agency.businessPhone);
           const page = r.agency.siteOn && r.agency.subdomain ? `${this.site}/agency/${r.agency.subdomain}` : null;
           const talk = r.kind === 'CHECK_IN' || !page ? chat : null;
-          const mail = careEmail(facts.get(r.id) as CareFacts, l, { button: talk ? `https://wa.me/${talk}` : (page ?? this.site), whatsapp: !!talk, stop: NEEDS_YES(r.kind) ? this.stopLink(r.customerId) : null });
-          ok = (await this.email.send(r.customer.email, mail)).success;
+          const stop = NEEDS_YES(r.kind) ? this.stopLink(r.customerId) : null;
+          const mail = careEmail(facts.get(r.id) as CareFacts, l, { button: talk ? `https://wa.me/${talk}` : (page ?? this.site), whatsapp: !!talk, stop });
+          ok = (await this.email.send(r.customer.email, { ...mail, ...(stop ? { stop } : {}) })).success;
         }
       } catch (err) {
         this.logger.warn(`Message ${r.id} was not sent: ${(err as Error).message}`);
