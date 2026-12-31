@@ -1,317 +1,127 @@
 "use client";
 
-import React, { useId, useMemo, useState } from "react";
-import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
-import { AgencyImage } from "@/components/ui/AgencyImage";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { cn } from "@/lib/utils";
-import { ArrowRight, CheckCircle2, Mail, MessageCircle, Send } from "lucide-react";
+import React, { useId, useState } from 'react';
+import Link from 'next/link';
+import { CheckCircle2, Mail, MessageCircle, Send } from 'lucide-react';
+import { AgencyImage } from '@/components/ui/AgencyImage';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { useTx } from '@/i18n/tx';
+import api from '@/lib/api';
 
-interface ContactFormState {
-  name: string;
-  agencyName: string;
-  email: string;
-  phone: string;
-  message: string;
-}
+const EMPTY = { name: '', agency: '', phone: '', email: '', message: '', website: '' };
+type Key = keyof typeof EMPTY;
 
-const EMPTY_FORM: ContactFormState = {
-  name: "",
-  agencyName: "",
-  email: "",
-  phone: "",
-  message: "",
-};
+const TEXTAREA =
+  'flex min-h-24 w-full resize-none rounded-lg border border-input bg-transparent px-2.5 py-2 text-base outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm';
+const LINK = 'inline-flex min-h-10 items-center text-sm font-medium text-text-muted underline decoration-hairline underline-offset-4 transition-colors hover:text-foreground';
 
-// Shared shape for the two "quick contact" pills (WhatsApp / Email / disabled state).
-const PILL_CLASSES =
-  "inline-flex h-14 w-full items-center justify-center gap-2.5 rounded-xl px-6 text-sm font-semibold transition-all hover:scale-[1.02] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60";
-
-// Matches components/ui/input.tsx's visual language (border-input, focus ring, disabled states)
-// so the free-text message field feels like the same design system, without needing a new
-// shared Textarea primitive for this one field.
-const TEXTAREA_CLASSES =
-  "flex min-h-24 w-full resize-none rounded-lg border border-input bg-transparent px-2.5 py-2 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30";
-
-export default function ContactSection({
-  email = "contact@labgenz.com",
-  whatsapp = "",
-}: {
-  email?: string;
-  whatsapp?: string;
-}) {
+/** "Talk to us": WhatsApp, an email, or a short form that arrives in CarHub (Admin, Messages from agencies). */
+export default function ContactSection({ email, whatsapp }: { email: string; whatsapp: string }) {
   const uid = useId();
   const tx = useTx();
-  const [form, setForm] = useState<ContactFormState>(EMPTY_FORM);
-  const [submitted, setSubmitted] = useState(false);
+  const [form, setForm] = useState(EMPTY);
+  const [state, setState] = useState<'write' | 'busy' | 'sent'>('write');
+  const [problem, setProblem] = useState('');
 
-  const whatsappDigits = useMemo(() => whatsapp.replace(/\D/g, ""), [whatsapp]);
-  const hasWhatsapp = whatsappDigits.length > 0;
+  const chat = `https://wa.me/${whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(tx('Hello, I have a car rental agency. I would like to know more about CarHub.'))}`;
+  const letter = `mailto:${email}?subject=${encodeURIComponent(tx('A question about CarHub'))}`;
 
-  const quickWhatsappHref = hasWhatsapp
-    ? `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(
-        "Hi! I run a car rental agency and I'd like to book a demo / early access on CarHub.",
-      )}`
-    : undefined;
-
-  const quickEmailHref = `mailto:${email}?subject=${encodeURIComponent(
-    "Demo request — CarHub",
-  )}&body=${encodeURIComponent(
-    "Hi CarHub team,\n\nI'd like to book a demo / early access for my car rental agency.\n\nAgency name:\nCity:\nFleet size:\n\nThanks!",
-  )}`;
-
-  function updateField<K extends keyof ContactFormState>(key: K, value: ContactFormState[K]) {
-    setForm((prev) => ({ ...prev, [key]: value }));
-  }
-
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  const send = async (event: React.FormEvent) => {
     event.preventDefault();
-
-    const body = [
-      `New CarHub inquiry${form.agencyName ? ` — ${form.agencyName}` : ""}`,
-      "",
-      `Name: ${form.name}`,
-      form.agencyName ? `Agency: ${form.agencyName}` : null,
-      `Email: ${form.email}`,
-      form.phone ? `Phone: ${form.phone}` : null,
-      "",
-      form.message ? form.message : "Would love a walkthrough / early access for my agency.",
-    ]
-      .filter((line): line is string => line !== null)
-      .join("\n");
-
-    if (hasWhatsapp) {
-      window.open(
-        `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(body)}`,
-        "_blank",
-        "noopener,noreferrer",
-      );
-    } else {
-      const subject = `Demo request${form.agencyName ? ` — ${form.agencyName}` : ""}`;
-      window.open(
-        `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`,
-        "_blank",
-        "noopener,noreferrer",
-      );
+    if (state === 'busy') return;
+    if (!form.phone.trim() && !form.email.trim()) return setProblem(tx('Leave a phone number or an email, so we can answer.'));
+    setProblem('');
+    setState('busy');
+    try {
+      const filled = Object.fromEntries(Object.entries(form).map(([key, value]) => [key, value.trim()]).filter(([, value]) => value));
+      await api.post('/public/contact', { ...filled, locale: document.documentElement.lang });
+      setState('sent');
+    } catch (err) {
+      // What the person wrote stays in the form.
+      const said = (err as { response?: { data?: { message?: unknown } } }).response?.data?.message;
+      setProblem(typeof said === 'string' ? tx(said) : tx('Your message did not go out. Try again, or write to us on WhatsApp.'));
+      setState('write');
     }
+  };
 
-    setSubmitted(true);
-  }
+  const field = (key: Key, label: string, more: React.ComponentProps<'input'> & { note?: string }) => {
+    const { note, ...input } = more;
+    return (
+      <div className="space-y-2">
+        <Label htmlFor={`${uid}-${key}`}>
+          {tx(label)} {note && <span className="font-normal text-text-muted">{tx(note)}</span>}
+        </Label>
+        <Input id={`${uid}-${key}`} name={key} value={form[key]} onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))} className="h-11" {...input} />
+      </div>
+    );
+  };
 
   return (
-    <section id="contact" className="relative py-16 md:py-24 border-t border-hairline scroll-mt-24">
+    <section id="contact" className="relative scroll-mt-24 border-t border-hairline py-16 md:py-24">
       <div className="mx-auto max-w-6xl px-6">
-        <div className="max-w-2xl mx-auto text-center mb-14 md:mb-16 animate-in fade-in slide-in-from-bottom-6 duration-1000">
-          <h2 className="display text-4xl md:text-5xl lg:text-6xl text-foreground mb-5">
-            {tx('Talk to us')}
-          </h2>
-          <p className="text-lg text-text-muted leading-relaxed max-w-lg mx-auto">
-            {tx('Tell us about your agency. We show you the product and answer your questions.')}
-          </p>
+        <div className="mx-auto mb-10 max-w-2xl text-center md:mb-14">
+          <h2 className="display mb-5 text-4xl text-foreground md:text-5xl lg:text-6xl">{tx('Talk to us')}</h2>
+          <p className="mx-auto max-w-lg text-lg leading-relaxed text-text-muted">{tx('Tell us about your agency. We show you the product and answer your questions.')}</p>
         </div>
 
-        <Card
-          variant="default"
-          padding="none"
-          className="max-w-5xl mx-auto overflow-hidden animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-150"
-        >
+        <Card variant="default" padding="none" className="mx-auto max-w-5xl overflow-hidden">
           <div className="grid grid-cols-1 lg:grid-cols-2">
-            {/* Path 1: quick contact */}
-            <div className="p-8 md:p-12 border-b lg:border-b-0 lg:border-e border-hairline flex flex-col">
-              <AgencyImage
-                slot="hero"
-                src="/img/agency-storefront.webp"
-                alt="An agency owner handing over a set of car keys"
-                ratio="16 / 9"
-                rounded="rounded-xl"
-                className="mb-8 shadow-soft"
-              />
-
-              <h3 className="eyebrow mb-6">{tx('The fastest way')}</h3>
-
+            <div className="flex flex-col border-b border-hairline p-6 sm:p-8 md:p-12 lg:border-b-0 lg:border-e">
+              <AgencyImage slot="hero" src="/img/agency-storefront.webp" alt="" ratio="16 / 9" rounded="rounded-xl" className="mb-8 hidden shadow-soft sm:block" />
+              <h3 className="mb-4 text-base font-semibold text-foreground">{tx('The fastest way')}</h3>
               <div className="space-y-3">
-                {hasWhatsapp ? (
-                  <a
-                    href={quickWhatsappHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={cn(
-                      PILL_CLASSES,
-                      "bg-[#25D366] text-[#0b2b16] shadow-sm hover:bg-[#20bd5c]",
-                    )}
-                  >
-                    <MessageCircle className="w-5 h-5" aria-hidden="true" />
-                    {tx('Write on WhatsApp')}
-                  </a>
-                ) : (
-                  <button
-                    type="button"
-                    disabled
-                    className={cn(
-                      PILL_CLASSES,
-                      "border border-dashed border-hairline text-text-faint cursor-not-allowed hover:scale-100",
-                    )}
-                  >
-                    <MessageCircle className="w-5 h-5" aria-hidden="true" />
-                    WhatsApp &mdash; coming soon
-                  </button>
-                )}
-
-                <a
-                  href={quickEmailHref}
-                  className={cn(
-                    PILL_CLASSES,
-                    hasWhatsapp
-                      ? "border border-hairline text-foreground hover:bg-surface-raised"
-                      : "bg-cream text-background shadow-sm hover:bg-white",
-                  )}
-                >
-                  <Mail className="w-4 h-4" aria-hidden="true" />
+                <a href={chat} target="_blank" rel="noopener noreferrer" className="inline-flex h-14 w-full items-center justify-center gap-2.5 rounded-xl bg-[#25D366] px-6 text-sm font-semibold text-[#0b2b16] transition-colors hover:bg-[#20bd5c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60">
+                  <MessageCircle className="h-5 w-5" aria-hidden="true" />
+                  {tx('Write on WhatsApp')}
+                </a>
+                <a href={letter} className="inline-flex h-14 w-full items-center justify-center gap-2.5 rounded-xl border border-hairline px-6 text-sm font-semibold text-foreground transition-colors hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60">
+                  <Mail className="h-4 w-4" aria-hidden="true" />
                   {tx('Send an email')}
                 </a>
               </div>
-
-              <div className="mt-8 pt-6 border-t border-hairline space-y-1">
-                <div className="flex items-center gap-3">
-                  <Mail className="w-4 h-4 text-text-faint shrink-0" aria-hidden="true" />
-                  <a
-                    href={`mailto:${email}`}
-                    className="inline-flex min-h-10 items-center text-sm font-medium text-text-muted hover:text-foreground transition-colors underline decoration-hairline underline-offset-4"
-                  >
-                    {email}
-                  </a>
-                </div>
-                <div className="flex items-center gap-3">
-                  <MessageCircle className="w-4 h-4 text-text-faint shrink-0" aria-hidden="true" />
-                  {hasWhatsapp ? (
-                    <a
-                      href={quickWhatsappHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex min-h-10 items-center text-sm font-medium text-text-muted hover:text-foreground transition-colors underline decoration-hairline underline-offset-4"
-                    >
-                      {whatsapp}
-                    </a>
-                  ) : (
-                    <span className="text-sm font-medium text-text-faint">WhatsApp</span>
-                  )}
-                </div>
+              <div className="mt-6 flex flex-col">
+                <a href={letter} className={LINK}>{email}</a>
+                <a href={chat} target="_blank" rel="noopener noreferrer" dir="ltr" className={`${LINK} rtl:justify-end`}>{whatsapp}</a>
               </div>
-
-              <p className="mt-auto pt-8 text-xs text-text-faint leading-relaxed">
-                {tx('We usually answer within a day.')}
-              </p>
+              <p className="mt-auto pt-6 text-sm text-text-muted">{tx('We usually answer within a day.')}</p>
             </div>
 
-            {/* Path 2: short form */}
-            <div className="p-8 md:p-12">
-              <h3 className="eyebrow mb-6">{tx('Or write to us here')}</h3>
-
-              <form onSubmit={handleSubmit} className="space-y-5" noValidate={false}>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                  <div className="space-y-2">
-                    <Label htmlFor={`${uid}-name`}>
-                      {tx('Full name')} <span className="text-primary" aria-hidden="true">*</span>
-                    </Label>
-                    <Input
-                      id={`${uid}-name`}
-                      name="name"
-                      type="text"
-                      autoComplete="name"
-                      required
-                      value={form.name}
-                      onChange={(e) => updateField("name", e.target.value)}
-                      placeholder="Yasmine El Amrani"
-                      className="h-11"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor={`${uid}-agency`}>
-                      {tx('Agency name')} <span className="text-primary" aria-hidden="true">*</span>
-                    </Label>
-                    <Input
-                      id={`${uid}-agency`}
-                      name="agencyName"
-                      type="text"
-                      autoComplete="organization"
-                      required
-                      value={form.agencyName}
-                      onChange={(e) => updateField("agencyName", e.target.value)}
-                      placeholder="Atlas Rent A Car"
-                      className="h-11"
-                    />
-                  </div>
+            <div className="p-6 sm:p-8 md:p-12">
+              {state === 'sent' ? (
+                <div role="status" className="flex h-full flex-col items-center justify-center gap-3 py-10 text-center">
+                  <CheckCircle2 className="h-12 w-12 text-success" aria-hidden="true" />
+                  <p className="text-xl font-semibold text-foreground">{tx('Thank you. Your message is with us.')}</p>
+                  <p className="max-w-xs text-text-muted">{tx('We answer you by phone, WhatsApp or email.')}</p>
+                  <Link href="/demo" prefetch={false} className="mt-3 inline-flex min-h-11 items-center font-semibold text-primary hover:underline">{tx('Try the demo')}</Link>
                 </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                  <div className="space-y-2">
-                    <Label htmlFor={`${uid}-email`}>
-                      {tx('Email')} <span className="text-primary" aria-hidden="true">*</span>
-                    </Label>
-                    <Input
-                      id={`${uid}-email`}
-                      name="email"
-                      type="email"
-                      autoComplete="email"
-                      required
-                      value={form.email}
-                      onChange={(e) => updateField("email", e.target.value)}
-                      placeholder="you@agency.ma"
-                      className="h-11"
-                    />
+              ) : (
+                <form onSubmit={send} className="space-y-5">
+                  <h3 className="text-base font-semibold text-foreground">{tx('Or write to us here')}</h3>
+                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                    {field('name', 'Full name', { required: true, minLength: 2, maxLength: 80, autoComplete: 'name', placeholder: 'Yasmine El Amrani' })}
+                    {field('agency', 'Agency name', { maxLength: 120, autoComplete: 'organization', placeholder: 'Atlas Rent A Car', note: '(optional)' })}
+                    {field('phone', 'Phone or WhatsApp', { type: 'tel', maxLength: 24, autoComplete: 'tel', placeholder: '06 12 34 56 78', dir: 'ltr' })}
+                    {field('email', 'Email', { type: 'email', maxLength: 160, autoComplete: 'email', placeholder: 'nom@agence.ma', dir: 'ltr' })}
                   </div>
-
                   <div className="space-y-2">
-                    <Label htmlFor={`${uid}-phone`}>
-                      {tx('Phone')} <span className="text-text-faint font-normal">{tx('(optional)')}</span>
-                    </Label>
-                    <Input
-                      id={`${uid}-phone`}
-                      name="phone"
-                      type="tel"
-                      autoComplete="tel"
-                      value={form.phone}
-                      onChange={(e) => updateField("phone", e.target.value)}
-                      placeholder="+212 6 12 34 56 78"
-                      className="h-11"
-                    />
+                    <Label htmlFor={`${uid}-message`}>{tx('Message')} <span className="font-normal text-text-muted">{tx('(optional)')}</span></Label>
+                    <textarea id={`${uid}-message`} name="message" rows={3} maxLength={1000} dir={form.message ? 'auto' : undefined} value={form.message} onChange={(e) => setForm((f) => ({ ...f, message: e.target.value }))} placeholder={tx('How many cars do you have? In which city?')} className={TEXTAREA} />
                   </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor={`${uid}-message`}>
-                    {tx('Message')} <span className="text-text-faint font-normal">{tx('(optional)')}</span>
-                  </Label>
-                  <textarea
-                    id={`${uid}-message`}
-                    name="message"
-                    rows={3}
-                    value={form.message}
-                    onChange={(e) => updateField("message", e.target.value)}
-                    placeholder={tx('How many cars do you have? In which city?')}
-                    className={TEXTAREA_CLASSES}
-                  />
-                </div>
-
-                <Button type="submit" variant="primary" size="lg" className="w-full">
-                  <Send className="w-4 h-4" aria-hidden="true" />
-                  {tx('Send message')}
-                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                </Button>
-
-                <div role="status" aria-live="polite" className="min-h-[1.5rem]">
-                  {submitted && (
-                    <p className="flex items-center gap-2 text-sm font-medium text-success">
-                      <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
-                      {tx('Thank you. Your message opens in WhatsApp, press send there.')}
-                    </p>
-                  )}
-                </div>
-              </form>
+                  {/* No person sees this field; a program that fills everything gives itself away. */}
+                  <div className="absolute -start-[9999px] h-px w-px overflow-hidden" aria-hidden="true">
+                    <input tabIndex={-1} autoComplete="off" name="website" aria-label="website" value={form.website} onChange={(e) => setForm((f) => ({ ...f, website: e.target.value }))} />
+                  </div>
+                  {problem && <p role="alert" className="rounded-xl bg-danger/10 px-4 py-3 text-sm font-medium text-danger">{problem}</p>}
+                  <Button type="submit" variant="primary" size="lg" className="w-full" isLoading={state === 'busy'}>
+                    <Send className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
+                    {tx('Send message')}
+                  </Button>
+                  <p className="text-sm text-text-muted">{tx('We use this only to answer you.')} <Link href="/privacy" className="font-medium text-primary hover:underline">{tx('Privacy')}</Link></p>
+                </form>
+              )}
             </div>
           </div>
         </Card>
