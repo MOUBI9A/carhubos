@@ -8,6 +8,7 @@ import { Prisma } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { randomBytes } from 'crypto';
 import { forgetSession } from '../auth/auth.guard';
+import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ROLE_PRESETS, STAFF_PRESETS } from '../common/capabilities';
 import { EntitlementsService } from '../entitlements/entitlements.service';
@@ -27,7 +28,22 @@ export class AgencyStaffService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly entitlements: EntitlementsService,
+    private readonly auditLogs: AuditLogsService,
   ) {}
+
+  /**
+   * Who may change or remove whom. An owner: everybody. Another person who manages the team: only
+   * people with no right that they do not have themselves, and never an owner.
+   */
+  private async assertMayTouch(agencyId: string, callerUserId: string, callerRole: string, target: { capabilities: string[]; rolePreset: string; user: { role: string } }) {
+    if (callerRole === 'ROOT_ADMIN' || callerRole === 'OWNER') return;
+    const caller = await this.prisma.agencyMembership.findUnique({ where: { userId_agencyId: { userId: callerUserId, agencyId } } });
+    if (caller?.rolePreset === 'OWNER') return;
+    const held = new Set(caller?.capabilities ?? []);
+    if (target.user.role === 'OWNER' || target.rolePreset === 'OWNER' || target.capabilities.some((c) => !held.has(c))) {
+      throw new ForbiddenException('Only the owner can change this person.');
+    }
+  }
 
   /**
    * Somebody whose name stands under car checks stays in the history, but the door closes: no
@@ -153,6 +169,7 @@ export class AgencyStaffService {
           },
         });
       });
+      await this.auditLogs.log(agencyId, callerUserId, 'ADD_STAFF', 'USER', membership.userId, null, { name: dto.name, preset: dto.preset });
       return this.shape(membership);
     } catch (e) {
       // Lost the race on the unique email (or unique membership) constraint.
@@ -182,10 +199,12 @@ export class AgencyStaffService {
   ) {
     const target = await this.prisma.agencyMembership.findUnique({
       where: { userId_agencyId: { userId: targetUserId, agencyId } },
+      include: { user: { select: { role: true } } },
     });
     if (!target) {
       throw new NotFoundException('Staff member not found.');
     }
+    await this.assertMayTouch(agencyId, callerUserId, callerRole, target);
 
     if (callerRole !== 'ROOT_ADMIN') {
       const caller = await this.prisma.agencyMembership.findUnique({
@@ -222,6 +241,7 @@ export class AgencyStaffService {
       data: { capabilities: dto.capabilities },
       include: { user: { select: { name: true, email: true, role: true } } },
     });
+    await this.auditLogs.log(agencyId, callerUserId, 'CHANGE_RIGHTS', 'USER', targetUserId, { rights: target.capabilities }, { rights: dto.capabilities });
     return this.shape(updated);
   }
 
@@ -232,18 +252,19 @@ export class AgencyStaffService {
    *   - Cannot remove the last remaining OWNER of the agency.
    * Hard-deletes the User; the membership cascades (schema onDelete: Cascade).
    */
-  async remove(agencyId: string, callerUserId: string, targetUserId: string) {
+  async remove(agencyId: string, callerUserId: string, callerRole: string, targetUserId: string) {
     if (callerUserId === targetUserId) {
       throw new ForbiddenException('You cannot remove yourself.');
     }
 
     const target = await this.prisma.agencyMembership.findUnique({
       where: { userId_agencyId: { userId: targetUserId, agencyId } },
-      include: { user: { select: { role: true } } },
+      include: { user: { select: { role: true, name: true } } },
     });
     if (!target) {
       throw new NotFoundException('Staff member not found.');
     }
+    await this.assertMayTouch(agencyId, callerUserId, callerRole, target);
 
     const targetIsOwner =
       target.user.role === 'OWNER' || target.rolePreset === 'OWNER';
@@ -274,6 +295,7 @@ export class AgencyStaffService {
       } else throw e;
     }
     forgetSession(targetUserId);
+    await this.auditLogs.log(agencyId, callerUserId, 'REMOVE_STAFF', 'USER', targetUserId, { name: target.user.name, preset: target.rolePreset });
     return { deleted: true, userId: targetUserId };
   }
 }

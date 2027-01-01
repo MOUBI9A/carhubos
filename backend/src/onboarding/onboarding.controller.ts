@@ -9,6 +9,8 @@ import {
   Res,
 } from '@nestjs/common';
 import { OnboardingService } from './onboarding.service';
+import { CapabilitiesGuard } from '../common/guards/capabilities.guard';
+import { RequireCapabilities } from '../common/decorators/require-capabilities.decorator';
 import { AuthGuard } from '../auth/auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { AllowIncompleteOnboarding } from '../common/decorators/allow-incomplete-onboarding.decorator';
@@ -16,7 +18,7 @@ import { SaveOnboardingStepDto, BulkImportCarsDto } from './dto/onboarding.dto';
 import type { Response } from 'express';
 
 @AllowIncompleteOnboarding()
-@UseGuards(AuthGuard)
+@UseGuards(AuthGuard, CapabilitiesGuard)
 @Controller('onboarding')
 export class OnboardingController {
   constructor(private readonly onboardingService: OnboardingService) {}
@@ -36,6 +38,7 @@ export class OnboardingController {
   }
 
   @Patch('step')
+  @RequireCapabilities('settings.manage')
   async saveStep(
     @CurrentUser() user: any,
     @Body() dto: SaveOnboardingStepDto,
@@ -45,6 +48,7 @@ export class OnboardingController {
   }
 
   @Post('cars/bulk-csv')
+  @RequireCapabilities('fleet.manage')
   async bulkImportCars(
     @CurrentUser() user: any,
     @Body() dto: BulkImportCarsDto,
@@ -54,6 +58,7 @@ export class OnboardingController {
   }
 
   @Post('complete')
+  @RequireCapabilities('settings.manage')
   async completeOnboarding(
     @CurrentUser() user: any,
     @Res({ passthrough: true }) res: Response,

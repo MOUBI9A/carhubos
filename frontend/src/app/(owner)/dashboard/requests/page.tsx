@@ -46,6 +46,8 @@ interface WebRequest {
   whatsapp: string | null;
   free: boolean;
   late: boolean;
+  /** The client of the agency who has this phone already. */
+  client?: { id: string; name: string; blocked: boolean } | null;
   car: { id: string; brand: string; model: string; year: number; licensePlate: string; imageUrl: string | null };
 }
 
@@ -178,6 +180,12 @@ export default function RequestsPage() {
                     <>
                       {(r.late || !r.free) && (
                         <p className="rounded-xl bg-warning/10 px-4 py-2.5 text-sm font-medium text-warning">{r.late ? tx('These days are over.') : tx('This car is no longer free on these days. Offer another car by phone.')}</p>
+                      )}
+                      {r.client && (
+                        <p className={cn('rounded-xl px-4 py-2.5 text-sm font-medium', r.client.blocked ? 'bg-danger/10 text-danger' : 'bg-surface-raised text-foreground')}>
+                          {fill(tx(r.client.blocked ? 'This phone belongs to {name}, a client you blocked.' : 'This phone belongs to your client {name}.'), { name: r.client.name })}{' '}
+                          <Link href={`/dashboard/customers/${r.client.id}`} className="underline">{tx('See the client')}</Link>
+                        </p>
                       )}
                       <div className="mt-auto grid gap-2 sm:grid-cols-2">
                         <div className="grid grid-cols-2 gap-2">

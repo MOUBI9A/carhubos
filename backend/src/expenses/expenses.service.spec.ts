@@ -104,13 +104,13 @@ describe('ExpensesService', () => {
 
   it('create() always persists status PENDING regardless of caller input (DTO has no status field)', async () => {
     const create = jest.fn((args: any) => Promise.resolve(args.data));
-    const svc = new ExpensesService({ expense: { create } } as any);
+    const svc = new ExpensesService({ expense: { create } } as any, { log: jest.fn() } as any);
 
     await svc.create(AGENCY_A, {
       category: 'Utility Infrastructure',
       description: 'Electricity',
       amount: 300,
-    });
+    }, 'me');
 
     const data = create.mock.calls[0][0].data;
     expect(data.status).toBe('PENDING');
@@ -120,10 +120,10 @@ describe('ExpensesService', () => {
   it('update() 404s a cross-tenant expense before any write', async () => {
     const findFirst = jest.fn().mockResolvedValue(null); // no expense for {id, agencyId: B}
     const update = jest.fn();
-    const svc = new ExpensesService({ expense: { findFirst, update } } as any);
+    const svc = new ExpensesService({ expense: { findFirst, update } } as any, { log: jest.fn() } as any);
 
     await expect(
-      svc.update(AGENCY_B, 'someone-elses-expense', { amount: 1 }),
+      svc.update(AGENCY_B, 'someone-elses-expense', { amount: 1 }, 'me'),
     ).rejects.toBeInstanceOf(NotFoundException);
     expect(update).not.toHaveBeenCalled();
   });
@@ -131,9 +131,9 @@ describe('ExpensesService', () => {
   it('remove() 404s a cross-tenant expense before any delete', async () => {
     const findFirst = jest.fn().mockResolvedValue(null);
     const del = jest.fn();
-    const svc = new ExpensesService({ expense: { findFirst, delete: del } } as any);
+    const svc = new ExpensesService({ expense: { findFirst, delete: del } } as any, { log: jest.fn() } as any);
 
-    await expect(svc.remove(AGENCY_B, 'someone-elses-expense')).rejects.toBeInstanceOf(
+    await expect(svc.remove(AGENCY_B, 'someone-elses-expense', 'me')).rejects.toBeInstanceOf(
       NotFoundException,
     );
     expect(del).not.toHaveBeenCalled();
@@ -143,7 +143,7 @@ describe('ExpensesService', () => {
 describe('ExpensesService.getSummary', () => {
   it('adds money exactly: 0.10 + 0.20 is 0.30', async () => {
     const row = (category: string, n: string) => ({ category, amount: new Prisma.Decimal(n) });
-    const svc = new ExpensesService({ expense: { findMany: jest.fn().mockResolvedValue([row('RENT', '0.1'), row('RENT', '0.2'), row('TAX', '5')]) } } as any);
+    const svc = new ExpensesService({ expense: { findMany: jest.fn().mockResolvedValue([row('RENT', '0.1'), row('RENT', '0.2'), row('TAX', '5')]) } } as any, { log: jest.fn() } as any);
     await expect(svc.getSummary('a')).resolves.toEqual({ total: 5.3, byCategory: { RENT: 0.3, TAX: 5 }, count: 3 });
   });
 });

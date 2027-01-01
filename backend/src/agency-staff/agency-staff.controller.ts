@@ -60,6 +60,6 @@ export class AgencyStaffController {
 
   @Delete(':userId')
   remove(@CurrentUser() user: any, @Param('userId') userId: string) {
-    return this.agencyStaffService.remove(user.agencyId, user.id, userId);
+    return this.agencyStaffService.remove(user.agencyId, user.id, user.role, userId);
   }
 }

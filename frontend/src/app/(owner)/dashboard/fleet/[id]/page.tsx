@@ -427,7 +427,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                 <span className="font-mono tabular">{count(car.mileage)}</span> km
               </p>
             </div>
-            <div className="flex gap-10">
+            {car.financials && <div className="flex gap-10">
               <div>
                 <p className="eyebrow">{tx("Margin after repairs")}</p>
                 <p className={cn('mt-1 text-2xl font-semibold tracking-tight font-mono tabular', car.currentRoi >= 0 ? 'text-success' : 'text-danger')}>
@@ -441,7 +441,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                   <span className="ms-1.5 text-sm font-normal text-text-faint">{tx('MAD')}</span>
                 </p>
               </div>
-            </div>
+            </div>}
           </div>
         </div>
       </Card>
@@ -711,7 +711,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
                             {record.garageName || '—'}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-foreground font-mono tabular">
-                            {count(record.cost)} {tx('MAD')}
+                            {record.cost === undefined ? '' : `${count(record.cost)} ${tx('MAD')}`}
                           </td>
                           <td className="px-6 py-4 text-end">
                             <span className={cn(
@@ -775,7 +775,7 @@ export default function CarProfile({ params }: { params: Promise<{ id: string }>
         )}
 
         {/* ── FINANCIAL ── */}
-        {activeTab === 'analytics' && (
+        {activeTab === 'analytics' && car.financials && (
           <div className="lg:col-span-3 grid grid-cols-1 md:grid-cols-2 gap-8">
             <Card className="flex flex-col justify-between">
               <CardHeader className="p-0">

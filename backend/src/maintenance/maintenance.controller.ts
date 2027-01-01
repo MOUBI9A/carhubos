@@ -3,6 +3,7 @@ import { MaintenanceService } from './maintenance.service';
 import { LocksService } from '../locks/locks.service';
 import { PredictiveMaintenanceService } from './predictive/predictive-maintenance.service';
 import { CreateMaintenanceDto } from './dto/maintenance.dto';
+import { mayUse } from '../common/may-use';
 import { AuthGuard } from '../auth/auth.guard';
 import { CapabilitiesGuard } from '../common/guards/capabilities.guard';
 import { RequireCapabilities } from '../common/decorators/require-capabilities.decorator';
@@ -43,12 +44,12 @@ export class MaintenanceController {
   @Get('car/:carId')
   @RequireCapabilities('fleet.view')
   findAll(@CurrentUser() user: any, @Param('carId') carId: string) {
-    return this.maintenanceService.findAllForCar(user.agencyId, carId);
+    return this.maintenanceService.findAllForCar(user.agencyId, carId, mayUse(user, 'finance.view'));
   }
 
   @Get('agency')
   @RequireCapabilities('fleet.view')
   getGlobalHistory(@CurrentUser() user: any) {
-    return this.maintenanceService.getGlobalHistory(user.agencyId);
+    return this.maintenanceService.getGlobalHistory(user.agencyId, mayUse(user, 'finance.view'));
   }
 }

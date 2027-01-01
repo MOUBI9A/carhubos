@@ -43,7 +43,7 @@ import {
 } from '../types';
 import { StatusChip } from '../../bookings/BookingRow';
 import type { BookingStatus } from '../../bookings/types';
-import { PAPER, word } from '@/lib/words';
+import { BLOCK_REASON, PAPER, word } from '@/lib/words';
 import { hasIdNumber } from '@/lib/id-number';
 import { useTx } from '@/i18n/tx';
 import { useDates } from '@/lib/useDates';
@@ -112,6 +112,7 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
   const [allRentals, setAllRentals] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isBlacklistModalOpen, setIsBlacklistModalOpen] = useState(false);
+  const [reason, setReason] = useState('OTHER');
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isMutating, setIsMutating] = useState(false);
 
@@ -126,20 +127,13 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
   // The same object while the window is open, or it would start again.
   const forThisClient = useMemo(() => (customer ? { client: customer } : undefined), [customer]);
 
-  const handleStatusToggle = async () => {
+  const changeStatus = async (block: boolean) => {
     if (!customer) return;
-    const next = customer.status === 'ACTIVE' ? 'BLACKLISTED' : 'ACTIVE';
     setIsMutating(true);
     try {
-      await api.patch(`/customers/${customer.id}`, { status: next });
+      await api.patch(`/customers/${customer.id}/${block ? 'blacklist' : 'unblacklist'}`, block ? { reason } : undefined);
       setIsBlacklistModalOpen(false);
-      showToast(
-        next === 'BLACKLISTED' ? 'warning' : 'success',
-        next === 'BLACKLISTED' ? t('clientBlacklistedTitle') : t('clientReinstatedTitle'),
-        next === 'BLACKLISTED'
-          ? `${fullName(customer)} ${t('blockedFromNewBookings')}`
-          : `${fullName(customer)} ${t('canBookAgain')}`,
-      );
+      showToast(block ? 'warning' : 'success', t(block ? 'clientBlacklistedTitle' : 'clientReinstatedTitle'), `${fullName(customer)} ${t(block ? 'blockedFromNewBookings' : 'canBookAgain')}`);
       refetch();
     } catch (err: any) {
       const msg = err?.response?.data?.message || t('failedToChangeStatus');
@@ -289,12 +283,12 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
             </div>
           </div>
           <div className="flex gap-12 md:border-s border-hairline md:ps-12 shrink-0">
-            <div>
+            {customer.lifetimeSpend !== undefined && <div>
               <p className="eyebrow mb-1 md:text-end">{t('verifiedSpend')}</p>
               <p className="text-2xl font-semibold tracking-tight text-foreground md:text-end">
                 <span className="font-mono tabular">{count(customer.lifetimeSpend)}</span> <span className="text-xs text-text-faint">{tx('MAD')}</span>
               </p>
-            </div>
+            </div>}
             <div>
               <p className="eyebrow mb-1 md:text-end">{t('rentalCount')}</p>
               <p className="text-2xl font-semibold tracking-tight text-foreground md:text-end font-mono tabular">{customer.bookings.length + customer.oldRentals.length}</p>
@@ -408,7 +402,7 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
             <div className="space-y-4">
               {[
                 { icon: History, label: t('registered'), value: formatDate(customer.createdAt) },
-                { icon: Wallet, label: t('verifiedSpend'), value: `${count(customer.lifetimeSpend)} ${tx('MAD')}` },
+                ...(customer.lifetimeSpend === undefined ? [] : [{ icon: Wallet, label: t('verifiedSpend'), value: `${count(customer.lifetimeSpend)} ${tx('MAD')}` }]),
                 { icon: CalendarDays, label: t('totalRentals'), value: String(customer.bookings.length + customer.oldRentals.length) },
               ].map((row) => (
                 <div key={row.label} className="flex items-center justify-between">
@@ -427,10 +421,11 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
       {/* Far from the everyday buttons, so nobody presses them by mistake. */}
       <Can right="customer.manage">
         <div className="flex flex-wrap items-center gap-2 border-t border-hairline pt-6">
-          <Button variant={isBlacklisted ? 'primary' : 'outline'} onClick={() => (isBlacklisted ? handleStatusToggle() : setIsBlacklistModalOpen(true))} disabled={isMutating}>
-            {isBlacklisted ? <ShieldCheck className="h-4 w-4" /> : <ShieldOff className="h-4 w-4" />}
-            {t(isBlacklisted ? 'reinstateClient' : 'blacklistClient')}
-          </Button>
+          {isBlacklisted ? (
+            <Can right="payment.verify"><Button onClick={() => changeStatus(false)} disabled={isMutating}><ShieldCheck className="h-4 w-4" />{t('reinstateClient')}</Button></Can>
+          ) : (
+            <Button variant="outline" onClick={() => setIsBlacklistModalOpen(true)} disabled={isMutating}><ShieldOff className="h-4 w-4" />{t('blacklistClient')}</Button>
+          )}
           <Button variant="ghost" className="text-danger hover:bg-danger/10 hover:text-danger" onClick={() => setIsDeleteModalOpen(true)}><Trash2 className="h-4 w-4" />{t('delete')}</Button>
         </div>
       </Can>
@@ -455,11 +450,18 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
               <strong className="text-foreground">{fullName(customer)}</strong> {t('blacklistWarningText')}
             </p>
           </div>
+          <label className="block text-sm font-medium text-foreground">
+            {tx('Reason')}
+            <select value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5 h-12 w-full rounded-xl border border-border bg-surface px-3.5 text-foreground outline-none focus:border-primary">
+              {Object.entries(BLOCK_REASON).map(([key, text]) => <option key={key} value={key}>{tx(text)}</option>)}
+            </select>
+            <span className="mt-1.5 block font-normal text-text-muted">{tx('Only your agency sees it.')}</span>
+          </label>
           <div className="flex gap-4">
             <Button type="button" variant="outline" className="flex-1" onClick={() => setIsBlacklistModalOpen(false)} disabled={isMutating}>
               {t('keepActive')}
             </Button>
-            <Button type="button" variant="danger" className="flex-1" onClick={handleStatusToggle} isLoading={isMutating}>
+            <Button type="button" variant="danger" className="flex-1" onClick={() => changeStatus(true)} isLoading={isMutating}>
               <ShieldOff className="w-4 h-4 me-2" />
               {isMutating ? t('blockingEllipsis') : t('confirmBlacklist')}
             </Button>

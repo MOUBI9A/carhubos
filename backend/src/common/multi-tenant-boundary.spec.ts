@@ -128,11 +128,11 @@ describe('Multi-tenant boundary — agency A can never reach agency B resources'
         delete: jest.fn().mockResolvedValue({}),
       },
     };
-    const svc = new ExpensesService(prisma as any);
+    const svc = new ExpensesService(prisma as any, { log: jest.fn() } as any);
 
-    await expect(svc.update(AGENCY_A, RESOURCE_ID, {})).rejects.toBeInstanceOf(NotFoundException);
-    await expect(svc.remove(AGENCY_A, RESOURCE_ID)).rejects.toBeInstanceOf(NotFoundException);
-    await expect(svc.update(AGENCY_B, RESOURCE_ID, {})).resolves.toBeDefined();
+    await expect(svc.update(AGENCY_A, RESOURCE_ID, {}, 'me')).rejects.toBeInstanceOf(NotFoundException);
+    await expect(svc.remove(AGENCY_A, RESOURCE_ID, 'me')).rejects.toBeInstanceOf(NotFoundException);
+    await expect(svc.update(AGENCY_B, RESOURCE_ID, {}, 'me')).resolves.toBeDefined();
   });
 
   it('InspectionsService.findByCar/findByBooking scope every read by agencyId in the WHERE clause', async () => {
@@ -203,10 +203,10 @@ describe('Multi-tenant boundary — agency A can never reach agency B resources'
     );
 
     await expect(
-      svc.verify(RESOURCE_ID, 'user-a', 'OWNER', AGENCY_A),
+      svc.verify(RESOURCE_ID, 'user-a', AGENCY_A),
     ).rejects.toBeInstanceOf(NotFoundException);
     await expect(
-      svc.verify(RESOURCE_ID, 'user-b', 'OWNER', AGENCY_B),
+      svc.verify(RESOURCE_ID, 'user-b', AGENCY_B),
     ).rejects.toBeInstanceOf(ConflictException);
   });
 

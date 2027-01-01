@@ -63,7 +63,8 @@ export interface CarDetail extends Omit<FleetCar, 'documents' | '_count'> {
   maintenance: MaintenanceRecord[];
   bookings: CarBooking[];
   hubListing?: { id: string; dailyRateB2B: number; status: string } | null;
-  financials: {
+  /** Only for people who see the money of the agency. */
+  financials?: {
     totalRevenue: number;
     totalMaintenanceCost: number;
     netProfit: number;

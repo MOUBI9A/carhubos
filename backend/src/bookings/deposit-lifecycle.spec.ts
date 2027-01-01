@@ -267,9 +267,10 @@ describe('BookingsService.updateDeposit — CLAIM', () => {
     });
     const invoiceUpdate = jest.fn().mockResolvedValue({});
     return {
-      booking: { updateMany: bookingUpdateMany, findUniqueOrThrow: bookingFindUniqueOrThrow },
+      booking: { updateMany: bookingUpdateMany, findUniqueOrThrow: bookingFindUniqueOrThrow, update: jest.fn() },
+      bookingExtra: { create: jest.fn().mockResolvedValue({}) },
       payment: { create: paymentCreate, aggregate: paymentAggregate },
-      invoice: { update: invoiceUpdate },
+      invoice: { update: invoiceUpdate, create: jest.fn().mockResolvedValue({ id: 'invoice-2' }) },
       invoiceAmount,
     };
   }
@@ -319,58 +320,18 @@ describe('BookingsService.updateDeposit — CLAIM', () => {
     expect(result.depositStatus).toBe('CLAIMED');
   });
 
-  it('claimAmount > 0 -> books a VERIFIED INCOME payment as a real Decimal, tied to the invoice', async () => {
+  it('claimAmount > 0 -> an open damage line on the bill, and never a payment', async () => {
     const booking = makeBooking({ depositStatus: 'HELD', depositAmount: money(500) });
     const tx = makeTx(1000, 0, 0);
     const { svc } = makeSvc(booking, tx);
 
-    await svc.updateDeposit('agency-a', 'booking-1', 'actor-1', {
-      action: 'CLAIM',
-      claimAmount: 300,
-      note: 'bumper scratch',
-    } as any);
+    await svc.updateDeposit('agency-a', 'booking-1', 'actor-1', { action: 'CLAIM', claimAmount: 300, note: 'bumper scratch' } as any);
 
-    const paymentData = tx.payment.create.mock.calls[0][0].data;
-    expect(paymentData.amount).toBeInstanceOf(Prisma.Decimal);
-    expect(paymentData.amount.equals(money(300))).toBe(true);
-    expect(paymentData.type).toBe('INCOME');
-    expect(paymentData.status).toBe('VERIFIED');
-    expect(paymentData.invoiceId).toBe('invoice-1');
-    expect(paymentData.reference).toContain('bumper scratch');
-  });
-
-  it('reconciles the invoice to PARTIAL when the claim does not cover the full invoice', async () => {
-    // invoice 1000 MAD, no prior payments, claim 300 -> paid 300 < 1000 -> PARTIAL
-    const booking = makeBooking({ depositStatus: 'HELD', depositAmount: money(500) });
-    const tx = makeTx(1000, 30000 /* the claim itself, post-create, in cents */, 0);
-    const { svc } = makeSvc(booking, tx);
-
-    await svc.updateDeposit('agency-a', 'booking-1', 'actor-1', {
-      action: 'CLAIM',
-      claimAmount: 300,
-    } as any);
-
-    expect(tx.invoice.update).toHaveBeenCalledWith({
-      where: { id: 'invoice-1' },
-      data: { status: 'PARTIAL' },
-    });
-  });
-
-  it('reconciles the invoice to PAID when the claim brings paid >= invoice total', async () => {
-    // invoice 300 MAD, claim 300 covers it in full -> PAID
-    const booking = makeBooking({ depositStatus: 'HELD', depositAmount: money(500) });
-    const tx = makeTx(300, 30000, 0);
-    const { svc } = makeSvc(booking, tx);
-
-    await svc.updateDeposit('agency-a', 'booking-1', 'actor-1', {
-      action: 'CLAIM',
-      claimAmount: 300,
-    } as any);
-
-    expect(tx.invoice.update).toHaveBeenCalledWith({
-      where: { id: 'invoice-1' },
-      data: { status: 'PAID' },
-    });
+    const bill = tx.invoice.create.mock.calls[0][0].data;
+    expect(bill).toMatchObject({ status: 'DUE', label: 'DAMAGE', bookingId: 'booking-1' });
+    expect(bill.amount.equals(money(300))).toBe(true);
+    expect(tx.bookingExtra.create.mock.calls[0][0].data).toMatchObject({ kind: 'DAMAGE', label: 'bumper scratch', createdById: 'actor-1' });
+    expect(tx.payment.create).not.toHaveBeenCalled();
   });
 
   it('rejects a negative claimAmount', async () => {

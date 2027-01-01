@@ -46,6 +46,7 @@ export class TrustController {
 
   @Post('blacklist')
   @Roles('MANAGER', 'OWNER')
+  @RequireCapabilities('trust.report')
   async createBlacklist(
     @CurrentUser() user: any,
     @Body() dto: CreateBlacklistDto,
@@ -65,6 +66,7 @@ export class TrustController {
 
   @Patch('blacklist/:id/lift')
   @Roles('MANAGER', 'OWNER')
+  @RequireCapabilities('trust.report')
   async lift(
     @CurrentUser() user: any,
     @Param('id') id: string,

@@ -1,16 +1,23 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Expense, Prisma } from '@prisma/client';
+import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateExpenseDto, UpdateExpenseDto } from './dto/expenses.dto';
+
+/** What the history keeps about a cost. */
+const shown = (e: Expense) => ({ category: e.category, description: e.description, amount: e.amount, date: e.date, status: e.status });
 
 @Injectable()
 export class ExpensesService {
   private readonly logger = new Logger(ExpensesService.name);
 
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private auditLogs: AuditLogsService,
+  ) {}
 
-  async create(agencyId: string, data: CreateExpenseDto) {
-    return this.prisma.expense.create({
+  async create(agencyId: string, data: CreateExpenseDto, actorId: string) {
+    const saved = await this.prisma.expense.create({
       data: {
         category: data.category,
         description: data.description,
@@ -20,6 +27,8 @@ export class ExpensesService {
         agencyId,
       },
     });
+    await this.auditLogs.log(agencyId, actorId, 'ADD_EXPENSE', 'EXPENSE', saved.id, null, shown(saved));
+    return saved;
   }
 
   async findAll(agencyId: string) {
@@ -50,7 +59,7 @@ export class ExpensesService {
     };
   }
 
-  async update(agencyId: string, id: string, data: UpdateExpenseDto) {
+  async update(agencyId: string, id: string, data: UpdateExpenseDto, actorId: string) {
     const expense = await this.prisma.expense.findFirst({
       where: { id, agencyId },
     });
@@ -59,13 +68,15 @@ export class ExpensesService {
       throw new NotFoundException('Expense not found');
     }
 
-    return this.prisma.expense.update({
+    const saved = await this.prisma.expense.update({
       where: { id },
       data,
     });
+    await this.auditLogs.log(agencyId, actorId, 'CHANGE_EXPENSE', 'EXPENSE', id, shown(expense), shown(saved));
+    return saved;
   }
 
-  async remove(agencyId: string, id: string) {
+  async remove(agencyId: string, id: string, actorId: string) {
     const expense = await this.prisma.expense.findFirst({
       where: { id, agencyId },
     });
@@ -74,8 +85,10 @@ export class ExpensesService {
       throw new NotFoundException('Expense not found');
     }
 
-    return this.prisma.expense.delete({
+    const gone = await this.prisma.expense.delete({
       where: { id },
     });
+    await this.auditLogs.log(agencyId, actorId, 'DELETE_EXPENSE', 'EXPENSE', id, shown(expense));
+    return gone;
   }
 }

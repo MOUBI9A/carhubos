@@ -135,7 +135,7 @@ describe('AutomationsService — always-on checks', () => {
     };
     const first = setup([], [paper]);
     await first.svc.catchUp(agencyId);
-    expect(first.prisma.task.create.mock.calls[0][0].data.title).toBe('Renew the insurance — 1-A-1');
+    expect(first.prisma.task.create.mock.calls[0][0].data.title).toBe('Renouveler l’assurance : 1-A-1');
     expect(first.twilio.sendWhatsAppMessage).toHaveBeenCalledTimes(1);
 
     const again = setup([], [paper], { id: 'done-last-week' });

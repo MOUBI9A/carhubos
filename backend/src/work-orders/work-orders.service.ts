@@ -229,6 +229,9 @@ export class WorkOrdersService {
     await this.entitlements.assertOperating(agencyId);
 
     await this.assertCars(agencyId, dto);
+    if (dto.assignedTechnicianId && !(await this.prisma.user.count({ where: { id: dto.assignedTechnicianId, agencyId, closedAt: null } }))) {
+      throw new NotFoundException('This person is not in your team.');
+    }
     const price = await this.price(agencyId, dto.laborHours ?? 0, dto.laborRate ?? 300, dto.parts ?? []);
     const workOrder = await this.withNumber(agencyId, (orderNumber) =>
       this.prisma.workOrder.create({

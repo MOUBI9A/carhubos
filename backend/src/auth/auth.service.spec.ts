@@ -194,6 +194,7 @@ describe('AuthService.deleteAccount — compliant account deletion', () => {
             agencyId: 'ag-1',
             password: hashedPassword,
           }),
+        count: jest.fn().mockResolvedValue(0),
       },
       booking: { count: jest.fn().mockResolvedValue(2) },
     };
@@ -201,6 +202,22 @@ describe('AuthService.deleteAccount — compliant account deletion', () => {
     await expect(svc.deleteAccount('owner-1', 'mypassword123')).rejects.toThrow(
       'Cannot delete agency account while 2 active or confirmed rental(s) exist.',
     );
+  });
+
+  it('a partner who leaves does not close the agency', async () => {
+    const password = await bcrypt.hash('mypassword123', 10);
+    const many = () => ({ deleteMany: jest.fn(), updateMany: jest.fn() });
+    const tx = { emailVerificationToken: many(), consentGrant: many(), renterDocument: many(), agencyMembership: many(), agency: { update: jest.fn() }, user: { update: jest.fn() } };
+    const prisma = {
+      user: { findUnique: jest.fn().mockResolvedValue({ id: 'owner-2', role: 'OWNER', agencyId: 'ag-1', password }), count: jest.fn().mockResolvedValue(1) },
+      booking: { count: jest.fn().mockResolvedValue(3) },
+      renterDocument: { findMany: jest.fn().mockResolvedValue([]) },
+      $transaction: jest.fn((cb: any) => cb(tx)),
+    };
+    await new AuthService({} as any, {} as any, prisma as any).deleteAccount('owner-2', 'mypassword123');
+    expect(tx.agency.update).not.toHaveBeenCalled();
+    expect(tx.agencyMembership.deleteMany).toHaveBeenCalledWith({ where: { userId: 'owner-2', agencyId: 'ag-1' } });
+    expect(tx.user.update).toHaveBeenCalled();
   });
 
   it('anonymizes user data and revokes consent upon valid deletion', async () => {

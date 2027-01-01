@@ -68,12 +68,12 @@ export class PaymentsController {
   @Post()
   @RequireCapabilities('payment.record')
   create(@CurrentUser() user: any, @Body() dto: CreatePaymentDto) {
-    return this.paymentsService.create(user.agencyId, user.id, user.role, dto);
+    return this.paymentsService.create(user.agencyId, user, dto);
   }
 
   @Patch(':id/verify')
   @RequireCapabilities('payment.verify')
   verify(@Param('id') id: string, @CurrentUser() user: any) {
-    return this.paymentsService.verify(id, user.id, user.role, user.agencyId);
+    return this.paymentsService.verify(id, user.id, user.agencyId);
   }
 }

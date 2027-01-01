@@ -35,6 +35,8 @@ type Payment = {
   id: string; amount: number; method: string; type?: string; date?: string;
   /** `label` = the kind of cost when the bill is not for the rental itself. */
   invoice?: { booking?: Party; label?: string | null } | null;
+  /** Who took the money. */
+  createdBy?: { name: string } | null;
 };
 /** One line of the book; see payments/ledger.service.ts on the server. */
 type LedgerRow = {
@@ -343,6 +345,7 @@ export default function PaymentsAndCostsPage() {
                   <div className="min-w-0 flex-1">
                     <p dir="auto" className="truncate text-sm font-semibold text-foreground">{who(p.invoice?.booking) || '—'}</p>
                     <p dir="auto" className="truncate text-sm text-text-muted">{carOf(p.invoice?.booking)}{p.invoice?.label && `, ${extraTitle({ kind: p.invoice.label }, tx)}`}</p>
+                    {p.createdBy && <p dir="auto" className="truncate text-sm text-text-muted">{fill(tx('Received by {name}'), { name: p.createdBy.name })}</p>}
                   </div>
                   <p className="text-base font-semibold tabular text-foreground">{money(Number(p.amount))} {tx('MAD')}</p>
                   <Can right="payment.verify"><Button

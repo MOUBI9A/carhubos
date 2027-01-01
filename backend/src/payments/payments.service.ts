@@ -1,12 +1,13 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
   Optional,
-  UnauthorizedException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { mayUse } from '../common/may-use';
 import { PrismaService } from '../prisma/prisma.service';
 import { AnalyticsService } from '../analytics/analytics.service';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
@@ -32,6 +33,7 @@ export class PaymentsService {
         invoice: { agencyId },
       },
       include: {
+        createdBy: { select: { name: true } },
         invoice: {
           include: {
             booking: {
@@ -189,8 +191,8 @@ export class PaymentsService {
    * Money from a client at the desk. It pays the oldest bill of the booking first, then the extras.
    * Never more than what is left, also when two people press at the same moment.
    */
-  async receive(agencyId: string, user: { id: string; role: string }, bookingId: string, dto: ReceiveMoneyDto) {
-    const checked = user.role === 'OWNER' || user.role === 'MANAGER';
+  async receive(agencyId: string, user: { id: string; rights?: Set<string> }, bookingId: string, dto: ReceiveMoneyDto) {
+    const checked = mayUse(user, 'payment.verify');
     const date = new Date();
     const carId = await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT "id" FROM "Invoice" WHERE "bookingId" = ${bookingId} AND "agencyId" = ${agencyId} ORDER BY "id" FOR UPDATE`;
@@ -202,13 +204,14 @@ export class PaymentsService {
         const part = Prisma.Decimal.min(rest, bill.left);
         if (part.lte(0)) continue;
         await tx.payment.create({
-          data: { amount: part, type: 'INCOME', method: dto.method, reference: dto.reference, status: checked ? 'VERIFIED' : 'PENDING', verifiedById: checked ? user.id : null, date, invoiceId: bill.id },
+          data: { amount: part, type: 'INCOME', method: dto.method, reference: dto.reference, status: checked ? 'VERIFIED' : 'PENDING', verifiedById: checked ? user.id : null, createdById: user.id, date, invoiceId: bill.id },
         });
         if (checked) await this.reconcileInvoice(tx, bill.id, bill.amount);
         rest = rest.minus(part);
       }
       return carId;
     });
+    await this.auditLogs.log(agencyId, user.id, 'MONEY_RECEIVED', 'BOOKING', bookingId, null, { amount: dto.amount, method: dto.method, checked });
     if (checked) await this.analytics.calculateCarRoi(agencyId, carId);
     else await this.tellTheBoss(agencyId, user.id, bookingId, dto.amount);
     return this.forBooking(agencyId, bookingId);
@@ -227,7 +230,7 @@ export class PaymentsService {
       for (const bill of [...bills].reverse()) {
         const part = Prisma.Decimal.min(rest, bill.paid);
         if (part.lte(0)) continue;
-        await tx.payment.create({ data: { invoiceId: bill.id, amount: part, type: 'REFUND', method: dto.method, reference: dto.reference, status: 'VERIFIED', verifiedById: actorId, date } });
+        await tx.payment.create({ data: { invoiceId: bill.id, amount: part, type: 'REFUND', method: dto.method, reference: dto.reference, status: 'VERIFIED', verifiedById: actorId, createdById: actorId, date } });
         if (bill.paid.eq(part) && bill.waiting.isZero()) await tx.invoice.update({ where: { id: bill.id }, data: { status: 'CANCELLED' } });
         rest = rest.minus(part);
       }
@@ -264,8 +267,7 @@ export class PaymentsService {
    */
   async create(
     agencyId: string,
-    userId: string,
-    role: string,
+    user: { id: string; rights?: Set<string> },
     dto: CreatePaymentDto,
   ) {
     const invoice = await this.prisma.invoice.findFirst({
@@ -284,8 +286,9 @@ export class PaymentsService {
       throw new BadRequestException('Amount must be greater than zero.');
     }
 
-    // OWNER/MANAGER may auto-verify; agents recording cash land as PENDING.
-    const canAutoVerify = role === 'OWNER' || role === 'MANAGER';
+    // Who checks the money may write it as checked; what an agent writes waits for that check.
+    const canAutoVerify = mayUse(user, 'payment.verify');
+    if (dto.type === 'REFUND' && !canAutoVerify) throw new ForbiddenException('Only the owner or a manager can give money back.');
     const autoVerify = dto.autoVerify !== false && canAutoVerify;
     const status = autoVerify ? 'VERIFIED' : 'PENDING';
 
@@ -331,7 +334,8 @@ export class PaymentsService {
           method: dto.method ?? 'CASH',
           reference: dto.reference,
           status,
-          verifiedById: autoVerify ? userId : null,
+          verifiedById: autoVerify ? user.id : null,
+          createdById: user.id,
           date: new Date(),
           invoiceId: invoice.id,
         },
@@ -344,6 +348,9 @@ export class PaymentsService {
       return created;
     });
 
+    await this.auditLogs.log(agencyId, user.id, dto.type === 'REFUND' ? 'MONEY_BACK' : 'MONEY_RECEIVED', 'PAYMENT', payment.id, null, { bookingId: invoice.bookingId, amount: payment.amount, method: payment.method, checked: autoVerify });
+    if (!autoVerify && !canAutoVerify) await this.tellTheBoss(agencyId, user.id, invoice.bookingId, dto.amount);
+
     if (autoVerify && dto.type === 'INCOME' && invoice.booking?.carId) {
       await this.analytics.calculateCarRoi(agencyId, invoice.booking.carId);
     }
@@ -351,11 +358,8 @@ export class PaymentsService {
     return payment;
   }
 
-  async verify(paymentId: string, userId: string, role: string, agencyId: string) {
-    if (role !== 'OWNER' && role !== 'MANAGER') {
-      throw new UnauthorizedException('Only Owners or Managers can verify liquidity.');
-    }
-
+  /** The route asks for the right `payment.verify`. */
+  async verify(paymentId: string, userId: string, agencyId: string) {
     const payment = await this.prisma.payment.findUnique({
       where: { id: paymentId },
       include: { invoice: { include: { booking: true } } },
@@ -406,6 +410,8 @@ export class PaymentsService {
 
       return verified;
     });
+
+    await this.auditLogs.log(agencyId, userId, 'MONEY_CHECKED', 'PAYMENT', paymentId, null, { bookingId: payment.invoice.bookingId, amount: payment.amount, type: payment.type });
 
     // BP Pillar C: Trigger ROI recalculation as new real liquidity entered the system
     if (payment.type === 'INCOME') {

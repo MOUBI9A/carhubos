@@ -350,13 +350,14 @@ export function BookingDetails({
             </OpenPart.Provider>
 
             {canCancel && !confirming && (
-              <Can right="booking.manage"><Button variant="ghost" className="w-full text-danger hover:text-danger" onClick={() => setConfirming(true)}>
+              <Can right={b.status === 'OVERDUE' ? 'payment.verify' : 'booking.manage'}><Button variant="ghost" className="w-full text-danger hover:text-danger" onClick={() => setConfirming(true)}>
                 {tx('Cancel the booking')}
               </Button></Can>
             )}
             {confirming && (
               <div className="rounded-2xl bg-danger/10 p-4">
                 <p className="text-sm text-foreground">{tx('Cancel this booking? The car becomes free again. This cannot be undone.')}</p>
+                <p className="mt-2 text-sm text-foreground">{tx('Call the client to say it.')}</p>
                 {hasPaid(b) && <p className="mt-2 text-sm font-medium text-foreground">{tx('The client already paid. After this, write the money you give back.')}</p>}
                 <div className="mt-3 grid grid-cols-2 gap-2">
                   <Button variant="outline" onClick={() => setConfirming(false)}>
