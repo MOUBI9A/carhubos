@@ -1,3 +1,5 @@
+> This page describes the old app "Fider", which was never published and is replaced since January 2027. The app of today: [`mobile/README.md`](../../mobile/README.md).
+
 # Fider Mobile — Implementation Progress Log
 
 **Branch:** `feat/mobile-app-store-release`  

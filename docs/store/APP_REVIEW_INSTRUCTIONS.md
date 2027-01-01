@@ -1,3 +1,5 @@
+> This page describes the old app "Fider", which was never published and is replaced since January 2027. The app of today: [`mobile/README.md`](../../mobile/README.md).
+
 # App Review & Test Account Instructions (Apple & Google)
 
 This document contains dedicated reviewer instructions, test credentials, and demo workflows for **Apple App Review** and **Google Play Review** teams reviewing the **Fider** mobile application (`codes.carhub.fider`).

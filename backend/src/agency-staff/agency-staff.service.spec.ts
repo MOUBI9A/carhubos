@@ -21,7 +21,7 @@ import { AgencyStaffService } from './agency-staff.service';
 const AGENCY = 'agency-a';
 
 function makeSvc(prisma: any) {
-  return new AgencyStaffService(prisma, {} as any);
+  return new AgencyStaffService(prisma, {} as any, { log: jest.fn() } as any);
 }
 
 describe('AgencyStaffService.updateCapabilities — tenant boundary + anti-escalation', () => {
@@ -46,9 +46,9 @@ describe('AgencyStaffService.updateCapabilities — tenant boundary + anti-escal
         findUnique: jest.fn(({ where }: any) => {
           const uid = where.userId_agencyId.userId;
           if (uid === 'target')
-            return Promise.resolve({ userId: 'target', capabilities: ['booking.view'] });
+            return Promise.resolve({ userId: 'target', rolePreset: 'AGENT', user: { role: 'AGENT' }, capabilities: ['booking.view'] });
           if (uid === 'caller')
-            return Promise.resolve({ userId: 'caller', capabilities: ['staff.manage'] });
+            return Promise.resolve({ userId: 'caller', rolePreset: 'MANAGER', capabilities: ['staff.manage', 'booking.view'] });
           return Promise.resolve(null);
         }),
         update: jest.fn(),
@@ -70,7 +70,7 @@ describe('AgencyStaffService.updateCapabilities — tenant boundary + anti-escal
       agencyMembership: {
         findUnique: jest
           .fn()
-          .mockResolvedValue({ userId: 'target', capabilities: ['booking.view'] }),
+          .mockResolvedValue({ userId: 'target', rolePreset: 'AGENT', user: { role: 'AGENT' }, capabilities: ['booking.view'] }),
         update: jest.fn().mockResolvedValue({
           userId: 'target',
           rolePreset: 'AGENT',
@@ -116,7 +116,7 @@ describe('AgencyStaffService.remove — self + last-owner guards + tenant bounda
   it('forbids removing yourself', async () => {
     const svc = makeSvc({ agencyMembership: { findUnique: jest.fn() } });
 
-    await expect(svc.remove(AGENCY, 'me', 'me')).rejects.toBeInstanceOf(
+    await expect(svc.remove(AGENCY, 'me', 'OWNER', 'me')).rejects.toBeInstanceOf(
       ForbiddenException,
     );
   });
@@ -128,7 +128,7 @@ describe('AgencyStaffService.remove — self + last-owner guards + tenant bounda
     const svc = makeSvc(prisma);
 
     await expect(
-      svc.remove(AGENCY, 'caller', 'target-in-other-agency'),
+      svc.remove(AGENCY, 'caller', 'OWNER', 'target-in-other-agency'),
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
@@ -146,9 +146,44 @@ describe('AgencyStaffService.remove — self + last-owner guards + tenant bounda
     };
     const svc = makeSvc(prisma);
 
-    await expect(svc.remove(AGENCY, 'caller', 'owner')).rejects.toBeInstanceOf(
+    await expect(svc.remove(AGENCY, 'caller', 'OWNER', 'owner')).rejects.toBeInstanceOf(
       ForbiddenException,
     );
     expect(prisma.user.delete).not.toHaveBeenCalled();
+  });
+});
+
+describe('AgencyStaffService — who may touch whom', () => {
+  const people: Record<string, any> = {
+    owner: { userId: 'owner', rolePreset: 'OWNER', capabilities: ['staff.manage', 'finance.view'], user: { role: 'OWNER', name: 'O' } },
+    boss: { userId: 'boss', rolePreset: 'AGENT', capabilities: ['finance.view'], user: { role: 'AGENT', name: 'B' } },
+    delegate: { userId: 'delegate', rolePreset: 'AGENT', capabilities: ['staff.manage', 'booking.view'], user: { role: 'AGENT', name: 'D' } },
+    desk: { userId: 'desk', rolePreset: 'Front desk', capabilities: ['booking.view'], user: { role: 'AGENT', name: 'F' } },
+  };
+  const setup = () => {
+    const prisma = {
+      agencyMembership: {
+        findUnique: jest.fn(({ where }: any) => Promise.resolve(people[where.userId_agencyId.userId] ?? null)),
+        count: jest.fn().mockResolvedValue(2),
+        update: jest.fn(({ data }: any) => Promise.resolve({ ...people.desk, ...data })),
+      },
+      user: { delete: jest.fn() },
+    };
+    return { prisma, svc: makeSvc(prisma) };
+  };
+
+  it.each(['owner', 'boss'])('somebody who only manages the team cannot take rights from or remove %s', async (target) => {
+    const { prisma, svc } = setup();
+    await expect(svc.updateCapabilities(AGENCY, 'delegate', 'AGENT', target, { capabilities: [] })).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(svc.remove(AGENCY, 'delegate', 'AGENT', target)).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.agencyMembership.update).not.toHaveBeenCalled();
+    expect(prisma.user.delete).not.toHaveBeenCalled();
+  });
+
+  it('but can manage a person with fewer rights', async () => {
+    const { prisma, svc } = setup();
+    await svc.updateCapabilities(AGENCY, 'delegate', 'AGENT', 'desk', { capabilities: [] });
+    await svc.remove(AGENCY, 'delegate', 'AGENT', 'desk');
+    expect(prisma.user.delete).toHaveBeenCalledTimes(1);
   });
 });

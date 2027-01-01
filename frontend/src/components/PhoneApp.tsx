@@ -10,7 +10,7 @@ import { useTx } from '@/i18n/tx';
 import api from '@/lib/api';
 import { inDemo } from '@/lib/demo';
 import { useToast } from '@/lib/contexts/ToastContext';
-import { alertState, askInstall, bootPhoneApp, canInstall, isApple, isInstalled, onInstallChange, turnOffAlerts, turnOnAlerts, type AlertState } from '@/lib/phone-app';
+import { alertState, askInstall, bootPhoneApp, canInstall, isApple, isInstalled, onInstallChange, storeApp, turnOffAlerts, turnOnAlerts, type AlertState } from '@/lib/phone-app';
 
 const LATER = 'carhub_app_later';
 const never = () => () => undefined;
@@ -98,7 +98,8 @@ export function PhoneAppModal({ isOpen, onClose }: { isOpen: boolean; onClose: (
             </ol>
           )}
         </section>
-        <section className="rounded-2xl border border-hairline p-5">
+        {/* The app of the store has its own alerts later; the ones of the browser do not work in it. */}
+        {!(alerts === 'never' && storeApp()) && <section className="rounded-2xl border border-hairline p-5">
           <h3 className="flex items-center gap-2.5 text-base font-semibold text-foreground"><BellRing className="h-5 w-5 shrink-0 text-primary" />{tx(alerts === 'on' ? 'Alerts are on' : 'Alerts on this device')}</h3>
           <p className="mt-1.5 text-sm text-text-muted">{alerts ? tx(text[alerts]) : '…'}</p>
           {brave && <p className="mt-2 rounded-xl bg-warning/10 px-4 py-3 text-sm text-foreground">{tx('In Brave: open Settings, then “Privacy and security”, and turn on “Use Google services for push messaging”. Then try again.')}</p>}
@@ -109,7 +110,7 @@ export function PhoneAppModal({ isOpen, onClose }: { isOpen: boolean; onClose: (
               <Button variant="ghost" onClick={off} isLoading={busy}>{tx('Turn off')}</Button>
             </div>
           )}
-        </section>
+        </section>}
       </div>
     </Modal>
   );

@@ -1,3 +1,5 @@
+> This page describes the old app "Fider", which was never published and is replaced since January 2027. The app of today: [`mobile/README.md`](../../mobile/README.md).
+
 # Comprehensive Mobile Quality Assurance & Test Plan — Fider
 
 Ce document formalise la stratégie de test, la matrice de validation manuelle et automatisée, ainsi que les critères d'acceptation requis pour garantir une expérience mobile de qualité native sans régression pour les agences de location marocaines.

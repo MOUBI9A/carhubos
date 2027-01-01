@@ -1,3 +1,5 @@
+> This page describes the old app "Fider", which was never published and is replaced since January 2027. The app of today: [`mobile/README.md`](../../mobile/README.md).
+
 # Store Screenshots Specification & Asset Storyboard — Fider
 
 Ce document définit les spécifications dimensionnelles, les gabarits, ainsi que les textes d'accroche (copywriting marketing) pour la réalisation des séries de captures d'écran destinées à **Apple App Store** et **Google Play Store**.

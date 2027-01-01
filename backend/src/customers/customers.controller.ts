@@ -17,6 +17,7 @@ import {
   UpdateCustomerDto,
 } from './dto/customers.dto';
 import { BlacklistCustomerDto } from './dto/blacklist-customer.dto';
+import { mayUse } from '../common/may-use';
 import { AuthGuard } from '../auth/auth.guard';
 import { CapabilitiesGuard } from '../common/guards/capabilities.guard';
 import { RequireCapabilities } from '../common/decorators/require-capabilities.decorator';
@@ -72,7 +73,7 @@ export class CustomersController {
   @Get(':id')
   @RequireCapabilities('customer.view')
   findOne(@CurrentUser() user: any, @Param('id') id: string) {
-    return this.customersService.findOne(user.agencyId, id);
+    return this.customersService.findOne(user.agencyId, id, mayUse(user, 'finance.view'));
   }
 
   @Patch(':id')
@@ -82,7 +83,7 @@ export class CustomersController {
     @Param('id') id: string,
     @Body() updateCustomerDto: UpdateCustomerDto,
   ) {
-    return this.customersService.update(user.agencyId, id, updateCustomerDto);
+    return this.customersService.update(user.agencyId, id, updateCustomerDto, user.id, mayUse(user, 'payment.verify'));
   }
 
   @Patch(':id/blacklist')
@@ -100,8 +101,9 @@ export class CustomersController {
     );
   }
 
+  /** Everybody may stop a client; to open the door again is for the owner or a manager. */
   @Patch(':id/unblacklist')
-  @RequireCapabilities('customer.manage')
+  @RequireCapabilities('customer.manage', 'payment.verify')
   unblacklist(@CurrentUser() user: any, @Param('id') id: string) {
     return this.customersService.unblacklist(user.agencyId, id, user.id);
   }
@@ -109,6 +111,6 @@ export class CustomersController {
   @Delete(':id')
   @RequireCapabilities('customer.manage')
   remove(@CurrentUser() user: any, @Param('id') id: string) {
-    return this.customersService.remove(user.agencyId, id);
+    return this.customersService.remove(user.agencyId, id, user.id);
   }
 }

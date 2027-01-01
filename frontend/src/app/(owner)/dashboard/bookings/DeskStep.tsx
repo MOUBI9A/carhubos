@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useFormatter } from '@/i18n/format';
+import { useAuth } from '@/lib/contexts/AuthContext';
 import { Button } from '@/components/ui/Button';
 import { bookingDays } from '@/components/booking/availability';
 import { useTx } from '@/i18n/tx';
@@ -26,6 +27,7 @@ export interface DeskAnswer {
 export function DeskStep({ booking, back, rules, busy, missing, onDone, onCancel }: { booking: Booking; back: boolean; rules: PriceRules; busy: boolean; missing: string[]; onDone: (a: DeskAnswer) => void; onCancel: () => void }) {
   const tx = useTx();
   const format = useFormatter();
+  const { can } = useAuth();
   // Somebody filmed the car already: the kilometers and the fuel are known.
   const filmed = booking.guardianReports?.find((r) => r.phase === (back ? 'IN' : 'OUT'));
   const known = filmed?.mileage ?? (back ? undefined : (booking.kmOut ?? booking.car.mileage));
@@ -82,7 +84,8 @@ export function DeskStep({ booking, back, rules, busy, missing, onDone, onCancel
       {over.km > 0 && (
         <div className="rounded-xl bg-surface p-3.5 text-sm">
           <p className="text-foreground">{fill(tx('{n} km more than the limit of {limit} km per day.'), { n: format.number(over.km), limit: format.number(rules.kmPerDay) })}</p>
-          {over.price > 0 && (
+          {over.price > 0 && !can('payment.verify') && <p className="mt-2 font-semibold text-foreground">{fill(tx('{price} MAD go on the bill.'), { price: format.number(over.price) })}</p>}
+          {over.price > 0 && can('payment.verify') && (
             <label className="mt-2 flex min-h-10 cursor-pointer items-center gap-2.5 font-semibold text-foreground">
               <input type="checkbox" checked={chargeKm} onChange={(e) => setChargeKm(e.target.checked)} className="h-5 w-5 accent-primary" />
               {fill(tx('Add {price} MAD to the bill'), { price: format.number(over.price) })}

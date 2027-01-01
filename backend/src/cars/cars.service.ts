@@ -15,6 +15,8 @@ import { PublicPhotosService } from '../media/public-photos.service';
 
 const MAX_PHOTOS = 8;
 
+const withoutMoney = <T extends { currentRoi: number }>({ currentRoi: _roi, ...car }: T) => car;
+
 @Injectable()
 export class CarsService {
   constructor(
@@ -90,7 +92,7 @@ export class CarsService {
    * exactly as before. When page or limit is provided it returns a
    * paginated envelope { items, total, page, limit }.
    */
-  async findAll(agencyId: string, query: ListCarsQueryDto = {}) {
+  async findAll(agencyId: string, query: ListCarsQueryDto = {}, money = true) {
     const { page, limit, search } = query;
 
     const where: Prisma.CarWhereInput = { agencyId, ...(search?.trim() ? carsLike(search) : {}) };
@@ -118,7 +120,8 @@ export class CarsService {
     // so existing flat-array consumers are unchanged; callers who need the
     // whole fleet can still opt into the paginated envelope below.
     if (page === undefined && limit === undefined) {
-      return this.prisma.car.findMany({ ...listArgs, take: 2000 });
+      const all = await this.prisma.car.findMany({ ...listArgs, take: 2000 });
+      return money ? all : all.map(withoutMoney);
     }
 
     const currentPage = page ?? 1;
@@ -133,7 +136,7 @@ export class CarsService {
       this.prisma.car.count({ where }),
     ]);
 
-    return { items, total, page: currentPage, limit: pageSize };
+    return { items: money ? items : items.map(withoutMoney), total, page: currentPage, limit: pageSize };
   }
 
   /** Lean lookup used internally (audit before/after states, ownership checks). */
@@ -151,7 +154,7 @@ export class CarsService {
    * Car profile — full detail for the fleet detail page: documents,
    * maintenance history, recent bookings and verified financials.
    */
-  async findOneDetailed(agencyId: string, id: string) {
+  async findOneDetailed(agencyId: string, id: string, money = true) {
     const car = await this.prisma.car.findFirst({
       where: { id, agencyId },
       include: {
@@ -170,6 +173,9 @@ export class CarsService {
     if (!car) {
       throw new NotFoundException('Car not found');
     }
+
+    // What the car earns is for the people who see the money of the agency.
+    if (!money) return { ...withoutMoney(car), maintenance: car.maintenance.map(({ cost: _cost, ...m }) => m), hubListing: car.hubListing && { id: car.hubListing.id, status: car.hubListing.status } };
 
     // Verified cash flow for this asset (strict ERP: real payments only)
     const revenueAgg = await this.prisma.payment.aggregate({

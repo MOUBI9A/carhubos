@@ -65,7 +65,10 @@ export interface CustomerDetail extends Omit<Customer, '_count'> {
   bookings: CustomerBooking[];
   oldRentals: OldRental[];
   documents: CustomerDocument[];
-  lifetimeSpend: number;
+  /** The CarHub account of the client, when there is one. */
+  userId?: string | null;
+  /** Only for people who see the money of the agency. */
+  lifetimeSpend?: number;
 }
 
 // ── Style maps & helpers ──────────────────────────────────────────────

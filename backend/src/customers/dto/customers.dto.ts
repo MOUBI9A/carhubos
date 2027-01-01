@@ -74,12 +74,8 @@ export class CreateCustomerDto {
   birthDate?: string | null;
 }
 
-export class UpdateCustomerDto extends PartialType(CreateCustomerDto) {
-  @IsString()
-  @IsOptional()
-  @IsIn([...CUSTOMER_STATUSES], { message: `status must be one of ${CUSTOMER_STATUSES.join(', ')}` })
-  status?: string;
-}
+/** Blocking a client has its own routes, which write down who did it and why. */
+export class UpdateCustomerDto extends PartialType(CreateCustomerDto) {}
 
 /**
  * Optional pagination/search for GET /customers.

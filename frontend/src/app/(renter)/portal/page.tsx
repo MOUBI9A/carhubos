@@ -9,19 +9,17 @@ import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Ca
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { Skeleton, SkeletonRows } from '@/components/ui/Skeleton';
-import { TrustSeal } from '@/components/ui/Seal';
 import {
   ShieldCheck,
-  QrCode,
   Bell,
   Info,
   RefreshCw,
   AlertTriangle,
-  Copy,
   FileText,
   Lock,
   Upload,
   Download,
+  Trash2,
   Loader2,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -45,6 +43,7 @@ import {
   type RenterDocument,
 } from './types';
 import { useTx } from '@/i18n/tx';
+import { niceDays, useDates } from '@/lib/useDates';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { PAPER, word } from '@/lib/words';
 
@@ -74,14 +73,12 @@ export default function RenterPortal() {
     refetch: refetchDocs,
   } = usePortalDocuments();
 
-  const [isQrModalOpen, setIsQrModalOpen] = useState(false);
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [isUploadDocOpen, setIsUploadDocOpen] = useState(false);
   const [actingId, setActingId] = useState<string | null>(null);
   const [markingId, setMarkingId] = useState<string | null>(null);
   const [viewingDocId, setViewingDocId] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
-  const [isGeneratingQr, setIsGeneratingQr] = useState(false);
+  const [removing, setRemoving] = useState<RenterDocument | null>(null);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
   const pendingGrants = useMemo(() => grants.filter((g) => g.status === 'PENDING'), [grants]);
@@ -146,17 +143,6 @@ export default function RenterPortal() {
     }
   };
 
-  const handleCopyQr = async () => {
-    if (!me?.qrHash) return;
-    try {
-      await navigator.clipboard.writeText(me.qrHash);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      showToast('info', t('copyUnavailable'), t('copyManually'));
-    }
-  };
-
   const handleDocumentUploaded = () => {
     setIsUploadDocOpen(false);
     showToast('success', t('documentUploadedTitle'), t('fileAddedToVault'));
@@ -180,16 +166,18 @@ export default function RenterPortal() {
     }
   };
 
-  const handleGenerateQr = async () => {
-    setIsGeneratingQr(true);
+  const removeDocument = async () => {
+    if (!removing) return;
+    setViewingDocId(removing.id);
     try {
-      await api.post('/portal/trust-qr');
-      await refetchMe();
-      showToast('success', t('qrReadyTitle'), t('qrGenerated'));
-    } catch (err: any) {
-      showToast('danger', t('failedTitle'), err?.response?.data?.message || t('couldNotGenerateQr'));
+      await api.delete(`/portal/documents/${removing.id}`);
+      setRemoving(null);
+      showToast('success', tx('The document is deleted'), '');
+      await refetchDocs();
+    } catch {
+      showToast('danger', tx('Not deleted'), tx('Please try again.'));
     } finally {
-      setIsGeneratingQr(false);
+      setViewingDocId(null);
     }
   };
 
@@ -205,12 +193,12 @@ export default function RenterPortal() {
             ) : me?.isVerified ? (
               <>
                 <span className="h-2 w-2 shrink-0 rounded-full bg-success" />
-                {t('verified')}
+                {tx('Email confirmed')}
               </>
             ) : (
               <>
                 <span className="w-1.5 h-1.5 rounded-full bg-text-faint/50" />
-                {t('pendingVerification')}
+                {tx('Email not confirmed yet')}
               </>
             )}
           </p>
@@ -243,7 +231,7 @@ export default function RenterPortal() {
                 <div
                   role="dialog"
                   aria-label={t('notifications')}
-                  className="absolute end-0 top-full mt-2 w-80 max-h-[70vh] overflow-y-auto glass rounded-2xl shadow-2xl z-50 animate-in fade-in slide-in-from-top-2 duration-200"
+                  className="fixed inset-x-4 top-20 sm:absolute sm:inset-x-auto sm:end-0 sm:top-full sm:mt-2 sm:w-96 max-h-[70vh] overflow-y-auto glass rounded-2xl shadow-2xl z-50 animate-in fade-in slide-in-from-top-2 duration-200"
                 >
                   <div className="p-4 border-b border-hairline flex items-center justify-between sticky top-0 bg-surface-raised">
                     <p className="eyebrow">{t('notifications')}</p>
@@ -285,11 +273,6 @@ export default function RenterPortal() {
               </>
             )}
           </div>
-
-          <Button onClick={() => setIsQrModalOpen(true)}>
-            <QrCode className="w-4 h-4 me-2" />
-            {t('myBadge')}
-          </Button>
         </div>
       </header>
 
@@ -435,6 +418,7 @@ export default function RenterPortal() {
                         {t('docPending')}
                       </span>
                     )}
+                    <button type="button" onClick={() => setRemoving(doc)} aria-label={`${tx('Delete')} ${doc.label ?? tx(word(PAPER, doc.type))}`} className="-me-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-text-muted hover:bg-danger/10 hover:text-danger"><Trash2 className="h-4 w-4" /></button>
                   </div>
                 ))}
                 <div className="flex items-center gap-2 pt-2 text-text-faint">
@@ -459,47 +443,12 @@ export default function RenterPortal() {
         </Card>
       </div>
 
-      {/* ═══════ QR Modal — the ceremonial, physical-badge reveal ═══════ */}
-      <Modal
-        isOpen={isQrModalOpen}
-        onClose={() => setIsQrModalOpen(false)}
-        title={t('myTrustVaultCode')}
-        description={me?.qrHash ? t('showAtCounter') : undefined}
-      >
-        {me?.qrHash ? (
-          <div className="space-y-6 flex flex-col items-center">
-            <div className="document w-full p-8 rounded-[2rem] flex flex-col items-center gap-4 text-center">
-              <div className="flex items-center justify-between w-full">
-                <span className="text-xs font-semibold">{t('brandTrustVault')}</span>
-                <TrustSeal size={32} label={t('identityVerified')} />
-              </div>
-              <QrCode className="w-16 h-16" strokeWidth={1.5} />
-              <p className="font-mono tabular text-sm break-all">{me.qrHash}</p>
-            </div>
-            <Button variant="outline" className="w-full" onClick={handleCopyQr}>
-              <Copy className="w-4 h-4 me-2" /> {copied ? t('copied') : t('copyCode')}
-            </Button>
-            <div className="w-full p-4 bg-surface border border-hairline rounded-2xl flex items-center gap-4">
-              <Info className="w-5 h-5 text-text-faint shrink-0" />
-              <p className="text-xs font-medium text-text-muted leading-relaxed">
-                {t('qrModalNote')}
-              </p>
-            </div>
-          </div>
-        ) : (
-          <div className="flex flex-col items-center text-center gap-4 py-6">
-            <div className="w-14 h-14 rounded-2xl bg-surface border border-hairline flex items-center justify-center">
-              <QrCode className="w-6 h-6 text-text-faint" />
-            </div>
-            <p className="text-sm font-semibold text-foreground">{t('qrNotProvisioned')}</p>
-            <p className="text-xs text-text-faint max-w-xs">
-              {t('generateQrDesc')}
-            </p>
-            <Button isLoading={isGeneratingQr} onClick={handleGenerateQr}>
-              {t('generateMyQr')}
-            </Button>
-          </div>
-        )}
+      <Modal isOpen={!!removing} onClose={() => setRemoving(null)} size="sm" title={tx('Delete this document?')} description={removing ? tx(word(PAPER, removing.type)) : undefined}>
+        <p className="text-sm text-text-muted">{tx('The photo is deleted from CarHub. Agencies cannot open it any more.')}</p>
+        <div className="mt-6 grid grid-cols-2 gap-3">
+          <Button variant="outline" onClick={() => setRemoving(null)}>{tx('Go back')}</Button>
+          <Button variant="danger" isLoading={!!viewingDocId} onClick={removeDocument}>{tx('Delete')}</Button>
+        </div>
       </Modal>
 
       <UploadDocumentModal
@@ -534,6 +483,9 @@ const NEWS: Record<string, string> = {
   EXTENSION_ACCEPTED: 'You can keep the car longer',
   EXTENSION_REFUSED: 'The agency cannot give you more days',
   BOOKING_CHANGED: 'The agency changed your booking',
+  BOOKING_APPROVED: 'Your booking is confirmed',
+  BOOKING_CANCELLED: 'Your booking is cancelled',
+  REQUEST_DECLINED: 'The agency cannot give you this car',
 };
 
 function NotificationRow({
@@ -548,6 +500,7 @@ function NotificationRow({
   const tx = useTx();
   const t = useTranslations('renterPortal');
   const { dateTime } = useFormat();
+  const dates = useDates();
   return (
     <button
       onClick={onRead}
@@ -561,11 +514,11 @@ function NotificationRow({
         className={cn('w-1.5 h-1.5 rounded-full mt-1.5 shrink-0', notification.read ? 'bg-transparent' : 'bg-primary')}
       />
       <div className="flex-1 min-w-0">
-        <p className={cn('text-xs font-semibold truncate', notification.read ? 'text-text-muted' : 'text-foreground')}>
+        <p className={cn('text-sm font-semibold', notification.read ? 'text-text-muted' : 'text-foreground')}>
           {tx(NEWS[notification.type] ?? notification.title)}
         </p>
         {notification.body && (
-          <p className="text-xs text-text-faint mt-0.5 line-clamp-2">{notification.body}</p>
+          <p dir="auto" className="mt-0.5 text-sm text-text-muted">{niceDays(notification.body, dates.medium)}</p>
         )}
         <p className="eyebrow mt-1">
           {dateTime(notification.createdAt)}

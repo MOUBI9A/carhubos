@@ -1,3 +1,5 @@
+> This page describes the old app "Fider", which was never published and is replaced since January 2027. The app of today: [`mobile/README.md`](../../mobile/README.md).
+
 # Permissions Justification Matrix — Apple App Store & Google Play
 
 Ce document fournit la justification détaillée de chaque permission matérielle demandée par l'application **Fider** (`codes.carhub.fider`), conformément aux directives d'évaluation d'Apple (App Store Review Guidelines 5.1.1) et de Google Play (Google Play Developer Program Policies).

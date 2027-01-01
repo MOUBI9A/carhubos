@@ -29,14 +29,16 @@ export const BOOKING_STATUSES = [
   'COMPLETED',
   'CANCELLED',
 ] as const;
+const SET_BY_HAND = BOOKING_STATUSES.filter((s) => s !== 'OVERDUE');
 
 export const DEPOSIT_METHODS = ['CASH', 'TRANSFER', 'CHEQUE', 'CARD'] as const;
 
 export class UpdateBookingStatusDto {
   @IsString()
   @IsNotEmpty()
-  @IsIn(BOOKING_STATUSES, {
-    message: `status must be one of ${BOOKING_STATUSES.join(', ')}`,
+  // Late is a fact: the clock writes it, never a person.
+  @IsIn(SET_BY_HAND, {
+    message: `status must be one of ${SET_BY_HAND.join(', ')}`,
   })
   status: string;
 

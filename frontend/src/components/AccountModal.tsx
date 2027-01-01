@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Copy, Download, KeyRound, MonitorX, ShieldCheck } from 'lucide-react';
+import { AppLock } from '@/components/AppLock';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { QrCode } from '@/components/QrCode';
@@ -136,6 +137,7 @@ export function AccountModal({ isOpen, onClose }: { isOpen: boolean; onClose: ()
       <div className="space-y-4">
         {error && <p role="alert" className="rounded-xl bg-danger/10 px-4 py-3 text-sm font-medium text-danger">{tx(error)}</p>}
 
+        <AppLock />
         <section className="rounded-2xl border border-hairline p-5">
           <div className="flex items-center justify-between gap-3">
             <h3 className="flex items-center gap-2.5 text-base font-semibold text-foreground"><ShieldCheck className="h-5 w-5 shrink-0 text-primary" />{tx('A second step at login')}</h3>

@@ -40,12 +40,14 @@ interface WebRequest {
   extras: string[];
   locale: string;
   source: 'SITE' | 'MARKET';
-  status: 'NEW' | 'ACCEPTED' | 'DECLINED';
+  status: 'NEW' | 'ACCEPTED' | 'DECLINED' | 'WITHDRAWN';
   createdAt: string;
   bookingId: string | null;
   whatsapp: string | null;
   free: boolean;
   late: boolean;
+  /** The client of the agency who has this phone already. */
+  client?: { id: string; name: string; blocked: boolean } | null;
   car: { id: string; brand: string; model: string; year: number; licensePlate: string; imageUrl: string | null };
 }
 
@@ -179,6 +181,12 @@ export default function RequestsPage() {
                       {(r.late || !r.free) && (
                         <p className="rounded-xl bg-warning/10 px-4 py-2.5 text-sm font-medium text-warning">{r.late ? tx('These days are over.') : tx('This car is no longer free on these days. Offer another car by phone.')}</p>
                       )}
+                      {r.client && (
+                        <p className={cn('rounded-xl px-4 py-2.5 text-sm font-medium', r.client.blocked ? 'bg-danger/10 text-danger' : 'bg-surface-raised text-foreground')}>
+                          {fill(tx(r.client.blocked ? 'This phone belongs to {name}, a client you blocked.' : 'This phone belongs to your client {name}.'), { name: r.client.name })}{' '}
+                          <Link href={`/dashboard/customers/${r.client.id}`} className="underline">{tx('See the client')}</Link>
+                        </p>
+                      )}
                       <div className="mt-auto grid gap-2 sm:grid-cols-2">
                         <div className="grid grid-cols-2 gap-2">
                           <a href={telLink(r.phone)} className={action}><Phone className="h-4 w-4 shrink-0" />{tx('Call')}</a>
@@ -194,7 +202,7 @@ export default function RequestsPage() {
                     </>
                   ) : (
                     <div className="mt-auto flex items-center justify-between gap-3">
-                      <p className={cn('text-sm font-semibold', r.status === 'ACCEPTED' ? 'text-success' : 'text-text-muted')}>{r.status === 'ACCEPTED' ? tx('Accepted') : tx('Refused')}</p>
+                      <p className={cn('text-sm font-semibold', r.status === 'ACCEPTED' ? 'text-success' : 'text-text-muted')}>{tx(r.status === 'ACCEPTED' ? 'Accepted' : r.status === 'WITHDRAWN' ? 'The client cancelled' : 'Refused')}</p>
                       {r.bookingId && <Link href={`/dashboard/bookings?booking=${r.bookingId}`} className="inline-flex min-h-10 items-center text-sm font-semibold text-primary hover:underline">{tx('Open the booking')}</Link>}
                     </div>
                   )}

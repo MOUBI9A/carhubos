@@ -99,10 +99,11 @@ export default function CustomersPage() {
       {/* ═══════ Header ═══════ */}
       <PageHead title={t('customerDirectory')} text={t('customersSubtitle')}>
         <Can right="customer.manage"><Button variant="outline" onClick={() => setIsImportOpen(true)}><FileSpreadsheet className="h-4 w-4" />{tx('From Excel')}</Button></Can>
-          <Button variant="outline" onClick={exportCsv} isLoading={isExporting}>
+          {/* The whole list in one file: not for every employee. */}
+          <Can right="finance.view"><Button variant="outline" onClick={exportCsv} isLoading={isExporting}>
             <Download className="w-4 h-4 me-2" />
             {t('exportCsv')}
-          </Button>
+          </Button></Can>
           <Can right="customer.manage"><Button onClick={() => setIsAddModalOpen(true)}>
             <Plus className="w-4 h-4 me-2" />
             {t('addCustomer')}

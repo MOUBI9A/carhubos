@@ -58,7 +58,7 @@ export function RiskAssessmentPanel({
           <p className="text-xs text-text-muted">{tx('What other agencies say')}</p>
           <h4 className="font-semibold text-foreground">{tx(title)}</h4>
           {rentals && <p className="mt-0.5 text-sm font-medium text-foreground">{rentals}</p>}
-          <p className="mt-0.5 text-sm text-text-muted">{tx(advice)}</p>
+          <p className="mt-0.5 text-sm text-text-muted">{tx(assessment.ownBlock ? 'Your agency blocked this client.' : advice)}</p>
         </div>
         {assessment.reviewCount > 0 && (
           <div className="shrink-0 text-end">

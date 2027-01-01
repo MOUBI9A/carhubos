@@ -1,15 +1,16 @@
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Phone } from 'lucide-react';
 import { CarPhoto } from '@/components/ui/AgencyImage';
 import { useFormatter } from '@/i18n/format';
 import { useTx } from '@/i18n/tx';
 import api from '@/lib/api';
 import { telLink } from '@/lib/site';
+import { CancelRequest } from './CancelRequest';
 import { useDates } from '@/lib/useDates';
 
-type Request = { id: string; status: 'NEW' | 'ACCEPTED' | 'DECLINED'; startDate: string; endDate: string; price: number; car: { brand: string; model: string; year: number; imageUrl: string | null }; agency: { name: string; businessPhone: string | null } };
+type Request = { id: string; status: 'NEW' | 'ACCEPTED' | 'DECLINED'; startDate: string; endDate: string; price: number; car: { brand: string; model: string; year: number; imageUrl: string | null }; agency: { name: string; businessPhone: string | null; isDemo?: boolean } };
 
 /** Cars asked from agencies that do not know the client yet. When the agency says yes, it becomes a rental below. */
 export function Asked() {
@@ -17,9 +18,10 @@ export function Asked() {
   const dates = useDates();
   const format = useFormatter();
   const [rows, setRows] = useState<Request[]>([]);
-  useEffect(() => {
+  const load = useCallback(() => {
     api.get<Request[]>('/portal/requests').then((r) => setRows(r.data), () => {});
   }, []);
+  useEffect(load, [load]);
   if (!rows.length) return null;
   return (
     <section>
@@ -32,10 +34,11 @@ export function Asked() {
               <p className="font-semibold text-foreground">{r.car.brand} {r.car.model} <span className="font-normal text-text-muted">{r.car.year}</span></p>
               <p className="text-sm text-text-muted">{dates.medium(r.startDate)} – {dates.medium(r.endDate)}, {format.number(Number(r.price))} {tx('MAD')}</p>
               <p className={r.status === 'DECLINED' ? 'mt-1 text-sm font-medium text-danger' : 'mt-1 text-sm font-medium text-warning'}>
-                {r.agency.name}: {tx(r.status === 'DECLINED' ? 'this car is not possible on these days' : 'they call you to confirm')}
+                {r.agency.isDemo && r.status === 'NEW' ? tx('This is an example agency: nobody will call you.') : <>{r.agency.name}: {tx(r.status === 'DECLINED' ? 'this car is not possible on these days' : 'they call you to confirm')}</>}
               </p>
             </div>
             {r.agency.businessPhone && <a href={telLink(r.agency.businessPhone)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border px-4 text-sm font-semibold text-foreground hover:border-primary"><Phone className="h-4 w-4" />{tx('Call the agency')}</a>}
+            {r.status === 'NEW' && <CancelRequest path={`/portal/requests/${r.id}/cancel`} onDone={load} />}
           </li>
         ))}
       </ul>

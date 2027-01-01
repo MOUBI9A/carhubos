@@ -43,22 +43,11 @@ interface BlacklistedCustomer {
   updatedAt: string;
 }
 
-const BLACKLIST_REASONS = [
-  'VEHICLE_THEFT_ATTEMPT',
-  'FRAUDULENT_DOCUMENTS',
-  'MAJOR_UNPAID_FINES',
-  'EXTREME_RECKLESS_DRIVING',
-  'SYSTEMATIC_NON_PAYMENT',
-  'IDENTITY_FRAUD',
-  'CAR_PARTS_THEFT',
-  'OTHER',
-];
-
 const inputCls =
   'w-full bg-surface border border-hairline rounded-2xl px-4 py-3.5 text-sm text-foreground outline-none focus:border-danger transition-all placeholder:text-text-faint';
 
 export default function NetworkBlacklist() {
-  const { role } = useAuth();
+  const { can } = useAuth();
   const t = useTranslations('ownerPages');
   const tx = useTx();
   const { showToast } = useToast();
@@ -67,6 +56,28 @@ export default function NetworkBlacklist() {
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [removingId, setRemovingId] = useState<string | null>(null);
+
+  const [find, setFind] = useState('');
+  const [found, setFound] = useState<BlacklistedCustomer[]>([]);
+  const [chosen, setChosen] = useState<BlacklistedCustomer | null>(null);
+  useEffect(() => {
+    const search = find.trim();
+    if (search.length < 2) return;
+    let live = true;
+    const wait = setTimeout(() => {
+      api.get<{ items: BlacklistedCustomer[] }>('/customers', { params: { page: 1, limit: 6, search } }).then((r) => live && setFound(r.data.items.filter((c) => c.status !== 'BLACKLISTED')), () => live && setFound([]));
+    }, 250);
+    return () => {
+      live = false;
+      clearTimeout(wait);
+    };
+  }, [find]);
+  const closeForm = () => {
+    setIsReportModalOpen(false);
+    setFind('');
+    setFound([]);
+    setChosen(null);
+  };
 
   const fetchBlacklist = useCallback(async () => {
     try {
@@ -87,18 +98,12 @@ export default function NetworkBlacklist() {
 
   const handleBlacklist = async (e: React.FormEvent) => {
     e.preventDefault();
-    const formData = new FormData(e.target as HTMLFormElement);
-    const customerId = formData.get('customerId') as string;
-    const reason = formData.get('reason') as string;
-
-    if (!customerId.trim()) {
-      showToast('danger', 'Missing ID', 'Please enter a customer ID to blacklist.');
-      return;
-    }
+    if (!chosen) return;
+    const reason = new FormData(e.target as HTMLFormElement).get('reason') as string;
 
     try {
-      await api.patch(`/customers/${customerId}/blacklist`, { reason });
-      setIsReportModalOpen(false);
+      await api.patch(`/customers/${chosen.id}/blacklist`, { reason });
+      closeForm();
       showToast('success', tx('Client blocked'), tx('New bookings are blocked'));
       fetchBlacklist();
     } catch (err: any) {
@@ -132,7 +137,7 @@ export default function NetworkBlacklist() {
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20">
       <PageHead title={t('networkBlacklist')} text={tx("Clients you do not want to rent to")}>
-          {role !== 'AGENT' && (<Button onClick={() => setIsReportModalOpen(true)} variant="danger">
+          {can('customer.manage') && (<Button onClick={() => setIsReportModalOpen(true)} variant="danger">
             <UserX className="w-4 h-4 me-2" />
             {tx("Add a client")}
           </Button>)}
@@ -219,7 +224,7 @@ export default function NetworkBlacklist() {
                   </p>
                 </div>
 
-                <Button
+                {can('payment.verify') && <Button
                   variant="outline"
                   size="sm"
                   className="w-24 justify-center shrink-0 border-success/20 text-success hover:bg-success/10"
@@ -228,7 +233,7 @@ export default function NetworkBlacklist() {
                 >
                   {removingId === customer.id ? <Loader2 className="w-3 h-3 animate-spin me-1" /> : <CheckCircle2 className="w-3 h-3 me-1" />}
                   {tx("Restore")}
-                </Button>
+                </Button>}
               </div>
             ))}
           </div>
@@ -251,7 +256,7 @@ export default function NetworkBlacklist() {
       {/* Flag Modal */}
       <Modal
         isOpen={isReportModalOpen}
-        onClose={() => setIsReportModalOpen(false)}
+        onClose={closeForm}
         title={tx("Add a client")}
         description={tx("Block a client")}
       >
@@ -263,27 +268,40 @@ export default function NetworkBlacklist() {
             </p>
           </div>
           <div className="space-y-2">
-            <label htmlFor="blacklist-page-f1" className="eyebrow block px-1">{tx("Client number")}</label>
-            <div className="relative">
-              <User className="absolute start-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-faint" />
-              <input id="blacklist-page-f1"
-                name="customerId"
-                required
-                className={cn(inputCls, 'ps-11')}
-                placeholder={tx("Paste the client number…")}
-              />
-            </div>
-            <p className="px-1 text-xs text-text-faint">{tx("You find it on the page of the client.")}</p>
+            <label htmlFor="blacklist-page-f1" className="eyebrow block px-1">{tx('Who is the client?')}</label>
+            {chosen ? (
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-hairline px-4 py-3">
+                <p className="min-w-0"><span dir="auto" className="block truncate font-semibold text-foreground">{chosen.firstName} {chosen.lastName}</span><bdi dir="ltr" className="text-sm text-text-muted">{chosen.phone}</bdi></p>
+                <Button type="button" variant="ghost" onClick={() => setChosen(null)}>{tx('Change')}</Button>
+              </div>
+            ) : (
+              <>
+                <div className="relative">
+                  <User className="absolute start-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-faint" />
+                  <input id="blacklist-page-f1" value={find} onChange={(e) => setFind(e.target.value)} autoComplete="off" className={cn(inputCls, 'ps-11')} placeholder={tx('Name or phone…')} />
+                </div>
+                {find.trim().length > 1 && (
+                  <ul className="overflow-hidden rounded-2xl border border-hairline">
+                    {found.map((c) => (
+                      <li key={c.id} className="border-b border-hairline last:border-0">
+                        <button type="button" onClick={() => setChosen(c)} className="flex min-h-12 w-full items-center justify-between gap-3 px-4 py-2 text-start text-sm hover:bg-surface-raised"><span dir="auto" className="truncate font-medium text-foreground">{c.firstName} {c.lastName}</span><bdi dir="ltr" className="shrink-0 text-text-muted">{c.phone}</bdi></button>
+                      </li>
+                    ))}
+                    {found.length === 0 && <li className="px-4 py-3 text-sm text-text-muted">{tx('No client with this name.')}</li>}
+                  </ul>
+                )}
+              </>
+            )}
           </div>
           <div className="space-y-2">
             <label htmlFor="blacklist-page-f2" className="eyebrow block px-1">{tx("Reason")}</label>
-            <select id="blacklist-page-f2" name="reason" className={cn(inputCls, 'appearance-none')}>
-              {BLACKLIST_REASONS.map(r => (
+            <select id="blacklist-page-f2" name="reason" defaultValue="OTHER" className={cn(inputCls, 'appearance-none')}>
+              {Object.keys(BLOCK_REASON).map(r => (
                 <option key={r} value={r}>{tx(word(BLOCK_REASON, r))}</option>
               ))}
             </select>
           </div>
-          <Button type="submit" variant="danger" className="w-full">
+          <Button type="submit" variant="danger" className="w-full" disabled={!chosen}>
             {tx("Block this client")}
           </Button>
         </form>

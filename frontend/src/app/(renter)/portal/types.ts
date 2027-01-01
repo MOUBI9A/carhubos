@@ -101,6 +101,8 @@ export interface PortalBooking {
   startDate: string;
   endDate: string;
   totalPrice: number;
+  /** What this client pays less, in percent. */
+  offPercent?: number | null;
   /** What the client still has to pay. */
   left?: number;
   /** The private page of the contract: to sign it, or to read it again. */

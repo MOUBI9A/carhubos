@@ -3,9 +3,8 @@ import { plainToInstance } from 'class-transformer';
 import { CreateCarDto } from '../cars/dto/cars.dto';
 import {
   CreateCustomerDto,
-  UpdateCustomerDto,
 } from '../customers/dto/customers.dto';
-import { UpdateBookingDto } from '../bookings/dto/bookings.dto';
+import { UpdateBookingDto, UpdateBookingStatusDto } from '../bookings/dto/bookings.dto';
 
 /**
  * Data-integrity guard for the pseudo-enum String fields. The global
@@ -52,9 +51,9 @@ describe('DTO enum constraints — reject bogus values, accept real ones', () =>
     ).toBe(false);
   });
 
-  it('UpdateCustomerDto.status rejects anything but ACTIVE/BLACKLISTED', async () => {
-    expect(await errorsOn(plainToInstance(UpdateCustomerDto, { status: 'FOO' }), 'status')).toBe(true);
-    expect(await errorsOn(plainToInstance(UpdateCustomerDto, { status: 'BLACKLISTED' }), 'status')).toBe(false);
+  it('late is never set by hand', async () => {
+    expect(await errorsOn(plainToInstance(UpdateBookingStatusDto, { status: 'OVERDUE' }), 'status')).toBe(true);
+    expect(await errorsOn(plainToInstance(UpdateBookingStatusDto, { status: 'COMPLETED' }), 'status')).toBe(false);
   });
 
   it('UpdateBookingDto.status rejects an illegal lifecycle state', async () => {

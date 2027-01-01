@@ -49,61 +49,25 @@ function timeLeft(iso: string, tx: Tx): string {
   return days === 1 ? tx('Until today') : fill(tx('For {n} more days'), { n: days });
 }
 
-function storageKey(customerId: string): string {
-  return `carhub:vault-consent-renter:${customerId}`;
-}
-
 /**
- * Consent-gated Vault viewer, embedded in the customer detail page. There is
- * no schema link between the agency's own `Customer` record and a portal
- * `User` (RenterDocument/ConsentGrant are keyed on `User.id`, resolved via
- * `qrHash` or `renterUserId` — see backend/src/consent/dto/consent.dto.ts) —
- * this is a real gap the founder's "Customer" framing didn't anticipate
- * (same shape as R42's cars/customers correction). Bridging it with a real
- * `Customer.linkedRenterUserId` column is a schema/product decision, not
- * mine to make unasked, so this panel bridges it client-side instead: staff
- * enter the renter's Trust Vault code once, the resolved renterUserId is
- * cached in localStorage per customerId, and every read/write below still
- * goes through the real consent-gated endpoints (never bypasses the grant).
- *
- * That bridge has no identity cross-check: nothing stops staff from pasting
- * the wrong renter's code onto this customer's page (easy at a busy desk),
- * which would silently show a DIFFERENT person's private documents here —
- * not a server-side authz bypass (the grant itself is real), but a real
- * PII-misattribution risk (flagged by audit 2026-07-26, finding #1). There
- * is no safe way to auto-verify this without a schema link or a new
- * cross-agency "look up any user" endpoint (itself a PII-leak risk this
- * codebase's 404-not-403 convention exists to avoid) — both are product/
- * schema calls, not mine to make unasked. The mitigation available at this
- * layer: always show the Customer's own identity next to the panel so staff
- * manually confirm the match before trusting anything below it.
+ * The papers a client keeps in their own CarHub account. The account is known from the client
+ * (`Customer.userId`), so nobody types a code and nobody opens the papers of another person. Every
+ * look goes through the consent of the client, which the server checks.
  */
 export function VaultAccessPanel({
-  customerId,
-  customerName,
-  customerIdentity,
+  accountId: renterUserId,
 }: {
-  customerId: string;
-  customerName: string;
-  customerIdentity: string;
+  /** The CarHub account of this client, when there is one. */
+  accountId: string | null;
 }) {
   const tx = useTx();
   const { showToast } = useToast();
-  const [renterUserId, setRenterUserId] = useState<string | null>(null);
-  /** The form opens only when somebody wants it: most clients have no account. */
-  const [asking, setAsking] = useState(false);
-  const [qrInput, setQrInput] = useState('');
   const [scope, setScope] = useState<string[]>([]);
   const [isRequesting, setIsRequesting] = useState(false);
   const [requestError, setRequestError] = useState<string | null>(null);
   const [showRequestForm, setShowRequestForm] = useState(false);
   const [access, setAccess] = useState<AccessState>({ kind: 'idle' });
   const [viewingDocId, setViewingDocId] = useState<string | null>(null);
-
-  useEffect(() => {
-    const stored = typeof window !== 'undefined' ? window.localStorage.getItem(storageKey(customerId)) : null;
-    setRenterUserId(stored);
-  }, [customerId]);
 
   const checkAccess = useCallback(async (uid: string) => {
     setAccess({ kind: 'loading' });
@@ -132,10 +96,7 @@ export function VaultAccessPanel({
 
   const handleRequestAccess = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!qrInput.trim()) {
-      setRequestError('Write the code of the client first.');
-      return;
-    }
+    if (!renterUserId) return;
     if (scope.length === 0) {
       setRequestError('Choose at least one paper.');
       return;
@@ -143,38 +104,19 @@ export function VaultAccessPanel({
     setIsRequesting(true);
     setRequestError(null);
     try {
-      const res = await api.post<{ grantorUserId: string }>('/agency/consent/request', {
-        qrHash: qrInput.trim(),
-        scope,
-      });
-      const uid = res.data.grantorUserId;
-      window.localStorage.setItem(storageKey(customerId), uid);
-      setRenterUserId(uid);
+      await api.post('/agency/consent/request', { renterUserId, scope });
       setShowRequestForm(false);
-      setQrInput('');
       setScope([]);
       showToast('success', 'Request Sent', "Waiting for the renter's approval in their portal.");
-      await checkAccess(uid);
+      await checkAccess(renterUserId);
     } catch (err: any) {
       const status = err?.response?.status;
       const msg =
-        status === 404
-          ? 'No client has this code. Check it and try again.'
-          : status === 409
-            ? 'You already asked this client. Wait for the answer.'
-            : 'It was not sent. Try again.';
+        status === 409 ? 'You already asked this client. Wait for the answer.' : 'It was not sent. Try again.';
       setRequestError(msg);
     } finally {
       setIsRequesting(false);
     }
-  };
-
-  const handleUnlink = () => {
-    window.localStorage.removeItem(storageKey(customerId));
-    setRenterUserId(null);
-    setAsking(true);
-    setAccess({ kind: 'idle' });
-    setShowRequestForm(false);
   };
 
   const handleViewDocument = async (doc: ConsentedDocument) => {
@@ -198,16 +140,6 @@ export function VaultAccessPanel({
 
   const requestForm = (
     <form onSubmit={handleRequestAccess} className="space-y-4">
-      <div className="space-y-1.5">
-        <label htmlFor="id-vaultaccesspanel-f1" className="eyebrow block px-1">{tx("Renter's Trust Vault code")}</label>
-        <input id="id-vaultaccesspanel-f1"
-          value={qrInput}
-          onChange={(e) => setQrInput(e.target.value)}
-          disabled={isRequesting}
-          placeholder={tx("Scan or paste the code")}
-          className="w-full bg-surface border border-hairline rounded-xl px-3.5 py-2.5 text-sm text-foreground outline-none focus:border-primary transition-all placeholder:text-text-faint"
-        />
-      </div>
       <div className="space-y-1.5">
         <p className="eyebrow px-1">{tx("Documents to request")}</p>
         <div className="grid grid-cols-2 gap-2">
@@ -252,27 +184,10 @@ export function VaultAccessPanel({
           <CardTitle>{tx("Papers in the client’s CarHub account")}</CardTitle>
           <CardDescription className="mt-1">{tx("A client with an account can show you their papers. They decide.")}</CardDescription>
         </div>
-        {renterUserId && (
-          <Button variant="ghost" size="sm" onClick={handleUnlink} aria-label={tx("Unlink renter")}>
-            <Link2Off className="w-3.5 h-3.5" />
-          </Button>
-        )}
       </CardHeader>
 
-      {!asking && !renterUserId ? (
-        <Button variant="outline" className="w-full" onClick={() => setAsking(true)}>{tx("Ask for them")}</Button>
-      ) : (
-      <>
-      <div className="flex items-start gap-2.5 p-3 mb-4 rounded-xl bg-warning/10 border border-warning/20">
-        <AlertTriangle className="w-4 h-4 text-warning shrink-0 mt-0.5" />
-        <p className="text-xs text-warning leading-relaxed">
-          {tx("CarHub cannot verify a Trust Vault code belongs to this client — confirm the renter's identity matches")}{' '}
-          <strong className="font-semibold">{customerName}</strong> ({customerIdentity}{tx(") in person before relying on any documents shown below.")}
-        </p>
-      </div>
-
       {!renterUserId ? (
-        requestForm
+        <p className="text-sm text-text-muted">{tx('This client has no CarHub account yet.')}</p>
       ) : access.kind === 'loading' ? (
         <SkeletonRows rows={2} />
       ) : access.kind === 'no-access' ? (
@@ -345,8 +260,6 @@ export function VaultAccessPanel({
           )}
         </div>
       ) : null}
-      </>
-      )}
     </Card>
   );
 }

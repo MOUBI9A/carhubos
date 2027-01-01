@@ -1,0 +1,8 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "CarHub",
+    "NSCameraUsageDescription": "Pour photographier les voitures, les papiers et les pièces d’identité.",
+    "NSPhotoLibraryUsageDescription": "Pour ajouter les photos de voitures et de papiers que vous choisissez.",
+    "NSFaceIDUsageDescription": "Pour ouvrir CarHub avec votre visage."
+  }
+}

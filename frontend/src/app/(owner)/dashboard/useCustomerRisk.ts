@@ -28,6 +28,8 @@ export interface RiskAssessment {
   status: RiskStatus;
   riskLevel: string;
   blocked: boolean;
+  /** Blocked by this agency itself. */
+  ownBlock?: boolean;
   globalScore: number;
   reviewCount: number;
   agencyCount: number;

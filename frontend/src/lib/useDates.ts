@@ -32,3 +32,6 @@ export function useDates() {
     };
   }, [locale]);
 }
+
+/** The server writes "2026-12-24" in its messages; the reader gets "24 déc.". */
+export const niceDays = (text: string, show: (day: string) => string) => text.replace(/\d{4}-\d\d-\d\d/g, show).replace(/ → /g, ' – ');

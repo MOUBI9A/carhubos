@@ -1,3 +1,5 @@
+> This page describes the old app "Fider", which was never published and is replaced since January 2027. The app of today: [`mobile/README.md`](../../mobile/README.md).
+
 # Mobile Release & Distribution Process — Fider
 
 Ce document fournit le protocole opérationnel complet pour compiler, signer et publier les versions de production de **Fider** sur **Apple App Store (TestFlight & Production)** et **Google Play Store (Pistes Interne, Test Ouvert & Production)**.

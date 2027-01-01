@@ -33,6 +33,8 @@ const CAR = { select: { id: true, brand: true, model: true, year: true, licenseP
 export { whatsappNumber };
 const clean = (s: string | undefined, max: number) => (s ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 
+const shortly = (c?: { id: string; firstName: string; lastName: string; status: string }) => c ? { id: c.id, name: `${c.firstName} ${c.lastName}`, blocked: c.status === 'BLACKLISTED' } : null;
+
 /** Requests from visitors without an account, and the answer of the agency. */
 @Injectable()
 export class RequestsService {
@@ -190,8 +192,12 @@ export class RequestsService {
       ).filter(Boolean),
     );
     const first = toDate(today());
+    const known = await Promise.all(waiting.map(async (r) => [r.id, await this.withPhone(agencyId, r.phone, r.userId)] as const));
+    const clients = new Map(known);
     return requests.map((r) => ({
       ...r,
+      // The phone is already in the list of clients: the team sees whose it is before it says yes.
+      client: shortly(clients.get(r.id)),
       whatsapp: whatsappNumber(r.phone),
       free: r.status !== 'NEW' || free.has(r.id),
       late: r.status === 'NEW' && r.startDate < first,
@@ -231,6 +237,7 @@ export class RequestsService {
       );
       await this.bookings.updateStatus(agencyId, booking.id, 'APPROVED', actorId);
       if (renterId) await this.prisma.booking.update({ where: { id: booking.id }, data: { renterId } });
+      if (renterId && !booking.renterId) await this.bookings.tellTheClient({ ...booking, renterId, car: request.car }, 'BOOKING_APPROVED');
       await this.prisma.webRequest.update({ where: { id }, data: { bookingId: booking.id } });
       await this.tellTheVisitor(id);
       return { bookingId: booking.id, customerId: customer.id };
@@ -242,7 +249,16 @@ export class RequestsService {
   }
 
   async decline(agencyId: string, id: string, actorId: string) {
-    await this.take(agencyId, id, 'DECLINED', actorId);
+    const r = await this.take(agencyId, id, 'DECLINED', actorId);
+    if (r.userId) {
+      await tell(this.prisma, this.push, [r.userId], {
+        type: 'REQUEST_DECLINED',
+        title: 'The agency cannot give you this car',
+        body: `${r.car.brand} ${r.car.model}, ${r.startDate.toISOString().slice(0, 10)} → ${r.endDate.toISOString().slice(0, 10)}`,
+        relatedType: 'WebRequest',
+        relatedId: r.id,
+      }).catch((err: Error) => this.logger.error(`Could not tell the client about ${id}: ${err.message}`));
+    }
     return { ok: true };
   }
 
@@ -252,22 +268,28 @@ export class RequestsService {
       where: { id, agencyId, status: 'NEW' },
       data: { status, handledAt: new Date(), handledById: actorId },
     });
-    const request = await this.prisma.webRequest.findFirst({ where: { id, agencyId } });
+    const request = await this.prisma.webRequest.findFirst({ where: { id, agencyId }, include: { car: CAR } });
     if (!request) throw new NotFoundException('Request not found');
     if (!count) throw new ConflictException('Somebody already answered this request.');
     return request;
   }
 
-  /** The client with this phone, or a new one. The ID number is asked when the car leaves. */
-  private async clientFor(agencyId: string, r: { id: string; name: string; phone: string; email: string | null; userId: string | null }) {
-    const key = phoneKey(r.phone);
+  private async withPhone(agencyId: string, phone: string, userId?: string | null) {
+    const key = phoneKey(phone);
     // People write a phone in many ways, so only the digits are compared.
-    const same = await this.prisma.$queryRaw<{ id: string; phone: string }[]>`
-      SELECT "id", "phone" FROM "Customer"
+    const same = await this.prisma.$queryRaw<{ id: string; phone: string; firstName: string; lastName: string; status: string; userId: string | null }[]>`
+      SELECT "id", "phone", "firstName", "lastName", "status", "userId" FROM "Customer"
       WHERE "agencyId" = ${agencyId} AND regexp_replace("phone", '\\D', '', 'g') LIKE ${`%${key.slice(-8)}`}
       ORDER BY "createdAt" LIMIT 20`;
-    const known = same.find((c) => phoneKey(c.phone) === key);
-    if (known) return known;
+    const all = same.filter((c) => phoneKey(c.phone) === key);
+    return all.find((c) => userId && c.userId === userId) ?? all[0];
+  }
+
+  /** The client with this phone, or a new one. The ID number is asked when the car leaves. */
+  private async clientFor(agencyId: string, r: { id: string; name: string; phone: string; email: string | null; userId: string | null }) {
+    const known = await this.withPhone(agencyId, r.phone, r.userId);
+    // Two people of one family can share a phone. Each account keeps its own rentals.
+    if (known && !(known.userId && r.userId && known.userId !== r.userId)) return known;
     const [firstName, ...rest] = r.name.split(' ');
     // Somebody with an account wrote the numbers of their papers one time, for this moment.
     const mine = r.userId ? await this.prisma.clientProfile.findUnique({ where: { userId: r.userId } }) : null;
@@ -305,19 +327,26 @@ export class RequestsService {
     return userId;
   }
 
+  /** The client does not want it any more. The agency sees it in its list. */
+  async withdraw(userId: string, id: string) {
+    const { count } = await this.prisma.webRequest.updateMany({ where: { id, userId, status: 'NEW' }, data: { status: 'WITHDRAWN', handledAt: new Date() } });
+    if (!count) throw new ConflictException('Somebody already answered this request.');
+    return { ok: true };
+  }
+
   /** What a client account asked from agencies it did not know yet. An accepted one is a rental. */
   async ofUser(userId: string) {
     return this.prisma.webRequest.findMany({
-      where: { userId, bookingId: null, createdAt: { gte: new Date(Date.now() - 60 * DAY_MS) }, endDate: { gte: toDate(today()) } },
+      where: { userId, bookingId: null, status: { not: 'WITHDRAWN' }, createdAt: { gte: new Date(Date.now() - 60 * DAY_MS) }, endDate: { gte: toDate(today()) } },
       orderBy: { createdAt: 'desc' },
       take: 20,
-      select: { id: true, status: true, startDate: true, endDate: true, price: true, car: { select: { brand: true, model: true, year: true, imageUrl: true } }, agency: { select: { name: true, businessPhone: true } } },
+      select: { id: true, status: true, startDate: true, endDate: true, price: true, car: { select: { brand: true, model: true, year: true, imageUrl: true } }, agency: { select: { name: true, businessPhone: true, isDemo: true } } },
     });
   }
 
   private async tellTheVisitor(id: string) {
     try {
-      const r = await this.prisma.webRequest.findUnique({ where: { id }, include: { car: CAR, agency: true, booking: { select: { totalPrice: true, customer: { select: { id: true, phone: true } } } } } });
+      const r = await this.prisma.webRequest.findUnique({ where: { id }, include: { car: CAR, agency: true, booking: { select: { totalPrice: true, customer: { select: { id: true, phone: true, email: true } } } } } });
       if (!r || !isRealAddress(r.email) || !(await this.entitlements.take(r.agencyId, 'emails'))) return;
       const phone = whatsappNumber(r.agency.businessPhone);
       await this.email.send(
@@ -333,7 +362,13 @@ export class RequestsService {
             price: `${(r.booking?.totalPrice ?? r.price).toNumber()} MAD`,
             whatsapp: phone ? `https://wa.me/${phone}` : null,
             site: `${this.site}/agency/${r.agency.subdomain ?? r.agencyId}`,
-            page: r.userId ? `${this.site}/portal/history` : r.booking ? this.accounts.linkFor(r.booking.customer) : null,
+            // The link opens every rental of this client, so it goes only to the email the agency has for
+            // them. Anybody can write the phone number of another person.
+            page: r.userId
+              ? `${this.site}/portal/history`
+              : r.booking?.customer.email && r.booking.customer.email.trim().toLowerCase() === r.email.trim().toLowerCase()
+                ? this.accounts.linkFor(r.booking.customer)
+                : null,
           },
           toEmailLocale(r.locale),
         ),

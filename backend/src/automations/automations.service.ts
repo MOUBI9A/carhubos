@@ -1,3 +1,5 @@
+import { toEmailLocale } from '../email/verification-email';
+import { lateDetail, lateTitle, paperName, renewTitle, taskDay } from './task-texts';
 import { CareService } from '../care/care.service';
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { RemindersService } from '../reminders/reminders.service';
@@ -15,15 +17,6 @@ import {
   CreateAutomationDto,
   UpdateAutomationDto,
 } from './dto/automations.dto';
-
-/** How the papers are called in a task the team reads. */
-const PAPER_NAME: Record<string, string> = {
-  INSURANCE: 'insurance',
-  TECHNICAL_INSPECTION: 'technical inspection',
-  VISITE_TECHNIQUE: 'technical inspection',
-  VIGNETTE: 'road tax',
-  CARTE_GRISE: 'registration card',
-};
 
 /** The hosting puts a quiet server to sleep, so timers alone can miss a check. */
 const CATCH_UP_EVERY_MS = 10 * 60_000;
@@ -181,9 +174,10 @@ export class AutomationsService {
       );
 
       // 1. Create an automated task for employees, once per paper and per car.
-      const paper = PAPER_NAME[doc.type] ?? doc.type.toLowerCase().replace(/_/g, ' ');
-      const day = doc.expiryDate.toISOString().slice(0, 10);
-      const title = `Renew the ${paper} — ${doc.car.licensePlate}`;
+      const locale = toEmailLocale(doc.car.agency.emailLanguage);
+      const paper = paperName(doc.type, locale);
+      const day = taskDay(doc.expiryDate, locale);
+      const title = renewTitle(locale, paper, doc.car.licensePlate);
       const existingTask = await this.prisma.task.findFirst({
         where: {
           agencyId: doc.car.agencyId,
@@ -199,7 +193,7 @@ export class AutomationsService {
         await this.prisma.task.create({
           data: {
             title,
-            description: `${doc.car.brand} ${doc.car.model} (${doc.car.licensePlate}) — ${day}`,
+            description: `${doc.car.brand} ${doc.car.model}, ${day}`,
             priority: 'HIGH',
             status: 'PENDING',
             agencyId: doc.car.agencyId,
@@ -260,7 +254,7 @@ export class AutomationsService {
         status: 'ACTIVE',
         ...(agencyId ? { agencyId } : {}),
       },
-      include: { customer: true, car: true },
+      include: { customer: true, car: true, agency: { select: { emailLanguage: true } } },
     });
     // The client has the whole last day to bring the car back.
     const today = dayKey(now);
@@ -278,10 +272,11 @@ export class AutomationsService {
       );
 
       // 1. Create urgent task
+      const locale = toEmailLocale(booking.agency?.emailLanguage);
       await this.prisma.task.create({
         data: {
-          title: `Late car: call the client — ${booking.car.licensePlate}`,
-          description: `${booking.customer.firstName} ${booking.customer.lastName}, ${booking.customer.phone} — ${booking.car.brand} ${booking.car.model}, ${booking.endDate.toISOString().slice(0, 10)}`,
+          title: lateTitle(locale, booking.car.licensePlate),
+          description: lateDetail(locale, `${booking.customer.firstName} ${booking.customer.lastName}, ${booking.customer.phone}`, `${booking.car.brand} ${booking.car.model}`, booking.endDate),
           priority: 'URGENT',
           status: 'PENDING',
           agencyId: booking.agencyId,

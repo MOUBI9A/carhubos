@@ -129,7 +129,7 @@ model WebRequest {
   time        String?
   locale      String    @default("fr")
   source      String    @default("SITE") // SITE (the agency's website), MARKET (the marketplace)
-  status      String    @default("NEW") // NEW, ACCEPTED, DECLINED
+  status      String    @default("NEW") // NEW, ACCEPTED, DECLINED, WITHDRAWN
   createdAt   DateTime  @default(now())
   handledAt   DateTime?
   handledById String?
@@ -253,6 +253,7 @@ model User {
   inspections      Inspection[]       @relation("Inspector")
   rentals          Booking[]          @relation("Renter")
   verifiedPayments Payment[]          @relation("PaymentVerifier")
+  writtenPayments Payment[] @relation("PaymentAuthor")
   memberships      AgencyMembership[]
   emailVerificationTokens EmailVerificationToken[]
 
@@ -702,6 +703,10 @@ model Payment {
 
   verifiedById String?
   verifiedBy   User?   @relation("PaymentVerifier", fields: [verifiedById], references: [id])
+
+  /// Who wrote it: with an agent, the person who took the money.
+  createdById String?
+  createdBy   User?   @relation("PaymentAuthor", fields: [createdById], references: [id])
 
   @@index([invoiceId])
   @@index([status])

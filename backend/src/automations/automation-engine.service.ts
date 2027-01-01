@@ -192,7 +192,7 @@ export class AutomationEngine {
   }
 
   private titleFor(rule: { name: string }, context: AutomationContext): string {
-    return `${rule.name}${context.subject ? ` — ${context.subject}` : ''}`;
+    return `${rule.name}${context.subject ? `: ${context.subject}` : ''}`;
   }
 }
 

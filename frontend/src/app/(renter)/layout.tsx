@@ -74,7 +74,7 @@ export default function RenterLayout({ children }: { children: React.ReactNode }
             ))}
           </nav>
 
-          <div className="flex items-center gap-2 sm:gap-4">
+          <div className="flex items-center gap-1 sm:gap-4">
             <button type="button" onClick={() => setAccount(true)} aria-label={tx('My account')} title={tx('My account')} className="flex items-center gap-2 rounded-full p-1.5 transition-colors hover:bg-surface-raised sm:px-3 sm:glass-card">
                <Avatar name={user?.name} size={24} />
                <span className="hidden whitespace-nowrap text-xs font-medium text-foreground sm:inline lg:hidden xl:inline">{user?.name}</span>

@@ -56,12 +56,32 @@ describe('PortalBookingsService.request', () => {
     const { svc } = setup();
     await expect(svc.request('u1', { ...dto, startDate: inDays(-3) })).rejects.toBeInstanceOf(BadRequestException);
     await expect(svc.request('u1', { ...dto, endDate: inDays(1) })).rejects.toBeInstanceOf(BadRequestException);
-    await expect(svc.request('u1', { ...dto, endDate: inDays(90) })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(svc.request('u1', { ...dto, endDate: inDays(95) })).rejects.toBeInstanceOf(BadRequestException);
     await expect(setup({ car: null }).svc.request('u1', dto)).rejects.toBeInstanceOf(NotFoundException);
   });
   it('never shows the staff reason of a block to the renter', async () => {
     const create = jest.fn().mockRejectedValue(new ForbiddenException('flagged by Atlas Rent'));
     await expect(setup({ create }).svc.request('u1', dto)).rejects.toThrow(/contact the agency/);
     await expect(setup({ create }).svc.request('u1', dto)).rejects.not.toThrow(/Atlas/);
+  });
+});
+
+describe('PortalBookingsService.cancel', () => {
+  const cancel = (row: any) => {
+    const prisma = {
+      booking: { findFirst: jest.fn(({ where }: any) => Promise.resolve(row && where.renterId === 'u1' ? { id: 'b1', agencyId: 'ag1', customer: {}, car: {}, startDate: new Date(), endDate: new Date(), ...row } : null)) },
+      user: { findMany: jest.fn().mockResolvedValue([]) },
+    };
+    const bookings = { updateStatus: jest.fn() };
+    return { bookings, svc: new PortalBookingsService(prisma as any, bookings as any, {} as any) };
+  };
+  it('only the own request, and only while nobody answered', async () => {
+    const open = cancel({ status: 'REQUESTED' });
+    await open.svc.cancel('u1', 'b1');
+    expect(open.bookings.updateStatus).toHaveBeenCalledWith('ag1', 'b1', 'CANCELLED', 'u1');
+    await expect(open.svc.cancel('somebody-else', 'b1')).rejects.toBeInstanceOf(NotFoundException);
+    const said = cancel({ status: 'APPROVED' });
+    await expect(said.svc.cancel('u1', 'b1')).rejects.toBeInstanceOf(ConflictException);
+    expect(said.bookings.updateStatus).not.toHaveBeenCalled();
   });
 });

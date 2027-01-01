@@ -48,6 +48,7 @@ export class ExtensionsService {
     }
     const to = dayStart(new Date(newEnd));
     const days = Math.round((to.getTime() - dayStart(booking.endDate).getTime()) / DAY_MS);
+    if (to < dayStart(new Date())) throw new BadRequestException('The new last day is already over. Choose a later day.');
     if (!(days >= 1) || days > MAX_EXTRA_DAYS) {
       throw new BadRequestException(`You can ask for 1 to ${MAX_EXTRA_DAYS} more days.`);
     }

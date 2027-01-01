@@ -162,7 +162,7 @@ function Ask({ car, stay, onClose, onSee }: { car: MarketCar; stay: { from: stri
       {sent ? (
         <div className="space-y-5 text-center">
           <CheckCircle2 className="mx-auto h-12 w-12 text-success" strokeWidth={1.5} />
-          <p className="text-text-muted">{sent === 'asked' ? fill(tx('{agency} calls you on {phone} to confirm.'), { agency: car.agency.name, phone: `\u2066${phone}\u2069` }) : tx('The agency will answer soon. You can follow it in My rentals.')}</p>
+          <p className="text-text-muted">{car.agency.isDemo ? tx('This is an example agency: nobody will call you.') : sent === 'asked' ? fill(tx('{agency} calls you on {phone} to confirm.'), { agency: car.agency.name, phone: `\u2066${phone}\u2069` }) : tx('The agency will answer soon. You can follow it in My rentals.')}</p>
           <Button className="w-full" onClick={onSee}>{tx('See my rentals')}</Button>
         </div>
       ) : (

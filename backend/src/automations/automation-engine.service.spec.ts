@@ -52,7 +52,7 @@ describe('AutomationEngine.runTrigger', () => {
     expect(result).toEqual({ matched: 1, dispatched: 1, deferred: 0 });
     const data = taskCreate.mock.calls[0][0].data;
     expect(data.agencyId).toBe(AGENCY_A);
-    expect(data.title).toBe('Post-booking checklist — 1234-A-56');
+    expect(data.title).toBe('Post-booking checklist: 1234-A-56');
     expect(data.status).toBe('PENDING');
   });
 
@@ -138,7 +138,7 @@ describe('AutomationEngine.runTrigger', () => {
     expect(notifCreate.mock.calls[0][0].data[0]).toMatchObject({
       userId: 'o1',
       type: 'AUTOMATION',
-      title: 'New booking — Kia Picanto',
+      title: 'New booking: Kia Picanto',
     });
   });
 
