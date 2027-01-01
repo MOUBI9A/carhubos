@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   Patch,
@@ -109,6 +110,11 @@ export class PortalController {
     return this.portalService.getDocumentDownloadUrl(user.id, id);
   }
 
+  @Delete('documents/:id')
+  deleteDocument(@CurrentUser() user: any, @Param('id') id: string) {
+    return this.portalService.deleteDocument(user.id, id);
+  }
+
   /** Phone and paper numbers, written one time for all rentals. */
   @Get('profile')
   profile(@CurrentUser() user: any) {
@@ -152,6 +158,17 @@ export class PortalController {
   @Post('bookings')
   requestBooking(@CurrentUser() user: any, @Body() dto: RequestBookingDto) {
     return this.portalBookings.request(user.id, dto);
+  }
+
+  /** The client changed their mind before the agency answered. */
+  @Post('bookings/:id/cancel')
+  cancelBooking(@CurrentUser() user: any, @Param('id') id: string) {
+    return this.portalBookings.cancel(user.id, id);
+  }
+
+  @Post('requests/:id/cancel')
+  cancelRequest(@CurrentUser() user: any, @Param('id') id: string) {
+    return this.requests.withdraw(user.id, id);
   }
 
   /** Ask to keep the car longer. The agency says yes or no. */

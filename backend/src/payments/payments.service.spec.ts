@@ -2,7 +2,6 @@ import {
   BadRequestException,
   ConflictException,
   NotFoundException,
-  UnauthorizedException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PaymentsService } from './payments.service';
@@ -94,6 +93,9 @@ function makeAuditLogs() {
   return { log: jest.fn().mockResolvedValue(undefined) };
 }
 
+const OWNER = { id: 'user-1', rights: new Set(['payment.record', 'payment.verify']) };
+const AGENT = { id: 'user-2', rights: new Set(['payment.record']) };
+
 describe('PaymentsService', () => {
   describe('create — partial income + reconcile', () => {
     it('records VERIFIED INCOME and marks invoice PARTIAL when underpaid', async () => {
@@ -107,7 +109,7 @@ describe('PaymentsService', () => {
       });
       const svc = new PaymentsService(prisma, makeAnalytics() as any, makeAuditLogs() as any);
 
-      const pay = await svc.create('ag-1', 'user-1', 'OWNER', {
+      const pay = await svc.create('ag-1', OWNER, {
         invoiceId: 'inv-1',
         amount: 400,
         type: 'INCOME',
@@ -136,7 +138,7 @@ describe('PaymentsService', () => {
       });
       const svc = new PaymentsService(prisma, makeAnalytics() as any, makeAuditLogs() as any);
 
-      await svc.create('ag-1', 'user-1', 'OWNER', {
+      await svc.create('ag-1', OWNER, {
         invoiceId: 'inv-1',
         amount: 400,
         type: 'INCOME',
@@ -164,7 +166,7 @@ describe('PaymentsService', () => {
       const svc = new PaymentsService(prisma, makeAnalytics() as any, makeAuditLogs() as any);
 
       await expect(
-        svc.create('ag-1', 'user-1', 'OWNER', {
+        svc.create('ag-1', OWNER, {
           invoiceId: 'inv-1',
           amount: 1200,
           type: 'REFUND',
@@ -212,7 +214,7 @@ describe('PaymentsService', () => {
       const svc = new PaymentsService(prisma, makeAnalytics() as any, makeAuditLogs() as any);
 
       await expect(
-        svc.create('ag-1', 'user-1', 'OWNER', {
+        svc.create('ag-1', OWNER, {
           invoiceId: 'inv-1',
           amount: 500,
           type: 'REFUND',
@@ -234,7 +236,7 @@ describe('PaymentsService', () => {
       });
       const svc = new PaymentsService(prisma, makeAnalytics() as any, makeAuditLogs() as any);
 
-      const pay = await svc.create('ag-1', 'user-1', 'OWNER', {
+      const pay = await svc.create('ag-1', OWNER, {
         invoiceId: 'inv-1',
         amount: 100,
         type: 'INCOME',
@@ -243,6 +245,18 @@ describe('PaymentsService', () => {
 
       expect(pay.status).toBe('PENDING');
       expect(state.invoices[0].status).toBe('DUE');
+    });
+
+    it('what somebody without the right to check money writes waits for a check, and keeps the name', async () => {
+      const { prisma, state } = makePrisma();
+      state.invoices.push({ id: 'inv-1', agencyId: 'ag-1', amount: dec(500), status: 'DUE', booking: { carId: 'car-1' } });
+      const log = makeAuditLogs();
+      const svc = new PaymentsService(prisma, makeAnalytics() as any, log as any);
+      const pay = await svc.create('ag-1', AGENT, { invoiceId: 'inv-1', amount: 500, type: 'INCOME', autoVerify: true });
+      expect(pay).toMatchObject({ status: 'PENDING', createdById: 'user-2', verifiedById: null });
+      expect(state.invoices[0].status).toBe('DUE');
+      expect(log.log).toHaveBeenCalledWith('ag-1', 'user-2', 'MONEY_RECEIVED', 'PAYMENT', expect.anything(), null, expect.objectContaining({ checked: false }));
+      await expect(svc.create('ag-1', AGENT, { invoiceId: 'inv-1', amount: 1, type: 'REFUND' })).rejects.toThrow('give money back');
     });
 
     it('404s for a foreign-agency invoice', async () => {
@@ -257,7 +271,7 @@ describe('PaymentsService', () => {
       const svc = new PaymentsService(prisma, makeAnalytics() as any, makeAuditLogs() as any);
 
       await expect(
-        svc.create('ag-1', 'user-1', 'OWNER', {
+        svc.create('ag-1', OWNER, {
           invoiceId: 'inv-x',
           amount: 50,
           type: 'INCOME',
@@ -267,14 +281,6 @@ describe('PaymentsService', () => {
   });
 
   describe('verify', () => {
-    it('rejects non-owner/manager roles', async () => {
-      const { prisma } = makePrisma();
-      const svc = new PaymentsService(prisma, makeAnalytics() as any, makeAuditLogs() as any);
-      await expect(
-        svc.verify('pay-1', 'u', 'AGENT', 'ag-1'),
-      ).rejects.toBeInstanceOf(UnauthorizedException);
-    });
-
     it('blocks double-verify', async () => {
       const { prisma, state } = makePrisma();
       state.payments.push({
@@ -291,7 +297,7 @@ describe('PaymentsService', () => {
       });
       const svc = new PaymentsService(prisma, makeAnalytics() as any, makeAuditLogs() as any);
       await expect(
-        svc.verify('pay-1', 'u', 'OWNER', 'ag-1'),
+        svc.verify('pay-1', 'u', 'ag-1'),
       ).rejects.toBeInstanceOf(ConflictException);
     });
 
@@ -326,7 +332,7 @@ describe('PaymentsService', () => {
         pushRefundScenario(state);
         const svc = new PaymentsService(prisma, makeAnalytics() as any, makeAuditLogs() as any);
 
-        await svc.verify('pay-refund', 'u', 'OWNER', 'ag-1');
+        await svc.verify('pay-refund', 'u', 'ag-1');
 
         expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
         // The lock must be acquired strictly before the row is written —
@@ -375,7 +381,7 @@ describe('PaymentsService', () => {
         const svc = new PaymentsService(prisma, makeAnalytics() as any, makeAuditLogs() as any);
 
         await expect(
-          svc.verify('pay-refund-mine', 'u', 'OWNER', 'ag-1'),
+          svc.verify('pay-refund-mine', 'u', 'ag-1'),
         ).rejects.toBeInstanceOf(BadRequestException);
 
         // The whole point: this refund must never flip to VERIFIED.

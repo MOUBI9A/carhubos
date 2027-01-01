@@ -1,3 +1,5 @@
+> This page describes the old app "Fider", which was never published and is replaced since January 2027. The app of today: [`mobile/README.md`](../../mobile/README.md).
+
 # Fider — Canonical Branding & Mobile Identity Decision
 
 > **Name (decided by the owner, 24 Dec 2026): the public name is CarHub.** It replaces "Fider" on the site, in emails, PDFs and the phone app.

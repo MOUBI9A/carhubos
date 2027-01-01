@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   mobile-test-and-typecheck:
-    name: Mobile (tsc + jest + lint)
+    name: Mobile (tsc + jest)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -31,7 +31,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: mobile/package-lock.json
 
@@ -58,12 +58,15 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: mobile/package-lock.json
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Validate Expo configuration
-        run: npx expo config --type public
+      - name: Make the native projects
+        run: npx expo prebuild --no-install
+
+      - name: Bundle the app
+        run: npx expo export --platform all --output-dir /tmp/app

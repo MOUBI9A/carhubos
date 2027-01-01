@@ -57,6 +57,7 @@ export class CapabilitiesGuard implements CanActivate {
     // The CarHub team has every right, but outside an agency there is nothing to show: without this
     // the services would look for the data of agency "null". They enter an agency from the admin pages.
     if (user.role === 'ROOT_ADMIN') {
+      user.rights = new Set<string>(AGENCY_CAPABILITIES);
       if (user.agencyId || required.every((cap) => PLATFORM_ONLY.has(cap))) return true;
       throw new NotFoundException('Open an agency first.');
     }
@@ -78,6 +79,8 @@ export class CapabilitiesGuard implements CanActivate {
     }
 
     const held = new Set(membership.capabilities);
+    // The handlers use it to leave out what this person must not see (see `mayUse`).
+    user.rights = held;
     const missing = required.filter((cap) => !held.has(cap));
     if (missing.length > 0) {
       throw new ForbiddenException(

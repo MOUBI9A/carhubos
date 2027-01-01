@@ -1,3 +1,5 @@
+> This page describes the old app "Fider", which was never published and is replaced since January 2027. The app of today: [`mobile/README.md`](../../mobile/README.md).
+
 # Google Play Data Safety Specification — Fider
 
 Ce document détaille les réponses officielles à saisir dans le formulaire **Sécurité des données (Data Safety)** de la **Google Play Console** pour l'application **Fider** (`codes.carhub.fider`).

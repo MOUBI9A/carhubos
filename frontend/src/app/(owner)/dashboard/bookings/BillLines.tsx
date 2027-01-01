@@ -20,6 +20,8 @@ import type { Booking } from './types';
 /** What the team adds by hand. Late days, kilometers and fines come by themselves. */
 const BY_HAND: ExtraKind[] = ['CHILD_SEAT', 'SECOND_DRIVER', 'AIRPORT', 'DELIVERY', 'FUEL', 'CLEANING', 'DAMAGE', 'OTHER'];
 
+const OWED: ExtraKind[] = ['LATE', 'KM', 'DAMAGE', 'FINE'];
+
 /** The bill of a rental, line by line, and a way to add one more cost. */
 export function BillLines({ booking, rules, onChanged }: { booking: Booking; rules: PriceRules; onChanged: (part: Partial<Booking>) => void }) {
   const tx = useTx();
@@ -92,7 +94,8 @@ export function BillLines({ booking, rules, onChanged }: { booking: Booking; rul
             <dt className="min-w-0 text-text-muted">{extraTitle(e, tx)}</dt>
             <dd className="flex shrink-0 items-center gap-1 text-foreground">
               {money(Number(e.amount))}
-              <Can right="booking.manage">
+              {/* What the client owes (late, kilometers, damage, fine): the owner or a manager decides. */}
+              <Can right={OWED.includes(e.kind) ? 'payment.verify' : 'booking.manage'}>
                 <button type="button" disabled={busy} onClick={() => remove(e)} aria-label={`${tx('Take off the bill')}: ${extraTitle(e, tx)}`} title={tx('Take off the bill')} className="-me-2 flex h-8 w-8 items-center justify-center rounded-lg text-text-muted hover:bg-danger/10 hover:text-danger">
                   <X className="h-4 w-4" />
                 </button>

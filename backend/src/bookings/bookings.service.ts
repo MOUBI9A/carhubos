@@ -17,6 +17,8 @@ import { UpdateDepositDto, CaptureDepositDto } from './dto/deposit.dto';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { WebhooksService } from '../webhooks/webhooks.service';
 import { PdfEngineService } from '../pdf-engine/pdf-engine.service';
+import { PushService } from '../push/push.service';
+import { tell } from '../push/tell';
 import { TrustService } from '../trust/trust.service';
 import { EntitlementsService } from '../entitlements/entitlements.service';
 import { AutomationEngine } from '../automations/automation-engine.service';
@@ -40,7 +42,21 @@ export class BookingsService {
     private automationEngine?: AutomationEngine,
     @Optional() private prices?: PricesService,
     @Optional() private benefits?: BenefitsService,
+    @Optional() private push?: PushService,
   ) {}
+
+  /** The client with an account reads in the bell (and on the phone) what happened with the booking. */
+  async tellTheClient(booking: { id: string; renterId: string | null; startDate: Date; endDate: Date; car: { brand: string; model: string } }, type: 'BOOKING_APPROVED' | 'BOOKING_CANCELLED') {
+    if (!booking.renterId) return;
+    const day = (d: Date) => d.toISOString().slice(0, 10);
+    await tell(this.prisma, this.push, [booking.renterId], {
+      type,
+      title: type === 'BOOKING_APPROVED' ? 'Your booking is confirmed' : 'Your booking is cancelled',
+      body: `${booking.car.brand} ${booking.car.model}, ${day(booking.startDate)} → ${day(booking.endDate)}`,
+      relatedType: 'Booking',
+      relatedId: booking.id,
+    }).catch(() => undefined); // The booking is saved; the message is only a courtesy.
+  }
 
   private async rules(agencyId: string) {
     return (await this.prices?.rules(agencyId)) ?? NO_RULES;
@@ -141,7 +157,8 @@ export class BookingsService {
       agencyId,
       customerId,
     );
-    if (blockingFlag) {
+    // Blocked by the agency itself, or by another agency for something serious.
+    if (blockingFlag || customer.status === 'BLACKLISTED') {
       if (!createBookingDto.overrideReason) {
         await this.prisma.refusalLog.create({
           data: {
@@ -156,9 +173,11 @@ export class BookingsService {
           },
         });
         throw new ForbiddenException(
-          `Renter Hard-Locked by the Trust Network: ${blockingFlag.reason} ` +
-            `(flagged by ${blockingFlag.agency?.name ?? 'another agency'}). ` +
-            `Manager override required.`,
+          blockingFlag
+            ? `Renter Hard-Locked by the Trust Network: ${blockingFlag.reason} ` +
+                `(flagged by ${blockingFlag.agency?.name ?? 'another agency'}). ` +
+                `Manager override required.`
+            : 'Renter Hard-Locked: this agency blocked the client. Manager override required.',
         );
       }
       // Override path — record who bypassed the network flag and why.
@@ -170,8 +189,8 @@ export class BookingsService {
         customerId,
         undefined,
         {
-          flagId: blockingFlag.id,
-          reason: blockingFlag.reason,
+          flagId: blockingFlag?.id,
+          reason: blockingFlag?.reason ?? 'BLOCKED_BY_THE_AGENCY',
           overrideReason: createBookingDto.overrideReason,
         },
       );
@@ -441,6 +460,8 @@ export class BookingsService {
     status: string,
     actorId: string,
     desk: { km?: number; fuel?: number; chargeKm?: boolean; depositReceived?: boolean } = {},
+    /** May take money away from a bill. */
+    mayForgive = true,
   ) {
     const booking = await this.findOne(agencyId, id);
 
@@ -451,6 +472,10 @@ export class BookingsService {
           ? `Booking is ${booking.status} — a terminal state that cannot be changed.`
           : `Illegal transition ${booking.status} → ${status}. Allowed: ${allowed.join(', ')}.`,
       );
+    }
+
+    if (!mayForgive && ((booking.status === 'OVERDUE' && status === 'CANCELLED') || desk.chargeKm === false)) {
+      throw new ForbiddenException('Only the owner or a manager can take money off a bill.');
     }
 
     const leaves = status === 'ACTIVE';
@@ -496,9 +521,10 @@ export class BookingsService {
           where: { id: booking.carId },
           data: { status: 'RENTED' },
         });
-      } else if (status === 'COMPLETED' || status === 'CANCELLED') {
-        // Only release the car if it is actually out with this rental —
-        // never stomp a MAINTENANCE / OUT_OF_SERVICE flag set by the workshop.
+      } else if ((status === 'COMPLETED' || status === 'CANCELLED') && ['ACTIVE', 'OVERDUE'].includes(booking.status)) {
+        // Only release the car if it is actually out with this rental: a cancelled request for next
+        // month says nothing about the car that another client drives today. And never stomp a
+        // MAINTENANCE / OUT_OF_SERVICE flag set by the workshop.
         await tx.car.updateMany({
           where: { id: booking.carId, status: 'RENTED' },
           data: { status: 'AVAILABLE' },
@@ -512,6 +538,11 @@ export class BookingsService {
           where: { bookingId: id, status: 'DUE', payments: { none: { status: { in: ['PENDING', 'VERIFIED'] } } } },
           data: { status: 'CANCELLED' },
         });
+      }
+
+      // A question for more days that nobody answered ends with the rental.
+      if (comesBack || status === 'CANCELLED') {
+        await tx.extensionRequest?.updateMany({ where: { bookingId: id, status: 'PENDING' }, data: { status: 'REFUSED', decidedAt: new Date() } });
       }
 
       const depositPatch: Prisma.BookingUpdateInput = { status };
@@ -568,7 +599,12 @@ export class BookingsService {
       'BOOKING',
       id,
       { oldStatus: booking.status },
-      { newStatus: status }
+      {
+        newStatus: status,
+        // Money that is not asked for any more is written down with the name of who decided it.
+        ...(status === 'CANCELLED' ? { billCancelled: booking.totalPrice } : {}),
+        ...(desk.chargeKm === false ? { kmNotCharged: true } : {}),
+      },
     );
 
     if (lateFee) {
@@ -585,6 +621,11 @@ export class BookingsService {
           invoiceId: lateFee.invoiceId,
         },
       );
+    }
+
+    // Not to the person who did it: a client can also cancel their own request.
+    if ((status === 'APPROVED' || status === 'CANCELLED') && booking.renterId !== actorId) {
+      await this.tellTheClient(booking, status === 'APPROVED' ? 'BOOKING_APPROVED' : 'BOOKING_CANCELLED');
     }
 
     // TRIGGER WEBHOOK
@@ -647,7 +688,7 @@ export class BookingsService {
    * Deposit lifecycle transitions:
    *   HOLD   — PENDING → HELD (hand-over capture)
    *   RETURN — HELD → RETURNED (full release; no payment row — deposit is off-books)
-   *   CLAIM  — HELD → CLAIMED + optional damage INCOME on the invoice
+   *   CLAIM  — HELD → CLAIMED + an optional damage line on the bill
    */
   async updateDeposit(
     agencyId: string,
@@ -741,7 +782,6 @@ export class BookingsService {
       throw new BadRequestException('claimAmount cannot be negative.');
     }
 
-    const invoice = booking.invoices[0];
     const updated = await this.prisma.$transaction(async (tx) => {
       // Compound-`where` guard closes the check-then-act race: the outer
       // `depositStatus !== 'HELD'` check above reads via `this.prisma`
@@ -749,8 +789,8 @@ export class BookingsService {
       // both pass it before either commits. Re-asserting `depositStatus:
       // 'HELD'` in the update's own `where` means only the FIRST to commit
       // actually flips the row; a loser's `updateMany` matches zero rows
-      // and aborts here — before it ever creates a claimExtra payment —
-      // instead of both racers each booking their own damage charge.
+      // and aborts here — before it adds the damage to the bill —
+      // instead of both racers each adding their own damage line.
       const claimResult = await tx.booking.updateMany({
         where: { id: bookingId, depositStatus: 'HELD' },
         data: { depositStatus: 'CLAIMED' },
@@ -762,52 +802,9 @@ export class BookingsService {
       }
       const b = await tx.booking.findUniqueOrThrow({ where: { id: bookingId } });
 
-      // Optional extra damage charge beyond the forfeited deposit — booked as
-      // verified INCOME so invoice reconciliation reflects the real total due.
-      // The deposit itself is retained off-invoice (agency keeps the caution).
-      if (claimExtra.gt(0) && invoice) {
-        await tx.payment.create({
-          data: {
-            amount: claimExtra,
-            type: 'INCOME',
-            method: booking.depositMethod || 'CASH',
-            status: 'VERIFIED',
-            reference: dto.note
-              ? `DEPOSIT_CLAIM:${dto.note}`.slice(0, 120)
-              : 'DEPOSIT_CLAIM',
-            verifiedById: actorId,
-            date: new Date(),
-            invoiceId: invoice.id,
-          },
-        });
-
-        // Reconcile: net verified income vs invoice amount (integer cents).
-        const totalCents = invoice.amount.times(100).toNumber();
-        const [incomeAgg, refundAgg] = await Promise.all([
-          tx.payment.aggregate({
-            where: { invoiceId: invoice.id, status: 'VERIFIED', type: 'INCOME' },
-            _sum: { amount: true },
-          }),
-          tx.payment.aggregate({
-            where: { invoiceId: invoice.id, status: 'VERIFIED', type: 'REFUND' },
-            _sum: { amount: true },
-          }),
-        ]);
-        const incomeCents = (incomeAgg._sum.amount ?? new Prisma.Decimal(0))
-          .times(100)
-          .toNumber();
-        const refundCents = (refundAgg._sum.amount ?? new Prisma.Decimal(0))
-          .times(100)
-          .toNumber();
-        const paidCents = incomeCents - refundCents;
-        await tx.invoice.update({
-          where: { id: invoice.id },
-          data: {
-            status:
-              paidCents >= totalCents ? 'PAID' : paidCents > 0 ? 'PARTIAL' : 'DUE',
-          },
-        });
-      }
+      // A damage that costs more than the deposit: an open line on the bill, until the client pays it.
+      // The deposit itself stays with the agency, outside the bill.
+      if (claimExtra.gt(0)) await addToBill(tx, { agencyId, bookingId, kind: 'DAMAGE', label: dto.note, amount: claimExtra, actorId });
 
       return b;
     });

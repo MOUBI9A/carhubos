@@ -301,6 +301,7 @@ export class AuthService {
         return {
           message: 'Email is already verified.',
           alreadyVerified: true,
+          ...(tokenRecord.user.role === 'RENTER' ? { nextStep: 'PORTAL' } : {}),
         };
       }
       throw new BadRequestException({
@@ -664,8 +665,14 @@ export class AuthService {
       throw new UnauthorizedException('Invalid password confirmation.');
     }
 
-    // Safety invariant: An agency OWNER cannot delete an account while active rentals exist.
-    if (user.role === 'OWNER' && user.agencyId) {
+    // The agency closes only with its last owner. A partner who leaves closes their own account.
+    const closesAgency =
+      user.role === 'OWNER' &&
+      !!user.agencyId &&
+      (await this.prisma.user.count({ where: { agencyId: user.agencyId, role: 'OWNER', closedAt: null, id: { not: user.id } } })) === 0;
+
+    // Safety invariant: the last OWNER cannot delete an account while active rentals exist.
+    if (closesAgency && user.agencyId) {
       const activeBookingsCount = await this.prisma.booking.count({
         where: {
           agencyId: user.agencyId,
@@ -724,8 +731,11 @@ export class AuthService {
       await tx.clientProfile?.deleteMany({ where: { userId: user.id } });
       await tx.customer?.updateMany({ where: { userId: user.id }, data: { userId: null } });
 
-      // 4. Soft-delete agency if user was the agency OWNER
-      if (user.role === 'OWNER' && user.agencyId) {
+      // 4. Soft-delete the agency with its last OWNER; else this person only leaves the team
+      if (user.agencyId && !closesAgency) {
+        await tx.agencyMembership.deleteMany({ where: { userId: user.id, agencyId: user.agencyId } });
+      }
+      if (closesAgency && user.agencyId) {
         await tx.agency.update({
           where: { id: user.agencyId },
           data: {

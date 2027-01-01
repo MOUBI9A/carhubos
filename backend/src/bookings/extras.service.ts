@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { ExtraKind } from '../prices/price-rules';
@@ -6,6 +6,9 @@ import { PrismaService } from '../prisma/prisma.service';
 
 /** A fine or a repaired damage gives money back; it is not a service, so no VAT is counted in it. */
 export const NO_VAT: ExtraKind[] = ['FINE', 'DAMAGE'];
+
+/** What a client owes for something that happened. A chosen extra, like a child seat, is another thing. */
+const OWED: ExtraKind[] = ['LATE', 'KM', 'DAMAGE', 'FINE'];
 
 export interface BillLine {
   agencyId: string;
@@ -56,12 +59,13 @@ export class ExtrasService {
   }
 
   /** Only while the client has not paid it. The cancelled invoice stays in the books. */
-  async remove(agencyId: string, bookingId: string, extraId: string, actorId: string) {
+  async remove(agencyId: string, bookingId: string, extraId: string, actorId: string, mayForgive = true) {
     const extra = await this.prisma.bookingExtra.findFirst({
       where: { id: extraId, bookingId, agencyId },
       include: { invoice: { include: { payments: { where: { status: { in: ['VERIFIED', 'PENDING'] } }, select: { id: true }, take: 1 } } } },
     });
     if (!extra) throw new NotFoundException('This line is not on the bill any more.');
+    if (!mayForgive && OWED.includes(extra.kind as ExtraKind)) throw new ForbiddenException('Only the owner or a manager can take this line off the bill.');
     if (extra.invoice.payments.length) throw new ConflictException('The client already paid this line.');
     await this.prisma.$transaction(async (tx) => {
       // Deleted first: two people pressing together cannot take the amount away twice.

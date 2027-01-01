@@ -47,7 +47,7 @@ export function WaitBox({ site, from, to, type }: { site: AgencySite; from: stri
       <div role="status" className="mx-auto mt-6 max-w-md">
         <CheckCircle2 className="mx-auto h-12 w-12 text-success" />
         <p className="mt-3 text-lg font-semibold">{tx('You are on the list')}</p>
-        <p className="mt-1 text-text-muted">{site.isDemo ? tx('This is an example agency: nobody will call you.') : fill(tx('{agency} calls you on {phone} when a car is free.'), { agency: site.name, phone: form.phone })}</p>
+        <p className="mt-1 text-text-muted">{site.isDemo ? tx('This is an example agency: nobody will call you.') : fill(tx('{agency} calls you on {phone} when a car is free.'), { agency: site.name, phone: `\u2066${form.phone}\u2069` })}</p>
       </div>
     );
   }

@@ -11,6 +11,8 @@ import { useTx } from '@/i18n/tx';
 import { addDays } from '@/components/booking/availability';
 import api from '@/lib/api';
 import { quote, readRules } from '@/lib/price';
+import { lessOff } from '@/lib/care';
+import { todayInMorocco } from '@/lib/site';
 import { cn } from '@/lib/utils';
 import type { PortalBooking } from '../types';
 
@@ -29,20 +31,24 @@ export function MoreDays({ booking, onAsked }: { booking: PortalBooking; onAsked
   const end = booking.endDate.slice(0, 10);
   const rules = readRules(booking.car.agency?.prices);
   const until = (last: string) => quote(Number(booking.car.pricePerDay ?? 0), booking.startDate.slice(0, 10), last, rules).total;
-  const price = Math.max(0, until(addDays(end, days)) - until(end));
+  const less = (last: string) => lessOff(until(last), booking.offPercent ?? 0);
+  // A late car is counted from today: a last day in the past helps nobody.
+  const from = end < todayInMorocco() ? todayInMorocco() : end;
+  const newEnd = addDays(from, days);
+  const price = Math.max(0, less(newEnd) - less(end));
 
+  if (!hasCar) return null;
   if (last?.status === 'PENDING')
     return (
       <p className="flex items-center gap-2 text-sm text-text-muted">
-        <Clock className="h-4 w-4 text-warning" /> {tx('You asked to keep the car until')} {dates.medium(last.newEndDate)}. {tx('The agency will answer soon.')}
+        <Clock className="h-4 w-4 text-warning" /> {tx('You asked to keep the car until')} {dates.medium(last.newEndDate).replace(/\.$/, '')}. {tx('The agency will answer soon.')}
       </p>
     );
-  if (!hasCar) return null;
 
   const ask = async () => {
     setBusy(true);
     try {
-      await api.post(`/portal/bookings/${booking.id}/extension`, { newEndDate: addDays(end, days) });
+      await api.post(`/portal/bookings/${booking.id}/extension`, { newEndDate: newEnd });
       showToast('success', tx('Your question is sent'), tx('The agency will answer soon.'));
       setOpen(false);
       onAsked();
@@ -94,7 +100,7 @@ export function MoreDays({ booking, onAsked }: { booking: PortalBooking; onAsked
         <dl className="mt-5 divide-y divide-hairline text-sm">
           <div className="flex justify-between gap-4 py-3">
             <dt className="text-text-muted">{tx('New last day')}</dt>
-            <dd className="font-semibold text-foreground">{dates.long(addDays(end, days))}</dd>
+            <dd className="font-semibold text-foreground">{dates.long(newEnd)}</dd>
           </div>
           {price > 0 && (
             <div className="flex justify-between gap-4 py-3">

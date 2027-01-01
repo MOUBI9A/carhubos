@@ -14,7 +14,7 @@ export class ExpensesController {
   @Post()
   @RequireCapabilities('expense.manage')
   create(@CurrentUser() user: any, @Body() body: CreateExpenseDto) {
-    return this.expensesService.create(user.agencyId, body);
+    return this.expensesService.create(user.agencyId, body, user.id);
   }
 
   @Get()
@@ -36,12 +36,12 @@ export class ExpensesController {
     @Param('id') id: string,
     @Body() body: UpdateExpenseDto,
   ) {
-    return this.expensesService.update(user.agencyId, id, body);
+    return this.expensesService.update(user.agencyId, id, body, user.id);
   }
 
   @Delete(':id')
   @RequireCapabilities('expense.manage')
   remove(@CurrentUser() user: any, @Param('id') id: string) {
-    return this.expensesService.remove(user.agencyId, id);
+    return this.expensesService.remove(user.agencyId, id, user.id);
   }
 }

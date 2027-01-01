@@ -74,7 +74,7 @@ function VerifyEmailContent() {
           const forClient = data.nextStep === 'PORTAL';
           setClient(forClient);
           setStatus(data.alreadyVerified ? 'ALREADY_VERIFIED' : 'SUCCESS');
-          if (!forClient) showToast('success', tx("Email confirmed"), tx("You can now set up your agency."));
+          if (data.nextStep === 'ONBOARDING') showToast('success', tx("Email confirmed"), tx("You can now set up your agency."));
           const fresh = await refreshUser();
           setTimeout(() => {
             if (data.nextStep === 'ONBOARDING' || user?.role === 'OWNER') {

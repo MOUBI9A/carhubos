@@ -12,6 +12,8 @@ import { ChangeBookingDto } from './dto/change.dto';
 import { AddExtraDto, CreateBookingDto, UpdateBookingStatusDto } from './dto/bookings.dto';
 import { HandoverDto } from './dto/handover.dto';
 import { CaptureDepositDto, UpdateDepositDto } from './dto/deposit.dto';
+import { mayUse } from '../common/may-use';
+import { seenBy } from './seen-by';
 import { AuthGuard } from '../auth/auth.guard';
 import { CapabilitiesGuard } from '../common/guards/capabilities.guard';
 import { RequireCapabilities } from '../common/decorators/require-capabilities.decorator';
@@ -64,7 +66,7 @@ export class BookingsController {
     await this.automations.catchUp(user.agencyId);
     // Every param is optional and additive — omitting all of them returns the
     // same flat array as before (see BookingsService.findAll's doc comment).
-    return this.bookingsService.findAll(user.agencyId, {
+    const found = await this.bookingsService.findAll(user.agencyId, {
       status,
       depositStatus,
       from,
@@ -72,6 +74,7 @@ export class BookingsController {
       page: page ? Number(page) : undefined,
       pageSize: pageSize ? Number(pageSize) : undefined,
     });
+    return Array.isArray(found) ? found.map((b) => seenBy(user, b)) : { ...found, items: found.items.map((b) => seenBy(user, b)) };
   }
 
   @Get('pricing/quote')
@@ -87,8 +90,8 @@ export class BookingsController {
 
   @Get(':id')
   @RequireCapabilities('booking.view')
-  findOne(@CurrentUser() user: any, @Param('id') id: string) {
-    return this.bookingsService.findOne(user.agencyId, id);
+  async findOne(@CurrentUser() user: any, @Param('id') id: string) {
+    return seenBy(user, await this.bookingsService.findOne(user.agencyId, id));
   }
 
   @Patch(':id/status')
@@ -98,7 +101,7 @@ export class BookingsController {
     @Param('id') id: string,
     @Body() dto: UpdateBookingStatusDto,
   ) {
-    return this.bookingsService.updateStatus(user.agencyId, id, dto.status, user.id, dto);
+    return this.bookingsService.updateStatus(user.agencyId, id, dto.status, user.id, dto, mayUse(user, 'payment.verify'));
   }
 
   /** Adds a cost to the bill: child seat, fuel, damage… */
@@ -111,7 +114,7 @@ export class BookingsController {
   @Delete(':id/extras/:extraId')
   @RequireCapabilities('booking.manage')
   removeExtra(@CurrentUser() user: any, @Param('id') id: string, @Param('extraId') extraId: string) {
-    return this.extras.remove(user.agencyId, id, extraId, user.id);
+    return this.extras.remove(user.agencyId, id, extraId, user.id, mayUse(user, 'payment.verify'));
   }
 
   /** Yes or no to a client who asks to keep the car longer. */
@@ -136,7 +139,7 @@ export class BookingsController {
     if (dto.carId) await this.locks.assertFree(user, dto.carId, 'booking');
     const { signAgain } = await this.changes.change(user.agencyId, id, dto, user.id);
     if (dto.carId) await this.locks.release(user, dto.carId, 'booking');
-    return { signAgain, booking: await this.bookingsService.findOne(user.agencyId, id) };
+    return { signAgain, booking: seenBy(user, await this.bookingsService.findOne(user.agencyId, id)) };
   }
 
   /** Where and at what hour the car is given and taken back, and a word for the team. */

@@ -132,7 +132,9 @@ export default function OnboardingPage() {
           setCarsList(data.cars);
         }
       } catch (err: any) {
-        // If 403 unverified, api interceptor redirects to /verify-email
+        // If 403 unverified, api interceptor redirects to /verify-email. Another 403: an employee or a
+        // client, who has nothing to set up here.
+        if (isMounted && err?.response?.status === 403) router.replace('/');
       } finally {
         if (isMounted) setIsLoadingState(false);
       }

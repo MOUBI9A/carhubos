@@ -1,3 +1,5 @@
+> This page describes the old app "Fider", which was never published and is replaced since January 2027. The app of today: [`mobile/README.md`](../../mobile/README.md).
+
 # Apple App Store Privacy Nutrition Labels — Fider
 
 Conformément aux exigences de transparence d'Apple (App Privacy Labels), ce document récapitule les données collectées par l'application **Fider** (`codes.carhub.fider`), leur finalité, et leur association avec l'identité de l'utilisateur.

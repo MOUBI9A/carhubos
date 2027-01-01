@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
   ConflictException,
+  ForbiddenException,
   Optional,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
@@ -136,7 +137,7 @@ export class CustomersService {
    * Customer profile — rental history (with vehicle context), identity
    * documents, and lifetime verified spend for the CRM detail page.
    */
-  async findOne(agencyId: string, id: string) {
+  async findOne(agencyId: string, id: string, money = true) {
     const customer = await this.prisma.customer.findFirst({
       where: { id, agencyId },
       include: {
@@ -163,6 +164,8 @@ export class CustomersService {
       throw new NotFoundException('Customer not found');
     }
 
+    if (!money) return { ...customer, oldRentals: customer.oldRentals.map(showOldRental) };
+
     // Lifetime verified cash collected from this customer (strict ERP)
     const spendAgg = await this.prisma.payment.aggregate({
       _sum: { amount: true },
@@ -184,11 +187,14 @@ export class CustomersService {
     agencyId: string,
     id: string,
     updateCustomerDto: UpdateCustomerDto,
+    actorId: string,
+    /** The owner or a manager: may open a client that somebody blocked. */
+    mayDecide = true,
   ) {
     // Lean ownership check — findOne would drag full history into memory
     const existing = await this.prisma.customer.findFirst({
       where: { id, agencyId },
-      select: { id: true, identityType: true, identityNumber: true, renterIdentityId: true },
+      select: { id: true, status: true, phone: true, email: true, identityType: true, identityNumber: true, renterIdentityId: true },
     });
     if (!existing) {
       throw new NotFoundException('Customer not found');
@@ -196,6 +202,10 @@ export class CustomersService {
     const number = updateCustomerDto.identityNumber?.trim();
     const type = updateCustomerDto.identityType ?? existing.identityType;
     const newId = !!number && (number !== existing.identityNumber || type !== existing.identityType);
+    // With another ID number the client would look like somebody new, and the block would be gone.
+    if (newId && !mayDecide && (existing.status === 'BLACKLISTED' || (await this.trust?.blockingFlagForCustomer(agencyId, id)))) {
+      throw new ForbiddenException('This client is blocked. Only the owner or a manager can change the ID number.');
+    }
     if (newId) {
       const twin = await this.prisma.customer.findFirst({
         where: { agencyId, identityNumber: number, id: { not: id } },
@@ -213,10 +223,15 @@ export class CustomersService {
     if (newId && existing.renterIdentityId) {
       await this.trust?.moveToNewId(existing, type, number);
     }
+    const changed = (['phone', 'email', 'identityType', 'identityNumber'] as const).filter((k) => saved[k] !== existing[k]);
+    if (changed.length) {
+      const pick = (c: Record<(typeof changed)[number], unknown>) => Object.fromEntries(changed.map((k) => [k, c[k]]));
+      await this.auditLogs.log(agencyId, actorId, 'UPDATE_CUSTOMER', 'CUSTOMER', id, pick(existing), pick(saved));
+    }
     return saved;
   }
 
-  async remove(agencyId: string, id: string) {
+  async remove(agencyId: string, id: string, actorId: string) {
     const existing = await this.prisma.customer.findFirst({
       where: { id, agencyId },
       select: { id: true },
@@ -230,6 +245,7 @@ export class CustomersService {
         where: { id },
       });
       await this.papers?.drop(files);
+      await this.auditLogs.log(agencyId, actorId, 'DELETE_CUSTOMER', 'CUSTOMER', id, { name: `${gone.firstName} ${gone.lastName}`, phone: gone.phone });
       return gone;
     } catch (err) {
       // Booking FK is onDelete: Restrict — protect rental/financial history

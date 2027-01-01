@@ -45,8 +45,22 @@ export async function askInstall(): Promise<boolean> {
   return outcome === 'accepted';
 }
 
+/** The CarHub app of the store shows this website and talks with it here (see mobile/src/bridge.ts). */
+interface StoreApp {
+  canLock: boolean;
+  locked: boolean;
+  lock: (on: boolean) => void;
+}
+export const storeApp = (): StoreApp | undefined => (typeof window === 'undefined' ? undefined : (window as { CarHubApp?: StoreApp }).CarHubApp);
+
+/** The app said something new, for example that the lock is on. */
+export const onStoreApp = (l: () => void) => {
+  window.addEventListener('carhubapp', l);
+  return () => window.removeEventListener('carhubapp', l);
+};
+
 export const isInstalled = () =>
-  typeof window !== 'undefined' && (window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true);
+  typeof window !== 'undefined' && (!!storeApp() || window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true);
 
 export const isApple = () => typeof navigator !== 'undefined' && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
 

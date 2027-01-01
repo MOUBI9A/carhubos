@@ -7,6 +7,7 @@ import { PHOTO_LIMIT } from '../media/public-photos.service';
 import { AuthGuard } from '../auth/auth.guard';
 import { CapabilitiesGuard } from '../common/guards/capabilities.guard';
 import { RequireCapabilities } from '../common/decorators/require-capabilities.decorator';
+import { mayUse } from '../common/may-use';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { AllowIncompleteOnboarding } from '../common/decorators/allow-incomplete-onboarding.decorator';
 
@@ -36,13 +37,13 @@ export class CarsController {
   @Get()
   @RequireCapabilities('fleet.view')
   findAll(@CurrentUser() user: any, @Query() query: ListCarsQueryDto) {
-    return this.carsService.findAll(user.agencyId, query);
+    return this.carsService.findAll(user.agencyId, query, mayUse(user, 'finance.view'));
   }
 
   @Get(':id')
   @RequireCapabilities('fleet.view')
   findOne(@CurrentUser() user: any, @Param('id') id: string) {
-    return this.carsService.findOneDetailed(user.agencyId, id);
+    return this.carsService.findOneDetailed(user.agencyId, id, mayUse(user, 'finance.view'));
   }
 
   @Patch(':id')

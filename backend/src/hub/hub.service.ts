@@ -68,7 +68,8 @@ export class HubService {
         ...(me?.isDemo ? { agency: { isDemo: true } } : {}),
       },
       include: {
-        car: true,
+        // Enough to choose a car. The plate, the kilometers and what it earns stay with its agency.
+        car: { select: { id: true, brand: true, model: true, year: true, imageUrl: true, category: true, seats: true, fuelType: true, gearbox: true } },
         agency: {
           select: { name: true, city: true, businessPhone: true },
         },

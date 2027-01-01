@@ -10,15 +10,16 @@ import { fill } from '@/lib/site';
 
 export function OffersChoice({ offersKey }: { offersKey: string }) {
   const tx = useTx();
-  const [page, setPage] = useState<{ firstName: string; agency: string; ok: boolean } | 'gone' | null>(null);
+  const [page, setPage] = useState<{ firstName: string; agency: string; ok: boolean } | 'gone' | 'offline' | null>(null);
   const [said, setSaid] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState(false);
   useEffect(() => {
-    api.post('/public/offers', { key: offersKey }).then((r) => setPage(r.data), () => setPage('gone'));
+    api.post('/public/offers', { key: offersKey }).then((r) => setPage(r.data), (err) => setPage(err?.response ? 'gone' : 'offline'));
   }, [offersKey]);
   if (!page) return <AuthShell title={tx('One moment…')}><div aria-busy="true" className="h-32 animate-pulse rounded-2xl bg-surface-raised" /></AuthShell>;
   if (page === 'gone') return <AuthShell title={tx('This link does not work any more')} subtitle={tx('Ask the agency to send you a new link.')}>{null}</AuthShell>;
+  if (page === 'offline') return <AuthShell title={tx('Connection problem')}><Button size="lg" className="w-full" onClick={() => window.location.reload()}>{tx('Try again')}</Button></AuthShell>;
   const answer = async (ok: boolean) => {
     setBusy(true);
     setProblem(false);

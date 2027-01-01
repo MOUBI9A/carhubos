@@ -7,18 +7,15 @@ import { test, expect, Page, Route } from '@playwright/test';
  * agency/consent/request, agency/consent/documents/**) is intercepted so
  * this never touches the real backend or Supabase, same approach as
  * vault-files.e2e.ts / fleet-car-documents.e2e.ts.
- *
- * Each test clears its own localStorage key first — the panel persists the
- * resolved renterUserId there (see VaultAccessPanel.tsx's storageKey()), so
- * a prior test's link must never leak into the next one.
  */
 
 const CUSTOMER_ID = 'customer-e2e-1';
 const RENTER_USER_ID = 'renter-user-e2e-1';
 
-function baseCustomer() {
+function baseCustomer(userId: string | null) {
   return {
     id: CUSTOMER_ID,
+    userId,
     firstName: 'Yasmine',
     lastName: 'Bennani',
     email: null,
@@ -36,51 +33,29 @@ function baseCustomer() {
   };
 }
 
-async function mockCustomerApi(page: Page) {
+async function mockCustomerApi(page: Page, userId: string | null = RENTER_USER_ID) {
   await page.route(`**/api/customers/${CUSTOMER_ID}`, async (route: Route) => {
     if (route.request().method() === 'GET') {
-      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(baseCustomer()) });
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(baseCustomer(userId)) });
       return;
     }
     await route.fallback();
   });
 }
 
-async function clearVaultLocalStorage(page: Page) {
-  await page.addInitScript((customerId) => {
-    window.localStorage.removeItem(`carhub:vault-consent-renter:${customerId}`);
-  }, CUSTOMER_ID);
-}
-
 test.describe('Customer detail — Digital vault access panel', () => {
-  test('requesting access validates the code and scope client-side before calling the API', async ({ page }) => {
-    await clearVaultLocalStorage(page);
-    await mockCustomerApi(page);
-    let requestCalls = 0;
-    await page.route('**/api/agency/consent/request', async (route: Route) => {
-      requestCalls++;
-      await route.fallback();
-    });
-
+  test('a client without an account has nothing to ask for', async ({ page }) => {
+    await mockCustomerApi(page, null);
     await page.goto(`/dashboard/customers/${CUSTOMER_ID}`);
-    await expect(page.getByText('Papers in the client’s CarHub account')).toBeVisible();
-    await page.getByRole('button', { name: 'Ask for them' }).click();
-
-    await page.getByRole('button', { name: 'Ask the client' }).click();
-    await expect(page.getByText('Write the code of the client first.')).toBeVisible();
-    expect(requestCalls).toBe(0);
-
-    await page.getByPlaceholder('Scan or paste the code').fill('renter-qr-code-1');
-    await page.getByRole('button', { name: 'Ask the client' }).click();
-    await expect(page.getByText('Choose at least one paper.')).toBeVisible();
-    expect(requestCalls).toBe(0);
+    await expect(page.getByText('This client has no CarHub account yet.')).toBeVisible();
   });
 
-  test('a successful request links the renter and shows the "no active consent" state', async ({ page }) => {
-    await clearVaultLocalStorage(page);
+  test('the agency chooses a paper and asks; the client has not said yes yet', async ({ page }) => {
     await mockCustomerApi(page);
 
+    let asked: unknown;
     await page.route('**/api/agency/consent/request', async (route: Route) => {
+      asked = route.request().postDataJSON();
       await route.fulfill({
         status: 201,
         contentType: 'application/json',
@@ -102,10 +77,13 @@ test.describe('Customer detail — Digital vault access panel', () => {
     });
 
     await page.goto(`/dashboard/customers/${CUSTOMER_ID}`);
-    await page.getByRole('button', { name: 'Ask for them' }).click();
-    await page.getByPlaceholder('Scan or paste the code').fill('renter-qr-code-1');
+    await expect(page.getByText('No permission yet')).toBeVisible();
+    await page.getByRole('button', { name: 'Ask for other documents' }).click();
+    await page.getByRole('button', { name: 'Ask the client' }).click();
+    await expect(page.getByText('Choose at least one paper.')).toBeVisible();
     await page.getByLabel('Driving licence', { exact: true }).click();
     await page.getByRole('button', { name: 'Ask the client' }).click();
+    await expect.poll(() => asked).toEqual({ renterUserId: RENTER_USER_ID, scope: ['DRIVING_LICENSE'] });
 
     await expect(page.getByText('Question sent')).toBeVisible();
     await expect(page.getByText('No permission yet')).toBeVisible();
@@ -115,15 +93,7 @@ test.describe('Customer detail — Digital vault access panel', () => {
   });
 
   test('an active grant lists the consented documents with a working "View" action', async ({ page }) => {
-    await clearVaultLocalStorage(page);
     await mockCustomerApi(page);
-
-    await page.addInitScript(
-      ({ customerId, renterUserId }) => {
-        window.localStorage.setItem(`carhub:vault-consent-renter:${customerId}`, renterUserId);
-      },
-      { customerId: CUSTOMER_ID, renterUserId: RENTER_USER_ID },
-    );
 
     let downloadUrlCalls = 0;
     await page.route(`**/api/agency/consent/documents/${RENTER_USER_ID}`, async (route: Route) => {
@@ -171,31 +141,5 @@ test.describe('Customer detail — Digital vault access panel', () => {
     ]);
     await popup.waitForURL(/mock-project\.supabase\.co/);
     expect(downloadUrlCalls).toBe(1);
-  });
-
-  test('unlinking clears the renter and returns to the request form', async ({ page }) => {
-    await clearVaultLocalStorage(page);
-    await mockCustomerApi(page);
-    await page.addInitScript(
-      ({ customerId, renterUserId }) => {
-        window.localStorage.setItem(`carhub:vault-consent-renter:${customerId}`, renterUserId);
-      },
-      { customerId: CUSTOMER_ID, renterUserId: RENTER_USER_ID },
-    );
-    await page.route(`**/api/agency/consent/documents/${RENTER_USER_ID}`, async (route: Route) => {
-      await route.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ message: 'No active consent grant' }) });
-    });
-
-    await page.goto(`/dashboard/customers/${CUSTOMER_ID}`);
-    await expect(page.getByText('No permission yet')).toBeVisible();
-
-    await page.getByRole('button', { name: 'Remove the link' }).click();
-    await expect(page.getByPlaceholder('Scan or paste the code')).toBeVisible();
-
-    const stored = await page.evaluate(
-      (customerId) => window.localStorage.getItem(`carhub:vault-consent-renter:${customerId}`),
-      CUSTOMER_ID,
-    );
-    expect(stored).toBeNull();
   });
 });

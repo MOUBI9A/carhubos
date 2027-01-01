@@ -103,7 +103,7 @@ export class ContractsService {
   async findOne(agencyId: string, id: string) {
     const contract = await this.prisma.contract.findFirst({
       where: { id, agencyId },
-      include: { booking: { include: { car: true, customer: true } }, agency: true },
+      include: { booking: { select: { id: true, startDate: true, endDate: true, status: true } } },
     });
     if (!contract) throw new NotFoundException('Contract not found');
     return contract;
@@ -162,12 +162,19 @@ export class ContractsService {
     // Tokens are long and random; anything else is not worth a question to the database.
     const contract = /^[\w-]{20,64}$/.test(token) ? await this.prisma.contract.findUnique({ where: { token } }) : null;
     if (!contract || !contract.tokenEnds || contract.tokenEnds < new Date()) throw new NotFoundException('This link does not work any more.');
+    if (contract.status !== 'SIGNED') await this.assertStillOn(contract.bookingId);
     return contract;
+  }
+
+  /** Nobody signs a contract for a car that is not kept for them any more. */
+  private async assertStillOn(bookingId: string) {
+    if (await this.prisma.booking.count({ where: { id: bookingId, status: 'CANCELLED' } })) throw new NotFoundException('This booking is cancelled.');
   }
 
   private async save(contract: Contract, signatureData: string, name: string | undefined, from: 'DESK' | 'LINK', actorId?: string) {
     if (!isSignature(signatureData)) throw new BadRequestException('Draw the signature in the box.');
     if (contract.status === 'SIGNED') throw new ConflictException('Contract is already signed');
+    await this.assertStillOn(contract.bookingId);
     // What was on the screen is what is signed: the text saved when the contract was opened.
     // An empty line is closed, so nobody can fill it in after the signature.
     const data = closeLines(await this.dataOf(contract));

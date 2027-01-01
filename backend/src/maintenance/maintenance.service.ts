@@ -8,6 +8,8 @@ import { CreateMaintenanceDto } from './dto/maintenance.dto';
 const CAR_HISTORY_CAP = 200;
 const AGENCY_HISTORY_CAP = 500;
 
+const withoutCost = <T extends { cost: unknown }>({ cost: _cost, ...row }: T) => row;
+
 @Injectable()
 export class MaintenanceService {
   constructor(
@@ -53,23 +55,25 @@ export class MaintenanceService {
     return record;
   }
 
-  async findAllForCar(agencyId: string, carId: string) {
+  async findAllForCar(agencyId: string, carId: string, money = true) {
     await this.assertCarOwnership(agencyId, carId);
-    return this.prisma.maintenanceRecord.findMany({
+    const rows = await this.prisma.maintenanceRecord.findMany({
       where: { carId },
       orderBy: { createdAt: 'desc' },
       take: CAR_HISTORY_CAP,
     });
+    return money ? rows : rows.map(withoutCost);
   }
 
-  async getGlobalHistory(agencyId: string) {
-    return this.prisma.maintenanceRecord.findMany({
+  async getGlobalHistory(agencyId: string, money = true) {
+    const rows = await this.prisma.maintenanceRecord.findMany({
       where: {
         car: { agencyId },
       },
-      include: { car: true },
+      include: { car: { select: { id: true, brand: true, model: true, licensePlate: true, imageUrl: true } } },
       orderBy: { createdAt: 'desc' },
       take: AGENCY_HISTORY_CAP,
     });
+    return money ? rows : rows.map(withoutCost);
   }
 }

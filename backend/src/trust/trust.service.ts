@@ -252,8 +252,10 @@ export class TrustService {
     // triggered from every mutation that can change them (review create,
     // blacklist add/lift, expiry) — no need to recompute on every read.
     const riskLevel = this.deriveRiskLevel(identity.reviewCount, identity.globalScore, activeFlags);
-    const status = this.statusFromRisk(riskLevel, identity.reviewCount);
-    const hardBlock = this.isHardBlock(activeFlags);
+    // The agency can block a client by itself, without telling the others.
+    const ownBlock = customer.status === 'BLACKLISTED';
+    const status = ownBlock ? 'BLACKLISTED' : this.statusFromRisk(riskLevel, identity.reviewCount);
+    const hardBlock = ownBlock || this.isHardBlock(activeFlags);
 
     // Tag histogram across all reviews.
     const tagCounts: Record<string, number> = {};
@@ -296,6 +298,7 @@ export class TrustService {
       status,
       riskLevel,
       blocked: hardBlock,
+      ownBlock,
       globalScore: identity.globalScore,
       reviewCount: identity.reviewCount,
       agencyCount,
@@ -410,6 +413,7 @@ export class TrustService {
       where: { id: dto.customerId, agencyId },
     });
     if (!customer) throw new NotFoundException('Customer not found');
+    if (dto.bookingId && !(await this.prisma.booking.count({ where: { id: dto.bookingId, agencyId } }))) throw new NotFoundException('Booking not found');
     const identity = await this.resolveIdentityForCustomer(customer);
 
     const entry = await this.prisma.blacklistEntry.create({

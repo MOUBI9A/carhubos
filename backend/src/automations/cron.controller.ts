@@ -7,6 +7,14 @@ import { BackupService } from '../safety/backup.service';
 import { ErrorsService } from '../safety/errors.service';
 import { AutomationsService } from './automations.service';
 
+/**
+ * Without a secret, a stranger can say they are the hosting. Then the work starts only around its own
+ * hour (see `crons` in vercel.json; the hosting may come up to one hour later), so nobody can send the
+ * morning messages in the middle of the night.
+ */
+const HOUR_UTC = 7;
+const itsTime = () => process.env.NODE_ENV !== 'production' || [HOUR_UTC, HOUR_UTC + 1].includes(new Date().getUTCHours());
+
 /** The hosting calls this every morning (see `crons` in vercel.json). */
 @Controller('cron')
 export class CronController {
@@ -23,7 +31,7 @@ export class CronController {
   @Get('daily')
   async daily(@Headers('authorization') authorization?: string, @Headers('user-agent') agent = '') {
     const secret = process.env.CRON_SECRET;
-    if (secret ? authorization !== `Bearer ${secret}` : !agent.startsWith('vercel-cron')) {
+    if (secret ? authorization !== `Bearer ${secret}` : !(agent.startsWith('vercel-cron') && itsTime())) {
       throw new ForbiddenException();
     }
     // First the copy: what comes after changes data.
