@@ -350,3 +350,24 @@ describe('BookingsService.updateStatus: the deposit when the car leaves', () => 
     expect(await leave({ km: 45_210, fuel: 8 })).toMatchObject({ kmOut: 45_210, fuelOut: 8 });
   });
 });
+
+describe('BookingsService.updateStatus: the car of a cancelled booking', () => {
+  const cancel = async (from: string) => {
+    const tx = makeTx() as any;
+    tx.invoice.updateMany = jest.fn();
+    const s = makeServices();
+    const svc = new BookingsService(makePrisma(tx) as any, s.auditLogs as any, s.webhooks as any, s.pdfEngine as any, s.trust as any, s.entitlements as any);
+    jest.spyOn(svc, 'findOne').mockResolvedValue({ ...makeOverdueBooking(0), status: from } as any);
+    await svc.updateStatus('agency-1', 'b1', 'CANCELLED', 'actor-1');
+    return tx.car.updateMany;
+  };
+
+  it('stays "out" when another client drives it today', async () => {
+    expect(await cancel('REQUESTED')).not.toHaveBeenCalled();
+    expect(await cancel('APPROVED')).not.toHaveBeenCalled();
+  });
+
+  it('is free again when it was out with this rental', async () => {
+    expect(await cancel('OVERDUE')).toHaveBeenCalledWith({ where: { id: 'car-1', status: 'RENTED' }, data: { status: 'AVAILABLE' } });
+  });
+});

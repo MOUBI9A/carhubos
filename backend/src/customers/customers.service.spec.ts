@@ -82,7 +82,7 @@ describe('CustomersService.remove — protects rental history', () => {
     };
     const svc = new CustomersService(prisma as any, makeAudit() as any);
 
-    await expect(svc.remove(AGENCY, 'c1')).rejects.toBeInstanceOf(
+    await expect(svc.remove(AGENCY, 'c1', 'me')).rejects.toBeInstanceOf(
       NotFoundException,
     );
     expect(prisma.customer.delete).not.toHaveBeenCalled();
@@ -101,10 +101,10 @@ describe('CustomersService.remove — protects rental history', () => {
     };
     const svc = new CustomersService(prisma as any, makeAudit() as any);
 
-    await expect(svc.remove(AGENCY, 'c1')).rejects.toBeInstanceOf(
+    await expect(svc.remove(AGENCY, 'c1', 'me')).rejects.toBeInstanceOf(
       ConflictException,
     );
-    await expect(svc.remove(AGENCY, 'c1')).rejects.toThrow(/[Bb]lacklist/);
+    await expect(svc.remove(AGENCY, 'c1', 'me')).rejects.toThrow(/[Bb]lacklist/);
   });
 
   it('deletes when owned and unconstrained', async () => {
@@ -116,7 +116,7 @@ describe('CustomersService.remove — protects rental history', () => {
     };
     const svc = new CustomersService(prisma as any, makeAudit() as any);
 
-    await expect(svc.remove(AGENCY, 'c1')).resolves.toEqual({ id: 'c1' });
+    await expect(svc.remove(AGENCY, 'c1', 'me')).resolves.toEqual({ id: 'c1' });
   });
 });
 
@@ -241,7 +241,14 @@ describe('CustomersService.findOne — tenant scope + lifetimeSpend', () => {
       id: 'c1',
       agencyId: AGENCY,
     });
-    expect(result.lifetimeSpend).toBe(0);
+    expect((result as { lifetimeSpend?: number }).lifetimeSpend).toBe(0);
+  });
+
+  it('without the right to see the money, the spend is not even counted', async () => {
+    const prisma = prismaWith({ id: 'c1', agencyId: AGENCY, bookings: [], documents: [], oldRentals: [] }, 4200);
+    const svc = new CustomersService(prisma as any, makeAudit() as any);
+    expect(await svc.findOne(AGENCY, 'c1', false)).not.toHaveProperty('lifetimeSpend');
+    expect(prisma.payment.aggregate).not.toHaveBeenCalled();
   });
 
   it('returns the summed verified income as lifetimeSpend when present', async () => {
@@ -252,7 +259,7 @@ describe('CustomersService.findOne — tenant scope + lifetimeSpend', () => {
     const svc = new CustomersService(prisma as any, makeAudit() as any);
 
     const result = await svc.findOne(AGENCY, 'c1');
-    expect(result.lifetimeSpend).toBe(4200);
+    expect((result as { lifetimeSpend?: number }).lifetimeSpend).toBe(4200);
     // Only VERIFIED income counts toward lifetime spend (strict ERP).
     expect(prisma.payment.aggregate.mock.calls[0][0].where).toMatchObject({
       type: 'INCOME',

@@ -521,9 +521,10 @@ export class BookingsService {
           where: { id: booking.carId },
           data: { status: 'RENTED' },
         });
-      } else if (status === 'COMPLETED' || status === 'CANCELLED') {
-        // Only release the car if it is actually out with this rental —
-        // never stomp a MAINTENANCE / OUT_OF_SERVICE flag set by the workshop.
+      } else if ((status === 'COMPLETED' || status === 'CANCELLED') && ['ACTIVE', 'OVERDUE'].includes(booking.status)) {
+        // Only release the car if it is actually out with this rental: a cancelled request for next
+        // month says nothing about the car that another client drives today. And never stomp a
+        // MAINTENANCE / OUT_OF_SERVICE flag set by the workshop.
         await tx.car.updateMany({
           where: { id: booking.carId, status: 'RENTED' },
           data: { status: 'AVAILABLE' },

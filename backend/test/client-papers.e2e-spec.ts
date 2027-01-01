@@ -49,7 +49,7 @@ describe('Papers of a client (live DB)', () => {
     await papers.remove(c.agencyId, c.id, front.id, 'agent');
     expect(files.size).toBe(1);
     // The client is deleted: the last file goes too.
-    await customers.remove(c.agencyId, c.id);
+    await customers.remove(c.agencyId, c.id, 'agent');
     expect(files.size).toBe(0);
   });
 

@@ -21,7 +21,8 @@ describe('Money at the desk (live DB)', () => {
     const booking = await prisma.booking.create({ data: { agencyId: agency.id, carId: car.id, customerId: customer.id, startDate: new Date('2026-12-20'), endDate: new Date('2026-12-24'), totalPrice: 1350, status: 'ACTIVE' } });
     const main = await prisma.invoice.create({ data: { agencyId: agency.id, bookingId: booking.id, amount: 1200, createdAt: new Date('2026-12-20') } });
     const extra = await prisma.invoice.create({ data: { agencyId: agency.id, bookingId: booking.id, amount: 150, label: 'CLEANING', createdAt: new Date('2026-12-24') } });
-    return { agencyId: agency.id, boss, agent, bookingId: booking.id, main: main.id, extra: extra.id };
+    // The rights that the guard puts on the person of a request.
+    return { agencyId: agency.id, boss: { ...boss, rights: new Set(['payment.verify']) }, agent, bookingId: booking.id, main: main.id, extra: extra.id };
   }
   const status = async (id: string) => (await prisma.invoice.findUniqueOrThrow({ where: { id } })).status;
   const numbers = (m: { total: unknown; paid: unknown; waiting: unknown; left: unknown }) => [m.total, m.paid, m.waiting, m.left].map(Number);
@@ -63,7 +64,7 @@ describe('Money at the desk (live DB)', () => {
     expect((await service.owing(r.agencyId)).count).toBe(0);
     const [message] = await prisma.notification.findMany({ where: { userId: r.boss.id } });
     expect(message).toMatchObject({ type: 'MONEY_TAKEN', body: '1350 MAD, Omar Test (Khadija)', relatedId: r.bookingId });
-    for (const p of await service.findAllPending(r.agencyId)) await service.verify(p.id, r.boss.id, 'OWNER', r.agencyId);
+    for (const p of await service.findAllPending(r.agencyId)) await service.verify(p.id, r.boss.id, r.agencyId);
     expect(numbers(await service.forBooking(r.agencyId, r.bookingId))).toEqual([1350, 1350, 0, 0]);
   });
 
