@@ -389,11 +389,7 @@ export default function CustomerProfile({ params }: { params: Promise<{ id: stri
             <ClientPapers customer={customer} onChanged={refetch} />
           </Card>
 
-          <VaultAccessPanel
-            customerId={customer.id}
-            customerName={fullName(customer)}
-            customerIdentity={hasIdNumber(customer) ? `${tx(word(PAPER, customer.identityType))} ${customer.identityNumber}` : tx('ID number missing')}
-          />
+          <VaultAccessPanel accountId={customer.userId ?? null} />
 
           <Card>
             <CardHeader className="p-0 mb-5">

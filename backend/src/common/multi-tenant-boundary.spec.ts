@@ -101,12 +101,16 @@ describe('Multi-tenant boundary — agency A can never reach agency B resources'
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         findUniqueOrThrow: jest.fn().mockResolvedValue({ ...contract, status: 'SIGNED' }),
       },
+      booking: { count: jest.fn().mockResolvedValue(0) },
     };
     const svc = new ContractsService(prisma as any, {} as any, { log: jest.fn() } as any, { get: () => undefined } as any);
     const drawing = `data:image/png;base64,${'A'.repeat(600)}`;
 
     await expect(svc.sign(AGENCY_A, RESOURCE_ID, drawing)).rejects.toBeInstanceOf(NotFoundException);
     await expect(svc.sign(AGENCY_B, RESOURCE_ID, drawing)).resolves.toMatchObject({ status: 'SIGNED' });
+    // Nobody signs for a car that is not kept any more.
+    prisma.booking.count.mockResolvedValue(1);
+    await expect(svc.sign(AGENCY_B, RESOURCE_ID, drawing)).rejects.toThrow('cancelled');
   });
 
   it('HubService.listAsset 404s across tenants (car ownership check)', async () => {

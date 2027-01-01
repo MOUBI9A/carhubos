@@ -6,6 +6,7 @@ import { Bell, BellRing } from 'lucide-react';
 import { PhoneAppModal } from '@/components/PhoneApp';
 import api from '@/lib/api';
 import { useAuth } from '@/lib/contexts/AuthContext';
+import { storeApp } from '@/lib/phone-app';
 import { useDates } from '@/lib/useDates';
 import { useTx } from '@/i18n/tx';
 import { cn } from '@/lib/utils';
@@ -30,6 +31,7 @@ const TITLE: Record<string, string> = {
   CONSENT_APPROVED: 'A client shared documents with you',
   CONSENT_REVOKED: 'A client stopped sharing documents',
   CONTRACT_SIGNED: 'A client signed the contract',
+  REQUEST_WITHDRAWN: 'A client cancelled a request',
   SERVICE_DUE: 'This car needs its service',
   REPAIR_ACCEPTED: 'A client accepted a repair price',
   PLAN_PAID: 'We received your payment. Your plan is active',
@@ -192,9 +194,9 @@ export function NotificationBell({ className }: { className?: string }) {
               ))}
             </ul>
           )}
-          <button type="button" onClick={() => { setOpen(false); setPhone(true); }} className="sticky bottom-0 flex w-full items-center justify-center gap-2 border-t border-hairline bg-popover px-4 py-3.5 text-sm font-semibold text-primary hover:bg-surface-raised">
+          {!storeApp() && <button type="button" onClick={() => { setOpen(false); setPhone(true); }} className="sticky bottom-0 flex w-full items-center justify-center gap-2 border-t border-hairline bg-popover px-4 py-3.5 text-sm font-semibold text-primary hover:bg-surface-raised">
             <BellRing className="h-4 w-4" /> {tx('Get these alerts when CarHub is closed')}
-          </button>
+          </button>}
         </div>
       )}
       <PhoneAppModal isOpen={phone} onClose={() => setPhone(false)} />

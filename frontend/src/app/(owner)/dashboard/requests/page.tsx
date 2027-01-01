@@ -40,7 +40,7 @@ interface WebRequest {
   extras: string[];
   locale: string;
   source: 'SITE' | 'MARKET';
-  status: 'NEW' | 'ACCEPTED' | 'DECLINED';
+  status: 'NEW' | 'ACCEPTED' | 'DECLINED' | 'WITHDRAWN';
   createdAt: string;
   bookingId: string | null;
   whatsapp: string | null;
@@ -202,7 +202,7 @@ export default function RequestsPage() {
                     </>
                   ) : (
                     <div className="mt-auto flex items-center justify-between gap-3">
-                      <p className={cn('text-sm font-semibold', r.status === 'ACCEPTED' ? 'text-success' : 'text-text-muted')}>{r.status === 'ACCEPTED' ? tx('Accepted') : tx('Refused')}</p>
+                      <p className={cn('text-sm font-semibold', r.status === 'ACCEPTED' ? 'text-success' : 'text-text-muted')}>{tx(r.status === 'ACCEPTED' ? 'Accepted' : r.status === 'WITHDRAWN' ? 'The client cancelled' : 'Refused')}</p>
                       {r.bookingId && <Link href={`/dashboard/bookings?booking=${r.bookingId}`} className="inline-flex min-h-10 items-center text-sm font-semibold text-primary hover:underline">{tx('Open the booking')}</Link>}
                     </div>
                   )}

@@ -301,6 +301,7 @@ export class AuthService {
         return {
           message: 'Email is already verified.',
           alreadyVerified: true,
+          ...(tokenRecord.user.role === 'RENTER' ? { nextStep: 'PORTAL' } : {}),
         };
       }
       throw new BadRequestException({

@@ -17,6 +17,8 @@ import { UpdateDepositDto, CaptureDepositDto } from './dto/deposit.dto';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { WebhooksService } from '../webhooks/webhooks.service';
 import { PdfEngineService } from '../pdf-engine/pdf-engine.service';
+import { PushService } from '../push/push.service';
+import { tell } from '../push/tell';
 import { TrustService } from '../trust/trust.service';
 import { EntitlementsService } from '../entitlements/entitlements.service';
 import { AutomationEngine } from '../automations/automation-engine.service';
@@ -40,7 +42,21 @@ export class BookingsService {
     private automationEngine?: AutomationEngine,
     @Optional() private prices?: PricesService,
     @Optional() private benefits?: BenefitsService,
+    @Optional() private push?: PushService,
   ) {}
+
+  /** The client with an account reads in the bell (and on the phone) what happened with the booking. */
+  async tellTheClient(booking: { id: string; renterId: string | null; startDate: Date; endDate: Date; car: { brand: string; model: string } }, type: 'BOOKING_APPROVED' | 'BOOKING_CANCELLED') {
+    if (!booking.renterId) return;
+    const day = (d: Date) => d.toISOString().slice(0, 10);
+    await tell(this.prisma, this.push, [booking.renterId], {
+      type,
+      title: type === 'BOOKING_APPROVED' ? 'Your booking is confirmed' : 'Your booking is cancelled',
+      body: `${booking.car.brand} ${booking.car.model}, ${day(booking.startDate)} → ${day(booking.endDate)}`,
+      relatedType: 'Booking',
+      relatedId: booking.id,
+    }).catch(() => undefined); // The booking is saved; the message is only a courtesy.
+  }
 
   private async rules(agencyId: string) {
     return (await this.prices?.rules(agencyId)) ?? NO_RULES;
@@ -523,6 +539,11 @@ export class BookingsService {
         });
       }
 
+      // A question for more days that nobody answered ends with the rental.
+      if (comesBack || status === 'CANCELLED') {
+        await tx.extensionRequest?.updateMany({ where: { bookingId: id, status: 'PENDING' }, data: { status: 'REFUSED', decidedAt: new Date() } });
+      }
+
       const depositPatch: Prisma.BookingUpdateInput = { status };
       if (leaves) Object.assign(depositPatch, { leftAt: new Date(), kmOut: desk.km ?? booking.kmOut ?? booking.car.mileage ?? null, fuelOut: desk.fuel ?? booking.fuelOut ?? null });
       if (comesBack) Object.assign(depositPatch, { backAt: new Date(), kmIn: desk.km ?? null, fuelIn: desk.fuel ?? null });
@@ -599,6 +620,11 @@ export class BookingsService {
           invoiceId: lateFee.invoiceId,
         },
       );
+    }
+
+    // Not to the person who did it: a client can also cancel their own request.
+    if ((status === 'APPROVED' || status === 'CANCELLED') && booking.renterId !== actorId) {
+      await this.tellTheClient(booking, status === 'APPROVED' ? 'BOOKING_APPROVED' : 'BOOKING_CANCELLED');
     }
 
     // TRIGGER WEBHOOK

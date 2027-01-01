@@ -143,7 +143,7 @@ export function RequestBox({ car, own }: { car: CarPageData; own: boolean }) {
         <p className="mt-2 text-text-muted">
           {agency.isDemo
             ? tx('This is an example agency: nobody will call you. A real agency receives your request right now, by email and in CarHub.')
-            : fill(tx('{agency} calls you on {phone} to confirm.'), { agency: agency.name, phone: form.phone })}
+            : fill(tx('{agency} calls you on {phone} to confirm.'), { agency: agency.name, phone: `\u2066${form.phone}\u2069` })}
         </p>
         <dl className="mt-5 divide-y divide-hairline border-y border-hairline text-sm">
           {[

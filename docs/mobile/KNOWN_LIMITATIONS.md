@@ -1,3 +1,5 @@
+> This page describes the old app "Fider", which was never published and is replaced since January 2027. The app of today: [`mobile/README.md`](../../mobile/README.md).
+
 # Known Boundaries & Architecture Limitations — Fider Mobile
 
 Ce document répertorie de manière transparente les choix d'architecture volontaires, les frontières opérationnelles et les prérequis tiers de l'application mobile **Fider**.

@@ -1,3 +1,5 @@
+> This page describes the old app "Fider", which was never published and is replaced since January 2027. The app of today: [`mobile/README.md`](../../mobile/README.md).
+
 # App Store Metadata Specification — Fider (iOS)
 
 Ce document contient l'intégralité des métadonnées, descriptions localisées et paramètres requis pour la soumission de l'application sur **Apple App Store Connect**.

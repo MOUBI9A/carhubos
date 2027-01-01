@@ -15,7 +15,8 @@ import { RequestsService } from '../market/requests.service';
 import { RequestBookingDto } from './dto/request-booking.dto';
 
 const DAY_MS = 86_400_000;
-const MAX_DAYS = 60;
+/** The same as the search of cars. */
+const MAX_DAYS = 90;
 const MAX_OPEN_REQUESTS = 3;
 
 /**
@@ -53,7 +54,7 @@ export class PortalBookingsService {
     if (!car) throw new NotFoundException('Car not found');
 
     const [open, asked] = await Promise.all([
-      this.prisma.booking.count({ where: { renterId: userId, status: 'REQUESTED' } }),
+      this.prisma.booking.count({ where: { renterId: userId, status: 'REQUESTED', endDate: { gte: new Date() } } }),
       this.prisma.webRequest.count({ where: { userId, status: 'NEW', endDate: { gte: new Date() } } }),
     ]);
     if (open + asked >= MAX_OPEN_REQUESTS) {
@@ -102,6 +103,19 @@ export class PortalBookingsService {
     return saved;
   }
 
+  /** Only while the agency has not said yes. After that, a call is better than a button. */
+  async cancel(userId: string, id: string) {
+    const booking = await this.prisma.booking.findFirst({
+      where: { id, renterId: userId },
+      select: { id: true, status: true, agencyId: true, startDate: true, endDate: true, customer: { select: { firstName: true, lastName: true } }, car: { select: { brand: true, model: true } } },
+    });
+    if (!booking) throw new NotFoundException('Booking not found');
+    if (booking.status !== 'REQUESTED') throw new ConflictException('The agency already answered. Please call them.');
+    await this.bookings.updateStatus(booking.agencyId, id, 'CANCELLED', userId);
+    await this.tellTheTeam(booking.agencyId, booking.customer, booking.car, booking, true);
+    return { ok: true };
+  }
+
   /**
    * The agency does not know this person yet, so it gets a request like from its website:
    * it calls, says yes, and the rental appears in the account.
@@ -134,6 +148,7 @@ export class PortalBookingsService {
     customer: { firstName: string; lastName: string },
     car: { brand: string; model: string },
     booking: { id: string; startDate: Date; endDate: Date },
+    cancelled = false,
   ) {
     try {
       const team = await this.prisma.user.findMany({
@@ -142,8 +157,8 @@ export class PortalBookingsService {
       });
       const day = (d: Date) => d.toISOString().slice(0, 10);
       await tell(this.prisma, this.push, team.map((m) => m.id), {
-        type: 'BOOKING_REQUEST',
-        title: 'New booking request',
+        type: cancelled ? 'REQUEST_WITHDRAWN' : 'BOOKING_REQUEST',
+        title: cancelled ? 'A client cancelled a request' : 'New booking request',
         body: `${customer.firstName} ${customer.lastName}, ${car.brand} ${car.model}, ${day(booking.startDate)} → ${day(booking.endDate)}`,
         relatedType: 'Booking',
         relatedId: booking.id,

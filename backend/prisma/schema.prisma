@@ -129,7 +129,7 @@ model WebRequest {
   time        String?
   locale      String    @default("fr")
   source      String    @default("SITE") // SITE (the agency's website), MARKET (the marketplace)
-  status      String    @default("NEW") // NEW, ACCEPTED, DECLINED
+  status      String    @default("NEW") // NEW, ACCEPTED, DECLINED, WITHDRAWN
   createdAt   DateTime  @default(now())
   handledAt   DateTime?
   handledById String?

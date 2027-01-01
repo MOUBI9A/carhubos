@@ -1,106 +1,38 @@
-# Fider Mobile — Official Native Companion App
+# CarHub on the phone
 
-Official native mobile companion application for the **Fider** (CarHub OS) multi-tenant car-rental ERP platform, localized for Morocco (MAD currency, 20% VAT, CNDP Law 09-08 compliance, Arabic RTL + French + English).
+One small app for iPhone and Android. It shows www.carhub.codes, so every update of the website is in the
+app the same minute, in French, Arabic and English. The app adds what a website cannot do on a phone:
 
-- **Production Domain:** `https://www.carhub.codes`
-- **Application ID (iOS / Android):** `codes.carhub.fider`
-- **Architecture:** React Native 0.76.7 + Expo SDK 52 + TypeScript + Expo Router v4 + Reanimated + i18next
+| What | Where |
+|---|---|
+| Lock with face, fingerprint or the code of the phone (off until the person turns it on in "My account") | `src/useLock.ts` |
+| Contracts, invoices and Excel lists are handed to the phone: save, print, WhatsApp | `src/files.ts` |
+| WhatsApp, calls, maps and emails open in their own app; only CarHub pages stay inside | `src/links.ts` |
+| A clear screen without internet, and back by itself when the internet is back | `App.tsx` |
+| Camera and photos for cars and papers, the back button of Android, pull down to refresh (iPhone) | `App.tsx` |
+| Links to www.carhub.codes can open in the app | `app.json` |
 
----
+`src/bridge.ts` is the small script that lets the page and the app talk. Only pages of carhub.codes are heard.
+The website knows it is in the app with `window.CarHubApp` (`frontend/src/lib/phone-app.ts`).
 
-## 1. Quick Start
+## Work on it
 
-### Prerequisites
-- Node.js 20+
-- npm 10+
-- Expo Go app on iOS/Android device, or iOS Simulator / Android Emulator
-
-### Installation
-```bash
-# From workspace root
+```
 cd mobile
-npm install
+npm ci
+npm test && npm run typecheck
+npx expo run:android      # needs the Android SDK and Java 17 or newer
+npx expo run:ios          # needs Xcode
 ```
 
-### Run Locally (Development)
-```bash
-# Start Expo development server
-npm run start
+## Before it goes to the stores (not done yet)
 
-# Launch on iOS Simulator (macOS only)
-npm run ios
-
-# Launch on Android Emulator / Connected Device
-npm run android
-```
-
----
-
-## 2. Testing & Quality Checks
-
-```bash
-# Run TypeScript static typecheck (zero errors)
-npm run typecheck
-
-# Run Jest unit and component test suites
-npm test
-
-# Run Expo configuration validator
-npx expo config --type public
-```
-
----
-
-## 3. Directory Layout
-
-```
-mobile/
-├── app/                          # Expo Router v4 routes
-│   ├── _layout.tsx               # Root navigation stack & providers
-│   ├── index.tsx                 # Role gateway dispatcher
-│   ├── (auth)/                   # Login & secure authentication
-│   ├── (owner)/                  # Owner/Manager cockpit (Fleet, Bookings, Settings)
-│   ├── (agent)/                  # Frontline operations (Handovers, Inspections, QR Scanner)
-│   ├── (renter)/                 # Renter portal (Active rentals, Document Vault, QR Pass)
-│   ├── inspection/wizard.tsx     # 3-step contradictory inspection modal
-│   └── settings/delete-account.tsx # In-app compliant account deletion
-├── assets/                       # High-resolution branded icons & splash screens
-│   ├── icon.png                  # 1024x1024 App Icon
-│   ├── adaptive-icon.png         # 1024x1024 Android Adaptive Icon
-│   ├── splash.png                # 1242x2436 Launch Screen
-│   └── favicon.png               # Web icon
-├── src/
-│   ├── api/client.ts             # Axios client with Bearer auth & 401 interception
-│   ├── components/               # UI kit & domain components
-│   │   ├── ui/                   # Button, Card, Badge, Header, Input, StatCard
-│   │   └── inspection/           # FuelGaugePicker, PhotoEvidenceCapture, DigitalSignaturePad
-│   ├── constants/theme.ts        # Fider Lux design tokens (graphite, brass, violet)
-│   ├── context/                  # AuthContext, InspectionDraftContext
-│   ├── i18n/                     # French, Arabic (RTL), and English dictionaries
-│   ├── storage/                  # SecureStore hardware vault & offline draft queue
-│   └── types/                    # Domain models & TypeScript interfaces
-├── __tests__/                    # Jest automated test suites
-├── app.json                      # Expo application manifest & store permissions
-└── eas.json                      # EAS Build production release profiles
-```
-
----
-
-## 4. Production Build & Store Submission
-
-### Android Production Build (`.aab`)
-```bash
-eas build --platform android --profile production
-```
-
-### iOS Production Build (Archive / TestFlight)
-```bash
-eas build --platform ios --profile production
-```
-
-For complete submission and store documentation, refer to:
-- `docs/store/APP_STORE_METADATA.md`
-- `docs/store/GOOGLE_PLAY_METADATA.md`
-- `docs/store/APP_REVIEW_INSTRUCTIONS.md`
-- `docs/store/SCREENSHOT_SPECIFICATION.md`
-- `docs/mobile/RELEASE_PROCESS.md`
+1. Accounts: Apple (about 99 dollars each year) and Google Play (about 25 dollars once). Only the owner opens and pays them.
+2. Alerts when the app is closed: need a free Firebase project (Android) and the Apple account (iPhone). The alerts of the
+   website (`/sw.js`) do not work inside the app.
+3. Links that open the app without a question: publish `/.well-known/assetlinks.json` and
+   `/.well-known/apple-app-site-association` with the keys of the two accounts.
+4. Apple can refuse an app that is only a website (rule 4.2). The lock, the files, the camera and the alerts are the answer; do point 2 first.
+5. Paying a CarHub plan inside the app: read the rules of Apple (3.1.1, 3.1.3) before the plans are sold.
+   The safe way is to show no price and no payment page in the app.
+6. Pictures of the screens and the text of the store pages. `docs/store/` and `docs/mobile/` describe the old app; do not copy from them.

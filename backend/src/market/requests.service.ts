@@ -237,6 +237,7 @@ export class RequestsService {
       );
       await this.bookings.updateStatus(agencyId, booking.id, 'APPROVED', actorId);
       if (renterId) await this.prisma.booking.update({ where: { id: booking.id }, data: { renterId } });
+      if (renterId && !booking.renterId) await this.bookings.tellTheClient({ ...booking, renterId, car: request.car }, 'BOOKING_APPROVED');
       await this.prisma.webRequest.update({ where: { id }, data: { bookingId: booking.id } });
       await this.tellTheVisitor(id);
       return { bookingId: booking.id, customerId: customer.id };
@@ -248,7 +249,16 @@ export class RequestsService {
   }
 
   async decline(agencyId: string, id: string, actorId: string) {
-    await this.take(agencyId, id, 'DECLINED', actorId);
+    const r = await this.take(agencyId, id, 'DECLINED', actorId);
+    if (r.userId) {
+      await tell(this.prisma, this.push, [r.userId], {
+        type: 'REQUEST_DECLINED',
+        title: 'The agency cannot give you this car',
+        body: `${r.car.brand} ${r.car.model}, ${r.startDate.toISOString().slice(0, 10)} → ${r.endDate.toISOString().slice(0, 10)}`,
+        relatedType: 'WebRequest',
+        relatedId: r.id,
+      }).catch((err: Error) => this.logger.error(`Could not tell the client about ${id}: ${err.message}`));
+    }
     return { ok: true };
   }
 
@@ -258,7 +268,7 @@ export class RequestsService {
       where: { id, agencyId, status: 'NEW' },
       data: { status, handledAt: new Date(), handledById: actorId },
     });
-    const request = await this.prisma.webRequest.findFirst({ where: { id, agencyId } });
+    const request = await this.prisma.webRequest.findFirst({ where: { id, agencyId }, include: { car: CAR } });
     if (!request) throw new NotFoundException('Request not found');
     if (!count) throw new ConflictException('Somebody already answered this request.');
     return request;
@@ -317,13 +327,20 @@ export class RequestsService {
     return userId;
   }
 
+  /** The client does not want it any more. The agency sees it in its list. */
+  async withdraw(userId: string, id: string) {
+    const { count } = await this.prisma.webRequest.updateMany({ where: { id, userId, status: 'NEW' }, data: { status: 'WITHDRAWN', handledAt: new Date() } });
+    if (!count) throw new ConflictException('Somebody already answered this request.');
+    return { ok: true };
+  }
+
   /** What a client account asked from agencies it did not know yet. An accepted one is a rental. */
   async ofUser(userId: string) {
     return this.prisma.webRequest.findMany({
-      where: { userId, bookingId: null, createdAt: { gte: new Date(Date.now() - 60 * DAY_MS) }, endDate: { gte: toDate(today()) } },
+      where: { userId, bookingId: null, status: { not: 'WITHDRAWN' }, createdAt: { gte: new Date(Date.now() - 60 * DAY_MS) }, endDate: { gte: toDate(today()) } },
       orderBy: { createdAt: 'desc' },
       take: 20,
-      select: { id: true, status: true, startDate: true, endDate: true, price: true, car: { select: { brand: true, model: true, year: true, imageUrl: true } }, agency: { select: { name: true, businessPhone: true } } },
+      select: { id: true, status: true, startDate: true, endDate: true, price: true, car: { select: { brand: true, model: true, year: true, imageUrl: true } }, agency: { select: { name: true, businessPhone: true, isDemo: true } } },
     });
   }
 

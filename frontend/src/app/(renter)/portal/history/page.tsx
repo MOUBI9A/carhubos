@@ -14,6 +14,7 @@ import { useTranslations } from 'next-intl';
 import { useTx } from '@/i18n/tx';
 import { useFormat } from '@/lib/useFormat';
 import { Asked } from './Asked';
+import { CancelRequest } from './CancelRequest';
 import { MoreDays } from './MoreDays';
 import { ContractLink, LeftToPay } from '../MoneyAndPaper';
 import { BOOKING_STATUS_STYLES, BOOKING_STATUS_KEYS, type PortalBooking } from '../types';
@@ -167,6 +168,7 @@ export default function RentalHistory() {
                 </div>
               </div>
               <MoreDays booking={item} onAsked={refetch} />
+              {item.status === 'REQUESTED' && <CancelRequest path={`/portal/bookings/${item.id}/cancel`} onDone={refetch} />}
               </Card>
             );
           })}

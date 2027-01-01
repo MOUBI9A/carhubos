@@ -171,6 +171,15 @@ export class PortalService {
     return { url, expiresInSeconds: 300 };
   }
 
+  /** The papers belong to the client: they can take them away at any time, the photo too. */
+  async deleteDocument(userId: string, documentId: string) {
+    const doc = await this.prisma.renterDocument.findFirst({ where: { id: documentId, ownerUserId: userId }, select: { id: true, storagePath: true } });
+    if (!doc) throw new NotFoundException('Document not found.');
+    await this.prisma.renterDocument.delete({ where: { id: doc.id } });
+    if (doc.storagePath) await this.vaultStorage.remove(doc.storagePath);
+    return { ok: true };
+  }
+
   /** The renter's bookings, newest first, with car + status + dates + price. */
   async bookings(userId: string) {
     const bookings = await this.prisma.booking.findMany({
@@ -182,6 +191,8 @@ export class PortalService {
         startDate: true,
         endDate: true,
         totalPrice: true,
+        /** What this client pays less, also on more days. */
+        offPercent: true,
         createdAt: true,
         // The invoice of the agency, as long as its private link works.
         bills: { where: { kind: 'INVOICE', credit: null, issuedAt: { gte: new Date(Date.now() - LINK_DAYS * 86_400_000) } }, orderBy: { issuedAt: 'desc' }, take: 1, select: { number: true, token: true } },
