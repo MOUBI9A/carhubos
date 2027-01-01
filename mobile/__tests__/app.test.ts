@@ -23,6 +23,20 @@ describe('files', () => {
   });
 });
 
+describe('permissions', () => {
+  const { ios, android } = (require('../app.json') as { expo: { ios: { infoPlist: Record<string, string> }; android: { permissions: string[]; blockedPermissions: string[] } } }).expo;
+  it('Android never declares the camera: else the page offers only files', () => {
+    expect(android.permissions).toEqual([]);
+    expect(android.blockedPermissions).toContain('android.permission.CAMERA');
+  });
+  it('iPhone has a text for everything that a page can open', () => {
+    for (const key of ['NSCameraUsageDescription', 'NSPhotoLibraryUsageDescription', 'NSMicrophoneUsageDescription', 'NSFaceIDUsageDescription']) {
+      expect(ios.infoPlist[key]).toBeTruthy();
+      for (const lang of ['fr', 'ar', 'en']) expect((require(`../languages/${lang}.json`) as { ios: Record<string, string> }).ios[key]).toBeTruthy();
+    }
+  });
+});
+
 describe('texts and messages', () => {
   it('speaks French when the language is not known', () => {
     expect(toLang('es')).toBe('fr');
