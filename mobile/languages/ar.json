@@ -3,6 +3,7 @@
     "CFBundleDisplayName": "CarHub",
     "NSCameraUsageDescription": "لتصوير السيارات والأوراق وبطاقات الهوية.",
     "NSPhotoLibraryUsageDescription": "لإضافة صور السيارات والأوراق التي تختارها.",
-    "NSFaceIDUsageDescription": "لفتح CarHub بوجهك."
+    "NSFaceIDUsageDescription": "لفتح CarHub بوجهك.",
+    "NSMicrophoneUsageDescription": "لتسجيل الصوت عندما تصور سيارة بالفيديو."
   }
 }

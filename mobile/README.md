@@ -25,6 +25,12 @@ npx expo run:android      # needs the Android SDK and Java 17 or newer
 npx expo run:ios          # needs Xcode
 ```
 
+Two traps, both found on a real build:
+
+- Android: do **not** ask for the `CAMERA` permission. The camera app of the phone takes the picture, and with the permission
+  declared but not given, the page offers only files (and "take a photo" can stop the app).
+- iPhone: a page that films a video needs the microphone text in `app.json`, or the app stops.
+
 ## Before it goes to the stores (not done yet)
 
 1. Accounts: Apple (about 99 dollars each year) and Google Play (about 25 dollars once). Only the owner opens and pays them.
