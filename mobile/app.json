@@ -30,7 +30,8 @@
         ],
         "NSCameraUsageDescription": "To photograph cars, papers and identity cards.",
         "NSPhotoLibraryUsageDescription": "To add photos of cars and papers that you choose.",
-        "NSFaceIDUsageDescription": "To unlock CarHub with your face."
+        "NSFaceIDUsageDescription": "To unlock CarHub with your face.",
+        "NSMicrophoneUsageDescription": "To film a car with sound, when you film it."
       }
     },
     "android": {
@@ -41,10 +42,9 @@
         "monochromeImage": "./assets/android-front.png",
         "backgroundColor": "#6a3cc8"
       },
-      "permissions": [
-        "android.permission.CAMERA"
-      ],
+      "permissions": [],
       "blockedPermissions": [
+        "android.permission.CAMERA",
         "android.permission.RECORD_AUDIO",
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
